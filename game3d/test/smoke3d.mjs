@@ -45,7 +45,7 @@ try {
       injectedElements: document.querySelectorAll('#menuBoard img, #menuBoard script').length };
   });
   results.v_saved.errors = savedErrors;
-  await savedPage.screenshot({ path: `${OUT}/3d-audit-saved-records.png` });
+  await savedPage.screenshot({ path: `${OUT}/3d-audit-saved-records.png`, timeout: 60000 });
   await savedContext.close();
 
   const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
@@ -57,10 +57,13 @@ try {
   // ---- (n) cinematic intro: plays on a fresh full-fx load, skipIntro() hands the menu back ----
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   const capture = async (file) => {
+    console.log('CAPTURE', path.basename(file));
     await page.evaluate(() => window.__game.setRender(true));
     await page.waitForTimeout(180);
-    await page.screenshot({ path: file });
+    // Keep the last composited frame while reading it back. Continuous full-FX
+    // software rendering can starve screenshot completion on the CI runner.
     await page.evaluate(() => window.__game.setRender(false));
+    await page.screenshot({ path: file, timeout: 60000 });
   };
   results.n_intro = await page.evaluate(() => {
     const before = window.__game.intro();
