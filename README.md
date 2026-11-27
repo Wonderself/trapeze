@@ -2,11 +2,19 @@
 
 Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule :
 lagon animé, palmiers, marina, hôtels Art déco et skyline. Maintenir pour prendre
-de l’élan, relâcher pour s’envoler, toucher en vol pour une figure.
+de l’élan, relâcher pour s’envoler. Une figure se prépare avant le lâcher avec
+F ou un glissement vers le haut ; toucher pendant cette figure modifie le groupé.
+Pendant un vol normal, maintenir prépare simplement le balancement suivant.
 
-Le personnage dispose d’articulations et d’une prise à deux bras : préparation,
-extension, vol et absorption remplacent la rotation automatique du saut normal.
-Le vent sonore et la caméra accompagnent l’élan.
+La trajectoire suit le centre de masse réel du personnage. Le balancement couple
+le corps et la barre ; une réception projette leurs vitesses sans déplacer le
+corps. Les deux paumes doivent atteindre la vraie barre. Le groupé conserve le
+moment angulaire au lieu de créer une rotation en plein vol.
+
+Le choix montre les visages du modèle 3D réel. Les têtes anatomiques dérivent
+de données MakeHuman CC0, avec coiffures, costumes et articulation propres au
+jeu : voir [sources des modèles](docs/HUMAN-ASSETS.md). Peau, tissu, cheveux,
+éclairage et reflets ont des traitements distincts.
 
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
 remplacent la précédente typographie générique.
@@ -72,6 +80,15 @@ npm run test:input        # vraies entrées clavier/tactile, trois prises chacun
 npm run test:controls     # parcours complet des quatre mondes en WebGL
 npm run verify:deploy     # tous les contrôles ci-dessus
 ```
+
+Les revues de mouvement utilisent le vrai moteur à temps de simulation contrôlé :
+
+```sh
+node tools/motion_capture.mjs _site game3d/test/out/ordinary ordinary --fullfx
+node tools/motion_capture.mjs _site game3d/test/out/prepared prepared --fullfx --claire
+```
+
+Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
 
 Le miroir Coolify historique est un hébergement distinct ; un push sur GitHub
 Pages ne prouve pas qu’il a été redéployé. Seule l’adresse canonique fait foi pour

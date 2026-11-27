@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createCoastalFinish } from './coastal-surfaces.js';
 
 // An original, hand-built coastal city. Every architectural detail is batched
 // by material; hundreds of balconies/windows do not become
@@ -26,6 +28,8 @@ export function createCoastalCity(scene, segs) {
     roadMark: material('#e7cda0'), tire: material('#18262c'), metal: material('#b4bfc0', { metalness: .7, roughness: .3 }),
     carGlass: material('#1c4351', { metalness: .5, roughness: .17 }), headlight: material('#fff1be', { emissive: '#ffdda4', emissiveIntensity: 1.1 }),
   };
+  const mineralFinish = createCoastalFinish();
+  for (const mat of [M.ivory, M.blush, M.mint, M.peach, M.white, M.curb]) Object.assign(mat, mineralFinish);
   // Soft contact shadows are baked into geometry rather than paying for a
   // second shadow-map render of the entire coast. They ground the buildings
   // and cars even beyond the moving gameplay light's short shadow range.
@@ -53,6 +57,10 @@ export function createCoastalCity(scene, segs) {
   }
   const box = (d, mat, x, y, z, w, h, depth, rotation = null) => piece(d, unitBox, mat, x,y,z,w,h,depth,rotation);
   const cylinder = (d,mat,x,y,z,r,h,rz=1) => piece(d,unitCylinder,mat,x,y,z,r,h,r*rz);
+  const masonry = (d,mat,x,y,z,width,height,depth) => {
+    const geometry = new RoundedBoxGeometry(width,height,depth,2,.10);
+    piece(d,geometry,mat,x,y,z); geometry.dispose();
+  };
   const BASE = -7.95;
   const shadowVolumes=[];
   const shadow=(d,x,z,w,depth)=>piece(d,shadowPlane,M.contact,x,BASE+.06,z,w*1.65,depth*1.65,1,new THREE.Euler(-Math.PI/2,0,0));
@@ -67,17 +75,35 @@ export function createCoastalCity(scene, segs) {
       }
       for (let col=0; col<cols; col++) {
         const wx=x-width/2+spacing*(col+.5);
-        box(d,random()>.68?M.window:M.glass,wx,y+.36,z+depth/2+.024,spacing*.65,Math.min(1.35,floor*.62),.055);
-        // Narrow ivory reveals make each opening read as an inset, not a painted square.
-        box(d,M.white,wx-spacing*.35,y+.36,z+depth/2+.07,.07,Math.min(1.48,floor*.7),.08);
+        const wh=Math.min(1.35,floor*.62), ww=spacing*.65;
+        box(d,M.dark,wx,y+.36,z+depth/2+.018,ww+.16,wh+.14,.045);
+        box(d,random()>.68?M.window:M.glass,wx,y+.36,z+depth/2+.045,ww,wh,.045);
+        // A complete reveal, sill and overhang keep the glass optically recessed.
+        for(const side of[-1,1])box(d,M.white,wx+side*(ww/2+.045),y+.36,z+depth/2+.12,.075,wh+.20,.22);
+        box(d,M.ivory,wx,y+.36-wh/2-.075,z+depth/2+.16,ww+.26,.10,.34);
+        box(d,M.ivory,wx,y+.36+wh/2+.075,z+depth/2+.19,ww+.30,.12,.40);
+        box(d,M.dark,wx,y+.36,z+depth/2+.084,.035,wh,.035);
       }
+    }
+  }
+  function sideWindows(d,x,z,width,height,depth,rows) {
+    const cols=Math.max(2,Math.floor(depth/2.5)), spacing=depth/cols, floor=height/rows;
+    for(const side of[-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const sx=x+side*(width/2+.025), wz=z-depth/2+spacing*(col+.5), y=BASE+2.36+row*floor;
+      const wh=Math.min(1.35,floor*.62), ww=spacing*.58;
+      box(d,M.dark,sx,y,wz,.045,wh+.16,ww+.20);
+      box(d,(row+col)%5===1?M.window:M.glass,sx+side*.031,y,wz,.035,wh,ww);
+      for(const edge of[-1,1])box(d,M.white,sx+side*.10,y,wz+edge*(ww/2+.045),.20,wh+.20,.075);
+      box(d,M.ivory,sx+side*.14,y-wh/2-.075,wz,.32,.10,ww+.26);
+      box(d,M.ivory,sx+side*.17,y+wh/2+.075,wz,.38,.12,ww+.30);
+      box(d,M.dark,sx+side*.055,y,wz,.035,wh,.035);
     }
   }
   function artDeco(d,x,z,width,height,color,index){
     const depth=7.5;
     shadow(d,x,z,width,depth);
     shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
-    box(d,color,x,BASE+height/2,z,width,height,depth);
+    masonry(d,color,x,BASE+height/2,z,width,height,depth);
     // Rounded staircase tower, setback roof, three vertical fins and thin
     // horizontal eyebrows are the distinctive Streamline Moderne silhouette.
     cylinder(d,color,x-width*.43,BASE+height*.5,z+depth*.1,1.8,height,1.12);
@@ -92,6 +118,7 @@ export function createCoastalCity(scene, segs) {
     const floors=Math.max(3,Math.floor(height/2.65));
     for(let row=1;row<floors;row++) box(d,M.ivory,x,BASE+row*height/floors,z+depth*.5+.20,width+.15,.15,.65);
     windows(d,x,z,width*.83,height-2,depth, floors,Math.max(3,Math.floor(width/2.2)));
+    sideWindows(d,x,z,width,height-2,depth,floors);
     // Shaded entrance canopy and paired doors.
     box(d,M.dark,x,BASE+1.35,z+depth/2+.08,2.2,2.7,.12);
     box(d,M.gold,x,BASE+1.35,z+depth/2+.17,.05,2.7,.08);
@@ -118,6 +145,13 @@ export function createCoastalCity(scene, segs) {
     for(let row=0;row<floors;row++)for(let col=0;col<5;col++)if(random()>.74){
       box(d,M.window,x-width*.4+col*width/5,BASE+3.1+row*height/floors,z+depth/2+.08,width*.15,1.45,.045);
     }
+    // Side elevations are visible from the travelling camera too. Their window
+    // grid and slab returns must continue around the corner, not stop at +Z.
+    for(const side of[-1,1]){
+      for(let col=1;col<4;col++)box(d,M.gold,x+side*(width/2+.08),BASE+2+height*.5,z-depth/2+depth*col/4,.08,height,.055);
+      for(let row=0;row<floors;row++)for(let col=0;col<4;col++)if((row*7+col*3+index)%9===1)
+        box(d,M.window,x+side*(width/2+.05),BASE+3.1+row*height/floors,z-depth*.375+col*depth/4,.045,1.45,depth*.18);
+    }
     // Terraced upper crown and a horizontal rooftop pool/parapet.
     box(d,M.ivory,x,BASE+height+2.2,z,width+1.0,.38,depth+1);
     box(d,M.dark,x+.9,BASE+height+3.1,z-1,width*.66,1.45,depth*.62);
@@ -127,11 +161,12 @@ export function createCoastalCity(scene, segs) {
     const depth=8.8, floors=Math.max(3,Math.floor(height/2.8));
     shadow(d,x,z,width+2,depth+2);
     shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
-    box(d,color,x,BASE+height/2,z,width,height,depth);
+    masonry(d,color,x,BASE+height/2,z,width,height,depth);
     // A projecting side stair core and a deeply recessed central lobby.
     box(d,M.ivory,x-width*.41,BASE+height/2,z+.45,width*.12,height+.5,depth+1.2);
     box(d,M.dark,x,BASE+1.6,z+depth/2+.03,3.1,3.2,.13);
     windows(d,x,z,width*.88,height-2,depth,floors,Math.max(3,Math.floor(width/2.3)),true);
+    sideWindows(d,x,z,width,height-2,depth,floors);
     box(d,M.ivory,x,BASE+height+.15,z,width+1,.3,depth+1.2);
     box(d,color,x-width*.08,BASE+height+1.1,z-1.4,width*.7,1.8,depth*.56);
     box(d,M.ivory,x-width*.08,BASE+height+2.04,z-1.4,width*.74,.15,depth*.60);
@@ -142,7 +177,8 @@ export function createCoastalCity(scene, segs) {
   function villa(d,x,z,width,color){
     shadow(d,x,z,width,10);
     shadowVolumes.push({x,y:BASE+2,z,w:width,h:4,d:7});
-    box(d,color,x,BASE+2,z,width,4,7);
+    masonry(d,color,x,BASE+2,z,width,4,7);
+    sideWindows(d,x,z,width,2.4,7,1);
     box(d,M.ivory,x,BASE+4.12,z,width+1,.24,8);
     box(d,M.glass,x+width*.13,BASE+1.9,z+3.55,width*.51,2.7,.10);
     for(let i=0;i<4;i++)box(d,M.gold,x-width*.11+i*width*.14,BASE+1.9,z+3.65,.06,2.8,.08);

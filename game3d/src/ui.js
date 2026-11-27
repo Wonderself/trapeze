@@ -1,3 +1,5 @@
+import {initCharacterSelect} from './character-select.js';
+
 // Secondary controls stay behind one optional settings sheet.
 const sheet = document.getElementById('settingsDialog');
 const openButton = document.getElementById('settingsBtn');
@@ -26,3 +28,5 @@ addEventListener('keydown', event => {
   event.preventDefault(); event.stopImmediatePropagation(); sheet.close();
 }, true);
 document.getElementById('dailyBtn').addEventListener('click', () => sheet.close(), true);
+
+initCharacterSelect();

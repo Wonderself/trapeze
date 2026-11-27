@@ -17,7 +17,7 @@
 <style>
 @font-face{font-family:'Trapeze Display';src:url('/fonts/display.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Trapeze Interface';src:url('/fonts/interface.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
-:root{color-scheme:dark;--white:#fffaf3;--peach:#ffc8af;--pink:#f493ba;--mint:#a6f1d9;--ink:#132537;--glass:rgba(20,30,49,.74)}
+:root{--ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-inset-right,0px);--ui-safe-bottom:env(safe-area-inset-bottom,0px);--ui-safe-left:env(safe-area-inset-left,0px);color-scheme:dark;--white:#fffaf3;--peach:#ffc8af;--pink:#f493ba;--mint:#a6f1d9;--ink:#132537;--glass:rgba(20,30,49,.74)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#16344d;color:var(--white);font-family:'Trapeze Interface','Arial Narrow',Arial,sans-serif;font-weight:600;user-select:none;-webkit-user-select:none}
 button,input,summary{font:inherit}button{color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:5px}
@@ -26,34 +26,41 @@ button{transition:background .15s,transform .15s,opacity .15s}button:active{tran
 #app{position:fixed;inset:0;outline:none}canvas{display:block;width:100%;height:100%}
 .screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(14,25,42,.45);backdrop-filter:blur(8px)}
 #menu{padding:0;background:linear-gradient(90deg,rgba(11,25,42,.22),transparent 56%);backdrop-filter:none;pointer-events:none}
-.menuTop{--brand-size:clamp(58px,5.5vw,78px);position:absolute;top:max(48px,env(safe-area-inset-top));left:clamp(30px,5.4vw,88px);width:365px;height:220px;isolation:isolate}
+.menuTop{--brand-size:clamp(58px,5.5vw,78px);position:absolute;top:max(48px,var(--ui-safe-top));left:max(clamp(30px,5.4vw,88px),var(--ui-safe-left));width:365px;height:220px;isolation:isolate}
 .sunset-crest{position:absolute;right:0;top:10px;z-index:-1;width:154px;height:194px;border:5px solid #101117;border-radius:78px 78px 7px 7px;transform:rotate(8deg);background:linear-gradient(180deg,#ffcb7d 0%,#ffadb0 32%,#c39ad8 65%,#69cbd6 100%);box-shadow:4px 6px 0 #101117;overflow:hidden}
 .sunset-crest::after{content:'';position:absolute;inset:56% 0 0;background:repeating-linear-gradient(180deg,transparent 0 13px,#13151d 13px 16px)}
 .sunset-crest svg{position:absolute;inset:8% 9%;width:82%;height:85%;fill:none;stroke:#15161d;stroke-width:8;stroke-linejoin:round;stroke-linecap:square}
 #title{position:relative;font-family:'Trapeze Display','Arial Black',sans-serif;font-size:var(--brand-size);font-weight:400;line-height:.78;letter-spacing:-.075em;text-align:left;transform:none;filter:none;margin:16px 0 0;overflow:visible}
 #title .logo-line{position:relative;display:block;width:max-content;max-width:none;padding:0;color:#fffefb;background:none;-webkit-text-stroke:8px #111219;paint-order:stroke fill;text-shadow:0 6px 0 #111219;}
 #title .logo-bottom{font-size:1.36em;letter-spacing:-.06em;margin-top:.05em}
-.menuBottom{position:absolute;left:clamp(28px,5.4vw,88px);bottom:max(46px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;width:228px;pointer-events:auto}
-.pickRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.pick{position:relative;background:#090b13bf;border:1px solid #ffffff65;min-width:96px;min-height:44px;padding:10px 8px;font-size:16px;font-weight:700;letter-spacing:1.3px;color:#fffaf3;text-shadow:0 2px 8px #13253755;display:flex;align-items:center;justify-content:center;gap:9px}
-.pick::before{content:'';width:6px;height:6px;border-radius:50%;background:#a4d2f0;opacity:.55}.pick.claire::before{background:#ffb7d1}
-.pick::after{content:'';position:absolute;bottom:2px;left:10px;right:10px;height:3px;background:linear-gradient(90deg,#f291bb,#a2e7ed);transform:scaleX(0);transition:transform .18s}
-.pick.sel{background:#fffefb;color:#111219;border-color:#fffefb}.pick.sel::before{opacity:1}.pick.sel::after{transform:scaleX(1)}.pick:hover{color:var(--white);background:#151724}.pick.sel:hover{background:#fffefb;color:#111219}
+.menuBottom{position:absolute;left:auto;right:max(clamp(30px,5.4vw,88px),var(--ui-safe-right));bottom:max(38px,var(--ui-safe-bottom));display:flex;flex-direction:column;align-items:stretch;width:454px;pointer-events:auto}
+.pickRow{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:14px;margin-bottom:18px}
+.pick{position:relative;display:flex;flex-direction:column;padding:0;min-width:0;height:330px;overflow:hidden;text-align:left;color:#fffaf3;background:#10151f;border:1px solid #ffffff4d;box-shadow:0 12px 28px #06111e26;isolation:isolate}
+.portrait-view{position:relative;display:block;flex:1;min-height:0;width:100%;overflow:hidden;background:radial-gradient(ellipse at 52% 43%,#415f76,#1d3449 57%,#111e2c)}
+.pick.claire .portrait-view{background:radial-gradient(ellipse at 48% 43%,#8a5b69,#4d3447 57%,#211f30)}
+.portrait-view::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff06 0%,transparent 50%,#11182388 100%)}
+.portrait-canvas{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform .25s ease-out}
+.pick-name{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;min-height:48px;padding:11px 16px;background:#10151fe8;color:#fffaf3;font-size:17px;font-weight:700;letter-spacing:1.6px}
+.pick-check{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;opacity:0;}
+.pick::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f291bb,#a2e7ed);transform:scaleX(0);}
+.pick.sel{border-color:#fffaf3;box-shadow:0 0 0 1px #fffaf3,0 14px 34px #06111e40}
+.pick.sel .pick-name{background:#fffaf3;color:#10151f}.pick.sel .pick-check{opacity:1}.pick.sel::after{transform:scaleX(1)}
+@media (hover:hover){.pick:hover .portrait-canvas{transform:scale(1.025)}}.pick:hover{border-color:#fffaf3}.pick:active{transform:scale(.99)}
 .btn{min-height:56px;padding:16px 28px;display:inline-flex;align-items:center;justify-content:center;gap:18px;background:var(--white);color:#111219;border:2px solid #111219;border-radius:0;font-size:22px;font-weight:800;letter-spacing:2px;box-shadow:4px 5px 0 #111219}
 .btn:hover{background:#fff}.btn.ghost{background:transparent;color:var(--white);box-shadow:none;border:1px solid #fff5;letter-spacing:1.5px;font-size:16px;min-height:48px}
 #playBtn{position:relative;width:100%;height:62px;justify-content:space-between;padding:16px 24px;box-shadow:4px 5px 0 #111219}#playBtn::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f295be 0%,#ffc989 45%,#86d5e0 100%)}
 #playBtn svg{width:13px;height:13px;fill:currentColor}
 .icon-button{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;background:#0c0e17c9;border:2px solid #fffdf3;border-radius:3px;color:var(--white);backdrop-filter:blur(8px)}
 .icon-button:hover{background:#ffffff22}.icon-button svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#settingsBtn{position:absolute;top:max(28px,env(safe-area-inset-top));right:max(30px,env(safe-area-inset-right));pointer-events:auto}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:none;align-items:center;gap:22px;padding:max(28px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-left));pointer-events:none;text-shadow:2px 2px 0 #111219,-1px -1px 0 #111219,1px -1px 0 #111219,-1px 1px 0 #111219}
+#settingsBtn{position:absolute;top:max(28px,var(--ui-safe-top));right:max(30px,var(--ui-safe-right));pointer-events:auto}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:none;align-items:center;gap:22px;padding:max(28px,var(--ui-safe-top)) max(32px,var(--ui-safe-left));pointer-events:none;text-shadow:2px 2px 0 #111219,-1px -1px 0 #111219,1px -1px 0 #111219,-1px 1px 0 #111219}
 #score{font-family:'Trapeze Interface','Arial Narrow',sans-serif;font-size:38px;font-weight:800;letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1;transition:transform .14s}
 #score.pop{animation:score-pop .28s ease-out}@keyframes score-pop{40%{transform:scale(1.12)}}
 #lives{font-size:15px;letter-spacing:4px;color:#fff5ec;opacity:.92}
-#pauseBtn{position:fixed;right:max(30px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));z-index:7;background:#0c0e17c9}
-#tapBtn{position:fixed;right:max(30px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));z-index:6;width:86px;height:86px;display:none;align-items:center;justify-content:center;border:2px solid #fffaf3;border-radius:50%;background:#11131a88;backdrop-filter:blur(6px);box-shadow:inset 0 0 0 6px #11121999,0 3px 0 #111219;color:transparent;font-size:0;touch-action:none}
+#pauseBtn{position:fixed;right:max(30px,var(--ui-safe-right));top:max(22px,var(--ui-safe-top));z-index:7;background:#0c0e17c9}
+#tapBtn{position:fixed;right:max(30px,var(--ui-safe-right));bottom:max(30px,var(--ui-safe-bottom));z-index:6;width:86px;height:86px;display:none;align-items:center;justify-content:center;border:2px solid #fffaf3;border-radius:50%;background:#11131a88;backdrop-filter:blur(6px);box-shadow:inset 0 0 0 6px #11121999,0 3px 0 #111219;color:transparent;font-size:0;touch-action:none}
 #tapBtn::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--white);box-shadow:0 0 15px #fff5;transition:transform .12s,border-radius .12s}
-#tapBtn.holding::before{transform:scale(1.6)}#tapBtn.ready{border-color:var(--mint);background:#a6f1d92a;box-shadow:inset 0 0 0 6px #a6f1d91a,0 0 28px #a6f1d925}#tapBtn.ready::before{background:var(--mint)}
+#tapBtn.holding::before{transform:scale(1.6)}#tapBtn.ready{border-color:var(--mint);background:#a6f1d92a;box-shadow:inset 0 0 0 6px #a6f1d91a,0 0 28px #a6f1d925}#tapBtn.ready::before{background:var(--mint)}#tapBtn.prepared::before{border-radius:2px;transform:rotate(45deg) scale(1.4);background:var(--pink)}
 #tapBtn.flying::before{transform:rotate(45deg);border-radius:2px;width:14px;height:14px}#tapBtn:active{transform:scale(.95)}
 @media (hover:none),(pointer:coarse){#tapBtn.on{display:flex}}
 #combo{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:6;pointer-events:none;opacity:0;color:var(--white);font-size:18px;font-weight:700;text-shadow:0 2px 10px #16253766;transition:opacity .2s}
@@ -86,8 +93,28 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 #photoWrap{display:none;width:min(280px,72vw)}#photoWrap.show{display:block}#photoImg{display:block;width:100%;border-radius:6px}
 #entryTitle{font-size:22px;font-weight:600;letter-spacing:-.5px;margin-bottom:12px}#entryRank,#entryScore{font-size:13px;color:#ffffffb3;line-height:1.8}
 #entryInput{display:block;width:min(300px,88vw);padding:16px;margin:24px 0 16px;text-align:center;background:#ffffff0e;color:var(--white);border:1px solid #ffffff42;border-radius:4px;font-size:20px;user-select:text;-webkit-user-select:text}#entryInput::placeholder{color:#ffffff62}#entryOk{min-width:180px}
-@media (max-width:600px){.menuTop{--brand-size:clamp(42px,12vw,65px);top:max(72px,env(safe-area-inset-top));left:26px;width:calc(var(--brand-size) * 5.2 + 34px);height:180px}.sunset-crest{right:4px;top:0;width:122px;height:154px;border-width:4px}#title{margin-top:12px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}.menuBottom{left:50%;transform:translateX(-50%);bottom:max(32px,env(safe-area-inset-bottom));width:220px}#settingsBtn{right:20px;top:20px;width:44px;height:44px}#hud{padding:24px 22px;gap:14px}#score{font-size:34px}#lives{font-size:13px;letter-spacing:3px}#pauseBtn{right:18px;top:18px}#tapBtn{right:24px;bottom:28px;width:82px;height:82px}#settingsDialog{inset:12px 12px auto auto;width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:20px}#settingsDialog .drawer-head{margin-bottom:10px}}
-@media (max-height:500px) and (orientation:landscape){.menuTop{--brand-size:50px;top:26px;left:34px;width:260px;height:160px}.sunset-crest{width:110px;height:144px;right:0;top:0}#title{margin-top:11px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}.menuBottom{left:34px;bottom:24px;transform:none;width:200px}.pickRow{margin-bottom:9px}.pick{min-height:44px;font-size:15px;min-width:84px}#playBtn{height:50px;min-height:50px}#settingsBtn{right:24px;top:20px}#tapBtn{width:72px;height:72px;right:28px;bottom:24px}#hud{padding:24px 28px}#pauseBtn{right:24px;top:18px}.screen{padding:18px}#pauseTitle{margin-bottom:18px}#pauseSettingsBtn{margin-top:12px}#settingsDialog{max-height:calc(100dvh - 24px);inset:12px 12px auto auto;padding:16px 20px}#settingsDialog .drawer-head{margin-bottom:4px}#settingsDialog .setting-row,#settingsDialog summary,#settingsDialog .drawer-action{min-height:50px}#over{padding:26px;gap:12px}}
+@media (max-width:600px){
+ .menuTop{--brand-size:clamp(39px,11.2vw,60px);top:max(58px,var(--ui-safe-top));left:max(24px,var(--ui-safe-left));width:calc(var(--brand-size) * 5.2 + 34px);height:170px}
+ .sunset-crest{right:4px;top:0;width:112px;height:142px;border-width:4px}#title{margin-top:12px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}
+ .menuBottom{left:max(22px,var(--ui-safe-left));right:max(22px,var(--ui-safe-right));bottom:max(26px,var(--ui-safe-bottom));width:auto}.pickRow{gap:12px;margin-bottom:16px}.pick{height:320px}.pick-name{padding:11px 13px;min-height:46px;font-size:17px}
+ #settingsBtn{right:max(20px,var(--ui-safe-right));top:max(20px,var(--ui-safe-top));width:44px;height:44px}#hud{padding:24px 22px;gap:14px}#score{font-size:34px}#lives{font-size:13px;letter-spacing:3px}#pauseBtn{right:18px;top:18px}#tapBtn{right:24px;bottom:28px;width:82px;height:82px}
+ #settingsDialog{inset:12px 12px auto auto;width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:20px}#settingsDialog .drawer-head{margin-bottom:10px}
+}
+@media (max-width:600px) and (max-height:700px) and (orientation:portrait){
+ .menuTop{--brand-size:38px;top:max(38px,var(--ui-safe-top));left:max(22px,var(--ui-safe-left));height:144px}.sunset-crest{height:125px;width:100px}.menuBottom{bottom:max(20px,var(--ui-safe-bottom));left:max(20px,var(--ui-safe-left));right:max(20px,var(--ui-safe-right))}.pick{height:260px}.pickRow{gap:10px;margin-bottom:12px}.pick-name{min-height:44px;padding:10px 12px;font-size:16px}#playBtn{height:56px;min-height:56px}
+}
+@media (max-width:350px) and (orientation:portrait){.menuTop{--brand-size:35px;top:max(42px,var(--ui-safe-top))}.sunset-crest{height:118px;width:94px}.pick{height:250px}.pick-name{font-size:15px;padding:10px}.pick-check{width:18px;height:18px}.menuBottom{left:max(18px,var(--ui-safe-left));right:max(18px,var(--ui-safe-right))}}
+@media (max-height:500px) and (orientation:landscape){
+ .menuTop{--brand-size:49px;top:max(28px,var(--ui-safe-top));left:max(34px,var(--ui-safe-left));width:256px;height:158px}.sunset-crest{width:110px;height:144px;right:0;top:0}#title{margin-top:11px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}
+ .menuBottom{left:auto;right:max(30px,var(--ui-safe-right));bottom:max(24px,var(--ui-safe-bottom));width:332px}.pickRow{gap:12px;margin-bottom:12px}.pick{height:218px}.pick-name{min-height:42px;padding:9px 12px;font-size:16px}#playBtn{height:50px;min-height:50px}
+ #settingsBtn{right:max(24px,var(--ui-safe-right));top:max(18px,var(--ui-safe-top))}#tapBtn{width:72px;height:72px;right:28px;bottom:24px}#hud{padding:24px 28px}#pauseBtn{right:24px;top:18px}.screen{padding:18px}#pauseTitle{margin-bottom:18px}#pauseSettingsBtn{margin-top:12px}
+ #settingsDialog{max-height:calc(100dvh - 24px);inset:12px 12px auto auto;padding:16px 20px}#settingsDialog .drawer-head{margin-bottom:4px}#settingsDialog .setting-row,#settingsDialog summary,#settingsDialog .drawer-action{min-height:50px}#over{padding:26px;gap:12px}
+}
+@media (min-width:601px) and (max-width:1000px) and (min-height:501px) and (orientation:landscape){
+ .menuTop{--brand-size:47px;left:max(28px,var(--ui-safe-left));width:248px;height:164px}.sunset-crest{width:108px;height:140px}.menuBottom{width:390px;right:max(28px,var(--ui-safe-right));bottom:max(28px,var(--ui-safe-bottom))}.pick{height:256px}
+}
+@media (min-width:601px) and (orientation:portrait){.menuTop{--brand-size:65px;left:max(44px,var(--ui-safe-left));top:max(58px,var(--ui-safe-top))}.menuBottom{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100vw - 80px));bottom:max(54px,var(--ui-safe-bottom))}.pick{height:380px}}
+@media (max-width:650px) and (max-height:500px) and (orientation:landscape){.menuTop{--brand-size:32px;left:max(26px,var(--ui-safe-left));width:184px}.sunset-crest{width:78px;height:104px}.menuBottom{right:max(20px,var(--ui-safe-right));bottom:max(14px,var(--ui-safe-bottom));width:286px}.pick{height:min(176px,calc(100dvh - 124px - var(--ui-safe-top) - var(--ui-safe-bottom)))}.pickRow{margin-bottom:10px}.pick-name{min-height:40px;font-size:15px}#playBtn{height:48px;min-height:48px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -95,7 +122,7 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 <div id="app" tabindex="-1" aria-label="Trapeze game"></div>
 <div id="hud"><div id="score" aria-label="Score">0</div><div id="lives" role="img" aria-label="3 lives">❤❤❤</div></div>
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-<button id="tapBtn" aria-label="Hold to swing, release to fly, tap in flight to flip"></button>
+<button id="tapBtn" aria-label="Hold to swing and release to fly. In normal flight, hold for the next swing. Swipe up while holding to prepare a flip; tap in a prepared jump to tuck or extend."></button>
 <div id="combo" aria-hidden="true"></div><div id="flash"></div>
 
 <main id="menu" class="screen">
@@ -106,8 +133,8 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <button id="settingsBtn" class="icon-button" aria-label="Open settings" aria-haspopup="dialog" aria-controls="settingsDialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9.5 3-.6 2-1.7 1-2.1-.5-2.4 4.1 1.5 1.5v1.8l-1.5 1.5 2.4 4.1 2.1-.5 1.7 1 .6 2h5l.6-2 1.7-1 2.1.5 2.4-4.1-1.5-1.5v-1.8l1.5-1.5-2.4-4.1-2.1.5-1.7-1-.6-2Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <div class="menuBottom">
     <div class="pickRow" role="group" aria-label="Choose your acrobat">
-      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Play as Marc">MARC</button>
-      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Play as Claire">CLAIRE</button>
+      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="marc" aria-hidden="true"></canvas></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
+      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="claire" aria-hidden="true"></canvas></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
     </div>
     <button id="playBtn" class="btn">PLAY<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 1 11 7-11 7Z"/></svg></button>
   </div>
@@ -119,13 +146,13 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <div class="setting-row"><span>Reduce flashes</span><button id="fxBtn" class="switch" aria-label="Reduce flashes" aria-pressed="false"></button></div>
   <button id="dailyBtn" class="drawer-action">Daily run<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
   <details id="recordsDetails"><summary>Scores<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div id="best" class="hidden"></div><div id="menuBoard" class="board"></div></details>
-  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Hold</b><span>Swing</span></p><p><b>Release</b><span>Fly</span></p><p><b>Tap in the air</b><span>Flip</span></p><small>Space · Mouse · Touch · Controller A</small></div></details>
+  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Hold</b><span>Swing</span></p><p><b>Release</b><span>Fly</span></p><p><b>F · swipe up</b><span>Prepare flip</span></p><p><b>In flight</b><span>Hold for next swing</span></p><p><b>Prepared jump</b><span>Tap to tuck / extend</span></p><small>Space · Mouse · Touch · Controller A</small></div></details>
 </dialog>
 
 <div id="pause" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><button id="pauseMenuBtn" class="btn ghost">HOME</button>
   <button id="pauseSettingsBtn" class="icon-button" aria-label="Open settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
-  <div id="pauseHelp" class="support-only">Mouse or Space · Touch · Controller A: hold to swing, release to fly, tap in flight to flip.</div>
+  <div id="pauseHelp" class="support-only">Mouse or Space · Touch · Controller A: hold to swing, release to fly. In normal flight, hold for the next swing. F or swipe up while holding prepares a flip; only a prepared jump allows tapping to tuck or extend.</div>
 </div>
 <div id="over" class="screen hidden">
   <h2 id="bigmsg">Nice flying!</h2><div id="bigsub">0</div><div id="newBest" class="hidden">NEW BEST</div>

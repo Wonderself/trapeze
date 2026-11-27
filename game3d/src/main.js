@@ -1,22 +1,19 @@
 import * as THREE from 'three';
 import { createStage } from './scene.js';
-import { PHYSICS_DT, stepPendulum, planIntercept, projectileAt } from './flight.js';
+import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, planReachLaunch, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed } from './flight.js';
 import { createWorld } from './world.js';
+import { createCourse, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
-import { createHero, poseHero, GRIP_Y } from './player.js';
+import { createHero, poseHero, GRIP_Y, COM_Y, getCOM, getInertia } from './player.js';
 import { initAudio, updateAudio, setWorld as setAudioWorld, setMuted, audioState, sfx, flightAudio } from './audio.js';
 import { netConfigured, netSetConfig, fetchWorldTop, submitWorldScore, netNewRun, SCORE_MAX } from './net.js';
 
 /* ══════════════ TUNING ══════════════ */
 const PY0 = 6.2;          // base pivot height
 const L = 3.3;            // rope length
-const GP = 19;            // pendulum gravity
-const GF = 15;            // fall gravity
+const GF = REAL_GRAVITY;            // fall gravity
 const AMP_MIN = 0.85, AMP_MAX = 1.25;   // pumpable swing amplitude
 const SOLO_AMP = 0.42;    // idle swing of un-held bars
-const BARS_PER_WORLD = 12;
-const NWORLDS = 4;                        // Circus → Jungle → Beach → Space
-const NBARS = BARS_PER_WORLD * NWORLDS;
 const WORLD_NAMES = ['Marina', 'Ocean Drive', 'Palm Coast', 'Skyline'];
 const JUNGLE_W = 1, BEACH_W = 2, SPACE_W = 3;
 const NET_Y = -3.6;                       // safety-net height (one save per world)
@@ -137,31 +134,8 @@ let worldRows = null;                   // last fetched world top-10, or null
 let worldLoading = false, worldFetchP = null;
 let lastNetSubmit = null;               // {i, s} of this device's last world submission (for highlight)
 
-/* deterministic layout rng (stable for tests) */
-let _s = 20260718;
-const rnd = () => { _s = (_s * 1103515245 + 12345) & 0x7fffffff; return _s / 0x7fffffff; };
-
-/* ══════════════ LAYOUT (varied rail across 4 worlds) ══════════════ */
-const barDefs = [];
-{
-  // per-world gap ranges — Jungle tighter (its bars drift on X), Beach medium (wind)
-  const SPAN = [[4.5, 7.5], [4.2, 5.6], [4.5, 6.5], [4.5, 7.5]];
-  let x = 0;
-  for (let i = 0; i < NBARS; i++) {
-    const w = Math.floor(i / BARS_PER_WORLD);
-    const first = i % BARS_PER_WORLD === 0;
-    if (i > 0) {
-      const [lo, hi] = SPAN[w];
-      x += i < 4 ? 4.5 + rnd() * 1.0 : lo + rnd() * (hi - lo);  // gentle start
-    }
-    const py = PY0 + (i === 0 || first ? 0 : rnd() * 2.4 - 1.2); // world-entry bar is easy
-    const def = { x, py, w };
-    if (w === JUNGLE_W && !first) {  // Jungle mechanic: bars slowly drift on X
-      def.mv = 0.6 + rnd() * 0.4; def.mvSpd = 0.45 + rnd() * 0.3; def.mvPh = rnd() * 6.28;
-    }
-    barDefs.push(def);
-  }
-}
+/* The exact same authored rail is exercised by the physical tour test. */
+const barDefs = createCourse();
 const LEVEL_LEN = barDefs[NBARS - 1].x;
 const worldSegs = [];
 for (let w = 0; w < NWORLDS; w++) {
@@ -192,7 +166,7 @@ for (let i = 0; i < NBARS; i++) {
   const { x, py, w, mv, mvSpd, mvPh } = barDefs[i];
   const g = new THREE.Group();
   const ropes = [-1, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L, 7), ropeMats[w]));
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.5, 12), barMat);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 1.5, 12), barMat);
   bar.rotation.x = Math.PI / 2;
   bar.castShadow = true;
   ropes.forEach((rope) => {
@@ -214,7 +188,7 @@ for (let i = 0; i < NBARS; i++) {
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 2.6), anchorMat); support.add(rail);
   const footing = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.22, 10), supportMat);
   footing.position.set(0, -8.7, -3.2); support.add(footing);
-  bars.push({ x, bx: x, py, w, mv, mvSpd, mvPh, support, mast, boom, rail, theta: (i % 2 ? 1 : -1) * SOLO_AMP * rnd(), omega: 0, g, ropes, bar, anchors });
+  bars.push({ x, bx: x, py, w, mv, mvSpd, mvPh, support, mast, boom, rail, theta: barDefs[i].theta, omega: 0, g, ropes, bar, anchors });
 }
 const bobPos = (b) => new THREE.Vector3(b.x + L * Math.sin(b.theta), b.py - L * Math.cos(b.theta), 0);
 const hangPos = (b) => bobPos(b).add(new THREE.Vector3(0, -HANG, 0));
@@ -314,20 +288,14 @@ for (let w = 0; w < NWORLDS; w++) {
 }
 
 /* ══════════════ DAILY LAYOUT (3D-7) — same X rail, heights & drifts re-rolled from the UTC date ══════════════ */
-const basePy = barDefs.map((d) => ({ py: d.py, mv: d.mv, mvSpd: d.mvSpd, mvPh: d.mvPh }));
 function applyLayout(daily, seed = dailySeed()) {
-  let s = daily ? (seed * 2654435761) % 0x7fffffff : 0;
-  const drnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const next = daily ? createCourse(seed) : createCourse();
   for (let i = 0; i < NBARS; i++) {
-    const d = barDefs[i], first = i % BARS_PER_WORLD === 0, b = bars[i];
-    if (daily) {
-      d.py = i === 0 || first ? PY0 : PY0 + drnd() * 2.4 - 1.2;
-      if (d.mv !== undefined) { d.mv = 0.6 + drnd() * 0.4; d.mvSpd = 0.45 + drnd() * 0.3; d.mvPh = drnd() * 6.28; }
-    } else {
-      d.py = basePy[i].py; d.mv = basePy[i].mv; d.mvSpd = basePy[i].mvSpd; d.mvPh = basePy[i].mvPh;
-    }
-    b.py = d.py; b.mv = d.mv; b.mvSpd = d.mvSpd; b.mvPh = d.mvPh;
-    b.anchors.forEach((anchor) => { anchor.position.y = d.py; });
+    Object.assign(barDefs[i], next[i]);
+    const b = bars[i];
+    Object.assign(b, next[i]);
+    b.ropeImpulse = 0;
+    b.anchors.forEach(anchor => { anchor.position.y = b.py; });
   }
   // stars & rings follow the re-rolled heights (X stays fixed so the 4 worlds' décor is untouched)
   let si = 0;
@@ -446,10 +414,17 @@ function updateWind(dt) {
 
 /* ══════════════ HERO & STATE ══════════════ */
 let hero = createHero('marc');
+const playableHeroes = new Map([['marc', hero]]);
 scene.add(hero);
 
 const G = {
   mode: 'menu', char: 'marc',
+  com: new THREE.Vector3(), comVelocity: new THREE.Vector3(),
+  body: { length: BODY_REST_LENGTH * 0.92, restLength: BODY_REST_LENGTH * 0.92, lengthV: 0, angle: -0.8, omega: 0 },
+  charge: 0, attitude: -0.8, angularMomentum: 0, tuckFraction: 0, tuckWanted: false,
+  figureArmed: false, figureCharge: 0, preparedRelease: false, trickStartedAt: 0,
+  releasePose: null, incomingPose: null, releaseTheta: 0, releaseOmega: 0, releaseAttitude: 0,
+  catchDisplacement: 0, catchEnergyBefore: 0, catchEnergyAfter: 0,
   active: 0, state: 'swing',            // swing | fly | fumble
   score: 0, combo: 0, comboT: 0, lives: 3,
   t: 0, spin: 0,
@@ -473,22 +448,14 @@ const IDLE_PAUSE_AFTER = 20;
 // A second finger or an unrelated button must never release the grip held by
 // the first finger, Space, or a gamepad. Keep ownership until its own release.
 const heldInputs = new Set();
-let activePointerId = null;
-function clearHeldInputs() { heldInputs.clear(); activePointerId = null; G.holding = false; G.armed = false; }
+let activePointerId = null, pointerOrigin = null;
+function clearHeldInputs() { heldInputs.clear(); activePointerId = null; pointerOrigin = null; G.holding = false; G.armed = false; G.figureArmed = false; G.figureCharge = 0; tapBtn.classList.remove('prepared'); }
 
 /* ══════════════ MENU PODIUM — legacy section marker; coastal pier staging ══════════════ */
 const PODX = -7, PODTOP = -3.5;
 const menuGroup = new THREE.Group(); scene.add(menuGroup);
-const menuHeroes = {};
-for (const [nm, lx] of [['marc', -1.15], ['claire', 1.15]]) {
-  const h = createHero(nm);
-  poseHero(h, 0, 'idle', 0);
-  const bounds = new THREE.Box3().setFromObject(h);
-  h.userData.standingY = PODTOP - bounds.min.y;
-  h.position.set(PODX + lx, h.userData.standingY, 0.1);
-  h.rotation.y = -0.10;
-  menuGroup.add(h); menuHeroes[nm] = h;
-}
+const menuHeroes = {}; // Portrait cards own the character selection.
+menuGroup.visible = false;
 // A live outdoor scene is the title screen. Cinematic replay remains an optional
 // API for old links; opening the game never hides the title or delays Play.
 const intro = { active: false, done: true, t: 0 };
@@ -496,11 +463,10 @@ function playIntro() { intro.active = false; intro.done = true; }
 function finishIntro() { intro.active = false; intro.done = true; ui.introLogo.classList.remove('show'); }
 function updateIntro() {}
 function updateMenuSelection() {
-  for (const nm in menuHeroes) {
-    const selected = nm === G.char, h = menuHeroes[nm];
-    h.position.y = h.userData.standingY;
-    h.rotation.y = selected ? -0.10 : -0.22;
-  }
+  document.querySelectorAll('.pick[data-char]').forEach(card => {
+    const selected = card.dataset.char === G.char;
+    card.classList.toggle('sel', selected); card.setAttribute('aria-pressed', String(selected));
+  });
 }
 
 function refreshBest() {
@@ -615,7 +581,7 @@ function enterMenu() {
   G.mode = 'menu';
   clearHeldInputs();
   hero.visible = false;
-  menuGroup.visible = true;
+  menuGroup.visible = false;
   document.getElementById('settingsDialog')?.close();
   ui.attractBar.classList.remove('show');
   ui.hud.style.display = 'none'; tapBtn.classList.remove('on'); trail.visible = false;  // e.g. leaving the demo mid-flight
@@ -633,13 +599,46 @@ function enterMenu() {
   refreshDaily();
 }
 
-function rebuildHero() { scene.remove(hero); hero = createHero(G.char); hero.rotation.y = Math.PI / 2; hero.visible = G.mode !== 'menu'; scene.add(hero); }
-function placeHeroOnBar(b) {
-  // The bar stays horizontal between its two parallel ropes. Keep the acrobat
-  // upright too, so both hands remain on the bar throughout the swing.
-  hero.position.copy(hangPos(b));
-  hero.rotation.z = 0;
+function rebuildHero() {
+  hero.visible = false;
+  if (!playableHeroes.has(G.char)) { const actor = createHero(G.char); playableHeroes.set(G.char, actor); scene.add(actor); }
+  hero = playableHeroes.get(G.char); hero.rotation.y = Math.PI / 2; hero.visible = G.mode !== 'menu';
 }
+function heroScale() { return G.char === 'claire' ? 1.06 : 0.92; }
+function syncHeroToCOM() { hero.position.set(G.com.x, G.com.y - COM_Y, 0); }
+function placeHeroOnBar(b) {
+  const point = suspensionPoint(b, G.body, G.simT, L);
+  G.com.set(point.x, point.y, 0); G.comVelocity.set(point.vx, point.vy, 0);
+  syncHeroToCOM();
+}
+function resetSuspension(b, angle = b.theta) {
+  const scale = heroScale();
+  G.body = { length: BODY_REST_LENGTH * scale, restLength: BODY_REST_LENGTH * scale, lengthV: 0, angle, omega: b.omega };
+  G.attitude = angle; G.angularMomentum = bodyInertia(0, scale) * G.body.omega;
+  G.tuckFraction = 0; G.tuckWanted = false; G.figureArmed = false; G.figureCharge = 0;
+  G.preparedRelease = false; G.trick = false; G.flyT = 0; G.releaseAttitude = angle; G.catchSimAt = -1e6;
+  G.releasePose = G.incomingPose = null;
+  placeHeroOnBar(b);
+}
+function clonePose(pose) {
+  if (!pose) return null;
+  return JSON.parse(JSON.stringify(pose));
+}
+function actualGripTargets(bar) {
+  if (!bar) return null;
+  const point = bobPos(bar), span = hero.userData.gripSpan || 0.34 * heroScale();
+  return [{ x: point.x, y: point.y, z: span }, { x: point.x, y: point.y, z: -span }];
+}
+
+function measuredGripGap(bar) {
+  const point = bobPos(bar);
+  hero.updateMatrixWorld(true);
+  return Math.max(...hero.userData.hands.map(hand => {
+    const p = hand.getWorldPosition(new THREE.Vector3());
+    return Math.hypot(p.x - point.x, p.y - point.y, Math.max(0, Math.abs(p.z - point.z) - 0.73));
+  }));
+}
+
 function vibrate(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 
 /* ══════════════ UI ══════════════ */
@@ -741,10 +740,15 @@ function startGame(daily) {
   G.daily = !!daily;
   G.dailyRunSeed = G.daily ? dailySeed() : null;
   applyLayout(G.daily, G.dailyRunSeed);                          // daily: shared date-seeded rail — otherwise the base one
-  G.mode = 'playing'; G.state = 'swing'; G.active = 0;
+  G.mode = 'playing'; G.state = 'swing'; G.active = 0; G.simT = 0; physicsAccumulator = 0;
   G.score = 0; lastScore = -1; G.combo = 0; G.comboT = 0; G.lives = 3;
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
-  G.releaseAt = G.catchAt = -1e6; G.trickAngle = G.trickVelocity = 0;
+  G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = 0;
+  G.releasePose = G.incomingPose = null; G.preparedRelease = false;
+  G.flyT = 0; G.flyDur = 1; G.launchSpinImpulse = 0; G.releaseReaction = 0;
+  G.catchDisplacement = G.visualCatchCOMJump = G.catchHandGapAfter = 0;
+  G.catchEnergyBefore = G.catchEnergyAfter = 0; G.lastCatchGap = Infinity;
+  G.catchCOMBefore = G.catchCOMAfter = G.catchVisualCOMBefore = G.catchVisualCOMAfter = null;
   G.catchOffset = { x: 0, y: 0 }; G.incomingPitch = 0; G.lateTuck = false;
   previewTimer = 0; previewPlan = null;
   G.grade = ''; G.lastFlips = 0; G.lastFlipBonus = 0; G.trick = false; G.flipRot = 0; G.salute = 0;
@@ -765,7 +769,7 @@ function startGame(daily) {
   for (const r of rings) { r.got = false; r.m.visible = true; }
   rebuildHero();
   layoutBar(bars[0]);
-  placeHeroOnBar(bars[0]);
+  resetSuspension(bars[0], -0.8);
   snapPlayCamera();
   hero.visible = true;
   menuGroup.visible = false;
@@ -832,7 +836,7 @@ function showOver() {
   if (_newHigh) sfx.applause(); else sfx.fanfare();
 }
 
-/* ══════════════ INPUT — hold to grip & pump, let go to fly, tap mid-air to flip ══════════════ */
+/* ══════════════ INPUT — hold to grip & pump, let go to fly, prepare a figure before release; tuck in air ══════════════ */
 function handleDown(source = 'script') {
   initAudio();
   if (G.mode !== 'playing') return;
@@ -840,20 +844,9 @@ function handleDown(source = 'script') {
   if (G.state === 'swing') { heldInputs.add(source); G.holding = true; G.armed = true; }
   else if (G.state === 'fly') {
     heldInputs.add(source); G.holding = true;
-    if (!G.trick) {
-      G.trick = true;
-      const available = G.flyDur * 0.90 - G.flyT;
-      G.lateTuck = available < 0.50;
-      if (!G.lateTuck) {
-        // An early voluntary tuck adds angular momentum. Air drag and an
-        // extended reaching posture brake it; the angle is never rounded to a
-        // whole turn or accelerated into a last-frame landing animation.
-        const freeTime = Math.max(0, available - 0.24);
-        const effective = (1 - Math.exp(-0.65 * freeTime)) / 0.65 + Math.exp(-0.65 * freeTime) * (1 - Math.exp(-14 * 0.24)) / 14;
-        G.trickVelocity = Math.min(16, Math.PI * 2 * 1.025 / Math.max(0.1, effective));
-        G.trickBrakeAt = G.flyT + freeTime;
-      }
-      sfx.flip();
+    if (G.preparedRelease) {
+      G.trick = true; G.trickStartedAt = G.flyT; G.tuckWanted = !G.tuckWanted;
+      G.lateTuck = G.flyDur - G.flyT < 0.45; sfx.flip();
     }
   }
 }
@@ -882,7 +875,7 @@ addEventListener('keyup', (e) => {
 function pointerDown(e) {
   if ((e.pointerType === 'mouse' && e.button !== 0) || activePointerId !== null) return;
   e.preventDefault();
-  activePointerId = e.pointerId;
+  activePointerId = e.pointerId; pointerOrigin = { x: e.clientX, y: e.clientY };
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
   handleDown('pointer');
 }
@@ -891,6 +884,17 @@ function pointerUp(e) {
   activePointerId = null;
   handleUp('pointer');
 }
+function prepareFigure() {
+  if (G.mode !== 'playing' || G.state !== 'swing' || !G.holding) return;
+  G.figureArmed = true;
+  tapBtn.classList.add('prepared');
+}
+addEventListener('pointermove', (e) => {
+  if (e.pointerId === activePointerId && pointerOrigin && pointerOrigin.y - e.clientY > 28 && Math.abs(e.clientX - pointerOrigin.x) < 80) prepareFigure();
+});
+addEventListener('keydown', (e) => {
+  if ((e.code === 'KeyF' || e.code === 'ArrowUp') && !e.repeat && !typingTarget() && G.mode === 'playing') { e.preventDefault(); prepareFigure(); }
+});
 app.addEventListener('pointerdown', pointerDown);
 tapBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); pointerDown(e); });
 addEventListener('pointerup', pointerUp);
@@ -990,7 +994,7 @@ function updateBot() {   // same strategy as the smoke-test bot: pump, release n
     if (!G.holding) handleDown();
     else {
       const b = bars[G.active];
-      if (b.omega > 0 && Math.abs(b.theta - 0.45 * G.pumpAmp) < 0.2 * G.pumpAmp && G.pumpAmp > 1.18 && launchPlan()) handleUp();
+      if (launchPlan()) handleUp();
     }
   } else if (G.state === 'fly' && G.world === BEACH_W && !bot.flipped) { handleDown(); bot.flipped = true; }
 }
@@ -1004,85 +1008,69 @@ addEventListener('keydown', anyRealInput, true);
 addEventListener('pointerdown', anyRealInput, true);
 
 /* ══════════════ RELEASE: graded by timing ══════════════ */
-const goodWindow = () => Math.max(0.24, 0.42 * Math.pow(0.95, G.diffN));
-const perfectWindow = () => Math.max(0.065, 0.12 * Math.pow(0.95, G.diffN));
-const apexGrace = (b, amp) => b.omega > -0.25 && b.omega <= 0.35 && b.theta > 0.62 * amp;
-const releaseDiff = (b, amp) => apexGrace(b, amp) ? 0.2 : Math.abs(b.theta - 0.45 * amp) / amp;
-// One small reach cushion makes a borderline finger lift land instead of
-// fizzling out a few pixels before the next bar, without skipping a bar.
-const reachFor = (base, amp, world) => base * (0.85 + (amp - AMP_MIN) / (AMP_MAX - AMP_MIN) * 0.3) * (world === SPACE_W ? 1.12 : 1) + 0.35;
-function barVelocity(b) {
-  const drift = b.mv ? Math.cos(G.simT * b.mvSpd + b.mvPh) * b.mv * b.mvSpd : 0;
-  return { x: L * b.omega * Math.cos(b.theta) + drift, y: L * b.omega * Math.sin(b.theta) };
-}
+function barVelocity(b) { const p = freeBarPoint(b, G.simT, L); return { x: p.vx, y: p.vy }; }
 function anticipationFor(b, held = G.holding) {
-  if (!held || G.state !== 'swing' || b.omega <= 0) return 0;
-  return THREE.MathUtils.clamp(1 - Math.abs(b.theta) / (G.pumpAmp * 0.9), 0, 1);
+  return held && G.state === 'swing' ? THREE.MathUtils.clamp((G.body.restLength - G.body.length) / 0.28, 0, 1) : 0;
 }
 function motionContext() {
   const b = bars[G.active], catchAge = Math.max(0, G.t - G.catchAt);
   let phase = G.mode === 'paused' ? 'paused' : G.mode === 'playing' ? 'swing' : 'idle';
-  let velocity = barVelocity(b);
+  const velocity = { x: G.comVelocity.x, y: G.comVelocity.y };
   const anticipation = anticipationFor(b);
+  let reachAlpha = G.state === 'swing' ? 1 : 0;
+  const receiver = G.state === 'fly' ? bars[G.flyNext] : b;
   if (G.mode === 'playing' && G.state === 'fly') {
-    velocity = { x: G.flightVelocity.x + G.wind * (G.trick ? 0.06 : 0.16), y: G.flightVelocity.y - G.flightGravity * G.flyT };
     const remaining = G.flyDur - G.flyT;
-    phase = G.flyT < 0.14 ? 'launch' : remaining < 0.25 ? 'reach' : Math.abs(velocity.y) < 1.6 || velocity.y < 0 ? 'apex' : 'rise';
-  } else if (G.mode === 'playing' && G.state === 'fumble') {
-    velocity = { x: G.vel.x, y: G.vel.y }; phase = 'fall';
-  } else if (G.mode === 'playing' && catchAge < 0.38) phase = 'catch';
-  else if (G.mode === 'playing' && anticipation > 0.15) phase = 'anticipation';
-  if (G.mode !== 'playing') velocity = { x: 0, y: 0 };
-  return { phase, flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y),
-    holding: G.holding, pump: G.pumpAmp, anticipation, releaseAnticipation: G.releaseAnticipation,
-    releaseAge: Math.max(0, G.t - G.releaseAt), catchAge, releaseGrade: G.grade,
-    releaseImpulse: G.releaseImpulse, launchImpulse: G.launchImpulse,
-    incomingVelocity: G.incomingVelocity, incomingPitch: G.incomingPitch,
-    catchOffset: G.catchOffset, catchTrickAngle: G.catchTrickAngle, impact: G.impact,
-    trick: G.trick, trickAngle: G.trickAngle, lateTuck: G.lateTuck, theta: b.theta, omega: b.omega };
+    phase = G.flyT < 0.14 ? 'launch' : remaining < 0.30 ? 'reach' : Math.abs(velocity.y) < 1.2 || velocity.y < 0 ? 'apex' : 'rise';
+    if (receiver) {
+      const p = freeBarPoint(receiver, G.simT, L), r = reachEnvelope(p, G.com, velocity, G.active, heroScale());
+      const age = THREE.MathUtils.smoothstep(G.flyT / Math.max(0.1, G.flyDur), 0.48, 0.88);
+      const geometry = 1 - THREE.MathUtils.smoothstep(r.radius, BODY_REACH_MAX * heroScale(), 1.75 * heroScale());
+      const orientation = 1 - THREE.MathUtils.smoothstep(Math.abs(Math.atan2(Math.sin(G.attitude - r.angle), Math.cos(G.attitude - r.angle))), 0.28, 0.70);
+      reachAlpha = age * geometry * orientation;
+    }
+  } else if (G.mode === 'playing' && G.state === 'fumble') phase = 'fall';
+  else if (G.mode === 'playing' && catchAge < 0.45) phase = 'catch';
+  else if (G.mode === 'playing' && anticipation > 0.12) phase = 'anticipation';
+  const gripPoint = receiver ? bobPos(receiver) : null;
+  return { phase, flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
+    bodySwingAngle: G.body.angle, bodySwingOmega: G.body.omega, bodyLength: G.body.length, bodyRestLength: G.body.restLength, bodyLengthRate: G.body.lengthV,
+    attitudeAngle: G.attitude, attitudeOmega: G.angularMomentum / bodyInertia(G.tuckFraction, heroScale()), plannedCatchAngle: G.plannedCatchAngle || 0, physicalInertia: bodyInertia(G.tuckFraction, heroScale()), angularMomentum: G.angularMomentum,
+    holding: G.holding, pump: G.charge, anticipation, releaseAnticipation: G.releaseAnticipation,
+    releaseAge: Math.max(0, G.t - G.releaseAt), catchAge, releaseGrade: G.grade, releasePose: G.releasePose, incomingPose: G.incomingPose,
+    releaseTheta: G.releaseTheta, releaseOmega: G.releaseOmega, releaseImpulse: G.releaseImpulse, launchImpulse: G.launchImpulse,
+    incomingVelocity: G.incomingVelocity, incomingPitch: G.incomingPitch, catchOffset: { x: 0, y: 0 }, catchTrickAngle: 0, impact: G.impact,
+    gripBar: gripPoint ? { x: gripPoint.x, y: gripPoint.y, z: 0 } : null, gripTargets: actualGripTargets(receiver), reachAlpha,
+    trick: G.trick, trickAngle: 0, trickAge: Math.max(0, G.flyT - G.trickStartedAt), tuckFraction: G.tuckFraction, lateTuck: G.lateTuck,
+    setEffort: G.setEffort || 0, figureArmed: G.figureArmed, preparedRelease: G.preparedRelease, theta: b.theta, omega: b.omega };
 }
 function launchPlan() {
-  const b = bars[G.active], next = bars[G.active + 1];
-  if (!next || (b.omega <= 0.15 && !apexGrace(b, G.pumpAmp))) return null;
-  const diff = releaseDiff(b, G.pumpAmp);
-  const quality = diff < perfectWindow() ? 'perfect' : diff < goodWindow() ? 'good' : 'ok';
-  const tangent = { x: L * b.omega * Math.cos(b.theta), y: L * b.omega * Math.sin(b.theta) };
-  const gravity = GF * (b.w === SPACE_W ? 0.78 : 1);
-  const plan = planIntercept({ from: hero.position, velocity: tangent, target: next,
-    time: G.simT, gravity, early: G.active < 4, quality, hang: HANG });
-  return plan ? { ...plan, quality } : null;
+  if (G.state !== 'swing' || !bars[G.active + 1]) return null;
+  return planReachLaunch({ com: G.com, velocity: G.comVelocity, bodyAngle: G.body.angle, attitudeAngle: G.attitude, attitudeOmega: G.angularMomentum / bodyInertia(0, heroScale()), target: bars[G.active + 1], time: G.simT, charge: G.charge, skill: G.active, scale: heroScale(), wind: G.wind * 0.12, gravity: GF });
 }
 function releaseBar() {
   const b = bars[G.active], plan = launchPlan();
-  const naturalVelocity = barVelocity(b);
+  G.releasePose = clonePose(hero.userData.motionState); G.releaseTheta = b.theta; G.releaseOmega = b.omega;
   G.releaseAnticipation = anticipationFor(b, true); G.releaseAt = G.t; G.catchAt = -1e6;
-  b.ropeImpulse = 0.13;
-  G.flyFrom.copy(hero.position); G.flyT = 0; G.spin = 0; G.trickAngle = 0; G.trickVelocity = 0; G.lateTuck = false;
-  G.trick = false; G.flipRot = 0; G.lastFlips = 0; G.lastFlipBonus = 0;
-  G.windOff = 0; G.flightGravity = GF * (b.w === SPACE_W ? 0.78 : 1);
-  if (plan) {
-    G.grade = plan.quality; G.flyMode = 'catch'; G.flyNext = G.active + 1;
-    G.flyDur = plan.duration;
-    G.flightVelocity.set(plan.vx, plan.vy, 0);
-    G.flyTo.set(plan.target.x, plan.target.y, 0);
-    showGrade(G.grade === 'perfect' ? 'PERFECT!' : G.grade === 'good' ? 'NICE RELEASE!' : 'REACH!', G.grade === 'perfect' ? '#ffcf3f' : '#b6ffe6');
-  } else {
-    // A miss keeps the real tangent. The player can see why it went short or
-    // backwards, then retry from this bar rather than watching a canned arc.
-    G.grade = 'fumble'; G.flyMode = 'short'; G.flyNext = -1; G.flyDur = 1.05;
-    G.flightVelocity.set(L * b.omega * Math.cos(b.theta), L * b.omega * Math.sin(b.theta), 0);
-    showGrade(b.omega < 0 ? 'WAIT FOR THE FORWARD SWING' : 'A LITTLE EARLIER', '#ffd3a6');
-  }
-  G.launchImpulse = { x: G.flightVelocity.x - naturalVelocity.x, y: G.flightVelocity.y - naturalVelocity.y };
-  G.releaseImpulse = THREE.MathUtils.clamp(Math.hypot(G.launchImpulse.x, G.launchImpulse.y) / 6, 0, 1);
-  flightFeel.setReducedMotion(reduceMotion());
-  flightFeel.release({ position: hero.position, velocity: G.flightVelocity, quality: G.grade });
-  G.state = plan ? 'fly' : 'fumble';
-  if (!plan) G.vel.copy(G.flightVelocity);
-  G.fovKick = 0.45;
-  trajectory.visible = false; landingHalo.visible = false;
-  trail.visible = true; trailReset(hero.position);
-  vibrate(plan ? 10 : 18); sfx.whoosh();
+  G.releaseAttitude = G.attitude; G.preparedRelease = G.figureArmed && G.figureCharge >= 0.65; G.figureArmed = false;
+  G.flyFrom.copy(G.com); G.flyT = 0; G.flightGravity = GF; G.flightWindAccel = G.wind * 0.12;
+  G.trick = G.preparedRelease; G.trickStartedAt = 0; G.tuckWanted = false; G.tuckFraction = 0; G.flipRot = 0;
+  G.lastFlips = G.lastFlipBonus = 0; G.windOff = 0;
+  const before = { x: G.comVelocity.x, y: G.comVelocity.y };
+  G.grade = plan?.quality || 'fumble'; G.flyMode = plan ? 'catch' : 'short'; G.flyNext = G.active + 1;
+  G.flyDur = plan?.duration || 1.1; G.plannedCatchAngle = plan?.reach.angle || 0;
+  G.flightVelocity.set(plan?.vx ?? before.x, plan?.vy ?? before.y, 0); G.comVelocity.copy(G.flightVelocity);
+  G.launchImpulse = plan?.impulseVector || { x: 0, y: 0 }; G.releaseImpulse = plan?.impulse || 0;
+  const inertia = bodyInertia(0, heroScale()), oldMomentum = G.angularMomentum;
+  const desiredSpin = -6.5 * Math.max(0.65, G.figureCharge);
+  if (G.preparedRelease) G.angularMomentum = inertia * desiredSpin;
+  G.launchSpinImpulse = G.angularMomentum - oldMomentum;
+  G.releaseReaction = applyReleaseReaction(b, G.body, G.launchImpulse, G.launchSpinImpulse, L);
+  G.figureCharge = 0; tapBtn.classList.remove('prepared');
+  G.state = 'fly'; b.ropeImpulse = 0.10;
+  flightFeel.setReducedMotion(reduceMotion()); flightFeel.release({ position: hero.position, velocity: G.comVelocity, quality: G.grade });
+  trajectory.visible = false; landingHalo.visible = false; trail.visible = true; trailReset(hero.position);
+  vibrate(plan ? 10 : 16); sfx.whoosh();
 }
 
 /* ══════════════ CATCH ══════════════ */
@@ -1106,7 +1094,7 @@ function lapComplete() {
   G.state = 'swing'; G.active = 0; G.armed = false; G.holding = false;
   G.windOff = 0; G.netBounce = false; G.world = 0; G.comboT = COMBO_TIME;
   const b = bars[0]; b.theta = -0.8; b.omega = 1.4;
-  placeHeroOnBar(b); hero.rotation.z = 0; trail.visible = false;
+  resetSuspension(b, -0.8); trail.visible = false;
   snapPlayCamera();
   ui.worldTag.textContent = '';
   ui.bannerTxt.textContent = '';
@@ -1116,48 +1104,38 @@ function lapComplete() {
 }
 
 function doCatch(ci) {
-  const flips = Math.floor(G.flipRot / (Math.PI * 2));
-  const fromW = bars[G.active].w;
-  G.active = ci; G.state = 'swing';
-  const caught = bars[ci], previousAngle = caught.theta;
-  const attached = hangPos(caught), targetVelocity = barVelocity(caught);
-  G.catchOffset = { x: hero.position.x - attached.x, y: hero.position.y - attached.y };
-  G.incomingVelocity = { x: G.flightVelocity.x, y: G.flightVelocity.y - G.flightGravity * G.flyT };
-  G.incomingPitch = hero.userData.motionState?.pitch ?? hero.userData.lastMotion?.pitch ?? 0;
-  G.catchTrickAngle = Math.atan2(Math.sin(G.trickAngle), Math.cos(G.trickAngle));
-  G.impact = THREE.MathUtils.clamp(Math.hypot(G.incomingVelocity.x - targetVelocity.x, G.incomingVelocity.y - targetVelocity.y) / 12, 0, 1);
-  G.catchAt = G.t; G.trickVelocity = 0;
-  flightFeel.catch({ impact: G.impact * 12, position: attached });
-  caught.ropeImpulse = 0.08;
-  // Preserve the intercepted bar's real pose and transfer tangential momentum.
-  const arrivingY = G.flightVelocity.y - G.flightGravity * G.flyT;
-  const angular = (G.flightVelocity.x * Math.cos(caught.theta) + arrivingY * Math.sin(caught.theta)) / L;
-  caught.omega = THREE.MathUtils.clamp(caught.omega * 0.25 + angular * 0.75, 0.75, 3.2);
-  G.lastCatchAngleDelta = Math.abs(caught.theta - previousAngle);
-  placeHeroOnBar(caught);
-  G.holding = heldInputs.size > 0; G.armed = G.holding;
-  // The root stayed upright throughout flight. The articulated torso preserves
-  // its incoming pitch and absorbs the load beneath hands constrained to the bar.
-  trail.visible = false;
-  G.combo++; G.comboT = COMBO_TIME;
-  if (G.combo > G.maxCombo) G.maxCombo = G.combo;
-  let gain = (100 + (G.combo - 1) * 25) * (G.grade === 'perfect' ? 2 : 1);
-  let flipBonus = flips > 0 ? 50 * flips * Math.max(1, G.combo) : 0;
-  G.lastFlips = flips; G.lastFlipBonus = flipBonus;
-  G.flipsTot += flips;
-  G.score += gain + flipBonus;
-  G.wScore[bars[ci].w] += gain + flipBonus;
-  showCombo((G.combo > 1 ? `x${G.combo}  ` : '') + `+${gain + flipBonus}`);
-  if (flips > 0) setTimeout(() => showGrade(`FLIP +${flipBonus}`, '#ff6db0'), 120);
-  burst(hero.position, G.grade === 'perfect' ? 40 : 22, false, G.grade === 'perfect' ? 7 : 5);
-  if (G.grade === 'perfect') {
-    G.slowmo = reduceMotion() ? 0.15 : 0.4; G.salute = 0.7; sfx.perfect();
-    // photo finish: capture the best (highest-combo) PERFECT catch of the run
-    if (G.combo === G.maxCombo) capturePhotoFinish();
-  } else sfx.catch(G.combo);
-  flash(0.25); vibrate(16); refreshHUD();
-  if (ci >= NBARS - 1) { lapComplete(); return; }
-  if (bars[ci].w !== fromW) enterWorld(bars[ci].w);
+  const caught = bars[ci], oldTheta = caught.theta, oldCOM = G.com.clone(), beforeVisualCOM = getCOM(hero).clone(), fromW = bars[G.active].w;
+  G.catchCOMBefore = oldCOM.toArray(); G.catchVisualCOMBefore = beforeVisualCOM.toArray();
+  G.incomingPose = clonePose(hero.userData.motionState);
+  G.incomingVelocity = { x: G.comVelocity.x, y: G.comVelocity.y }; G.incomingPitch = G.attitude;
+  const capture = captureSuspension(caught, G.com, G.comVelocity, G.simT, L, { inertia: bodyInertia(G.tuckFraction, heroScale()), momentum: G.angularMomentum });
+  G.angularMomentum = capture.angularMomentum;
+  capture.body.restLength = BODY_REST_LENGTH * heroScale(); G.body = capture.body;
+  G.catchDisplacement = capture.displacement; G.catchEnergyBefore = capture.beforeEnergy; G.catchEnergyAfter = capture.afterEnergy;
+  G.comVelocity.set(capture.velocity.x, capture.velocity.y, 0);
+  G.active = ci; G.state = 'swing'; G.catchAt = G.t; G.catchSimAt = G.simT; G.catchOffset = { x: 0, y: 0 };
+  G.lastCatchAngleDelta = Math.abs(caught.theta - oldTheta);
+  G.impact = THREE.MathUtils.clamp(capture.radialLoss / Math.max(1, capture.beforeEnergy), 0, 1);
+  // No origin projection, attitude reset, positive-velocity clamp or fake
+  // positional compensation: the actual COM is unchanged by acquisition.
+  G.com.copy(oldCOM); syncHeroToCOM();
+  poseHero(hero, G.t, 'swing', 0, motionContext());
+  G.catchCOMAfter = G.com.toArray(); G.catchVisualCOMAfter = getCOM(hero).toArray();
+  G.visualCatchCOMJump = getCOM(hero).distanceTo(beforeVisualCOM);
+  G.catchHandGapAfter = measuredGripGap(caught);
+  G.holding = heldInputs.size > 0; G.armed = G.holding; G.tuckWanted = false;
+  caught.ropeImpulse = 0.06; trail.visible = false;
+  flightFeel.catch({ impact: Math.sqrt(Math.max(0, capture.radialLoss) * 2), position: hero.position });
+  const flips = G.preparedRelease ? Math.round(Math.abs(G.attitude - G.releaseAttitude) / (Math.PI * 2)) : 0;
+  G.lastFlips = flips; G.flipsTot += flips;
+  G.combo++; G.comboT = COMBO_TIME; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  const gain = (100 + (G.combo - 1) * 25) * (G.grade === 'perfect' ? 2 : 1);
+  G.lastFlipBonus = flips * 50 * G.combo;
+  G.score += gain + G.lastFlipBonus; G.wScore[caught.w] += gain + G.lastFlipBonus;
+  showCombo('+' + (gain + G.lastFlipBonus));
+  if (G.grade === 'perfect') { sfx.perfect(); capturePhotoFinish(); } else sfx.catch(G.combo);
+  vibrate(14); refreshHUD();
+  if (ci >= NBARS - 1) lapComplete(); else if (caught.w !== fromW) enterWorld(caught.w);
 }
 
 function loseLife() {
@@ -1168,12 +1146,12 @@ function loseLife() {
   if (G.lives <= 0) { endGame(); return; }
   G.state = 'swing'; G.armed = false;
   const b = bars[G.active];
-  b.theta = -G.pumpAmp * 0.6; b.omega = 0;
+  b.theta = -0.45; b.omega = 0; resetSuspension(b, -0.45);
 }
 
 /* ══════════════ PHYSICS ══════════════ */
 function stepBar(b, dt, driven) {
-  stepPendulum(b, dt, driven ? G.pumpAmp : SOLO_AMP, driven, GP, L);
+  stepFreeBar(b, dt, G.t, GF, L);
 }
 
 function physics(dt) {
@@ -1182,41 +1160,34 @@ function physics(dt) {
   G.world = bars[G.active].w;
   // Beach mechanic: gusts of wind (visible streaks) push the flight arc
   if (G.world === BEACH_W) {
-    const gp = Math.sin(G.t * 0.8);
+    const gp = Math.sin(G.simT * 0.8);
     G.wind = Math.abs(gp) > 0.55 ? Math.sign(gp) * 1.6 * ((Math.abs(gp) - 0.55) / 0.45) : 0;
   } else G.wind = 0;
   ui.wind.textContent = '';
   ui.wind.style.opacity = Math.abs(G.wind) > 0.25 ? '1' : '0';
 
-  // pump toward held/rest amplitude
-  G.pumpAmp += ((G.holding && G.state === 'swing' ? AMP_MAX : AMP_MIN) - G.pumpAmp) * Math.min(1, dt * 1.7);
-
-  const spd = Math.min(1.4, 1 + 0.05 * G.diffN);   // endless: +5% swing speed per world crossed (capped)
-  for (let i = 0; i < NBARS; i++) stepBar(bars[i], dt * (i === G.active ? spd : 1), i === G.active && G.state === 'swing');
-
+  const now = G.simT, beforeTime = now - dt;
+  G.charge += ((G.holding && G.state === 'swing' ? 1 : 0) - G.charge) * Math.min(1, dt * 2.5);
+  G.pumpAmp = AMP_MIN + (AMP_MAX - AMP_MIN) * G.charge;
+  if (G.figureArmed && G.holding && G.state === 'swing') G.figureCharge = Math.min(1, G.figureCharge + dt * 3.5);
+  for (let i = 0; i < NBARS; i++) if (i !== G.active || G.state !== 'swing') stepFreeBar(bars[i], dt, beforeTime, GF, L);
+  const tuckTarget = G.state === 'fly' && G.preparedRelease && G.tuckWanted ? 1 : 0;
+  G.tuckFraction += (tuckTarget - G.tuckFraction) * (1 - Math.exp(-10 * dt));
+  const inertia = bodyInertia(G.tuckFraction, heroScale());
   if (G.state === 'swing') {
+    const attached = stepAttached(bars[G.active], G.body, dt, beforeTime, { attitude: G.attitude, momentum: G.angularMomentum, drive: G.holding ? G.charge : 0, holding: G.holding, catchAge: G.simT - (G.catchSimAt ?? -1e6), scale: heroScale(), tuck: G.tuckFraction });
+    G.attitude = attached.attitude; G.angularMomentum = attached.momentum; G.setEffort = attached.effort;
     placeHeroOnBar(bars[G.active]);
   } else if (G.state === 'fly') {
+    const previousCOM = G.com.clone();
     G.flyT += dt;
-    const a = Math.min(1, G.flyT / G.flyDur);
-    const point = projectileAt(G.flyFrom, G.flightVelocity, G.flightGravity, G.flyT);
-    // Gusts nudge the ballistic path; the held mid-air tuck reduces their effect.
-    G.windOff += G.wind * dt * (G.trick ? 0.06 : 0.16);
-    hero.position.set(point.x + G.windOff, point.y, 0);
-    if (G.trick && G.trickVelocity > 0) {
-      const beforeBrake = THREE.MathUtils.clamp(G.trickBrakeAt - (G.flyT - dt), 0, dt);
-      for (const [span, drag] of [[beforeBrake, 0.65], [dt - beforeBrake, 14]]) {
-        if (span <= 0) continue;
-        const decay = Math.exp(-drag * span);
-        G.trickAngle += G.trickVelocity * (1 - decay) / drag;
-        G.trickVelocity *= decay;
-      }
-      G.flipRot = G.trickAngle;
-    }
-    // Ordinary flight carries no automatic somersault. Rotation belongs to the
-    // articulated body, driven by velocity and an explicit voluntary trick.
-    G.spin = G.trickAngle;
-    trailPush(hero.position, G.trick, G.t);
+    G.com.x += G.comVelocity.x * dt + 0.5 * G.flightWindAccel * dt * dt;
+    G.com.y += G.comVelocity.y * dt - 0.5 * GF * dt * dt;
+    G.comVelocity.x += G.flightWindAccel * dt; G.comVelocity.y -= GF * dt;
+    G.angularMomentum *= Math.exp(-0.012 * dt);
+    G.attitude += G.angularMomentum / inertia * dt;
+    G.flipRot = Math.abs(G.attitude - G.releaseAttitude); G.trickAngle = G.attitude - G.releaseAttitude;
+    syncHeroToCOM(); trailPush(hero.position, G.trick, G.t);
     for (const r of rings) {
       if (!r.got && hero.position.distanceTo(r.m.position) < 1.15) {
         r.got = true; r.m.visible = false;
@@ -1224,20 +1195,22 @@ function physics(dt) {
       }
     }
     const next = bars[G.flyNext];
-    const gap = next ? hero.position.distanceTo(hangPos(next)) : Infinity;
-    // Contact is with the moving bar itself, after the acrobat has reached out.
-    // A tiny grip radius absorbs thumb timing and the gentle beach gusts.
-    if (G.flyMode === 'catch' && a >= 0.90 && gap < 0.30) {
-      G.lastCatchGap = gap; doCatch(G.flyNext);
-    } else if (G.flyT > G.flyDur + 0.14) {
-      G.vel.set(G.flightVelocity.x, G.flightVelocity.y - G.flightGravity * G.flyT, 0);
-      G.state = 'fumble'; G.spin = 0;
-      if (G.flyMode === 'catch') showGrade('SO CLOSE — TRY THE GOLDEN ARC', '#ffd3a6');
+    if (next) {
+      const point = freeBarPoint(next, now, L), reach = reachEnvelope(point, G.com, G.comVelocity, G.active, heroScale());
+      const alignment = Math.abs(Math.atan2(Math.sin(G.attitude - reach.angle), Math.cos(G.attitude - reach.angle)));
+      if (G.flyT >= G.flyDur - 0.055 && reach.reachable && gripAlignmentAllowed(reach.radius, alignment, G.active, heroScale())) {
+        // Admission uses the actual articulated palms, after the unconstrained
+        // reaching pose. Never manufacture a zero by first snapping into grip.
+        poseHero(hero, G.t, 'fly', 0, motionContext());
+        const handGap = measuredGripGap(next);
+        if (handGap <= 0.035) { G.lastCatchGap = handGap; doCatch(G.flyNext); }
+      }
     }
+    if (G.state === 'fly' && G.flyT > G.flyDur + 0.35) { G.state = 'fumble'; G.vel.copy(G.comVelocity); }
   } else if (G.state === 'fumble') {
-    G.vel.y -= (G.world === SPACE_W ? GF * 0.8 : GF) * dt;  // Space: low gravity
-    hero.position.addScaledVector(G.vel, dt);
-    G.trickVelocity *= Math.exp(-2 * dt);
+    G.vel.y -= GF * dt;
+    G.com.addScaledVector(G.vel, dt); G.comVelocity.copy(G.vel); syncHeroToCOM();
+    G.angularMomentum *= Math.exp(-0.2 * dt); G.attitude += G.angularMomentum / inertia * dt;
     trailPush(hero.position, false, G.t);
     const net = nets[G.world];
     if (!G.netBounce && G.vel.y < 0 && hero.position.y < NET_Y + 0.3 && net && !net.used) {
@@ -1248,7 +1221,7 @@ function physics(dt) {
       burst(hero.position, 26, false, 6); flash(0.2); vibrate(20); sfx.net();
     } else if (G.netBounce && G.vel.y <= 0) {  // bounce apex → back on the bar
       G.netBounce = false; G.state = 'swing'; G.armed = false; trail.visible = false;
-      const b = bars[G.active]; b.theta = -G.pumpAmp * 0.6; b.omega = 0;
+      const b = bars[G.active]; b.theta = -0.45; b.omega = 0; resetSuspension(b, -0.45);
     } else if (hero.position.y < MISS_Y && !G.netBounce) loseLife();
   }
 
@@ -1292,31 +1265,31 @@ const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 32), 
 landingHalo.visible = false; scene.add(landingHalo);
 let previewTimer = 0, previewPlan = null;
 function updateControlCue(dt = 0.016) {
+  tapBtn.classList.toggle('prepared', G.figureArmed);
   trajectory.visible = false; landingHalo.visible = false;
   if (G.mode !== 'playing') return;
   if (G.state !== 'swing') {
     ui.timingCue.style.display = 'none';
     tapBtn.textContent = ''; tapBtn.classList.toggle('flying', G.state === 'fly'); tapBtn.classList.toggle('holding', G.holding); tapBtn.classList.remove('ready');
-    tapBtn.setAttribute('aria-label', G.state === 'fly' ? 'Tuck' : 'Grip');
+    tapBtn.setAttribute('aria-label', G.state === 'fly' ? (G.preparedRelease ? 'Tuck or extend' : 'Hold for the next swing') : 'Grip');
     return;
   }
   tapBtn.textContent = ''; tapBtn.classList.remove('flying'); tapBtn.classList.toggle('holding', G.holding);
   tapBtn.setAttribute('aria-label', G.holding ? 'Release' : 'Grip');
   ui.timingCue.style.display = 'none';
   previewPlan = launchPlan();
-  const b = bars[G.active], diff = releaseDiff(b, G.pumpAmp);
-  const inWindow = (b.omega > 0.15 || apexGrace(b, G.pumpAmp)) && diff < goodWindow();
-  const ready = G.holding && inWindow && !!previewPlan;
+  const ready = G.holding && !!previewPlan;
   ui.timingCue.classList.toggle('ready', ready);
   ui.timingCue.textContent = ''; tapBtn.classList.toggle('ready', ready);
-  if (G.holding && previewPlan && inWindow) {
+  if (G.holding && previewPlan) {
     const velocity = { x: previewPlan.vx, y: previewPlan.vy };
     for (let i = 0; i < 25; i++) {
-      const p = projectileAt(hero.position, velocity, previewPlan.gravity, previewPlan.duration * i / 24);
-      previewPoints[i * 3] = p.x; previewPoints[i * 3 + 1] = p.y + HANG; previewPoints[i * 3 + 2] = 0.08;
+      const t = previewPlan.duration * i / 24;
+      const p = { x: G.com.x + velocity.x * t + 0.5 * G.wind * 0.12 * t * t, y: G.com.y + velocity.y * t - 0.5 * GF * t * t };
+      previewPoints[i * 3] = p.x; previewPoints[i * 3 + 1] = p.y; previewPoints[i * 3 + 2] = 0.08;
     }
     previewGeometry.attributes.position.needsUpdate = true; trajectory.visible = true;
-    landingHalo.position.set(previewPlan.target.x, previewPlan.target.y + HANG, 0.08);
+    landingHalo.position.set(previewPlan.target.x, previewPlan.target.y, 0.08);
     landingHalo.visible = true;
   }
 }
@@ -1431,15 +1404,16 @@ window.__game = {
   marquee: () => ({ present: !!world.marquee, bulbs: world.bulbCount || 0 }),
   coastLife: () => world.lifeState?.(),
   feel: () => flightFeel.debug(),
-  motion: () => ({ ...motionContext(), rootRotation: hero.rotation.z, rootYaw: hero.rotation.y, rig: hero.userData.motionRig || null, pose: hero.userData.motionState || hero.userData.lastMotion || null, feel: flightFeel.debug() }),
-  flight: () => ({ planned: !!launchPlan(), duration: G.flyDur, progress: G.flyT / G.flyDur, catchGap: G.lastCatchGap, angleJump: G.lastCatchAngleDelta, target: G.flyNext }),
-  start: (c) => { if (c) { G.char = c; } startGame(); },
+  inertia: q => bodyInertia(q, heroScale()),
+  motion: () => ({ ...motionContext(), measuredCOM: getCOM(hero).toArray(), ballistic: { origin: G.flyFrom.toArray(), velocity: G.flightVelocity.toArray(), gravity: GF, wind: G.flightWindAccel || 0, age: G.flyT }, capture: { comBefore: G.catchCOMBefore, comAfter: G.catchCOMAfter, renderedBefore: G.catchVisualCOMBefore, renderedAfter: G.catchVisualCOMAfter }, releaseReaction: G.releaseReaction, releaseSpinImpulse: G.launchSpinImpulse, inertia: getInertia(hero), catchDisplacement: G.catchDisplacement, visualCatchCOMJump: G.visualCatchCOMJump || 0, catchHandGapAfter: G.catchHandGapAfter || 0, catchEnergyBefore: G.catchEnergyBefore, catchEnergyAfter: G.catchEnergyAfter, rotationSinceRelease: G.attitude - G.releaseAttitude, rootRotation: hero.rotation.z, rootYaw: hero.rotation.y, rig: hero.userData.motionRig || null, pose: hero.userData.motionState || hero.userData.lastMotion || null, feel: flightFeel.debug() }),
+  flight: () => { const plan = launchPlan(); return { planned: !!plan, quality: plan?.quality || null, duration: G.flyDur, progress: G.flyT / G.flyDur, catchGap: G.lastCatchGap, comJump: G.catchDisplacement, angleJump: G.lastCatchAngleDelta, target: G.flyNext }; },
+  start: (c) => { if (c) selectChar(c); startGame(); },
   down: handleDown,
   up: handleUp,
   action: () => { handleDown(); handleUp(); },
   state: () => ({
     mode: G.mode, state: G.state, active: G.active, score: G.score, lives: G.lives, t: +G.t.toFixed(2),
-    combo: G.combo, grade: G.grade, holding: G.holding, flyMode: G.flyMode,
+    combo: G.combo, grade: G.grade, holding: G.holding, flyMode: G.flyMode, figureArmed: G.figureArmed, preparedRelease: G.preparedRelease, tuck: G.tuckFraction,
     flips: G.lastFlips, flipBonus: G.lastFlipBonus,
     theta: bars[G.active] ? bars[G.active].theta : 0, omega: bars[G.active] ? bars[G.active].omega : 0,
     amp: G.pumpAmp, timeScale: G.timeScale, hero: hero.position.toArray(),
@@ -1505,7 +1479,7 @@ window.__game = {
     });
     return { ropes: b.ropes.length, anchors: b.anchors.length,
       barHorizontal: Math.abs(b.bar.rotation.x - Math.PI / 2) < 0.001, barAxis: 'z', travelAxis: 'x', heroYaw: hero.rotation.y,
-      handGap: +(HANG - GRIP_Y).toFixed(3), gripGap: +gripGap.toFixed(3), handSpan: +handSpan.toFixed(3),
+      handGap: +gripGap.toFixed(3), comError: +getCOM(hero).distanceTo(G.com).toFixed(6), barToCOM: +barP.distanceTo(getCOM(hero)).toFixed(6), gripGap: +gripGap.toFixed(3), handSpan: +handSpan.toFixed(3),
       wireGap: +wireGap.toFixed(3), ropeAngle: +b.ropes[0].rotation.z.toFixed(3), theta: +b.theta.toFixed(3),
       environment: 'coastal', supportZ: b.mast.position.z };
   },
@@ -1513,6 +1487,7 @@ window.__game = {
   daily: () => ({
     active: G.daily, seed: G.daily ? G.dailyRunSeed : dailySeed(), best: (loadDaily(G.daily ? G.dailyRunSeed : dailySeed()) || { s: 0 }).s,
     bars: barDefs.slice(0, 3).map((d) => [+d.x.toFixed(3), +d.py.toFixed(3)]),
+    definition: barDefs.map(d => ({ x: d.x, py: d.py, w: d.w, mv: d.mv, mvSpd: d.mvSpd, mvPh: d.mvPh, theta: d.theta })),
   }),
   startDaily: () => startGame(true),
   audio: () => audioState(),
@@ -1526,15 +1501,15 @@ window.__game = {
     trail.visible = false;
     const b = bars[i]; b.theta = -0.6; b.omega = 1.2;
     layoutBar(b);
-    placeHeroOnBar(b);
+    resetSuspension(b, -0.6);
     snapPlayCamera();
     ui.worldTag.textContent = WORLD_NAMES[G.world].toUpperCase();
     setAudioWorld(G.world);
   },
-  pick: (c) => { if (menuHeroes[c]) { G.char = c; rebuildHero(); updateMenuSelection(); } },
+  pick: (c) => selectChar(c),
   menu: () => ({
-    visible: menuGroup.visible, setting: 'coastal', platform: world.menuPlatform || { x: PODX, y: PODTOP, z: 0 },
-    heroes: (menuGroup.visible && menuHeroes.marc.visible && menuHeroes.claire.visible) ? 2 : 0,
+    visible: !ui.menu.classList.contains('hidden'), portraitSelection: true, pooledActors: playableHeroes.size, setting: 'coastal', platform: world.menuPlatform || { x: PODX, y: PODTOP, z: 0 },
+    heroes: 0,
     curtainOpen: 1, // compatibility for historical automation; no curtains are rendered
     char: G.char,
   }),

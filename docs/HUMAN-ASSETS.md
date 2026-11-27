@@ -1,0 +1,31 @@
+# Anatomical character heads
+
+Marc and Claire use two derived head meshes from MakeHuman's hm08 mesh and
+its young male/female shape targets. The face, lips, nostrils, eyelids and ears
+come from that anatomical topology. Hair, costume, body articulation, materials
+and animation are authored in this repository.
+
+Upstream: [makehumancommunity/makehuman](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482),
+commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`.
+
+The upstream [asset licence](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md#c-the-license-for-the-bundled-assets)
+explicitly releases the base mesh and targets under **CC0 1.0 Universal**.
+Its full asset licence ships in `game3d/public/licenses/makehuman-CC0.txt`.
+No MakeHuman application code is incorporated.
+
+The derived data is `game3d/src/data/human-heads.json`. It contains only the
+head/upper-neck region, with shared UVs and triangulation, two shape variants
+and camera/eye landmarks. The game bundles this data locally; it makes no
+runtime request to MakeHuman or another avatar service.
+
+Rebuild the data with Python's standard library:
+
+```sh
+python tools/prepare_human_heads.py
+```
+
+The preparation tool downloads three pinned data files, verifies their SHA-256,
+applies the shape deltas and fits both heads to the same character coordinate
+system. `--cache /path/to/assets` reuses an existing download. The source assets
+identify Data Collection AB, Joel Palmius and Jonas Hauquier as their copyright
+holders at the September 2020 CC0 release.

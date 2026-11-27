@@ -1,0 +1,87 @@
+import * as THREE from 'three';
+import {createHero, poseHero} from './player.js';
+import {RectAreaLightUniformsLib} from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+// These are photographs of the exact in-game rigs, not separate character art.
+// One temporary WebGL context lights both close-ups; the title screen keeps only
+// two small 2D canvases afterwards, with no extra per-frame rendering cost.
+let initialized;
+export function initCharacterSelect() {
+  if (initialized) return initialized;
+  const canvases = [...document.querySelectorAll('canvas[data-portrait]')];
+  if (!canvases.length) return Promise.resolve();
+  document.documentElement.dataset.portraits='loading';
+  initialized = new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+    let renderer, environment, pmrem;
+    try {
+      renderer = new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+      renderer.setPixelRatio(1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.setClearColor(0x000000,0);
+      // Broad studio reflections support the same PBR skin/cloth used in play.
+      // Direct cast shadows would exaggerate small nose/lip relief in a close-up.
+      renderer.shadowMap.enabled = false;
+      RectAreaLightUniformsLib.init();
+      pmrem = new THREE.PMREMGenerator(renderer);
+      const room = new RoomEnvironment(renderer);
+      environment = pmrem.fromScene(room,.04);
+      room.dispose();
+      for (const canvas of canvases) {
+        const char = canvas.dataset.portrait;
+        const hero = createHero(char);
+        poseHero(hero,0,'idle',0,{phase:'idle',holding:false});
+        hero.rotation.y = char === 'claire' ? -0.09 : 0.11;
+        hero.updateMatrixWorld(true);
+        const rig = hero.userData.skeleton;
+        // Shoulders turn a little, while the real head meets the portrait lens.
+        if (rig?.head) rig.head.rotation.y -= hero.rotation.y;
+        hero.updateMatrixWorld(true);
+        const size = rig?.size || 1;
+        const rawFocus = new THREE.Vector3(...(hero.userData.portraitFocus || [0,1.32,.02]));
+        const focus = hero.userData.portraitTarget
+          ? hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*size,0))
+          : rig?.body ? rig.body.localToWorld(rawFocus) : rawFocus;
+        const scale = hero.userData.portraitScale || 1;
+        const frameHeight = .74 * size * scale;
+        const width = 640, height = 800;
+        const camera = new THREE.PerspectiveCamera(24,width/height,.1,10);
+        const distance = frameHeight/(2*Math.tan(THREE.MathUtils.degToRad(12)));
+        camera.position.copy(focus).add(new THREE.Vector3(0,.025*size,distance));
+        camera.lookAt(focus);
+        const scene = new THREE.Scene();
+        scene.environment = environment.texture;
+        scene.add(hero);
+        scene.add(new THREE.HemisphereLight(0xfff4e9,0x293c61,.3));
+        const key = new THREE.RectAreaLight(0xffe7d2,3.2,2.0,2.5);
+        key.position.copy(focus).add(new THREE.Vector3(-2.4,1.1,2.0));
+        key.lookAt(focus);scene.add(key);
+        const fill = new THREE.RectAreaLight(0xc6d7e4,.4,3,3);
+        fill.position.copy(focus).add(new THREE.Vector3(2,.4,2.2));
+        fill.lookAt(focus);scene.add(fill);
+        const rim = new THREE.DirectionalLight(char==='claire'?0xffb39b:0x91d5ef,.8);
+        rim.position.copy(focus).add(new THREE.Vector3(1.8,1.6,-2));scene.add(rim);
+        renderer.setSize(width,height,false);
+        renderer.render(scene,camera);
+        canvas.width=width;canvas.height=height;
+        const context=canvas.getContext('2d');
+        context.drawImage(renderer.domElement,0,0,width,height);
+        canvas.dataset.rendered='true';
+        canvas.dataset.source='game-model';
+        canvas.dataset.character=char;
+        scene.clear();
+      }
+      document.documentElement.dataset.portraits='ready';
+    } catch(error) {
+      document.documentElement.dataset.portraits='unavailable';
+      console.warn('Character portrait rendering unavailable',error);
+    } finally {
+      environment?.dispose(); pmrem?.dispose();
+      if(renderer){renderer.dispose();renderer.forceContextLoss();}
+      resolve();
+    }
+  })));
+  return initialized;
+}

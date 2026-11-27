@@ -137,12 +137,12 @@ const CoastalGrade = {
     void main(){
       vec3 c=texture2D(tDiffuse,vUv).rgb;
       float luminance=dot(c,vec3(.2126,.7152,.0722));
-      c=mix(vec3(luminance),c,1.075);
+      c=mix(vec3(luminance),c,1.025);
       // Very light teal in shade and warm highlights; neutral whites survive.
       float shadows=1.-smoothstep(.02,.34,luminance);
-      c+=vec3(-.006,.001,.005)*shadows;
+      c+=vec3(-.002,.001,.003)*shadows;
       c*=.96+.06*smoothstep(.08,.80,luminance);
-      c+=vec3(.018,.006,-.004)*smoothstep(.35,1.2,luminance);
+      c+=vec3(.004,.002,-.001)*smoothstep(.35,1.2,luminance);
       vec2 p=vUv-.5;p.x*=min(1.35,uAspect);
       float vignette=1.-smoothstep(.25,.88,length(p))*.13;
       gl_FragColor=vec4(max(vec3(0.),c*vignette),1.);
@@ -151,15 +151,17 @@ const CoastalGrade = {
 
 export function createStage(container) {
   const touchScreen=matchMedia('(hover: none), (pointer: coarse)').matches;
-  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
+  const lowfx=new URLSearchParams(location.search).has('lowfx');
+  const renderer=new THREE.WebGLRenderer({antialias:lowfx,powerPreference:'high-performance',preserveDrawingBuffer:true});
   const modestDevice=touchScreen&&((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4);
-  const maxDpr=Math.min(window.devicePixelRatio||1,touchScreen?(modestDevice?1.5:2):2);
-  let qualityDpr=maxDpr;
+  const pixelBudget=touchScreen?2800000:4000000;
+  const viewportDprLimit=()=>Math.min(window.devicePixelRatio||1,touchScreen?(modestDevice?1.5:2):2,Math.sqrt(pixelBudget/(innerWidth*innerHeight)));
+  let maxDpr=viewportDprLimit(),qualityDpr=maxDpr;
   renderer.setPixelRatio(qualityDpr);
   renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.98;
+  renderer.toneMappingExposure=.96;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
@@ -171,24 +173,29 @@ export function createStage(container) {
   camera.position.set(-8,5,16);
   const sky=createSky(scene);
 
-  const ambient=new THREE.HemisphereLight(0xa4bfd6,0x243948,.55);scene.add(ambient);
-  const key=new THREE.DirectionalLight(0xffd8b1,2.65);
+  const ambient=new THREE.HemisphereLight(0xb8c8d4,0x2a3b47,.67);scene.add(ambient);
+  const key=new THREE.DirectionalLight(0xffdfbf,2.35);
   key.position.set(-36,45,50);key.castShadow=true;
   key.shadow.mapSize.set(touchScreen?1024:2048,touchScreen?1024:2048);
   Object.assign(key.shadow.camera,{near:1,far:170,left:-28,right:28,top:24,bottom:-24});
   key.shadow.bias=-.00015;key.shadow.normalBias=.01;
   scene.add(key,key.target);
-  const rim=new THREE.DirectionalLight(0xffbb9c,.62);rim.position.set(25,18,-35);scene.add(rim);
-  const fill=new THREE.DirectionalLight(0xb0d0e8,.82);fill.position.set(30,15,35);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xffc4a5,.48);rim.position.set(25,18,-35);scene.add(rim);
+  const fill=new THREE.DirectionalLight(0xc0d5e3,.56);fill.position.set(30,15,35);scene.add(fill);
 
-  const composer=new EffectComposer(renderer);
+  // Hardware coverage AA preserves eyelashes, fingers and fine fabric that a
+  // broad post-process filter softens. Phones retain the lighter FXAA path.
+  const msaaSamples=!lowfx&&!touchScreen&&renderer.capabilities.isWebGL2?Math.min(2,renderer.capabilities.maxSamples):0;
+  const sceneTarget=msaaSamples?new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:msaaSamples,depthBuffer:true}):undefined;
+  const composer=new EffectComposer(renderer,sceneTarget);
   composer.addPass(new RenderPass(scene,camera));
-  const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.26,.58,1.13);
+  const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.16,.46,1.38);
   composer.addPass(bloom);
   const grade=new ShaderPass(CoastalGrade);composer.addPass(grade);
-  const fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
+  const fxaa=new ShaderPass(FXAAShader);fxaa.enabled=msaaSamples===0;composer.addPass(fxaa);
   composer.addPass(new OutputPass());
-  const lowfx=new URLSearchParams(location.search).has('lowfx');
+  const coastalSky={sunDirection:SUN,waterHorizon:new THREE.Color(HORIZON),waterZenith:new THREE.Color(ZENITH),
+    texture:null,texelSize:new THREE.Vector2(1/1774,1/887),panoramaMapping:{rotation:0,horizon:.64,strength:.96}};
   let district=0,districtTarget=0,sceneCalls=0;
   // Ground the two title-scene acrobats without adding another light or a
   // full-screen AO pass. Airborne characters deliberately get no fake shadow.
@@ -201,7 +208,7 @@ export function createStage(container) {
   contactGradient.addColorStop(1,'rgba(255,255,255,0)');
   contactCtx.fillStyle=contactGradient;contactCtx.fillRect(0,0,128,128);
   const contactMap=new THREE.CanvasTexture(contactCanvas);
-  const contactMaterial=new THREE.MeshBasicMaterial({color:0x15232d,map:contactMap,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const contactMaterial=new THREE.MeshBasicMaterial({color:0x233640,map:contactMap,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const contactGeometry=new THREE.PlaneGeometry(1.2,.82);
   function updateContacts(){
     if(!contactActors.length)scene.traverse(object=>{
@@ -221,6 +228,7 @@ export function createStage(container) {
 
   const epoch=performance.now();
   let previousRender=0,frameSum=0,frameSamples=0,lastQualityChange=epoch;
+  let viewportWidth=innerWidth,viewportHeight=innerHeight;
   function adaptQuality(now){
     const interval=now-previousRender;previousRender=now;
     // Ignore suspended tabs and the test harness's intentional render pauses.
@@ -228,8 +236,9 @@ export function createStage(container) {
     frameSum+=interval;frameSamples++;
     if(frameSamples<90||now-lastQualityChange<8000)return;
     const average=frameSum/frameSamples;frameSum=0;frameSamples=0;
-    const next=average>30?Math.max(1,qualityDpr-.15):average<18?Math.min(maxDpr,qualityDpr+.10):qualityDpr;
-    if(Math.abs(next-qualityDpr)>.04){qualityDpr=next;renderer.setPixelRatio(qualityDpr);resize();lastQualityChange=now;}
+    const minimumDpr=Math.min(.85,maxDpr*.7);
+    const next=THREE.MathUtils.clamp(average>30?qualityDpr-.15:average<18?qualityDpr+.10:qualityDpr,minimumDpr,maxDpr);
+    if(Math.abs(next-qualityDpr)>.04){qualityDpr=next;resize();lastQualityChange=now;}
   }
   function updateAtmosphere(time=(performance.now()-epoch)/1000,focusX=camera.position.x) {
     sky.uniforms.uTime.value=time;
@@ -248,6 +257,9 @@ export function createStage(container) {
       texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;
       texture.mapping=THREE.EquirectangularReflectionMapping;
       scene.environment=texture;
+      coastalSky.texture=texture;
+      coastalSky.texelSize.set(1/texture.image.width,1/texture.image.height);
+      Object.assign(coastalSky.panoramaMapping,{rotation,horizon,strength});
       texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       sky.uniforms.uPanorama.value=texture;sky.uniforms.uPanoramaMix.value=strength;
       sky.uniforms.uPanoramaRotation.value=rotation;sky.uniforms.uPanoramaHorizon.value=horizon;
@@ -255,10 +267,17 @@ export function createStage(container) {
     },undefined,()=>resolve(false)));
   }
   function resize(){
-    const w=innerWidth,h=innerHeight,dpr=renderer.getPixelRatio();
+    const w=innerWidth,h=innerHeight,relativeQuality=qualityDpr/maxDpr;
+    if(w!==viewportWidth||h!==viewportHeight){frameSum=0;frameSamples=0;previousRender=0;lastQualityChange=performance.now();viewportWidth=w;viewportHeight=h;}
+    maxDpr=viewportDprLimit();
+    qualityDpr=THREE.MathUtils.clamp(maxDpr*relativeQuality,Math.min(.85,maxDpr*.7),maxDpr);
+    renderer.setPixelRatio(qualityDpr);
     camera.aspect=w/h;camera.updateProjectionMatrix();
-    renderer.setSize(w,h);composer.setSize(w,h);
-    fxaa.material.uniforms.resolution.value.set(1/(w*dpr),1/(h*dpr));
+    renderer.setSize(w,h);
+    // Size post-processing in physical integer pixels exactly once. This also
+    // avoids fractional render targets after an adaptive DPR or orientation change.
+    composer.setPixelRatio(1);composer.setSize(renderer.domElement.width,renderer.domElement.height);
+    fxaa.material.uniforms.resolution.value.set(1/renderer.domElement.width,1/renderer.domElement.height);
     grade.material.uniforms.uAspect.value=w/h;
   }
   resize();addEventListener('resize',resize);
@@ -270,10 +289,9 @@ export function createStage(container) {
     adaptQuality(performance.now());updateAtmosphere();updateContacts();renderer.info.reset();
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
-  const coastalSky={sunDirection:SUN,waterHorizon:new THREE.Color(HORIZON),waterZenith:new THREE.Color(ZENITH)};
   return {renderer,scene,camera,composer,key,ambient,rim,fill,render,
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
     updateAtmosphere,setDistrict,setPanorama,coastalSky,
-    quality:()=>({pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx}),
+    quality:()=>({pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',pixelBudget,viewportSize:[innerWidth,innerHeight],canvasSize:[renderer.domElement.width,renderer.domElement.height],targetSize:[composer.readBuffer.width,composer.readBuffer.height]}),
     palette:{sunDirection:SUN,horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith}};
 }

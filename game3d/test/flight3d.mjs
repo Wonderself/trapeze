@@ -1,62 +1,83 @@
 import assert from 'node:assert/strict';
-import { PHYSICS_DT as dt, stepPendulum, barPosition, planIntercept, projectileAt } from '../src/flight.js';
+import {createCourse, COURSE_SEED, BAR_COUNT} from '../src/course.js';
+import {PHYSICS_DT as dt, REAL_GRAVITY as g, BODY_REST_LENGTH as rest,
+  stepSuspension, suspensionPoint, stepFreeBar, freeBarPoint, planReachLaunch,
+  reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed} from '../src/flight.js';
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const scaleFor={marc:.92,claire:1.06};
 
-// Verify the actual shared pendulum/ballistic solver, including moving jungle
-// targets. A successful catch must meet a bar that has never been repositioned.
-const length = 3.3, hang = 1.92;
-let seed = 20260718;
-const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-const defs = [];
-let x = 0;
-for (let i = 0; i < 48; i++) {
-  const w = Math.floor(i / 12), first = i % 12 === 0;
-  const span = [[4.5, 7.5], [4.2, 5.6], [4.5, 6.5], [4.5, 7.5]][w];
-  if (i) x += i < 4 ? 4.5 + rnd() : span[0] + rnd() * (span[1] - span[0]);
-  const def = { x, bx: x, py: 6.2 + (!i || first ? 0 : rnd() * 2.4 - 1.2), w };
-  if (w === 1 && !first) Object.assign(def, { mv: 0.6 + rnd() * 0.4, mvSpd: 0.45 + rnd() * 0.3, mvPh: rnd() * 6.28 });
-  defs.push(def);
-}
-const initial = defs.map((d, i) => ({ ...d, theta: (i % 2 ? 1 : -1) * 0.42 * rnd(), omega: 0 }));
-
-function traverse(displayHz) {
-  const bars = initial.map(b => ({ ...b }));
-  bars[0].theta = -1;
-  let active = 0, amp = 1, time = 0, accumulator = 0, flight = null, maxGap = 0, catches = 0;
-  for (let frame = 0; frame < displayHz * 260 && active < 47; frame++) {
-    accumulator += 1 / displayHz;
-    while (accumulator + 1e-10 >= dt && active < 47) {
-      accumulator -= dt; time += dt;
-      for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(time * b.mvSpd + b.mvPh) * b.mv;
-      amp += ((flight ? 0.85 : 1.25) - amp) * dt * 1.7;
-      bars.forEach((b, i) => stepPendulum(b, dt, i === active && !flight ? amp : 0.42, i === active && !flight));
-      const b = bars[active];
-      if (!flight && b.omega > 0.15 && Math.abs(b.theta - 0.45 * amp) < 0.2 * amp && amp > 1.18) {
-        const from = barPosition(b, time), velocity = { x: length * b.omega * Math.cos(b.theta), y: length * b.omega * Math.sin(b.theta) };
-        const quality = Math.abs(b.theta - 0.45 * amp) / amp < 0.12 ? 'perfect' : 'good';
-        const plan = planIntercept({ from, velocity, target: bars[active + 1], time, early: active < 4, quality, gravity: b.w === 3 ? 15 * 0.78 : 15 });
-        if (plan) flight = { ...plan, from, age: 0 };
-      } else if (flight) {
-        flight.age += dt;
-        const p = projectileAt(flight.from, { x: flight.vx, y: flight.vy }, flight.gravity, flight.age);
-        const next = bars[active + 1], grip = barPosition(next, time);
-        const gap = Math.hypot(p.x - grip.x, p.y - grip.y);
-        if (flight.age / flight.duration >= 0.90 && gap < 0.30) {
-          const thetaBefore = next.theta;
-          const angular = (flight.vx * Math.cos(next.theta) + (flight.vy - flight.gravity * flight.age) * Math.sin(next.theta)) / length;
-          next.omega = Math.max(0.75, Math.min(3.2, next.omega * 0.25 + angular * 0.75));
-          assert.equal(next.theta, thetaBefore, 'catch preserves the moving bar pose');
-          maxGap = Math.max(maxGap, gap); catches++; active++; flight = null;
-        } else assert.ok(flight.age <= flight.duration + 0.14, `bar ${active}: ballistic flight must contact the actual target`);
+function tour(hz,character,seed=COURSE_SEED,firstReleaseDelay=0){
+  const scale=scaleFor[character],bars=createCourse(seed);bars[0].theta=-1;
+  let body={length:rest*scale,restLength:rest*scale,lengthV:0,angle:-.8,omega:0};
+  let time=0,active=0,charge=0,attitude=-.8,momentum=0,flight=null,accumulator=0,steps=0,lastCatch=0,cycles=0,maxCycles=0;
+  let readyAt=null; const holds=[];let maxPositionJump=0,maxEnergyGain=-Infinity,maxImpulse=0,barAngleJump=0,maxHold=0;
+  for(let frame=0;frame<hz*650&&active<BAR_COUNT-1;frame++){
+    accumulator+=1/hz;
+    while(accumulator+1e-10>=dt&&active<BAR_COUNT-1){
+      accumulator-=dt;steps++;time+=dt;
+      const phase=Math.sin(time*.8),wind=bars[active].w===2&&Math.abs(phase)>.55?Math.sign(phase)*1.6*(Math.abs(phase)-.55)/.45*.12:0;
+      charge+=((flight?0:1)-charge)*dt*2.5;
+      for(let i=0;i<bars.length;i++)if(i!==active||flight)stepFreeBar(bars[i],dt,time-dt);
+      const inertia=bodyInertia(0,scale);
+      if(!flight){
+        const priorOmega=bars[active].omega;
+        const attached=stepAttached(bars[active],body,dt,time-dt,{attitude,momentum,drive:charge,holding:true,catchAge:active?time-lastCatch:Infinity,scale});
+        attitude=attached.attitude;momentum=attached.momentum;
+        if(priorOmega>0&&bars[active].omega<=0)cycles++;
+        assert.ok(time-lastCatch<16,`${character}/${seed}: no transfer may require more than three ordinary swing cycles (bar${active})`);
+        const com=suspensionPoint(bars[active],body,time);
+        if(steps%4===0){
+          const plan=planReachLaunch({com,velocity:{x:com.vx,y:com.vy},bodyAngle:body.angle,attitudeAngle:attitude,attitudeOmega:momentum/inertia,target:bars[active+1],time,charge,skill:active,scale,wind});
+          if(!plan)readyAt=null;
+          if(plan&&readyAt===null)readyAt=time;
+          if(plan&&(active!==0||time-readyAt>=firstReleaseDelay)){
+            const held=time-lastCatch;holds.push(held);maxHold=Math.max(maxHold,held);maxCycles=Math.max(maxCycles,cycles);
+            maxImpulse=Math.max(maxImpulse,plan.impulse);
+            assert.ok(plan.impulse<=2.6+1e-10,'muscle set has a finite one-axis budget');
+            assert.ok(Math.abs(plan.impulseVector.x*Math.cos(body.angle)+plan.impulseVector.y*Math.sin(body.angle))<1e-10,'no independent sideways launch correction');
+            applyReleaseReaction(bars[active],body,plan.impulseVector,0);
+            flight={...plan,from:{x:com.x,y:com.y},age:0,wind};
+          }
+        }
+      }else{
+        flight.age+=dt;const t=flight.age;
+        const com={x:flight.from.x+flight.vx*t+.5*flight.wind*t*t,y:flight.from.y+flight.vy*t-.5*g*t*t};
+        const velocity={x:flight.vx+flight.wind*t,y:flight.vy-g*t};
+        momentum*=Math.exp(-.012*dt);attitude+=momentum/inertia*dt;
+        const next=bars[active+1],reach=reachEnvelope(freeBarPoint(next,time),com,velocity,active,scale);
+        if(t>=flight.duration-.055&&reach.reachable&&gripAlignmentAllowed(reach.radius,Math.abs(wrap(attitude-reach.angle)),active,scale)){
+          const theta=next.theta,capture=captureSuspension(next,com,velocity,time,3.3,{inertia,momentum});
+          momentum=capture.angularMomentum;
+          maxPositionJump=Math.max(maxPositionJump,capture.displacement);maxEnergyGain=Math.max(maxEnergyGain,capture.afterEnergy-capture.beforeEnergy);
+          barAngleJump=Math.max(barAngleJump,Math.abs(next.theta-theta));
+          assert.ok(capture.displacement<1e-10,'capture cannot move COM to meet a rope length');
+          assert.ok(capture.afterEnergy<=capture.beforeEnergy+1e-9,'capture cannot add relative kinetic energy');
+          body=capture.body;body.restLength=rest*scale;active++;flight=null;lastCatch=time;cycles=0;readyAt=null;
+        }else assert.ok(t<=flight.duration+.35,`${character}/${seed}: finite ballistic trajectory missed bar${active+1}`);
       }
     }
   }
-  assert.equal(catches, 47, `${displayHz}Hz: all four worlds reachable`);
-  return { catches, maxGap, time };
+  assert.equal(active,47,`${character}/${hz}Hz/${seed}: all47 actual course transfers`);
+  const sorted=[...holds].sort((a,b)=>a-b);
+  return {hz,character,seed,firstReleaseDelay,catches:active,seconds:time,maxHold,medianHold:sorted[23],p95Hold:sorted[44],maxCycles,maxPositionJump,maxEnergyGain,maxImpulse,barAngleJump};
 }
-const runs = [30, 60, 120].map(hz => ({ hz, ...traverse(hz) }));
-assert.ok(Math.max(...runs.map(r => r.time)) - Math.min(...runs.map(r => r.time)) < dt * 2, 'display refresh does not change the simulation');
-for (const r of runs) console.log(`PASS ${r.hz}Hz: ${r.catches} real moving-bar catches, max grip distance ${r.maxGap.toFixed(3)}, ${r.time.toFixed(2)}s`);
-
-const backward = planIntercept({ from: { x: 0, y: 0 }, velocity: { x: -5, y: -3 }, target: { x: 8, bx: 8, py: 6.2, theta: 0, omega: 0 }, time: 0 });
-assert.equal(backward, null, 'backward launches do not receive unlimited homing assistance');
-console.log('PASS backwards launches remain misses; successful flights use finite launch assistance');
+const base=createCourse();assert.equal(base.length,48);
+for(const seed of[COURSE_SEED,20261127,20260101,20261231]){
+  const a=createCourse(seed),b=createCourse(seed);assert.deepEqual(a,b,'UTC seed reproduces the exact rail, phases and moving pivots');
+  assert.deepEqual(a.map(x=>x.x),base.map(x=>x.x),'daily preserves the authored world anchors');
+  for(let i=1;i<a.length;i++){
+    assert.ok(Math.abs(a[i].py-a[i-1].py)<=.6,'no random1.8m vertical wall');
+    if(a[i].x-a[i-1].x>4.9)assert.ok(a[i].py<=a[i-1].py,'largest gaps are downhill');
+  }
+}
+const runs=[];
+for(const character of Object.keys(scaleFor)){
+  const rates=[30,60,120].map(hz=>tour(hz,character));runs.push(...rates);
+  assert.ok(Math.max(...rates.map(r=>r.seconds))-Math.min(...rates.map(r=>r.seconds))<dt*2,'display frequency cannot change the physical tour');
+  for(const seed of[20261127,20260101,20261231])runs.push(tour(60,character,seed));
+  runs.push(tour(60,character,COURSE_SEED,.15));
+}
+for(const r of runs)console.log(`PASS delay${Math.round(r.firstReleaseDelay*1000)}ms ${r.character} ${r.hz}Hz seed${r.seed}:47 catches/${r.seconds.toFixed(2)}s, hold median${r.medianHold.toFixed(2)}s p95${r.p95Hold.toFixed(2)}s max${r.maxHold.toFixed(2)}s (${r.maxCycles} apexes), COMjump${r.maxPositionJump.toExponential(1)} KEgain${r.maxEnergyGain.toExponential(1)}`);
+const backward=planReachLaunch({com:{x:0,y:0},velocity:{x:-5,y:-3},bodyAngle:0,attitudeAngle:0,attitudeOmega:0,target:{x:6,bx:6,py:6.2,theta:0,omega:0},time:0});
+assert.equal(backward,null,'backward release cannot be repaired with homing');
+console.log('PASS finite axial impulse, real moving pivots, momentum-continuous normal release, ballistic flight, dissipative position-continuous capture');

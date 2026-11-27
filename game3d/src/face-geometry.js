@@ -1,0 +1,135 @@
+import * as THREE from 'three';
+import humanHeads from './data/human-heads.json' with { type: 'json' };
+
+// Anatomical hm08 + young male/female shapes, CC0. Pinned upstream provenance
+// lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
+export function createFaceGeometry({ female = false } = {}) {
+  const source = humanHeads.heads[female ? 'claire' : 'marc'];
+  const sourceP=source.positions, sourceUV=humanHeads.uv, cut=-.235;
+  const positions=[],uv=[],indices=[],lookup=new Map(),boundary=new Map(),outNormals=[];
+  const originalGeometry=new THREE.BufferGeometry();originalGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sourceP,3));originalGeometry.setIndex(humanHeads.index);originalGeometry.computeVertexNormals();
+  const sourceN=originalGeometry.attributes.normal;
+  const originalGroups=new Map();for(let i=0;i<sourceP.length/3;i++){const key=[0,1,2].map(a=>Math.round(sourceP[i*3+a]*1e6)).join(',');if(!originalGroups.has(key))originalGroups.set(key,[]);originalGroups.get(key).push(i);}
+  for(const group of originalGroups.values())if(group.length>1){const n=new THREE.Vector3();for(const i of group)n.add(new THREE.Vector3().fromBufferAttribute(sourceN,i));n.normalize();for(const i of group)sourceN.setXYZ(i,n.x,n.y,n.z);}
+  const original=i=>({key:`v${i}`,p:sourceP.slice(i*3,i*3+3),uv:sourceUV.slice(i*2,i*2+2),n:[sourceN.getX(i),sourceN.getY(i),sourceN.getZ(i)],id:i});
+  const crossing=(a,b)=>{
+    const t=(cut-a.p[1])/(b.p[1]-a.p[1]);
+    return {key:`e${Math.min(a.id,b.id)}:${Math.max(a.id,b.id)}`,p:a.p.map((v,i)=>i===1?cut:v+(b.p[i]-v)*t),uv:a.uv.map((v,i)=>v+(b.uv[i]-v)*t),n:new THREE.Vector3(...a.n).lerp(new THREE.Vector3(...b.n),t).normalize().toArray()};
+  };
+  const add=vertex=>{
+    if(!lookup.has(vertex.key)){
+      lookup.set(vertex.key,positions.length/3);positions.push(...vertex.p);uv.push(...vertex.uv);outNormals.push(...vertex.n);
+      if(Math.abs(vertex.p[1]-cut)<1e-7)boundary.set(`${Math.round(vertex.p[0]*1e7)},${Math.round(vertex.p[2]*1e7)}`,vertex.p);
+    }
+    return lookup.get(vertex.key);
+  };
+  for(let i=0;i<humanHeads.index.length;i+=3){
+    const triangle=humanHeads.index.slice(i,i+3).map(original), polygon=[];
+    // Exact plane clipping preserves a continuous neck ring. Discarding whole
+    // crossing triangles would leave the saw-tooth edge visible in portraits.
+    for(let edge=0;edge<3;edge++){
+      const a=triangle[(edge+2)%3],b=triangle[edge],insideA=a.p[1]>=cut,insideB=b.p[1]>=cut;
+      if(insideA!==insideB)polygon.push(crossing(a,b));if(insideB)polygon.push(b);
+    }
+    for(let corner=1;corner<polygon.length-1;corner++)indices.push(add(polygon[0]),add(polygon[corner]),add(polygon[corner+1]));
+  }
+  const colors=new Float32Array(positions.length), mouth=source.landmarks.mouth;
+  for(let i=0;i<positions.length;i+=3){
+    const [x,y,z]=positions.slice(i,i+3);
+    const lip=Math.exp(-.5*((x/.049)**2+((y-mouth[1])/.013)**2))*(z>mouth[2]-.021?1:0);
+    colors[i]=1;colors[i+1]=1-lip*(female?.12:.09);colors[i+2]=1-lip*.065;
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(outNormals,3));
+  geometry.setIndex(indices);
+  // Smooth the native UV-split seams by position while preserving UV islands.
+  const groups=new Map(),normal=geometry.attributes.normal;
+  for(let i=0;i<positions.length/3;i++){
+    const key=[0,1,2].map(axis=>Math.round(positions[i*3+axis]*1e6)).join(',');
+    if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
+  }
+  for(const duplicates of groups.values())if(duplicates.length>1){
+    const average=new THREE.Vector3();for(const i of duplicates)average.add(new THREE.Vector3().fromBufferAttribute(normal,i));average.normalize();
+    for(const i of duplicates)normal.setXYZ(i,average.x,average.y,average.z);
+  }
+  const neck=[...boundary.values()],cx=neck.reduce((s,p)=>s+p[0],0)/neck.length,cz=neck.reduce((s,p)=>s+p[2],0)/neck.length;
+  neck.sort((a,b)=>Math.atan2(a[0]-cx,a[2]-cz)-Math.atan2(b[0]-cx,b[2]-cz));
+  geometry.computeBoundingSphere();geometry.userData.landmarks=structuredClone(source.landmarks);
+  geometry.userData.neckBoundary=neck;
+  geometry.userData.neckNormals=neck.map(point=>{const i=positions.findIndex((value,index)=>index%3===0&&Math.abs(value-point[0])<1e-7&&Math.abs(positions[index+1]-point[1])<1e-7&&Math.abs(positions[index+2]-point[2])<1e-7)/3;return i>=0?[normal.getX(i),normal.getY(i),normal.getZ(i)]:[0,0,1];});
+  originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
+  return geometry;
+}
+
+export function createNeckTransitionGeometry(boundary,scale,headY,boundaryNormals=[]) {
+  const positions=[],uv=[],index=[],rows=18,segments=boundary.length;
+  const cx=boundary.reduce((s,p)=>s+p[0],0)/segments,cz=boundary.reduce((s,p)=>s+p[2],0)/segments;
+  for(let ring=0;ring<=rows;ring++){
+    const t=ring/rows,ease=t*t*(3-2*t);
+    for(let seg=0;seg<=segments;seg++){
+      const point=boundary[seg%segments],angle=Math.atan2(point[0]-cx,point[2]-cz);
+      const bottom=[Math.sin(angle)*.080,1.005,Math.cos(angle)*.064-.003];
+      const top=[point[0]*scale,headY+point[1]*scale,point[2]*scale];
+      positions.push(bottom[0]+(top[0]-bottom[0])*ease,bottom[1]+(top[1]-bottom[1])*t,bottom[2]+(top[2]-bottom[2])*ease);uv.push(seg/segments,t);
+      if(ring<rows&&seg<segments){const a=ring*(segments+1)+seg,b=a+segments+1;index.push(a,a+1,b,a+1,b+1,b);}
+    }
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(index);geometry.computeVertexNormals();
+  const normal=geometry.attributes.normal,original=new Float32Array(normal.array);
+  const angles=boundary.map(point=>Math.atan2(point[0]-cx,point[2]-cz));
+  for(let ring=0;ring<=rows;ring++)for(let seg=0;seg<=segments;seg++){
+    const t=ring/rows,angle=angles[seg%segments],average=new THREE.Vector3();let total=0;
+    // Smooth by actual angle (not vertex index: the clipped native ring has
+    // irregularly spaced UV/triangle crossings). Preserve the surface's slope.
+    for(let neighbour=0;neighbour<segments;neighbour++){
+      const delta=Math.atan2(Math.sin(angles[neighbour]-angle),Math.cos(angles[neighbour]-angle));
+      if(Math.abs(delta)>.32)continue;
+      const weight=Math.exp(-.5*((delta/.15)**2)),i=(ring*(segments+1)+neighbour)*3;
+      average.addScaledVector(new THREE.Vector3(original[i],original[i+1],original[i+2]),weight);total+=weight;
+    }
+    average.multiplyScalar(1/Math.max(.001,total)).normalize();
+    const u=Math.max(0,Math.min(1,(t-.82)/.18)),nativeBlend=u*u*(3-2*u);
+    average.lerp(new THREE.Vector3(...(boundaryNormals[seg%segments]||average.toArray())),nativeBlend).normalize();
+    normal.setXYZ(ring*(segments+1)+seg,average.x,average.y,average.z);
+  }
+  return geometry;
+}
+
+// The hair grows from the same anatomical skull surface. A parametric helmet
+// would leave gaps at the temples when the two characters have different heads.
+export function createScalpGeometry(head) {
+  const p=head.attributes.position,n=head.attributes.normal,tri=head.index.array;
+  const positions=[],normals=[],uv=[],index=[],lookup=new Map();
+  const signed=point=>{
+    const phi=Math.atan2(point[0],point[2]+.015),front=Math.cos(phi);
+    let hairline=front>=0?-.040+.160*Math.pow(front,1.4):-.040+.080*front;
+    hairline+=.022*Math.exp(-(((phi-.38)/.23)**2))-.018*Math.exp(-(((phi+.40)/.52)**2))+.0025*Math.sin(phi*9+.4);
+    if(Math.abs(point[0])>.150)hairline=Math.max(hairline,.020+(Math.abs(point[0])-.150)*2.5);
+    return point[1]-hairline;
+  };
+  const vertex=id=>{const point=[p.getX(id),p.getY(id),p.getZ(id)];return {key:`v${id}`,p:point,n:[n.getX(id),n.getY(id),n.getZ(id)],d:signed(point),id};};
+  const crossing=(a,b)=>{const t=a.d/(a.d-b.d);return {key:`e${[a.key,b.key].sort().join(':')}`,p:a.p.map((v,i)=>v+(b.p[i]-v)*t),n:new THREE.Vector3(...a.n).lerp(new THREE.Vector3(...b.n),t).normalize().toArray(),d:0};};
+  const midpoint=(a,b)=>{const point=a.p.map((v,i)=>(v+b.p[i])*.5);return {key:`m${[a.key,b.key].sort().join(':')}`,p:point,n:new THREE.Vector3(...a.n).add(new THREE.Vector3(...b.n)).normalize().toArray(),d:signed(point)};};
+  const add=v=>{
+    if(!lookup.has(v.key)){
+      lookup.set(v.key,positions.length/3);
+      const phi=Math.atan2(v.p[0],v.p[2]+.015),root=Math.max(0,Math.min(1,v.d/.040));
+      const thickness=(.010+.010*Math.exp(-(((phi+.60)/.85)**2)))*root*root*(3-2*root);
+      positions.push(...v.p.map((coordinate,i)=>coordinate+v.n[i]*thickness));normals.push(...v.n);
+      uv.push(phi/(Math.PI*2)+.5,(.262-v.p[1])/.39);
+    }
+    return lookup.get(v.key);
+  };
+  const process=(vertices,depth)=>{
+    const inside=vertices.filter(v=>v.d>=0).length;if(inside===0)return;
+    if(depth>0&&inside<3){const[a,b,c]=vertices,ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a);for(const child of[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])process(child,depth-1);return;}
+    const polygon=[];
+    for(let edge=0;edge<3;edge++){const a=vertices[(edge+2)%3],b=vertices[edge],insideA=a.d>=0,insideB=b.d>=0;if(insideA!==insideB)polygon.push(crossing(a,b));if(insideB)polygon.push(b);}
+    for(let corner=1;corner<polygon.length-1;corner++)index.push(add(polygon[0]),add(polygon[corner]),add(polygon[corner+1]));
+  };
+  for(let i=0;i<tri.length;i+=3)process([vertex(tri[i]),vertex(tri[i+1]),vertex(tri[i+2])],2);
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(index);geometry.computeBoundingSphere();return geometry;
+}

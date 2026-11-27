@@ -10,7 +10,7 @@
     "test:sw": "node tools/sw_redeploy_test.mjs _site",
     "verify:deploy": "npm run test:logic && npm run build && npm run test:rig && npm run test:publication && npm run test:site && npm run test:sw && npm run test:input && npm run test:controls",
     "test:storage": "node game3d/test/storage3d.mjs",
-    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && npm run test:motion",
+    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && node game3d/test/capture3d.mjs && npm run test:motion",
     "test:publication": "node --test tools/public_manifest.test.mjs",
     "test:input": "node tools/real_input_smoke.mjs _site",
     "test:motion": "node --test game3d/test/motion3d.mjs",

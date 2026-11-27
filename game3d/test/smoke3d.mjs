@@ -5,9 +5,8 @@
 // Environment-agnostic: resolves playwright + paths so it runs anywhere.
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, existsSync, readFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { launchChromium } from '../../tools/browser_helpers.mjs';
+import { launchChromium, startStaticServer } from '../../tools/browser_helpers.mjs';
 
 const scriptDir = fileURLToPath(new URL('.', import.meta.url));
 const DIST = process.env.TRAPEZE_DIST ? path.resolve(process.env.TRAPEZE_DIST) : path.resolve(scriptDir, '../dist');
@@ -16,8 +15,8 @@ let OUT = process.env.DELIVER_DIR || path.join(scriptDir, 'out');
 try { mkdirSync(OUT, { recursive: true }); } catch { OUT = path.join(scriptDir, 'out'); mkdirSync(OUT, { recursive: true }); }
 if (!existsSync(DIST)) { console.log('HARNESS ERROR: build missing at ' + DIST + ' (run npm run build)'); process.exit(4); }
 
-const srv = spawn('python3', ['-m', 'http.server', '8130'], { cwd: DIST, stdio: 'ignore' });
-await new Promise(r => setTimeout(r, 900));
+const srv = await startStaticServer(DIST);
+const origin = srv.origin;
 
 const errors = [];
 const results = {};
@@ -26,6 +25,7 @@ try {
   const browser = await launchChromium({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required']
   });
+  console.log('CHECK saved records and first load');
   // Exercise malformed saved records against the actual built bundle in an isolated profile.
   const savedContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await savedContext.addInitScript(() => {
@@ -36,7 +36,7 @@ try {
   const savedPage = await savedContext.newPage();
   const savedErrors = [];
   savedPage.on('pageerror', error => savedErrors.push(error.message));
-  await savedPage.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
+  await savedPage.goto(`${origin}/index.html?lowfx`, { waitUntil: 'load' });
   await savedPage.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   results.v_saved = await savedPage.evaluate(() => {
     window.__game.skipIntro(); window.__game.setRender(false);
@@ -52,7 +52,7 @@ try {
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text() + ' [' + ((m.location() && m.location().url) || '') + ']'); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 
-  await page.goto('http://localhost:8130/index.html', { waitUntil: 'load' });
+  await page.goto(`${origin}/index.html`, { waitUntil: 'load' });
 
   // ---- (n) cinematic intro: plays on a fresh full-fx load, skipIntro() hands the menu back ----
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
@@ -108,10 +108,11 @@ try {
     const before = window.__game.menu();
     window.__game.pick('claire');
     const after = window.__game.menu();
-    return { visible: before.visible, setting: before.setting, platformY: before.platform.y, heroes: before.heroes, switched: after.char };
+    return { visible: before.visible, setting: before.setting, platformY: before.platform.y, heroes: before.heroes, portraits: before.portraitSelection, pooledActors: after.pooledActors, switched: after.char };
   });
   await page.evaluate(() => window.__game.pick('marc'));
 
+  console.log('CHECK menu, controls, cue, physical contact');
   // ---- (k1) gamepad: hot-plug detected (badge shows), A = primary action (starts game) ----
   results.k_gamepad = await page.evaluate(() => new Promise((res) => {
     window.__pad = {
@@ -220,23 +221,29 @@ try {
     window.__game.start('marc'); window.__game.down();
     const deadline = performance.now() + 18000;
     const phases = new Set();
-    let released = null, text = '', iconText = '', maxRootRoll = 0, maxPoseSpin = 0, maxPitch = 0, minKnee = Infinity, maxKnee = -Infinity;
+    let released = null, text = '', iconText = '', maxRootRoll = 0, maxPoseSpin = 0, maxPitch = 0, minPitch = Infinity, airMinPitch = Infinity, airMaxPitch = -Infinity, ballisticError = 0, momentumGap = 0, minKnee = Infinity, maxKnee = -Infinity;
     const check = () => {
       const state = window.__game.state(), motion = window.__game.motion();
       phases.add(motion.phase);
       maxRootRoll = Math.max(maxRootRoll, Math.abs(motion.rootRotation));
       maxPoseSpin = Math.max(maxPoseSpin, Math.abs(motion.pose?.spin || 0));
       maxPitch = Math.max(maxPitch, Math.abs(motion.pose?.pitch || 0));
+      if (state.state === 'fly') {
+        airMinPitch = Math.min(airMinPitch, motion.attitudeAngle); airMaxPitch = Math.max(airMaxPitch, motion.attitudeAngle);
+        const b = motion.ballistic, t = b.age;
+        ballisticError = Math.max(ballisticError, Math.hypot(motion.com.x-b.origin[0]-b.velocity[0]*t-.5*b.wind*t*t, motion.com.y-b.origin[1]-b.velocity[1]*t+.5*b.gravity*t*t));
+      }
       for (const knee of motion.pose?.knees || []) { minKnee = Math.min(minKnee, knee); maxKnee = Math.max(maxKnee, knee); }
       const cue = document.getElementById('timingCue');
       if (!released && cue.classList.contains('ready')) {
         text = cue.textContent; iconText = document.getElementById('tapBtn').textContent;
-        window.__game.up(); released = window.__game.state();
+        const beforeMomentum = motion.angularMomentum; window.__game.up(); released = window.__game.state();
+        momentumGap = Math.abs(window.__game.motion().angularMomentum-beforeMomentum);
       } else if (released && state.active > 0 && state.state === 'swing') {
         const contact = window.__game.flight(), rig = window.__game.rig();
         window.__game.toMenu();
         return res({ text, iconText, grade: released.grade, state: released.state, flyMode: released.flyMode,
-          caught: true, contact, rig, phases: [...phases], maxRootRoll, maxPoseSpin, maxPitch, kneeTravel: maxKnee - minKnee, lives: state.lives });
+          caught: true, contact, rig, motion, ballisticError, momentumGap, airExcursion:airMaxPitch-airMinPitch, phases: [...phases], maxRootRoll, maxPoseSpin, maxPitch, kneeTravel: maxKnee - minKnee, lives: state.lives });
       }
       if (performance.now() > deadline) { window.__game.toMenu(); return res({ timeout: true, state, phases: [...phases] }); }
       requestAnimationFrame(check);
@@ -275,60 +282,81 @@ try {
   await capture(`${OUT}/3d-rig-angled.png`);
   await page.evaluate(() => window.__game.toMenu());
 
-  // Late thumb lifts are forgiving only when the actual moving bar is within
-  // finite ballistic reach. A bad target phase must never light a false cue.
-  results.u_apex = await page.evaluate(() => new Promise((res) => {
-    window.__game.start('marc'); window.__game.down();
-    const deadline = performance.now() + 20000;
-    let released = null, sawUnreachable = false, invalidCueCorrect = true;
-    const check = () => {
-      const s = window.__game.state();
-      if (released) {
-        if (s.active > 0 && s.state === 'swing') return res({
-          grade: released.grade, caught: true, lives: s.lives,
-          contact: window.__game.flight(), sawUnreachable, invalidCueCorrect,
-        });
-      } else if (s.state === 'swing' && s.theta > 0.62 * s.amp && s.omega > -0.25 && s.omega <= 0.35) {
-        if (window.__game.flight().planned) {
-          window.__game.up(); released = window.__game.state();
-        } else {
-          sawUnreachable = true;
-          invalidCueCorrect &&= !document.getElementById('timingCue').classList.contains('ready');
+  // A late apex with insufficient horizontal momentum is honestly unavailable.
+  // A cue must not promise a catch that would need braking/position attraction.
+  results.u_apex = await page.evaluate(() => new Promise(res => {
+    __game.start('marc'); __game.down(); let samples=0, invalidCueCorrect=true;
+    const deadline=performance.now()+11000;
+    const check=()=>{const s=__game.state();
+      if(s.state==='swing'&&s.theta>.5&&Math.abs(s.omega)<.30){samples++;invalidCueCorrect&&=!__game.flight().planned&&!document.querySelector('#timingCue').classList.contains('ready');}
+      if(samples>=3||performance.now()>deadline){__game.toMenu();return res({samples,invalidCueCorrect});}requestAnimationFrame(check);};check();
+  }));
+
+  // Install the same manual animation clock used by the complete tour. The
+  // browser still runs the actual game and all articulated contact admission.
+  await page.addInitScript(()=>{
+    let now=0,id=0;const pending=new Map();
+    requestAnimationFrame=callback=>{pending.set(++id,callback);return id;};
+    cancelAnimationFrame=i=>pending.delete(i);
+    window.__tick=()=>{if(!now)now=performance.now();now+=1000/60;const callbacks=[...pending.values()];pending.clear();for(const callback of callbacks)callback(now);};
+    window.__manual=false;setInterval(()=>{if(!window.__manual)window.__tick();},16);
+  });
+  await page.goto(`${origin}/index.html?lowfx`,{waitUntil:'load'});
+  await page.waitForFunction(()=>!!window.__game);
+  // Learning catches allow flexed arms. Progress through genuine catches until
+  // a full-extension PERFECT becomes available, without a one-minute CI wait.
+  results.a_perfect=await page.evaluate(()=>{
+    window.__manual=true;__game.setRender(false);__game.start('claire');__game.down();
+    for(let frame=0;frame<60*180;frame++){
+      __tick();const s=__game.state();
+      if(s.state==='swing'){
+        if(!s.holding)__game.down();
+        const f=__game.flight();
+        if(s.holding&&document.querySelector('#timingCue').classList.contains('ready')&&f.planned){
+          __game.up();if(__game.state().grade==='perfect'){window.__manual=false;return'perfect';}
         }
       }
-      if (performance.now() > deadline) return res({ timeout: true, state: s.state, released, sawUnreachable, invalidCueCorrect });
-      requestAnimationFrame(check);
-    }; check();
-  }));
+      if(s.lives<3||s.netSaves>0||s.mode!=='playing')break;
+    }
+    window.__manual=false;return'timeout';
+  });
+  results.a_perfectAt=await page.evaluate(()=>__game.state().active);
 
-  // ---- (a) release at the ideal moment -> PERFECT ----
-  await page.evaluate(() => window.__game.start('claire'));
-  await page.waitForTimeout(300);
-  results.a_perfect = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
-    const chk = () => {
-      const s = window.__game.state();
-      if (s.state === 'swing' && s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.05 * s.amp && window.__game.flight().planned) {
-        window.__game.action();
-        return res(window.__game.state().grade);
+  // An unprepared air press holds the next grip. It cannot invent a flip.
+  results.c_flip = await page.evaluate(() => new Promise(res => {
+    let pressed=false,momentumGap=0,maxTuck=0;const deadline=performance.now()+7000;
+    const check=()=>{const s=__game.state(),m=__game.motion();maxTuck=Math.max(maxTuck,s.tuck);
+      if(!pressed&&s.state==='fly'&&__game.flight().progress>.82){const before=m.angularMomentum;__game.down();momentumGap=Math.abs(__game.motion().angularMomentum-before);pressed=true;}
+      if(pressed&&s.state==='swing')return res({flips:s.flips,bonus:s.flipBonus,grade:s.grade,heldThroughCatch:s.holding,contact:__game.flight(),rig:__game.rig(),motion:__game.motion(),momentumGap,maxTuck});
+      if(performance.now()>deadline)return res({timeout:true,state:s.state});requestAnimationFrame(check);};check();
+  }));
+  await capture(`${OUT}/3d4-catch.png`);
+
+  // A prepared somersault uses launch reaction and a real tuck/extension.
+  // The test chooses the extension instant from conserved H and the actual
+  // inertia curve; the game never changes angle to finish a revolution.
+  results.c_prepared=await page.evaluate(()=>new Promise(res=>{
+    __game.start('marc');__game.down();window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));
+    let released=false,tucked=false,extended=false,landingAngle=0,releaseMomentum=0,capture=null,caughtAt=0,maxPostHands=0,maxPostCOM=0;
+    const deadline=performance.now()+14000;
+    const check=()=>{const s=__game.state(),m=__game.motion();
+      if(!released&&document.querySelector('#timingCue').classList.contains('ready')){
+        __game.up();const takeoff=__game.motion();releaseMomentum=takeoff.angularMomentum;
+        const origin=takeoff.attitudeAngle;landingAngle=origin+Math.atan2(Math.sin(takeoff.plannedCatchAngle-origin),Math.cos(takeoff.plannedCatchAngle-origin))-Math.PI*2;released=true;
+      }else if(released&&s.state==='fly'){
+        if(!tucked){__game.action();tucked=true;}
+        else if(!extended){
+          let angle=m.attitudeAngle,H=m.angularMomentum,q=m.tuckFraction,remaining=Math.max(0,m.duration-m.flightT);
+          while(remaining>1e-8){const dt=Math.min(1/120,remaining);q*=Math.exp(-10*dt);H*=Math.exp(-.012*dt);angle+=H/__game.inertia(q)*dt;remaining-=dt;}
+          if(angle<=landingAngle){__game.down();extended=true;}
+        }
       }
-      if (performance.now() - t0 > 9000) return res('timeout');
-      requestAnimationFrame(chk);
-    }; chk();
-  }));
-
-  // ---- (c) flip during that flight ----
-  await page.evaluate(() => window.__game.down()); // trick
-  await page.waitForTimeout(420);
-  await capture(`${OUT}/3d4-fly.png`); // trail + tent visible in flight
-  results.c_flip = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
-    const chk = () => {
-      const s = window.__game.state();
-      if (s.state === 'swing') return res({ flips: s.flips, bonus: s.flipBonus, grade: s.grade, timeScale: +s.timeScale.toFixed(2), heldThroughCatch: s.holding, contact: window.__game.flight(), rig: window.__game.rig() });
-      if (performance.now() - t0 > 5000) return res({ timeout: true, state: s.state });
-      requestAnimationFrame(chk);
-    }; chk();
+      if(released&&s.active===1&&s.state==='swing'){
+        if(!capture){capture={caught:true,flips:s.flips,bonus:s.flipBonus,holding:s.holding,extended,releaseMomentum,motion:__game.motion(),contact:__game.flight(),rig:__game.rig()};caughtAt=s.t;}
+        maxPostHands=Math.max(maxPostHands,...(m.rig?.handErrors||[0]));maxPostCOM=Math.max(maxPostCOM,m.rig?.comError||0);
+        if(s.t-caughtAt>5.2)return res({...capture,maxPostHands,maxPostCOM});
+      }
+      if(performance.now()>deadline||s.netSaves>0||s.lives<3)return res({timeout:true,state:s,motion:m,extended});requestAnimationFrame(check);};check();
   }));
 
   // ---- (b) release on the backward swing -> fumble... ----
@@ -336,7 +364,7 @@ try {
     const t0 = performance.now();
     const chk = () => {
       const s = window.__game.state();
-      if (s.state === 'swing' && s.omega < -0.3) {
+      if (s.state === 'swing' && window.__game.motion().velocity.x < -0.75 && !window.__game.flight().planned) {
         window.__game.action();
         return res(window.__game.state().grade);
       }
@@ -361,7 +389,7 @@ try {
     let phase = 'arm';
     const chk = () => {
       const s = window.__game.state();
-      if (phase === 'arm' && s.state === 'swing' && s.omega < -0.3) { window.__game.action(); phase = 'fall'; }
+      if (phase === 'arm' && s.state === 'swing' && window.__game.motion().velocity.x < -0.75 && !window.__game.flight().planned) { window.__game.action(); phase = 'fall'; }
       else if (phase === 'fall' && s.state !== 'swing') phase = 'resolve';
       else if (phase === 'resolve' && s.state === 'swing') return res({ lives: s.lives, netSaves: s.netSaves });
       if (performance.now() - t0 > 30000) return res({ timeout: true, phase });
@@ -384,45 +412,34 @@ try {
   // ---- (j) audio harness alive: context created by the programmatic start, no JS errors ----
   results.j_audio = await page.evaluate(() => window.__game.audio());
 
-  // ---- (d) endless reached: fresh lowfx run, full 4-world tour then loop into lap 2 ----
-  await page.setViewportSize({ width: 480, height: 270 });
-  await page.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
-  await page.waitForTimeout(800);
-  await page.evaluate(() => window.__game.setRender(false));
-  await page.evaluate(() => { window.__game.wipe(); window.__game.start('marc'); });
-  await page.waitForTimeout(300);
-  results.d_endless = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
-    let phase = 'grip', flipped = false, maxWorld = 0;
-    const loop = () => {
-      const s = window.__game.state();
-      maxWorld = Math.max(maxWorld, s.world);
-      if (s.lap >= 1) return res({ ok: true, score: s.score, maxCombo: s.maxCombo, lives: s.lives, maxWorld, netSaves: s.netSaves, lap: s.lap, diffN: s.diffN, stars: s.starsGot });
-      if (s.mode === 'over') return res({ ok: false, why: 'gameover', active: s.active, score: s.score, maxWorld });
-      if (performance.now() - t0 > 420000) return res({ ok: false, why: 'timeout', active: s.active, maxWorld });
-      if (s.state === 'swing') {
-        flipped = false;
-        if (phase !== 'hold') { window.__game.down(); phase = 'hold'; }
-        else {
-          // Force the first catch inside the PERFECT window so the tour
-          // exercises photo finish once; keep later catches fast and lenient.
-          const releaseWindow = s.active === 0 ? 0.08 : 0.2;
-          if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < releaseWindow * s.amp && s.amp > 1.18 && window.__game.flight().planned) {
-            window.__game.up(); phase = 'fly';
-          }
-        }
-      } else {
-        if (phase === 'hold') phase = 'fly';
-        // Beach: tap mid-air to flip — flips fight the wind drift
-        if (s.state === 'fly' && s.world === 2 && !flipped) { window.__game.action(); flipped = true; }
+  console.log('CHECK complete real-engine47transfer tour');
+  // Full traversal uses the real 120Hz engine with a manually driven animation
+  // clock. Rendering and software-GPU throughput cannot change its outcome.
+  await page.setViewportSize({width:480,height:270});
+
+  await page.goto(`${origin}/index.html?lowfx`,{waitUntil:'load'});
+  await page.waitForFunction(()=>!!window.__game);
+  results.d_endless=await page.evaluate(()=>{
+    window.__manual=true;__game.setRender(false);__game.wipe();__game.start('marc');
+    let maxWorld=0,maxComJump=0,maxRenderedComJump=0,maxPalmGap=0,maxAttachedHandGap=0,maxAttachedCOM=0,maxEnergyGain=-Infinity,catches=0,last=0,lastCatch=0,maxHold=0,held=false;
+    for(let frame=0;frame<60*700;frame++){
+      __tick();const s=__game.state();maxWorld=Math.max(maxWorld,s.world);
+      if(s.state==='swing'){const m=__game.motion();maxAttachedHandGap=Math.max(maxAttachedHandGap,...(m.rig?.handErrors||[0]));maxAttachedCOM=Math.max(maxAttachedCOM,m.rig?.comError||0);}
+      if(s.active>last){const m=__game.motion();catches+=s.active-last;last=s.active;lastCatch=s.t;held=false;maxComJump=Math.max(maxComJump,m.catchDisplacement);maxRenderedComJump=Math.max(maxRenderedComJump,m.visualCatchCOMJump);maxPalmGap=Math.max(maxPalmGap,m.catchHandGapAfter);maxEnergyGain=Math.max(maxEnergyGain,m.catchEnergyAfter-m.catchEnergyBefore);}
+      if(s.lap>=1){window.__manual=false;return {ok:true,catches:catches+1,score:s.score,maxCombo:s.maxCombo,lives:s.lives,maxWorld,netSaves:s.netSaves,lap:s.lap,diffN:s.diffN,stars:s.starsGot,maxComJump,maxRenderedComJump,maxPalmGap,maxAttachedHandGap,maxAttachedCOM,maxEnergyGain,maxHold,simulationSeconds:s.t};}
+      if(s.mode!=='playing'||s.lives<3){window.__manual=false;return {ok:false,why:s.mode,active:s.active,lives:s.lives};}
+      if(s.state==='swing'){
+        if(!held){__game.down();held=true;}
+        else if(document.querySelector('#timingCue').classList.contains('ready')){maxHold=Math.max(maxHold,s.t-lastCatch);__game.up();held=false;}
       }
-      requestAnimationFrame(loop);
-    }; loop();
-  }));
+    }
+    window.__manual=false;return {ok:false,why:'simulation timeout',state:__game.state()};
+  });
   await page.waitForFunction(() => window.__game.photo().hasPhoto, null, { timeout: 15_000 });
   await page.waitForTimeout(600);
   await capture(`${OUT}/3d4-lap2.png`);   // endless banner / lap 2 under way
 
+  console.log('CHECK persistence, daily and mocked network');
   // ---- (k2) a top-10 run stops for a full-name entry (real <input maxlength="20">), driven by
   //      real keyboard typing — also exercises the 20-char cap with a name longer than that ----
   results.k_entryOpen = await page.evaluate(() => { window.__game.over(); return window.__game.entry(); });
@@ -456,7 +473,7 @@ try {
   results.m_shareVisible = await page.evaluate(() => !document.getElementById('shareBtn').classList.contains('hidden'));
 
   // ---- (f) persistence: records survive a full page reload, incl. the "reduce flashes" a11y option ----
-  await page.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
+  await page.goto(`${origin}/index.html?lowfx`, { waitUntil: 'load' });
   await page.waitForTimeout(900);
   results.f_persist = await page.evaluate(() => ({
     ...window.__game.records(),
@@ -468,7 +485,7 @@ try {
 
   // ---- (p) daily challenge: date-seeded rail is deterministic across two fresh loads ----
   results.p_daily1 = await page.evaluate(() => { window.__game.startDaily(); return window.__game.daily(); });
-  await page.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
+  await page.goto(`${origin}/index.html?lowfx`, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   await page.evaluate(() => window.__game.setRender(false));
   results.p_daily2 = await page.evaluate(() => { window.__game.startDaily(); return window.__game.daily(); });
@@ -479,7 +496,7 @@ try {
   results.q_showcase = (() => {
     try {
       const h = readFileSync(path.join(DIST, 'showcase.html'), 'utf8');
-      return { present: true, redirectsToGame: h.includes("new URL('./',location.href)") && h.includes('Play Trapeze Stars'), noOldDemo: !h.includes('Play the demo') };
+      return { present: true, redirectsToGame: /new URL\((['"])\.\/\1,\s*location\.href\)/.test(h) && h.includes('Play Trapeze Stars'), noOldDemo: !h.includes('Play the demo') };
     } catch { return { present: false }; }
   })();
 
@@ -500,7 +517,7 @@ try {
       ]),
     });
   });
-  await page.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
+  await page.goto(`${origin}/index.html?lowfx`, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   await page.evaluate(() => { window.__game.wipe(); window.__game.netTest('https://mock-project.supabase.co', 'mock-anon-key'); });
   await page.waitForFunction(() => { const n = window.__game.net(); return !n.loading && n.rows && n.rows.length >= 2; }, null, { timeout: 12000 });
@@ -524,7 +541,7 @@ try {
       if (performance.now() - t0 > 90000) return res({ ok: false, why: 'timeout' });
       if (s.state === 'swing') {
         if (phase !== 'hold') { window.__game.down(); phase = 'hold'; }
-        else if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.2 * s.amp && s.amp > 1.18 && window.__game.flight().planned) { window.__game.up(); phase = 'fly'; }
+        else if (document.querySelector('#timingCue').classList.contains('ready')) { window.__game.up(); phase = 'fly'; }
       } else phase = 'air';
       requestAnimationFrame(loop);
     }; loop();
@@ -542,7 +559,7 @@ try {
   // ---- (t) mocked network failure: silent LOCAL fallback, zero JS error (3D-8) ----
   await page.unroute('**/rest/v1/scores*');
   await page.route('**/rest/v1/scores*', (route) => route.abort('failed'));
-  await page.goto('http://localhost:8130/index.html?lowfx', { waitUntil: 'load' });
+  await page.goto(`${origin}/index.html?lowfx`, { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   await page.evaluate(() => window.__game.netTest('https://mock-project.supabase.co', 'mock-anon-key'));
   await page.waitForFunction(() => { const n = window.__game.net(); return n.configured && !n.loading && n.rows === null; }, null, { timeout: 20000 });
@@ -565,14 +582,15 @@ try {
     (w) => results['i_' + w] && results['i_' + w].world === results['i_' + w].expected
   );
   if (results.webgl !== 'ok') code = 3;
-  else if (!(m.visible && m.setting === 'coastal' && m.platformY === -3.5 && m.heroes === 2 && m.switched === 'claire')) code = 9;
+  else if (!(m.visible && m.setting === 'coastal' && m.platformY === -3.5 && m.heroes === 0 && m.portraits && m.pooledActors <= 2 && m.switched === 'claire')) code = 9;
   else if (results.a_perfect !== 'perfect') code = 5;
-  else if (!results.c_flip || !(results.c_flip.flips >= 1 && results.c_flip.heldThroughCatch && results.c_flip.contact.catchGap < 0.30 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
+  else if (!results.c_flip || !(results.c_flip.flips === 0 && results.c_flip.bonus === 0 && results.c_flip.maxTuck === 0 && results.c_flip.momentumGap < 1e-10 && results.c_flip.heldThroughCatch && results.c_flip.contact.catchGap <= 0.035 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
+  else if (!(results.c_prepared && results.c_prepared.caught && results.c_prepared.flips === 1 && results.c_prepared.bonus >= 50 && results.c_prepared.extended && results.c_prepared.maxPostHands <= .001 && results.c_prepared.maxPostCOM <= .005 && results.c_prepared.holding && results.c_prepared.contact.catchGap <= .035 && results.c_prepared.motion.catchDisplacement < 1e-9 && results.c_prepared.motion.visualCatchCOMJump < .005 && results.c_prepared.motion.catchHandGapAfter < .001 && results.c_prepared.motion.catchEnergyAfter <= results.c_prepared.motion.catchEnergyBefore + 1e-8 && Math.abs(results.c_prepared.motion.rotationSinceRelease) > Math.PI*1.5 && Math.abs(results.c_prepared.motion.rotationSinceRelease) < Math.PI*2.5)) code = 42;
   else if (results.b_early !== 'fumble') code = 7;
   else if (!(n1.lives === 3 && n1.netSaves === 1)) code = 10;      // net must save the first fall
   else if (!(n2.lives === 2 && n2.netSaves === 1)) code = 11;      // and only once per world
   else if (!worldsOk) code = 12;                                    // 4 worlds present & tracked
-  else if (!results.d_endless || !results.d_endless.ok) code = 8;
+  else if (!results.d_endless || !results.d_endless.ok || results.d_endless.catches !== 47 || results.d_endless.maxComJump >= 1e-9 || results.d_endless.maxRenderedComJump >= 0.005 || results.d_endless.maxPalmGap >= 0.001 || results.d_endless.maxAttachedHandGap > .001 || results.d_endless.maxAttachedCOM > .005 || results.d_endless.maxEnergyGain > 1e-8) code = 8;
   else if (results.d_endless.maxWorld !== 3 || results.d_endless.lap < 1 || results.d_endless.diffN < 1) code = 13;  // full tour then endless engaged
   else if (!(results.e_end && results.e_end.overVisible && results.e_end.entryClosed && results.e_end.stats >= 4 && results.e_end.medalsShown
              && results.e_end.newBest && results.e_end.high === results.e_end.score && results.e_end.high > 0
@@ -610,9 +628,9 @@ try {
   else if (!(results.u_cueReach && results.u_cueReach.text === '' && results.u_cueReach.iconText === ''
              && ['perfect', 'good'].includes(results.u_cueReach.grade)
              && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch'
-             && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.contact.catchGap < 0.30
+             && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.contact.catchGap <= 0.035 && results.u_cueReach.ballisticError < 1e-8 && results.u_cueReach.momentumGap < 1e-10 && results.u_cueReach.airExcursion > 0.20 && results.u_cueReach.motion.catchDisplacement < 1e-9 && results.u_cueReach.motion.visualCatchCOMJump < 0.005
              && results.u_cueReach.maxRootRoll < 0.001 && results.u_cueReach.maxPoseSpin === 0 && results.u_cueReach.maxPitch < 1.1
-             && results.u_cueReach.kneeTravel > 0.35 && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
+             && results.u_cueReach.kneeTravel > 0.12 && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
   else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.actions)) code = 33;
   else if (!(results.u_pause320 && results.u_pause320.top >= 0 && results.u_pause320.helpRight <= results.u_pause320.viewportW && results.u_pause320.resumeBottom <= results.u_pause320.viewportH && results.u_pause320.menuBottom <= results.u_pause320.viewportH)) code = 37;
   else if (!(results.u_resume && results.u_resume.mode === 'playing' && results.u_resume.hidden)) code = 34;
@@ -621,7 +639,7 @@ try {
              && Math.abs(results.u_rig.theta) > 0.3 && results.u_rig.gripGap < 0.02 && results.u_rig.handSpan < 0.75
              && results.u_rig.wireGap < 0.02 && Math.abs(results.u_rig.ropeAngle - results.u_rig.theta) < 0.15
              && results.u_rig.environment === 'coastal' && results.u_rig.supportZ < 0)) code = 36;
-  else if (!(results.u_apex && results.u_apex.grade === 'good' && results.u_apex.caught && results.u_apex.lives === 3 && results.u_apex.contact.catchGap < 0.30 && results.u_apex.contact.angleJump === 0 && results.u_apex.invalidCueCorrect)) code = 38;
+  else if (!(results.u_apex && results.u_apex.samples >= 3 && results.u_apex.invalidCueCorrect)) code = 38;
   else if (!(results.p_daily1 && results.p_daily2 && results.p_daily1.active && results.p_daily2.active
              && results.p_daily1.seed === results.p_daily2.seed
              && JSON.stringify(results.p_daily1.bars) === JSON.stringify(results.p_daily2.bars)
@@ -647,6 +665,6 @@ try {
   await browser.close();
 } catch (e) {
   console.log('HARNESS ERROR:', e.message); code = 4;
-} finally { srv.kill('SIGKILL'); }
+} finally { await srv.close(); }
 console.log('EXIT CODE', code);
 process.exit(code);

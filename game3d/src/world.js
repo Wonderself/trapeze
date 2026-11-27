@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCoastalCity } from './coastal-city.js';
 import { createCoastalFlock, createLagoonTraffic } from './living-coast.js';
+import { coastalReflectionGLSL } from './coastal-reflection.js';
 
 const SEA_Y = -8.35;
 const QUAY_Y = -7.95;
@@ -205,6 +206,9 @@ function makeOcean(x0, x1) {
       uDeep: { value: new THREE.Color('#075465') },
       uShallow: { value: new THREE.Color('#209b9c') },
       uEvening: { value: 0 },
+      uSkyMap: { value: null }, uHasSkyMap: { value: 0 },
+      uSkyTexel: { value: new THREE.Vector2(1 / 1774, 1 / 887) },
+      uSkyMapping: { value: new THREE.Vector3(0, .64, .27) },
       uBoatTrails: { value: [new THREE.Vector4(0, -500, 1, 0), new THREE.Vector4(0, -500, 1, 0)] },
     },
     vertexShader: `
@@ -221,23 +225,32 @@ function makeOcean(x0, x1) {
       uniform float uTime;
       uniform vec3 uSunDirection, uHorizon, uZenith, uDeep, uShallow;
       uniform float uEvening;
+      uniform sampler2D uSkyMap;
+      uniform float uHasSkyMap;
+      uniform vec2 uSkyTexel;
+      uniform vec3 uSkyMapping;
       uniform vec4 uBoatTrails[2];
       varying vec3 vWorld;
+      ${coastalReflectionGLSL}
       void main() {
         vec2 p = vWorld.xz;
-        float a = p.x * .31 + p.y * .39 + uTime * .83;
-        float b = p.x * .91 - p.y * .66 - uTime * 1.07;
-        float c = p.x * 1.7 + p.y * 1.33 + uTime * .54;
+        float a = dot(p, vec2(.34, .22)) + uTime * .55;
+        float b = dot(p, vec2(3.1, .8)) - uTime;
+        float c = dot(p, vec2(7.8, 2.4)) + uTime * 1.6;
         vec3 n = normalize(vec3(
-          cos(a) * .035 + cos(b) * .025 + sin(c) * .009,
+          cos(a) * .006 + cos(b) * .013 + sin(c) * .005,
           1.0,
-          cos(a) * .055 - cos(b) * .024 + cos(c) * .012
+          cos(a) * .004 + cos(b) * .004 + cos(c) * .002
         ));
         vec3 view = normalize(cameraPosition - vWorld);
         vec3 reflection = reflect(-view, n);
         float fresnel = .11 + .79 * pow(1.0 - max(dot(n, view), 0.0), 3.5);
         float horizon = pow(1.0 - clamp(reflection.y, .0, 1.0), 3.0);
         vec3 sky = mix(uZenith, uHorizon, horizon);
+        // Large cloud forms stay coherent while short wind ripples break up
+        // sunlight. Warping both at the same strength made closed marble cells.
+        vec3 skyReflection = reflect(-view, normalize(mix(vec3(0., 1., 0.), n, .20)));
+        if (uHasSkyMap > .5) sky = sampleCoastalReflection(uSkyMap, skyReflection, sky, uSkyTexel, uSkyMapping, .55);
         float depth = (1.0 - smoothstep(-75.0, -13.0, p.y));
         vec3 water = mix(uShallow, uDeep, depth * .78 + .15);
         float caustic = pow(max(0.0, sin(p.x * 1.8 + uTime * .18) * sin(p.y * 2.1 - uTime * .13)), 7.0);
@@ -477,6 +490,13 @@ export function createWorld(scene, segs) {
     if (palette?.sunDirection?.isVector3) waterMat.uniforms.uSunDirection.value.copy(palette.sunDirection);
     if (palette?.horizon?.isColor) waterMat.uniforms.uHorizon.value.copy(palette.horizon);
     if (palette?.zenith?.isColor) waterMat.uniforms.uZenith.value.copy(palette.zenith);
+    if (stage.coastalSky?.texture) {
+      const sky = stage.coastalSky;
+      waterMat.uniforms.uSkyMap.value = sky.texture;
+      waterMat.uniforms.uHasSkyMap.value = 1;
+      waterMat.uniforms.uSkyTexel.value.copy(sky.texelSize);
+      waterMat.uniforms.uSkyMapping.value.set(sky.panoramaMapping.rotation, sky.panoramaMapping.horizon, sky.panoramaMapping.strength * .28);
+    }
     stage.setDistrict?.(f * 3);
     city.setFocus?.(focusX);
     pierGroup.visible = x < segs[1].x1 + 35;

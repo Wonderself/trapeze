@@ -2,19 +2,32 @@
 
 ## Direction actuelle
 
-La dernière demande du **27 novembre 2026** porte sur les codes graphiques et
-surtout sur un vrai envol. La côte ne suffit pas : conserver une identité
-massive à deux lignes, des polices réellement chargées localement et une
-animation articulée lisible en jeu, sans surcharge de texte.
+La dernière demande du **27 novembre 2026** exige beaucoup plus de précision
+sur le gameplay, la morphologie, les mouvements et le graphisme. La sélection
+doit montrer les vrais visages du modèle 3D. Une revue de gros plans et de
+séquences réelles est obligatoire : des métriques vertes ne suffisent pas à
+qualifier une tête ou un mouvement de réaliste. Conserver l'identité massive
+à deux lignes, les polices locales et très peu de texte.
 
-Le saut normal doit montrer charge → extension → montée → apex → bras qui
-cherchent la barre → absorption. Aucun salto automatique ni rotation forcée
-pour retrouver une pose à la réception. Les figures sont volontaires ; un
-appui trop tardif replie le corps sans accélérer artificiellement un tour.
+Le saut suit un centre de masse physique explicite. Barre et corps forment une
+suspension couplée ; le pompage apporte un couple musculaire, pas une servo
+d'amplitude. L'envol est balistique et la prise change les vitesses sans
+repositionner le COM. Mesurer les deux vraies paumes avant admission. Les figures
+se préparent avant le lâcher (F/glissement vers le haut) : le groupé modifie
+l'inertie en conservant le moment angulaire, sans rotation gratuite en l'air.
+La portée doit rester respectée pendant tout l'attachement, y compris un cycle
+après une figure. Une prise juste au premier contact ne valide pas la suspension ;
+ne pas remplacer la contrainte par un gainage visuel qui expire après un délai.
 La barre est orientée sur Z, perpendiculaire au déplacement X ; le personnage
 regarde dans le sens du vol. Les mains restent contraintes à la vraie barre
 pendant la prise, même lorsque le bassin et les coudes absorbent l’impact.
 
+Les têtes utilisent les données anatomiques CC0 documentées dans
+`docs/HUMAN-ASSETS.md` ; garder la provenance et la licence avec les assets.
+L'envergure doit rester proche de la hauteur debout (actuellement 1,031) ; les
+anciens bras de 0,54 + 0,54 produisaient un rapport de 1,269. Les segments
+actuels sont 0,43 + 0,38. Recalibrer portée et inertie sur le rig mesuré après
+toute modification morphologique, puis vérifier les prises et le parcours réel.
 La caméra doit rendre l’action lisible et rester continue à la réception.
 Les mouvements du lagon, des oiseaux, des piétons et des véhicules sont réels.
 Les preuves comprennent des séquences du moteur, pas seulement des poses ou

@@ -1,0 +1,173 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const lerp = (a, b, u) => a + (b - a) * u;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const gauss = (x, y, cx, cy, sx, sy) => Math.exp(-0.5 * (((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
+function sample(profile, y) {
+  let index = 0;
+  while (index < profile.length - 2 && y > profile[index + 1][0]) index++;
+  const a = profile[index], b = profile[index + 1], before = profile[Math.max(0, index - 1)], after = profile[Math.min(profile.length - 1, index + 2)];
+  const u = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), h = b[0] - a[0];
+  return [1, 2, 3].map(c => {
+    const m0 = (b[c] - before[c]) / (b[0] - before[0]), m1 = (after[c] - a[c]) / (after[0] - a[0]);
+    return (2 * u ** 3 - 3 * u * u + 1) * a[c] + (u ** 3 - 2 * u * u + u) * h * m0
+      + (-2 * u ** 3 + 3 * u * u) * b[c] + (u ** 3 - u * u) * h * m1;
+  });
+}
+function loft(profile, { rings = 48, segments = 40, relief } = {}) {
+  const positions = [], uv = [], indices = [];
+  const lo = profile[0][0], hi = profile.at(-1)[0];
+  for (let ring = 0; ring <= rings; ring++) {
+    const v = ring / rings, y = lerp(lo, hi, v), [rx, rz, cz] = sample(profile, y);
+    for (let seg = 0; seg <= segments; seg++) {
+      const u = seg / segments, angle = u * Math.PI * 2;
+      const x = Math.sin(angle) * Math.max(0.0001, rx), z = Math.cos(angle) * Math.max(0.0001, rz) + cz;
+      positions.push(x, y, z + (relief ? relief(x, y, Math.cos(angle)) : 0)); uv.push(u, v);
+      if (ring < rings && seg < segments) {
+        const a = ring * (segments + 1) + seg, b = a + segments + 1;
+        indices.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices); geometry.computeVertexNormals();
+  const n = geometry.attributes.normal;
+  for (let ring = 1; ring < rings; ring++) {
+    const a = ring * (segments + 1), b = a + segments;
+    const avg = new THREE.Vector3().fromBufferAttribute(n, a).add(new THREE.Vector3().fromBufferAttribute(n, b)).normalize();
+    n.setXYZ(a, avg.x, avg.y, avg.z); n.setXYZ(b, avg.x, avg.y, avg.z);
+  }
+  return geometry;
+}
+
+export function createTorsoGeometry(female = false) {
+  const shoulders = female ? 0.263 : 0.290;
+  return loft([
+    // The shirt overlaps the waistband with clearance. Extending two nearly
+    // identical hip surfaces through each other caused a serrated, flickering hem.
+    [0.305, 0.185, 0.135, 0.000], [0.33, 0.181, 0.132, 0.000],
+    [0.36, 0.172, 0.126, 0.000], [0.49, 0.173, 0.128, -0.002],
+    [0.64, 0.203, 0.147, -0.003], [0.80, 0.247, 0.160, -0.008],
+    [0.93, shoulders, 0.144, -0.008], [0.995, 0.213, 0.117, -0.004],
+    [1.055, 0.082, 0.077, 0.000],
+  ], { rings: 64, segments: 48, relief: (x, y, front) => {
+    const chest = gauss(x, y, -0.105, 0.80, 0.075, 0.09) + gauss(x, y, 0.105, 0.80, 0.075, 0.09);
+    const collar = gauss(x, y, 0, 0.985, 0.08, 0.018);
+    return front > 0 ? (chest * (female ? 0.009 : 0.012) - collar * 0.006) * front ** 3 : -chest * 0.006 * (-front) ** 3;
+  } });
+}
+export function createPelvisGeometry() {
+  return loft([[0.08, 0.140, 0.108, 0], [0.14, 0.194, 0.139, 0], [0.24, 0.198, 0.145, -0.002], [0.31, 0.172, 0.125, 0], [0.35, 0.160, 0.117, 0]], { rings: 24, segments: 40 });
+}
+export function createLimbGeometry(kind, length) {
+  const profiles = {
+    upperArm: [[0, .061, .061], [.12, .077, .073], [.34, .074, .067], [.65, .060, .055], [.92, .049, .047], [1, .047, .044]],
+    forearm: [[0, .049, .044], [.18, .061, .053], [.42, .055, .047], [.75, .041, .035], [1, .033, .029]],
+    thigh: [[0, .097, .105], [.20, .104, .111], [.44, .094, .099], [.75, .074, .078], [1, .061, .063]],
+    calf: [[0, .061, .062], [.24, .073, .076], [.48, .065, .072], [.75, .047, .053], [1, .037, .039]],
+  };
+  const profile = profiles[kind].map(([y, rx, rz]) => [y * length, rx, rz, kind === 'calf' ? -0.012 * Math.sin(y * Math.PI) : 0]);
+  const geometry = loft(profile, { rings: 24, segments: 24 });
+  if (kind === 'thigh' || kind === 'calf') geometry.rotateX(Math.PI);
+  return geometry;
+}
+
+function tube(points, radius, segments = 12, sides = 8, flatten = 1) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const geometry = new THREE.TubeGeometry(curve, segments, radius, sides, false);
+  if (flatten !== 1) {
+    const p = geometry.attributes.position;
+    for (let ring = 0; ring <= segments; ring++) {
+      const center = curve.getPointAt(ring / segments);
+      for (let side = 0; side <= sides; side++) {
+        const i = ring * (sides + 1) + side;
+        p.setZ(i, center.z + (p.getZ(i) - center.z) * flatten);
+      }
+    }
+    geometry.computeVertexNormals();
+  }
+  return geometry;
+}
+function merge(list) {
+  const geometry = mergeGeometries(list.map(g => g.index ? g.toNonIndexed() : g));
+  return geometry;
+}
+function handShape(side, closed) {
+  const palm = new THREE.SphereGeometry(1, 20, 14);
+  palm.scale(.048, .052, .022); palm.translate(0, -.005, 0);
+  const parts = [palm];
+  const xs = [-.031, -.010, .011, .030], lengths = [.060, .081, .075, .057];
+  for (let finger = 0; finger < 4; finger++) {
+    const x = xs[finger], length = lengths[finger];
+    const points = closed
+      ? [[x, .025, 0], [x, .060, .015], [x, .057, .050], [x, .025, .065], [x, .003, .054]]
+      : [[x, .025, 0], [x, .025 + length * .35, .003], [x, .025 + length * .7, .009], [x, .025 + length, .016], [x, .025 + length + .002, .015]];
+    parts.push(tube(points, finger === 0 || finger === 3 ? .0074 : .0085, 12, 8));
+  }
+  const thumb = closed
+    ? [[-side * .035, -.025, .006], [-side * .061, -.005, .026], [-side * .050, .022, .052], [-side * .025, .031, .057]]
+    : [[-side * .034, -.027, .004], [-side * .059, -.016, .012], [-side * .072, .003, .021], [-side * .079, .021, .025]];
+  parts.push(tube(thumb, .011, 12, 8));
+  return merge(parts);
+}
+export function createSleeveGeometry() {
+  // Follows the first 17cm of the full upper-arm contour. Rescaling a whole
+  // biceps to a short sleeve would pinch the cuff and expose a skin bulge.
+  return loft([[0,.064,.064,0],[.055,.081,.077,0],[.125,.079,.072,0],[.170,.076,.069,0]],{rings:18,segments:28});
+}
+export function createHandGeometry(side = 1) {
+  const open = handShape(side, false), closed = handShape(side, true);
+  open.morphAttributes.position = [closed.attributes.position];
+  open.morphAttributes.normal = [closed.attributes.normal];
+  open.morphTargetsRelative = false;
+  return open;
+}
+
+export function createHairCapGeometry() {
+  const positions = [], uv = [], indices = [], rows = 30, segments = 72;
+  for (let ring = 0; ring <= rows; ring++) for (let seg = 0; seg <= segments; seg++) {
+    const u = seg / segments, phi = u * Math.PI * 2, front = Math.max(0, Math.cos(phi));
+    const wrapped=Math.atan2(Math.sin(phi),Math.cos(phi));
+    const parting=.14*Math.exp(-(((wrapped-.38)/.20)**2));
+    const sweptFringe=.12*Math.exp(-(((wrapped+.40)/.56)**2));
+    const brokenEdge=front*(.011*Math.sin(wrapped*7+.5)+.006*Math.sin(wrapped*11-.8));
+    const end = 1.88 - .78 * front + .25 * Math.max(0, -Math.cos(phi)) - parting + sweptFringe + brokenEdge;
+    const theta = .005 + ring / rows * end;
+    const part = Math.exp(-(((phi-.38)/.065)**2)) * Math.sin(theta) * .0035;
+    const swept = .009 * Math.exp(-(((phi+1.0)/.85)**2)) * Math.sin(theta*1.4);
+    const groove = .0008 * Math.sin(phi * 52 + theta * 6) * Math.sin(theta) - part + swept;
+    const x = (.148 + groove) * Math.sin(theta) * Math.sin(phi);
+    const y = .195 * Math.cos(theta), z = (.160 + groove) * Math.sin(theta) * Math.cos(phi);
+    positions.push(x, y, z); uv.push(u, ring / rows);
+    if (ring < rows && seg < segments) {
+      const a = ring * (segments + 1) + seg, b = a + segments + 1;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(indices); g.computeVertexNormals(); return g;
+}
+export function createNeckGeometry() {
+  return loft([[.965,.180,.085,0],[1.010,.099,.073,-.005],[1.055,.066,.059,-.007],[1.115,.063,.057,-.003],[1.170,.073,.065,0]],{rings:32,segments:40});
+}
+export function createHairCurtainGeometry() {
+  return loft([[-.485,.075,.010,0],[-.465,.124,.032,-.012],[-.380,.144,.043,-.025],[-.210,.151,.055,-.030],[-.050,.131,.055,-.018],[.045,.108,.041,0]],{rings:40,segments:48,relief:(x,y,front)=>.0025*Math.sin(x*190+y*4)*Math.abs(front)});
+}
+export function createHairLockGeometry(points, width = .025, depth = .006) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const segments = 24, sides = 8, frames = curve.computeFrenetFrames(segments, false);
+  const positions = [], uv = [], indices = [];
+  for (let ring = 0; ring <= segments; ring++) {
+    const t = ring / segments, center = curve.getPointAt(t);
+    const taper = Math.max(.05, Math.sin(Math.PI * (.20 + t * .78)));
+    for (let side = 0; side <= sides; side++) {
+      const a = side / sides * Math.PI * 2;
+      const vertex = center.clone().addScaledVector(frames.normals[ring], Math.cos(a) * width * taper).addScaledVector(frames.binormals[ring], Math.sin(a) * depth * taper);
+      positions.push(vertex.x, vertex.y, vertex.z); uv.push(side / sides, t);
+      if (ring < segments && side < sides) { const i = ring * (sides + 1) + side, j = i + sides + 1; indices.push(i, i + 1, j, i + 1, j + 1, j); }
+    }
+  }
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(indices); geometry.computeVertexNormals(); return geometry;
+}
