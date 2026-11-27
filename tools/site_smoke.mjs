@@ -37,9 +37,23 @@ try{
   });
   if(!layout.title||layout.lang!=='en'||layout.overflow>1||layout.duplicateIds.length||layout.oldSelector)failures.push(`invalid root game layout ${width}x${height}: ${JSON.stringify(layout)}`);
   if(!layout.manifest)failures.push('root game has no PWA manifest');
+  const quietMenu=await page.evaluate(()=>({words:document.getElementById('menu').innerText.trim().split(/\s+/).filter(Boolean),sheetOpen:document.getElementById('settingsDialog').open}));
+  if(quietMenu.words.length>5||quietMenu.sheetOpen)failures.push(`initial menu is cluttered: ${JSON.stringify(quietMenu)}`);
+  await page.locator('#settingsBtn').click();
+  assert(await page.locator('#settingsDialog').evaluate(dialog=>dialog.open),'gear did not open settings');
+  const beforeSound=await page.locator('#muteBtn').getAttribute('aria-pressed');
+  await page.locator('#muteBtn').click();
+  assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),beforeSound,'sound setting did not toggle');
+  await page.locator('#muteBtn').click();
+  await page.locator('#recordsDetails summary').click();
+  assert.equal(await page.locator('#menuBoard .bRow').count(),10,'saved scores are not accessible in settings');
+  await page.locator('#settingsClose').click();
+  assert(!(await page.locator('#settingsDialog').evaluate(dialog=>dialog.open)),'settings failed to close');
+  await page.locator('.pick[data-char="claire"]').click();
+  assert.equal(await page.evaluate(()=>window.__game.menu().char),'claire','character selection failed');
+
   for(const control of layout.controls){const r=control.rect;if(!control.named||r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5)failures.push(`menu control clipped/unnamed ${width}x${height}: ${JSON.stringify(control)}`);}
   if(screenshotDirectory){
-   await page.waitForFunction(()=>window.__game.menu().curtainOpen>=.9);
    await page.evaluate(()=>window.__game.setRender(true));
    await page.waitForTimeout(200);
    await page.screenshot({path:path.join(screenshotDirectory,`single-menu-${width}x${height}.png`)});
@@ -57,8 +71,17 @@ try{
   const progress=await page.evaluate(()=>{const held=window.__game.state().holding;window.__game.pause();return {held,paused:window.__game.state().mode};});
   if(!progress.held||progress.paused!=='paused')failures.push(`real ${touch?'touch':'mouse'} hold/pause failed ${width}x${height}: ${JSON.stringify(progress)}`);
   if(touch){await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touchSession.detach();}else await page.mouse.up();
+  await page.locator('#pauseSettingsBtn').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','closing settings resumed the game unexpectedly');
   await page.locator('#resumeBtn').click();
   if((await page.evaluate(()=>window.__game.state().mode))!=='playing')failures.push(`resume failed ${width}x${height}`);
+  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/[\d❤●\s,.+x×—-]/g,''));
+  if(gameplayCopy)failures.push(`unrequested gameplay text ${width}x${height}: ${gameplayCopy}`);
+  await page.evaluate(()=>window.__game.toMenu());
+  await page.locator('#settingsBtn').click();
+  await page.locator('#dailyBtn').click();
+  assert(await page.evaluate(()=>window.__game.state().mode==='playing'&&window.__game.daily().active&&!document.getElementById('settingsDialog').open),'daily run did not close settings and start');
   await page.evaluate(()=>window.__game.toMenu());
   results.push({viewport:`${width}x${height}`,menu:'PASS',startHoldPauseResume:'PASS'});
   await context.close();

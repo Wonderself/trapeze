@@ -1,7 +1,11 @@
 # Trapeze Stars
 
-Un seul jeu de trapèze pour Marc & Claire : maintenir pour prendre de l’élan,
-relâcher pour s’envoler, toucher en vol pour une figure.
+Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule :
+lagon animé, palmiers, marina, hôtels Art déco et skyline. Maintenir pour prendre
+de l’élan, relâcher pour s’envoler, toucher en vol pour une figure.
+
+L’interface laisse la place au décor. Les réglages, records et instructions
+restent accessibles depuis l’icône dédiée, sans panneaux permanents.
 
 **Adresse canonique : <https://wonderself.github.io/trapeze/>**
 
@@ -9,13 +13,14 @@ Le build publie directement le jeu à cette adresse. Les anciens liens `2d/`,
 `3d/`, Classic, Deluxe et City ramènent tous au même jeu ; les anciennes versions
 restent récupérables dans l’historique Git, sans être incluses dans le site publié.
 
-## Base historique retenue
+## Historique de la base
 
 La branche `claude/showtime-3d9`, commit **`bff2759` du 28 juillet 2026**, contenait
 une scène de cirque et des optimisations absentes du site à cinq jeux : façade
 lumineuse, affiches et masquage du décor éloigné. Ce travail n’avait jamais été
-intégré à `main`. Il fournit la base visuelle de cette reprise ; les correctifs
-récents de sauvegarde, de commandes et de publication sont conservés.
+intégré à `main`. Cette base a servi à la première reprise. La nouvelle direction côtière remplace
+son décor de cirque ; les correctifs de sauvegarde, de commandes et de publication
+sont conservés.
 
 Le choix de cette base est un jugement de qualité appuyé sur la comparaison de
 l’historique ; il ne prouve pas qu’il s’agit exactement de la version dont le

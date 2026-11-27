@@ -1,0 +1,324 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// An original, hand-built coastal city. Every architectural detail is batched
+// by material and district; hundreds of balconies/windows do not become
+// hundreds of submissions. Nothing crosses the acrobat's z=0 flight lane.
+export function createCoastalCity(scene, segs) {
+  const group = new THREE.Group(); group.name = 'CoastalCity'; scene.add(group);
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const unitCylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const disk = new THREE.CylinderGeometry(1, 1, 1, 20);
+  const _matrix = new THREE.Matrix4(), _position = new THREE.Vector3();
+  const _quaternion = new THREE.Quaternion(), _scale = new THREE.Vector3();
+  let randomSeed = 39017;
+  const random = () => { randomSeed = (randomSeed * 1664525 + 1013904223) >>> 0; return randomSeed / 4294967296; };
+  const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.76, ...options });
+  const M = {
+    ivory: material('#f3debf'), blush: material('#cd8291'), mint: material('#8abfb0'), peach: material('#da9e7b'),
+    white: material('#eee5d5'), dark: material('#263e46'), glass: new THREE.MeshPhysicalMaterial({ color: '#72979a', metalness: .68, roughness: .14, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.25 }),
+    gold: material('#bdaa78', { metalness: .5, roughness: .4 }),
+    window: material('#f1ce91', { emissive: '#ffbd73', emissiveIntensity: .65, roughness: .44 }),
+    neonPink: material('#ffa0bd', { emissive: '#f35598', emissiveIntensity: 1.25 }),
+    neonCyan: material('#8de2dc', { emissive: '#4cbcaf', emissiveIntensity: .85 }),
+    trunk: material('#8b7458'), trunkLight: material('#af8c65'), leaf: material('#315d48', { side: THREE.DoubleSide }),
+    leafLight: material('#5c8250', { side: THREE.DoubleSide }), asphalt: material('#323d49'), curb: material('#cebd9e'),
+    roadMark: material('#e7cda0'), tire: material('#18262c'), metal: material('#b4bfc0', { metalness: .7, roughness: .3 }),
+    carGlass: material('#1c4351', { metalness: .5, roughness: .17 }), headlight: material('#fff1be', { emissive: '#ffdda4', emissiveIntensity: 1.1 }),
+  };
+  // Soft contact shadows are baked into geometry rather than paying for a
+  // second shadow-map render of the entire coast. They ground the buildings
+  // and cars even beyond the moving gameplay light's short shadow range.
+  let contactMap = null;
+  if (typeof document !== 'undefined') {
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const ctx=c.getContext('2d');const g=ctx.createRadialGradient(64,64,12,64,64,64);
+    g.addColorStop(0,'rgba(17,29,36,.48)');g.addColorStop(.5,'rgba(17,29,36,.26)');g.addColorStop(1,'rgba(17,29,36,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);contactMap=new THREE.CanvasTexture(c);
+  }
+  M.contact = new THREE.MeshBasicMaterial({color:0xffffff,map:contactMap,transparent:true,opacity:.65,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const shadowPlane=new THREE.PlaneGeometry(1,1);
+  const paints = ['#48727a','#c07770','#7499a7','#a59c80','#6b7189'].map(c => new THREE.MeshPhysicalMaterial({color:c,metalness:.5,roughness:.23,clearcoat:1}));
+  const districts = segs.map((seg, i) => {
+    const g = new THREE.Group(); g.name = `coastal-district-${i}`; group.add(g);
+    return { group: g, batches: new Map(), min: seg.x0 - 18, max: seg.x1 + 18 };
+  });
+  function piece(district, geometry, mat, x, y, z, sx = 1, sy = 1, sz = 1, rotation = null) {
+    _position.set(x, y, z); _scale.set(sx, sy, sz);
+    _quaternion.setFromEuler(rotation || new THREE.Euler());
+    _matrix.compose(_position, _quaternion, _scale);
+    const transformed = geometry.clone().applyMatrix4(_matrix);
+    if (!district.batches.has(mat)) district.batches.set(mat, []);
+    district.batches.get(mat).push(transformed);
+  }
+  const box = (d, mat, x, y, z, w, h, depth, rotation = null) => piece(d, unitBox, mat, x,y,z,w,h,depth,rotation);
+  const cylinder = (d,mat,x,y,z,r,h,rz=1) => piece(d,unitCylinder,mat,x,y,z,r,h,r*rz);
+  const BASE = -7.95;
+  const shadowVolumes=[];
+  const shadow=(d,x,z,w,depth)=>piece(d,shadowPlane,M.contact,x,BASE+.06,z,w*1.65,depth*1.65,1,new THREE.Euler(-Math.PI/2,0,0));
+  function windows(d, x, z, width, height, depth, rows, cols, balconies = false) {
+    const spacing = width / cols, floor = height / rows;
+    for (let row = 0; row < rows; row++) {
+      const y = BASE + 2 + row * floor;
+      if (balconies) {
+        box(d,M.ivory,x,y-.58,z+depth/2+.42,width+.6,.16,1.5);
+        box(d,M.dark,x,y-.1,z+depth/2+1.12,width+.35,.05,.06);
+        for(let c=0;c<=cols;c++) box(d,M.ivory,x-width/2+c*spacing,y-.23,z+depth/2+1.12,.045,.7,.045);
+      }
+      for (let col=0; col<cols; col++) {
+        const wx=x-width/2+spacing*(col+.5);
+        box(d,random()>.68?M.window:M.glass,wx,y+.36,z+depth/2+.024,spacing*.65,Math.min(1.35,floor*.62),.055);
+        // Narrow ivory reveals make each opening read as an inset, not a painted square.
+        box(d,M.white,wx-spacing*.35,y+.36,z+depth/2+.07,.07,Math.min(1.48,floor*.7),.08);
+      }
+    }
+  }
+  function artDeco(d,x,z,width,height,color,index){
+    const depth=7.5;
+    shadow(d,x,z,width,depth);
+    shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
+    box(d,color,x,BASE+height/2,z,width,height,depth);
+    // Rounded staircase tower, setback roof, three vertical fins and thin
+    // horizontal eyebrows are the distinctive Streamline Moderne silhouette.
+    cylinder(d,color,x-width*.43,BASE+height*.5,z+depth*.1,1.8,height,1.12);
+    box(d,M.ivory,x,BASE+height+.17,z,width+.8,.34,depth+.6);
+    box(d,color,x,BASE+height+1.05,z-1,width*.65,1.8,depth*.65);
+    box(d,M.ivory,x,BASE+height+2,z-1,width*.69,.22,depth*.69);
+    box(d,color,x,BASE+height+2.9,z-1.3,width*.33,1.7,depth*.45);
+    for(const side of [-1,1]){
+      box(d,M.ivory,x+side*width*.45,BASE+height*.5,z+depth*.5+.13,.35,height,.3);
+      box(d,index%2?M.neonCyan:M.neonPink,x+side*width*.45,BASE+height*.5,z+depth*.5+.31,.06,height*.95,.08);
+    }
+    const floors=Math.max(3,Math.floor(height/2.65));
+    for(let row=1;row<floors;row++) box(d,M.ivory,x,BASE+row*height/floors,z+depth*.5+.20,width+.15,.15,.65);
+    windows(d,x,z,width*.83,height-2,depth, floors,Math.max(3,Math.floor(width/2.2)));
+    // Shaded entrance canopy and paired doors.
+    box(d,M.dark,x,BASE+1.35,z+depth/2+.08,2.2,2.7,.12);
+    box(d,M.gold,x,BASE+1.35,z+depth/2+.17,.05,2.7,.08);
+    box(d,index%2?M.mint:M.blush,x,BASE+3.25,z+depth/2+1.1,4.7,.32,2.35);
+    box(d,M.ivory,x,BASE+3.08,z+depth/2+2.23,4.8,.22,.16);
+    for(const side of[-1,1]) cylinder(d,M.gold,x+side*2.1,BASE+1.5,z+depth/2+2.05,.07,3);
+    // Rooftop fin/antenna creates a little rhythm against the horizon.
+    box(d,M.gold,x,BASE+height+4,z-1.3,.10,2.4,.10);
+  }
+  function glassTower(d,x,z,width,height,index){
+    const depth=9;
+    shadow(d,x,z,width+2,depth+2);
+    shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
+    box(d,M.ivory,x,BASE+1.8,z,width+3,3.6,depth+3);
+    box(d,index%2?M.glass:M.dark,x,BASE+height/2+2,z,width,height,depth);
+    const floors=Math.floor(height/2.55);
+    for(let row=1;row<floors;row++) {
+      const y=BASE+2+row*height/floors;
+      box(d,M.white,x,y,z+depth/2+.08,width+.16,.12,.20);
+      box(d,M.white,x-width/2-.06,y,z,.16,.12,depth);
+      box(d,M.white,x+width/2+.06,y,z,.16,.12,depth);
+    }
+    for(let col=0;col<=5;col++) box(d,M.gold,x-width/2+width/5*col,BASE+2+height*.5,z+depth/2+.17,.055,height,.08);
+    for(let row=0;row<floors;row++)for(let col=0;col<5;col++)if(random()>.74){
+      box(d,M.window,x-width*.4+col*width/5,BASE+3.1+row*height/floors,z+depth/2+.08,width*.15,1.45,.045);
+    }
+    // Terraced upper crown and a horizontal rooftop pool/parapet.
+    box(d,M.ivory,x,BASE+height+2.2,z,width+1.0,.38,depth+1);
+    box(d,M.dark,x+.9,BASE+height+3.1,z-1,width*.66,1.45,depth*.62);
+    box(d,index%2?M.neonPink:M.neonCyan,x,BASE+height+2.46,z+depth/2+.35,width+.4,.06,.06);
+  }
+  function terraceHotel(d,x,z,width,height,color){
+    const depth=8.8, floors=Math.max(3,Math.floor(height/2.8));
+    shadow(d,x,z,width+2,depth+2);
+    shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
+    box(d,color,x,BASE+height/2,z,width,height,depth);
+    // A projecting side stair core and a deeply recessed central lobby.
+    box(d,M.ivory,x-width*.41,BASE+height/2,z+.45,width*.12,height+.5,depth+1.2);
+    box(d,M.dark,x,BASE+1.6,z+depth/2+.03,3.1,3.2,.13);
+    windows(d,x,z,width*.88,height-2,depth,floors,Math.max(3,Math.floor(width/2.3)),true);
+    box(d,M.ivory,x,BASE+height+.15,z,width+1,.3,depth+1.2);
+    box(d,color,x-width*.08,BASE+height+1.1,z-1.4,width*.7,1.8,depth*.56);
+    box(d,M.ivory,x-width*.08,BASE+height+2.04,z-1.4,width*.74,.15,depth*.60);
+    // Pergola rafters and rooftop planting along a balcony edge.
+    for(let i=0;i<5;i++)box(d,M.gold,x-width*.32+i*width*.15,BASE+height+2.65,z+1.1,.08,.1,3.5);
+    for(let i=0;i<4;i++) cylinder(d,M.leafLight,x-width*.3+i*width*.2,BASE+height+.55,z+depth/2-.45,.52,.85,.7);
+  }
+  function villa(d,x,z,width,color){
+    shadow(d,x,z,width,10);
+    shadowVolumes.push({x,y:BASE+2,z,w:width,h:4,d:7});
+    box(d,color,x,BASE+2,z,width,4,7);
+    box(d,M.ivory,x,BASE+4.12,z,width+1,.24,8);
+    box(d,M.glass,x+width*.13,BASE+1.9,z+3.55,width*.51,2.7,.10);
+    for(let i=0;i<4;i++)box(d,M.gold,x-width*.11+i*width*.14,BASE+1.9,z+3.65,.06,2.8,.08);
+    box(d,M.ivory,x-width*.32,BASE+1.2,z+5.4,width*.28,.18,4.2);
+    for(const side of [-1,1])box(d,M.white,x+side*width*.36,BASE+2,z+5.7,.14,4,.14);
+    box(d,M.ivory,x,BASE+4.25,z+5,width+1,.17,4);
+    for(let i=0;i<9;i++)box(d,M.gold,x-width/2+i*width/8,BASE+4.4,z+5.0,.07,.12,4);
+  }
+
+  // A district has two architectural depths: close hotels with proper balconies
+  // and a quieter distant skyline. Unique silhouettes beat a wall of boxes.
+  const colors=[M.ivory,M.blush,M.mint,M.peach];
+  segs.forEach((seg, districtIndex)=>{
+    const d=districts[districtIndex], span=seg.x1-seg.x0;
+    const positions=[seg.x0-12,seg.x0+span*.34,seg.x0+span*.79];
+    positions.forEach((x,i)=>{
+      const z=-54-(i%2)*15;
+      if(districtIndex===2 && i%2===0) villa(d,x,z,9+random()*3,colors[(i+districtIndex)%4]);
+      else if(i===1 && districtIndex%2===0) terraceHotel(d,x,z,9+random()*3,9+random()*5,colors[(i+districtIndex)%4]);
+      else if(i%2===0) artDeco(d,x,z,8+random()*3,8+random()*4,colors[(i+districtIndex)%4],i);
+      else terraceHotel(d,x,z,9+random()*3,9+random()*5,colors[(i+districtIndex)%4]);
+    });
+    for(let i=0;i<2;i++){
+      const x=seg.x0+span*(i+.25)/2;
+      glassTower(d,x,-112-random()*46,6+random()*4,26+random()*22,i+districtIndex);
+    }
+    // Ground the skyline on a continuous planted waterfront boulevard.
+    box(d,M.curb,(seg.x0+seg.x1)/2,BASE-.17,-26,span+2,.35,17);
+    box(d,M.asphalt,(seg.x0+seg.x1)/2,BASE+.025,-26,span+2,.035,8.2);
+    for(const z of [-30.1,-21.9])box(d,M.white,(seg.x0+seg.x1)/2,BASE+.055,z,span,.035,.09);
+    for(let x=seg.x0;x<seg.x1;x+=5.6)box(d,M.roadMark,x+1.25,BASE+.06,-26,2.5,.035,.1);
+    // Broad paving joints add scale to the promenade without noisy textures.
+    for(let x=seg.x0;x<seg.x1;x+=3.8)box(d,M.white,x,BASE+.018,-19.3,.025,.025,3.3);
+  });
+
+  // Feathered crowns: each leaf is a curved rachis carrying paired tapering
+  // leaflets. The silhouette remains recognisably a palm at phone resolution.
+  function palm(d,x,z,height,lean=1){
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x,BASE,z),new THREE.Vector3(x+lean*.10,BASE+height*.35,z+.12),
+      new THREE.Vector3(x+lean*.55,BASE+height*.76,z+.32),new THREE.Vector3(x+lean,BASE+height,z+.5)
+    ]);
+    const trunk=new THREE.TubeGeometry(curve,12,.17,7,false);
+    piece(d,trunk,M.trunk,0,0,0);trunk.dispose();
+    for(let ring=0;ring<12;ring++){
+      const p=curve.getPoint(.15+ring*.065);
+      cylinder(d,M.trunkLight,p.x,p.y,p.z,.18,.055);
+    }
+    const crown=curve.getPoint(1);
+    const vertices=[];
+    const triangle=(a,b,c)=>{vertices.push(...a,...b,...c);};
+    for(let f=0;f<16;f++){
+      const angle=f*2.39996+.25*random(), len=3.4+random()*1.8;
+      const young=f<4, mature=f>=4&&f<10;
+      const dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+      const side=new THREE.Vector3(-dir.z,0,dir.x);
+      const point=t=>crown.clone().addScaledVector(dir,len*t*(young?.55:1)).add(new THREE.Vector3(0,young?3.2*t-1.1*t*t:Math.sin(t*Math.PI*.88)*(mature?1.9:1.3)-t*t*(mature?1.25:2.4),0));
+      const stemPoints=Array.from({length:7},(_,i)=>point(i/6));
+      const stem=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stemPoints),6,.025,4,false);
+      piece(d,stem,M.leafLight,0,0,0);stem.dispose();
+      for(let j=1;j<25;j++){
+        const t=j/25, p=point(t), q=point(Math.min(1,t+.024));
+        const width=Math.sin(t*Math.PI)*.87;
+        for(const sign of [-1,1]){
+          const end=p.clone().addScaledVector(side,width*sign).addScaledVector(dir,-.38).add(new THREE.Vector3(0,-.18-t*.2,0));
+          const lower=p.clone().addScaledVector(dir,.045);
+          triangle(p.toArray(),end.toArray(),q.toArray());
+          triangle(lower.toArray(),end.clone().add(new THREE.Vector3(0,-.045,0)).toArray(),p.toArray());
+        }
+      }
+    }
+    const leaves=new THREE.BufferGeometry();leaves.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    leaves.computeVertexNormals();leaves.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));
+    piece(d,leaves,M.leaf,0,0,0);leaves.dispose();
+    cylinder(d,M.trunkLight,crown.x,crown.y-.24,crown.z,.37,.8);
+    cylinder(d,M.ivory,x,BASE+.10,z,.72,.20);
+    cylinder(d,M.leafLight,x,BASE+.23,z,.62,.15);
+  }
+  segs.forEach((seg,i)=>{
+    const d=districts[i];
+    for(let x=seg.x0-6;x<seg.x1+4;x+=22.5){
+      palm(d,x,-20.5,9.2+random()*2.9,(random()-.5)*2.6);
+      if((Math.round(x)%3)!==0)palm(d,x+8.5,-40,10+random()*3.5,(random()-.5)*3);
+    }
+    // Promenade benches and slender bronze street lamps, behind the flight.
+    for(let x=seg.x0+7;x<seg.x1;x+=18){
+      box(d,M.trunk,x,BASE+.7,-18.8,2.9,.16,.65);
+      box(d,M.trunk,x,BASE+1.05,-19.15,2.9,.65,.12);
+      for(const sign of[-1,1])box(d,M.dark,x+sign*1.05,BASE+.32,-18.8,.12,.6,.55);
+      cylinder(d,M.dark,x+5,BASE+3.4,-20.8,.07,6.8);
+      box(d,M.gold,x+5.55,BASE+6.8,-20.8,1.2,.10,.09);
+      box(d,M.headlight,x+6,BASE+6.7,-20.8,.42,.12,.40);
+    }
+  });
+
+  // Vehicles have a shaped body, sloped glazed cabin, chrome bumpers and four
+  // wheels. Parked cars are static batches; a few quiet cruisers are instanced.
+  const carShape=new THREE.Shape();
+  [[-2.3,.32],[2.3,.32],[2.25,.78],[1.25,.93],[.72,1.45],[-.82,1.45],[-1.45,.94],[-2.25,.80]].forEach(([x,y],i)=>i?carShape.lineTo(x,y):carShape.moveTo(x,y));
+  carShape.closePath();
+  const carBody=new THREE.ExtrudeGeometry(carShape,{depth:1.65,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.07,bevelThickness:.04});carBody.translate(0,0,-.825);
+  const roofShape=new THREE.Shape();roofShape.moveTo(-1.30,.98);roofShape.lineTo(-.77,1.47);roofShape.lineTo(.68,1.47);roofShape.lineTo(1.20,.98);roofShape.closePath();
+  const carRoof=new THREE.ExtrudeGeometry(roofShape,{depth:1.38,bevelEnabled:false});carRoof.translate(0,.015,-.69);
+  const wheelGeo=new THREE.CylinderGeometry(.35,.35,.18,10);wheelGeo.rotateX(Math.PI/2);
+  function parkedCar(d,x,z,index,angle=0){
+    shadow(d,x,z,3.5,1.15);
+    const rotation=new THREE.Euler(0,angle,0),q=new THREE.Quaternion().setFromEuler(rotation);
+    const part=(geo,mat,dx,dy,dz,sx=1,sy=1,sz=1)=>{
+      const p=new THREE.Vector3(dx,dy,dz).applyQuaternion(q);piece(d,geo,mat,x+p.x,BASE+p.y,z+p.z,sx,sy,sz,rotation);
+    };
+    part(carBody,paints[index%paints.length],0,0,0);part(carRoof,M.carGlass,0,0,0);
+    for(const wx of[-1.45,1.40])for(const wz of[-.86,.86])part(wheelGeo,M.tire,wx,.38,wz);
+    for(const end of[-1,1])part(unitBox,M.metal,end*2.27,.47,0,.12,.13,1.65);
+    for(const hz of[-.52,.52])part(unitBox,M.headlight,2.30,.73,hz,.08,.17,.31);
+  }
+  segs.forEach((seg,i)=>{
+    for(let c=0;c<4;c++)parkedCar(districts[i],seg.x0+7+c*(seg.x1-seg.x0-12)/4,-32.7,i,-.12);
+  });
+
+  // Shared materials span all four districts. At this skyline distance, fading
+  // entire districts would pop silhouettes into the horizon. One merged mesh
+  // per material is cheaper and stable while the camera travels the coast.
+  let staticMeshes=0;
+  const skylineBatches=new Map();
+  for(const d of districts){
+    for(const [mat,geometries]of d.batches){
+      if(!skylineBatches.has(mat))skylineBatches.set(mat,[]);
+      skylineBatches.get(mat).push(...geometries);
+    }
+    d.batches.clear();
+  }
+  for(const [mat,geometries]of skylineBatches){
+    const flat=geometries.map(g=>g.index?g.toNonIndexed():g);
+    const merged=mergeGeometries(flat,false);
+    if(!merged)throw new Error('Coastal city geometry attributes do not match');
+    const mesh=new THREE.Mesh(merged,mat);mesh.castShadow=false;mesh.receiveShadow=true;
+    group.add(mesh);staticMeshes++;
+    for(const geo of new Set([...geometries,...flat]))geo.dispose();
+  }
+  // One invisible instanced solid supplies long directional contact shadows;
+  // the expensive detailed facades, window grids and leaves never enter the
+  // shadow pass. color/depth writes stay off in the normal colour pass.
+  const proxyMaterial=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+  const shadowProxy=new THREE.InstancedMesh(unitBox,proxyMaterial,shadowVolumes.length);
+  shadowProxy.name='coastal-building-shadow-proxies';shadowProxy.castShadow=true;shadowProxy.frustumCulled=false;
+  const proxyDummy=new THREE.Object3D();
+  shadowVolumes.forEach((v,i)=>{proxyDummy.position.set(v.x,v.y,v.z);proxyDummy.scale.set(v.w,v.h,v.d);proxyDummy.updateMatrix();shadowProxy.setMatrixAt(i,proxyDummy.matrix);});
+  group.add(shadowProxy);
+  const count=8;
+  const trafficBody=new THREE.InstancedMesh(carBody,paints[0],count);
+  const trafficRoof=new THREE.InstancedMesh(carRoof,M.carGlass,count);
+  const trafficWheel=new THREE.InstancedMesh(wheelGeo,M.tire,count*4);
+  const trafficLights=new THREE.InstancedMesh(unitBox,M.headlight,count*2);
+  for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights]){m.frustumCulled=false;group.add(m);}
+  for(let i=0;i<count;i++)trafficBody.setColorAt(i,new THREE.Color(['#b8d5cf','#db8a88','#c1c6d5','#dfc69b'][i%4]));
+  const first=segs[0].x0-25,last=segs[segs.length-1].x1+25,range=last-first;
+  const dummy=new THREE.Object3D();let focus=0;
+  function update(t){
+    for(let i=0;i<count;i++){
+      const direction=i%2?1:-1;
+      const x=first+((i/count*range+t*(2.4+i%3*.55)*direction)%range+range)%range;
+      const z=direction>0?-24.1:-27.9;
+      const hidden=Math.abs(x-focus)>95;
+      dummy.position.set(x,BASE,z);dummy.rotation.set(0,direction<0?Math.PI:0,0);dummy.scale.setScalar(hidden?0:1);dummy.updateMatrix();
+      trafficBody.setMatrixAt(i,dummy.matrix);trafficRoof.setMatrixAt(i,dummy.matrix);
+      let k=0;
+      for(const wx of[-1.45,1.40])for(const wz of[-.86,.86]){
+        dummy.position.set(x+direction*wx,BASE+.38,z+direction*wz);dummy.updateMatrix();trafficWheel.setMatrixAt(i*4+k++,dummy.matrix);
+      }
+      for(let side=0;side<2;side++){
+        dummy.position.set(x+direction*2.30,BASE+.73,z+(side?-.52:.52));dummy.scale.set(hidden?0:.08,hidden?0:.17,hidden?0:.31);dummy.updateMatrix();trafficLights.setMatrixAt(i*2+side,dummy.matrix);
+      }
+    }
+    for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights])m.instanceMatrix.needsUpdate=true;
+  }
+  function setFocus(x){focus=x;}
+  update(0);
+  return {group,update,setFocus,stats:{districts:districts.length,staticMeshes,trafficVehicles:count}};
+}

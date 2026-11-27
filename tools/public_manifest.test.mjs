@@ -8,11 +8,13 @@ import {checkPublicSite} from './public_smoke.mjs';
 test('publication verifies the root game bundle and compatibility redirects',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'trapeze-artifact-'));
  try{
-  const files=[...PUBLIC_ROUTES.map(r=>!r?'index.html':r.endsWith('/')?r+'index.html':r),'assets/new-build.js','sw.js','manifest.json','3d/sw.js','2d/sw.js','3d/manifest.json','2d/manifest.json','404.html'];
+  const files=[...PUBLIC_ROUTES.map(r=>!r?'index.html':r.endsWith('/')?r+'index.html':r),'assets/new-build.js','assets/style-new.css','sky/coastal-dusk.webp','sw.js','manifest.json','3d/sw.js','2d/sw.js','3d/manifest.json','2d/manifest.json','404.html'];
   const contents=new Map();
-  for(const file of files){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});const body=file==='index.html'?'<script src="./assets/new-build.js"></script>':`synthetic ${file}`;await writeFile(path.join(dir,file),body);contents.set(file,body);}
+  for(const file of files){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});const body=file==='index.html'?'<script src="./assets/new-build.js"></script><link rel="stylesheet" href="./assets/style-new.css">':`synthetic ${file}`;await writeFile(path.join(dir,file),body);contents.set(file,body);}
   const manifest=parsePublicManifest(await buildPublicManifest(dir,'candidate-sha'));
   assert(manifest.files.some(r=>r.route==='assets/new-build.js'));
+  assert(manifest.files.some(r=>r.route==='assets/style-new.css'));
+  assert(manifest.files.some(r=>r.route==='sky/coastal-dusk.webp'));
   const fetchImpl=async url=>{const route=new URL(url).pathname.replace('/trapeze/','');const file=route==='definitely-missing'?'404.html':!route?'index.html':route.endsWith('/')?route+'index.html':route;return new Response(contents.get(file),{status:route==='definitely-missing'?404:200});};
   assert.deepEqual(await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl),[]);
   contents.set('assets/new-build.js','stale bundle');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,1);

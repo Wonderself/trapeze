@@ -10,7 +10,7 @@ import path from 'node:path';
 import { launchChromium } from '../../tools/browser_helpers.mjs';
 
 const scriptDir = fileURLToPath(new URL('.', import.meta.url));
-const DIST = path.resolve(scriptDir, '../dist');
+const DIST = process.env.TRAPEZE_DIST ? path.resolve(process.env.TRAPEZE_DIST) : path.resolve(scriptDir, '../dist');
 
 let OUT = process.env.DELIVER_DIR || path.join(scriptDir, 'out');
 try { mkdirSync(OUT, { recursive: true }); } catch { OUT = path.join(scriptDir, 'out'); mkdirSync(OUT, { recursive: true }); }
@@ -81,7 +81,7 @@ try {
 
   // curtain opens on the game clock (dt-clamped), so under slow headless GPUs it needs
   // more real time than on a 60fps device — poll until it's open instead of guessing.
-  await page.waitForFunction(() => window.__game && window.__game.menu().curtainOpen >= 0.9, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => window.__game && window.__game.menu().visible, null, { timeout: 5000 });
   await page.evaluate(() => window.__game.wipe());   // clean records for a deterministic run
   await page.waitForTimeout(400);
   await capture(`${OUT}/3d4-menu.png`); // podium + open curtain
@@ -108,7 +108,7 @@ try {
     const before = window.__game.menu();
     window.__game.pick('claire');
     const after = window.__game.menu();
-    return { podium: before.podium, heroes: before.heroes, curtainOpen: before.curtainOpen, switched: after.char };
+    return { visible: before.visible, setting: before.setting, platformY: before.platform.y, heroes: before.heroes, switched: after.char };
   });
   await page.evaluate(() => window.__game.pick('marc'));
 
@@ -124,7 +124,7 @@ try {
     window.dispatchEvent(new Event('gamepadconnected'));
     setTimeout(() => {
       const active = window.__game.gp().active;
-      const badge = getComputedStyle(document.getElementById('gpBadge')).display !== 'none';
+      const badgeHidden = getComputedStyle(document.getElementById('gpBadge')).display === 'none';
       window.__pad.buttons[0].pressed = true;                 // press A at the menu
       // poll (rather than a single fixed-delay check) so a slow/throttled headless rAF
       // doesn't turn a real pass into a flaky failure — the gate itself is unchanged.
@@ -142,7 +142,7 @@ try {
           const disconnected = () => {
             const state = window.__game.state();
             if (state.mode === 'paused' || performance.now() > unplugDeadline) {
-              res({ active, badge, started, inactiveAfter: window.__game.gp().active,
+              res({ active, badgeHidden, started, inactiveAfter: window.__game.gp().active,
                 holdingBeforeUnplug, modeAfter: state.mode, holdingAfter: state.holding,
                 stateAfter: state.state, livesAfter: state.lives });
             } else requestAnimationFrame(disconnected);
@@ -162,13 +162,13 @@ try {
     const chk = () => {
       const a = window.__game.attract(), s = window.__game.state();
       if (a.active && s.mode === 'playing') {
-        const barShown = getComputedStyle(document.getElementById('attractBar')).display !== 'none';
+        const barHidden = document.getElementById('attractBar').getClientRects().length === 0;
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ', bubbles: true }));  // any key exits
         setTimeout(() => res({
-          started: true, barShown,
+          started: true, barHidden,
           activeAfter: window.__game.attract().active,
           modeAfter: window.__game.state().mode,
-          barAfter: getComputedStyle(document.getElementById('attractBar')).display !== 'none',
+          barAfter: document.getElementById('attractBar').getClientRects().length > 0,
         }), 350);
         return;
       }
@@ -226,7 +226,7 @@ try {
         window.__game.up();
         const s = window.__game.state();
         window.__game.toMenu();
-        return res({ text: txt, grade: s.grade, state: s.state, flyMode: s.flyMode });
+        return res({ text: txt, iconText: document.getElementById('tapBtn').textContent, grade: s.grade, state: s.state, flyMode: s.flyMode });
       }
       if (performance.now() > deadline) { window.__game.toMenu(); return res({ timeout: true }); }
       requestAnimationFrame(check);
@@ -242,7 +242,7 @@ try {
     const after = window.__game.state();
     return { mode: after.mode, visible: !document.getElementById('pause').classList.contains('hidden'),
       frozen: after.t === before.t && after.theta === before.theta && after.score === before.score,
-      help: document.getElementById('pauseHelp').textContent.includes('Mouse or Space') && document.getElementById('pauseHelp').textContent.includes('Touch') };
+      actions: !document.getElementById('resumeBtn').hidden && !document.getElementById('pauseMenuBtn').hidden };
   }, pausedBefore);
   await page.setViewportSize({ width: 320, height: 568 });
   results.u_pause320 = await page.evaluate(() => {
@@ -265,17 +265,28 @@ try {
   await capture(`${OUT}/3d-rig-angled.png`);
   await page.evaluate(() => window.__game.toMenu());
 
-  // A finger lifted just at the forward apex gets GOOD, not an unfair fumble.
+  // Late thumb lifts are forgiving only when the actual moving bar is within
+  // finite ballistic reach. A bad target phase must never light a false cue.
   results.u_apex = await page.evaluate(() => new Promise((res) => {
     window.__game.start('marc'); window.__game.down();
-    const deadline = performance.now() + 9000;
+    const deadline = performance.now() + 20000;
+    let released = null, sawUnreachable = false, invalidCueCorrect = true;
     const check = () => {
       const s = window.__game.state();
-      if (s.state === 'swing' && s.theta > 0.62 * s.amp && s.omega > -0.25 && s.omega <= 0.35) {
-        window.__game.up();
-        return res({ grade: window.__game.state().grade, state: window.__game.state().state });
+      if (released) {
+        if (s.active > 0 && s.state === 'swing') return res({
+          grade: released.grade, caught: true, lives: s.lives,
+          contact: window.__game.flight(), sawUnreachable, invalidCueCorrect,
+        });
+      } else if (s.state === 'swing' && s.theta > 0.62 * s.amp && s.omega > -0.25 && s.omega <= 0.35) {
+        if (window.__game.flight().planned) {
+          window.__game.up(); released = window.__game.state();
+        } else {
+          sawUnreachable = true;
+          invalidCueCorrect &&= !document.getElementById('timingCue').classList.contains('ready');
+        }
       }
-      if (performance.now() > deadline) return res({ timeout: true, state: s.state });
+      if (performance.now() > deadline) return res({ timeout: true, state: s.state, released, sawUnreachable, invalidCueCorrect });
       requestAnimationFrame(check);
     }; check();
   }));
@@ -544,7 +555,7 @@ try {
     (w) => results['i_' + w] && results['i_' + w].world === results['i_' + w].expected
   );
   if (results.webgl !== 'ok') code = 3;
-  else if (!(m.podium && m.heroes === 2 && m.curtainOpen > 0.6 && m.switched === 'claire')) code = 9;
+  else if (!(m.visible && m.setting === 'coastal' && m.platformY === -3.5 && m.heroes === 2 && m.switched === 'claire')) code = 9;
   else if (results.a_perfect !== 'perfect') code = 5;
   else if (!results.c_flip || !(results.c_flip.flips >= 1 && results.c_flip.heldThroughCatch && results.c_flip.contact.catchGap < 0.30 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
   else if (results.b_early !== 'fumble') code = 7;
@@ -560,7 +571,7 @@ try {
              && results.f_persist.bestCombo === results.e_end.bestCombo && results.f_persist.bestShown)) code = 15;  // records survive reload
   else if (!(results.j_audio && results.j_audio.ready)) code = 16;  // WebAudio context created
   // ---- 3D-5 gates ----
-  else if (!(results.k_gamepad && results.k_gamepad.active && results.k_gamepad.badge
+  else if (!(results.k_gamepad && results.k_gamepad.active && results.k_gamepad.badgeHidden
              && results.k_gamepad.started && !results.k_gamepad.inactiveAfter
              && results.k_gamepad.holdingBeforeUnplug && results.k_gamepad.modeAfter === 'paused'
              && !results.k_gamepad.holdingAfter && results.k_gamepad.stateAfter === 'swing'
@@ -580,24 +591,24 @@ try {
   // ---- 3D-7 gates ----
   else if (!(results.n_intro && results.n_intro.ranOrRunning && results.n_intro.doneAfter
              && !results.n_intro.activeAfter && results.n_intro.menuVisible && results.n_intro.logoHidden)) code = 23;  // cinematic intro plays & is skippable
-  else if (!(results.o_attract && results.o_attract.started && results.o_attract.barShown
+  else if (!(results.o_attract && results.o_attract.started && results.o_attract.barHidden
              && !results.o_attract.activeAfter && results.o_attract.modeAfter === 'menu' && !results.o_attract.barAfter)) code = 24;  // attract mode starts, any key exits
   else if (!(results.u_idleMenu && results.u_idleMenu.mode === 'menu' && !results.u_idleMenu.attract)) code = 31;
   else if (results.u_menuSpace !== 'playing') code = 32;
   else if (!(results.u_gripOwnership && results.u_gripOwnership.otherFingerHeld
              && results.u_gripOwnership.spaceStillHeld && results.u_gripOwnership.releaseOnLastInput)) code = 39;
-  else if (!(results.u_cueReach && results.u_cueReach.text === 'RELEASE NOW'
+  else if (!(results.u_cueReach && results.u_cueReach.text === '' && results.u_cueReach.iconText === ''
              && ['perfect', 'good'].includes(results.u_cueReach.grade)
              && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch')) code = 40;
-  else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.help)) code = 33;
+  else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.actions)) code = 33;
   else if (!(results.u_pause320 && results.u_pause320.top >= 0 && results.u_pause320.helpRight <= results.u_pause320.viewportW && results.u_pause320.resumeBottom <= results.u_pause320.viewportH && results.u_pause320.menuBottom <= results.u_pause320.viewportH)) code = 37;
   else if (!(results.u_resume && results.u_resume.mode === 'playing' && results.u_resume.hidden)) code = 34;
-  else if (!(results.u_idlePlay && results.u_idlePlay.mode === 'paused' && results.u_idlePlay.title === 'TAKE YOUR TIME')) code = 35;
+  else if (!(results.u_idlePlay && results.u_idlePlay.mode === 'paused' && results.u_idlePlay.title === 'PAUSED')) code = 35;
   else if (!(results.u_rig && results.u_rig.ropes === 2 && results.u_rig.anchors === 2 && results.u_rig.barHorizontal && results.u_rig.handGap === 0
              && Math.abs(results.u_rig.theta) > 0.3 && results.u_rig.gripGap < 0.02 && results.u_rig.handSpan < 0.75
              && results.u_rig.wireGap < 0.02 && Math.abs(results.u_rig.ropeAngle - results.u_rig.theta) < 0.15
-             && results.u_rig.mastZ <= -8)) code = 36;
-  else if (!(results.u_apex && results.u_apex.grade === 'good' && results.u_apex.state === 'fly')) code = 38;
+             && results.u_rig.environment === 'coastal' && results.u_rig.supportZ < 0)) code = 36;
+  else if (!(results.u_apex && results.u_apex.grade === 'good' && results.u_apex.caught && results.u_apex.lives === 3 && results.u_apex.contact.catchGap < 0.30 && results.u_apex.contact.angleJump === 0 && results.u_apex.invalidCueCorrect)) code = 38;
   else if (!(results.p_daily1 && results.p_daily2 && results.p_daily1.active && results.p_daily2.active
              && results.p_daily1.seed === results.p_daily2.seed
              && JSON.stringify(results.p_daily1.bars) === JSON.stringify(results.p_daily2.bars)

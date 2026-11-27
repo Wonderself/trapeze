@@ -1,13 +1,13 @@
 {
   "name": "Trapeze Stars",
   "short_name": "Trapeze",
-  "description": "A circus adventure for Marc & Claire. Hold, release, fly.",
+  "description": "Fly above a tropical coastline. Marc & Claire.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#05010f",
-  "theme_color": "#05010f",
+  "background_color": "#0d283b",
+  "theme_color": "#0d283b",
   "icons": [
     {
       "src": "icon-192.png",

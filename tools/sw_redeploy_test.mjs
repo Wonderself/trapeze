@@ -2,6 +2,7 @@ import {cp,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 
 const source=path.resolve(process.argv[2]||'_site');
@@ -10,6 +11,7 @@ await cp(source,temporary,{recursive:true});
 const server=await startStaticServer(temporary);
 const browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
+ const expectedSkyHash=createHash('sha256').update(await readFile(path.join(source,'sky/coastal-dusk.webp'))).digest('hex');
  const context=await browser.newContext({viewport:{width:960,height:560}});
  const page=await context.newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -47,6 +49,8 @@ try{
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  assert(await page.locator('#redeploy-marker').count(),'offline reload lost latest build');
+ const offlineSky=await page.evaluate(async()=>{const response=await fetch('./sky/coastal-dusk.webp');const bytes=await response.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',bytes);return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};});
+ assert(offlineSky.ok&&offlineSky.hash===expectedSkyHash,'offline reload lost the authored coastal panorama');
  await context.setOffline(false);
  const finalCaches=await page.evaluate(()=>caches.keys());
  assert(finalCaches.includes('unrelated-app-cache'),'migration deleted an unrelated cache');

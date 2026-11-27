@@ -16,7 +16,7 @@ const SOLO_AMP = 0.42;    // idle swing of un-held bars
 const BARS_PER_WORLD = 12;
 const NWORLDS = 4;                        // Circus → Jungle → Beach → Space
 const NBARS = BARS_PER_WORLD * NWORLDS;
-const WORLD_NAMES = ['Circus', 'Jungle', 'Beach', 'Space'];
+const WORLD_NAMES = ['Marina', 'Ocean Drive', 'Palm Coast', 'Skyline'];
 const JUNGLE_W = 1, BEACH_W = 2, SPACE_W = 3;
 const NET_Y = -3.6;                       // safety-net height (one save per world)
 const MISS_Y = -7;
@@ -24,7 +24,7 @@ const COMBO_TIME = 6;     // s before combo expires
 const HANG = GRIP_Y;      // keep the animated hands exactly on the bar
 const MEDAL_T = [800, 1800, 3500, 6000];              // per-world score → Bronze/Silver/Gold/Diamond
 const MEDAL_ICON = ['·', '🥉', '🥈', '🥇', '💎'];
-const WORLD_ICON = ['🎪', '🌴', '🏖', '🚀'];
+const WORLD_ICON = ['◉', '◈', '≈', '✦'];
 const medalTier = (s) => { let t = 0; for (let i = 0; i < 4; i++) if (s >= MEDAL_T[i]) t = i + 1; return t; };
 
 /* ── persistence (localStorage ts3d_*) ── */
@@ -178,22 +178,18 @@ const world = createWorld(scene, worldSegs);
 const barGroup = new THREE.Group();
 scene.add(barGroup);
 const bars = [];
-const ropeMats = [
-  new THREE.MeshStandardMaterial({ color: 0xb98cff, emissive: 0x5a2ea0, emissiveIntensity: 0.4, roughness: 0.5 }),  // circus
-  new THREE.MeshStandardMaterial({ color: 0x55b043, emissive: 0x1e4a12, emissiveIntensity: 0.5, roughness: 0.8 }),  // jungle vine
-  new THREE.MeshStandardMaterial({ color: 0xd8b06a, emissive: 0x6a4a1a, emissiveIntensity: 0.35, roughness: 0.85 }), // beach rope
-  new THREE.MeshStandardMaterial({ color: 0x66eaff, emissive: 0x00a8d8, emissiveIntensity: 1.0, roughness: 0.35 }), // space neon
-];
-const barMat = new THREE.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0xff8a00, emissiveIntensity: 0.8, roughness: 0.4, metalness: 0.2 });
-const barReadyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x8affc1, emissiveIntensity: 1.6, roughness: 0.3 });
+const ropeMats = [0xe0dbca, 0xd6d5c9, 0xf0e8d6, 0xc2cdd0].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.58, metalness: 0.22 }));
+const barMat = new THREE.MeshStandardMaterial({ color: 0xb57d57, roughness: 0.29, metalness: 0.78 });
+const barReadyMat = new THREE.MeshStandardMaterial({ color: 0xe0b891, emissive: 0x8d6845, emissiveIntensity: 0.16, roughness: 0.27, metalness: 0.76 });
 const BAR_SUPPORT_X = 0.62;
-const anchorMat = new THREE.MeshStandardMaterial({ color: 0x2a1533 });
+const anchorMat = new THREE.MeshStandardMaterial({ color: 0xa1aeb0, roughness: 0.28, metalness: 0.84 });
+const supportMat = new THREE.MeshStandardMaterial({ color: 0x677e82, roughness: 0.34, metalness: 0.78 });
 
 for (let i = 0; i < NBARS; i++) {
   const { x, py, w, mv, mvSpd, mvPh } = barDefs[i];
   const g = new THREE.Group();
-  const ropes = [-1, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, L, 6), ropeMats[w]));
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 10), barMat);
+  const ropes = [-1, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, L, 7), ropeMats[w]));
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.5, 12), barMat);
   bar.rotation.z = Math.PI / 2;
   bar.castShadow = true;
   ropes.forEach((rope) => {
@@ -202,12 +198,20 @@ for (let i = 0; i < NBARS; i++) {
   }); g.add(bar);
   barGroup.add(g);
   const anchors = [-1, 1].map((side) => {
-    const anchor = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), anchorMat);
+    const anchor = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), anchorMat);
     anchor.position.set(x + side * BAR_SUPPORT_X, py, 0);
     barGroup.add(anchor);
     return anchor;
   });
-  bars.push({ x, bx: x, py, w, mv, mvSpd, mvPh, theta: (i % 2 ? 1 : -1) * SOLO_AMP * rnd(), omega: 0, g, ropes, bar, anchors });
+  const support = new THREE.Group(); support.position.x = x; barGroup.add(support);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.11, 1, 8), supportMat);
+  mast.position.z = -3.2; support.add(mast);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.2, 8), supportMat);
+  boom.rotation.x = Math.PI / 2; boom.position.z = -1.6; support.add(boom);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.10, 0.18), anchorMat); support.add(rail);
+  const footing = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.22, 10), supportMat);
+  footing.position.set(0, -8.7, -3.2); support.add(footing);
+  bars.push({ x, bx: x, py, w, mv, mvSpd, mvPh, support, mast, boom, rail, theta: (i % 2 ? 1 : -1) * SOLO_AMP * rnd(), omega: 0, g, ropes, bar, anchors });
 }
 const bobPos = (b) => new THREE.Vector3(b.x + L * Math.sin(b.theta), b.py - L * Math.cos(b.theta), 0);
 const hangPos = (b) => bobPos(b).add(new THREE.Vector3(0, -HANG, 0));
@@ -215,6 +219,8 @@ function layoutBar(b, dt = 1 / 60) {
   b.ropeImpulse = (b.ropeImpulse || 0) * Math.exp(-3.4 * dt);
   const p = bobPos(b);
   b.bar.position.copy(p);
+  b.mast.scale.y = b.py + 8.7; b.mast.position.y = (b.py - 8.7) / 2;
+  b.boom.position.y = b.py + 0.13; b.rail.position.set(0, b.py + 0.13, 0);
   b.ropes.forEach((rope, i) => {
     const side = i === 0 ? -1 : 1;
     rope.position.set((b.x + p.x) / 2 + side * BAR_SUPPORT_X, (b.py + p.y) / 2, 0);
@@ -237,16 +243,16 @@ function layoutBar(b, dt = 1 / 60) {
 const starGroup = new THREE.Group();
 scene.add(starGroup);
 const stars = [];
-const starMat = new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xffcf3f, emissiveIntensity: 1.8, roughness: 0.3 });
+const starMat = new THREE.MeshStandardMaterial({ color: 0xe5be85, emissive: 0xb28a55, emissiveIntensity: 0.12, roughness: 0.25, metalness: 0.8 });
 const starOutline = new THREE.Shape();
 for (let i = 0; i < 10; i++) {
-  const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.16 : 0.36;
+  const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.10 : 0.19;
   const x = Math.cos(a) * r, y = Math.sin(a) * r;
   if (i === 0) starOutline.moveTo(x, y); else starOutline.lineTo(x, y);
 }
 starOutline.closePath();
-const starGeo = new THREE.ExtrudeGeometry(starOutline, {depth:0.08,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:1,steps:1});
-starGeo.translate(0,0,-0.04);
+const starGeo = new THREE.ExtrudeGeometry(starOutline, {depth:0.035,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.012,bevelSegments:1,steps:1});
+starGeo.translate(0,0,-0.0175);
 for (let i = 0; i < NBARS - 1; i++) {
   const A = barDefs[i], B = barDefs[i + 1];
   for (let k = 0; k < 2; k++) {
@@ -261,13 +267,13 @@ for (let i = 0; i < NBARS - 1; i++) {
 }
 const rings = [];
 {
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xff6db0, emissiveIntensity: 1.5, roughness: 0.35 });
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0xb7d6ce, emissive: 0x78a499, emissiveIntensity: 0.14, metalness: 0.72, roughness: 0.26 });
   const slots = [];
   for (let w = 0; w < NWORLDS; w++) for (const k of [2, 6, 9]) slots.push(w * BARS_PER_WORLD + k);
   for (const gi of slots) {
     if (gi + 1 >= NBARS) continue;
     const A = barDefs[gi], B = barDefs[gi + 1];
-    const m = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 10, 40), ringMat.clone());
+    const m = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.028, 7, 40), ringMat.clone());
     m.position.set((A.x + B.x) / 2, (A.py + B.py) / 2 - L - HANG + 1.25, 0);
     scene.add(m);
     // Space mechanic: rings bob up and down — thread them mid-flight
@@ -279,7 +285,7 @@ const rings = [];
 function netTexture(repX) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.strokeStyle = '#cfe8ff'; ctx.lineWidth = 3;
+  ctx.strokeStyle = '#b8c9c4'; ctx.lineWidth = 0.7;
   ctx.beginPath();
   for (let i = 0; i <= 64; i += 16) { ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.moveTo(0, i); ctx.lineTo(64, i); }
   ctx.stroke();
@@ -296,7 +302,7 @@ for (let w = 0; w < NWORLDS; w++) {
   const wd = s.x1 - s.x0 - 3;
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(wd, 7),
-    new THREE.MeshBasicMaterial({ map: netTexture(wd / 1.4), transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: netTexture(wd / 1.4), transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
   );
   m.rotation.x = -Math.PI / 2;
   m.position.set((s.x0 + s.x1) / 2, NET_Y, 0);
@@ -337,58 +343,9 @@ function applyLayout(daily, seed = dailySeed()) {
   }
 }
 
-/* ══════════════ FIREWORKS (3D-7) — one pooled additive Points system, 3-5 salvos ══════════════ */
-const FW_N = 260;
-const fwPos = new Float32Array(FW_N * 3).fill(-999);
-const fwCol = new Float32Array(FW_N * 3);
-const fwGeo = new THREE.BufferGeometry();
-fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
-fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
-const fwPts = new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: 0.3, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-scene.add(fwPts);
-const fwP = [];
-for (let i = 0; i < FW_N; i++) fwP.push({ life: 0, max: 1, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0 });
-let fwSalvos = [];
-const _fc = new THREE.Color();
-function fwBurst(x, y, z) {
-  const hue = Math.random();
-  let made = 0;
-  for (let i = 0; i < FW_N && made < 52; i++) {
-    const p = fwP[i];
-    if (p.life > 0) continue;
-    p.max = p.life = 1.1 + Math.random() * 0.6;
-    p.x = x; p.y = y; p.z = z;
-    const a = Math.random() * Math.PI * 2, b = Math.acos(Math.random() * 2 - 1), sp = 4.5 + Math.random() * 2.5;
-    p.vx = Math.sin(b) * Math.cos(a) * sp; p.vy = Math.cos(b) * sp; p.vz = Math.sin(b) * Math.sin(a) * sp * 0.4;
-    _fc.setHSL((hue + Math.random() * 0.08) % 1, 1, 0.6);
-    fwCol[i * 3] = _fc.r; fwCol[i * 3 + 1] = _fc.g; fwCol[i * 3 + 2] = _fc.b;
-    made++;
-  }
-  if (!reduceFlashes()) flash(0.12);
-  sfx.firework();
-}
-function fireworksShow(n) {
-  fwSalvos = [];
-  const bx = hero.position.x, by = Math.max(hero.position.y, 0);
-  for (let i = 0; i < n; i++) fwSalvos.push({ t: G.t + 0.3 + i * 0.6, x: bx + (Math.random() * 12 - 6), y: by + 4 + Math.random() * 3.5, z: -2 + Math.random() * 4 });
-  sfx.ovation();
-}
-function updateFireworks(dt) {
-  for (let i = fwSalvos.length - 1; i >= 0; i--) {
-    if (G.t >= fwSalvos[i].t) { const sv = fwSalvos[i]; fwBurst(sv.x, sv.y, sv.z); fwSalvos.splice(i, 1); }
-  }
-  let any = false;
-  for (let i = 0; i < FW_N; i++) {
-    const p = fwP[i];
-    if (p.life <= 0) { fwPos[i * 3 + 1] = -999; continue; }
-    any = true;
-    p.life -= dt;
-    p.vy -= 3.2 * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8;
-    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    fwPos[i * 3] = p.x; fwPos[i * 3 + 1] = p.y; fwPos[i * 3 + 2] = p.z;
-  }
-  if (any) { fwGeo.attributes.position.needsUpdate = true; fwGeo.attributes.color.needsUpdate = true; }
-}
+// Scores and catches use a restrained glint; no fireworks interrupt the coast.
+function fireworksShow() {}
+function updateFireworks() {}
 
 /* ══════════════ TRAIL (ribbon of additive points) ══════════════ */
 const TRAIL_N = 36;
@@ -397,7 +354,7 @@ const trailCol = new Float32Array(TRAIL_N * 3);
 const trailGeo = new THREE.BufferGeometry();
 trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
 trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
-const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: 0.45, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
 trail.visible = false;
 scene.add(trail);
 const _tc = new THREE.Color();
@@ -410,7 +367,7 @@ function trailPush(p, rainbow, t) {
   trailPos[j] = p.x; trailPos[j + 1] = p.y; trailPos[j + 2] = p.z;
   for (let i = 0; i < TRAIL_N; i++) {
     const f = i / TRAIL_N;
-    if (rainbow) _tc.setHSL((t * 0.6 + f * 0.9) % 1, 1, 0.55); else _tc.setHSL(0.12, 1, 0.5 + f * 0.2);
+    _tc.setHex(rainbow ? 0xa8ddd1 : 0xf1c3a2); _tc.multiplyScalar(0.55 + f * 0.45);
     trailCol[i * 3] = _tc.r * f; trailCol[i * 3 + 1] = _tc.g * f; trailCol[i * 3 + 2] = _tc.b * f;
   }
   trailGeo.attributes.position.needsUpdate = true;
@@ -418,27 +375,28 @@ function trailPush(p, rainbow, t) {
 }
 
 /* ══════════════ PARTICLES (confetti / star dust pool) ══════════════ */
-const CONF_N = 240;
+const CONF_N = 36;
 const confPos = new Float32Array(CONF_N * 3).fill(-999);
 const confCol = new Float32Array(CONF_N * 3);
 const confGeo = new THREE.BufferGeometry();
 confGeo.setAttribute('position', new THREE.BufferAttribute(confPos, 3));
 confGeo.setAttribute('color', new THREE.BufferAttribute(confCol, 3));
-const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
+const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }));
 scene.add(confetti);
 const confP = [];
 for (let i = 0; i < CONF_N; i++) confP.push({ life: 0, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0 });
-const CONF_PAL = [0xff5c7a, 0xffcf3f, 0x54c8ff, 0x8affc1, 0xb98cff];
+const CONF_PAL = [0xf0c39c, 0xc4ded4, 0xffe2bf];
 function burst(p, n, gold, speed = 5) {
+  n = Math.min(n, 5); speed = Math.min(speed, 0.8);
   let made = 0;
   for (let i = 0; i < CONF_N && made < n; i++) {
     const c = confP[i];
     if (c.life > 0) continue;
-    c.life = 0.8 + Math.random() * 0.6;
+    c.life = 0.25 + Math.random() * 0.25;
     c.x = p.x; c.y = p.y; c.z = p.z;
     const a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI - Math.PI / 2, s = speed * (0.4 + Math.random() * 0.8);
-    c.vx = Math.cos(a) * Math.cos(b) * s; c.vy = Math.sin(b) * s + 2.5; c.vz = Math.sin(a) * Math.cos(b) * s * 0.5;
-    _tc.setHex(gold ? 0xffcf3f : CONF_PAL[(Math.random() * CONF_PAL.length) | 0]);
+    c.vx = Math.cos(a) * Math.cos(b) * s; c.vy = Math.sin(b) * s + 0.4; c.vz = Math.sin(a) * Math.cos(b) * s * 0.5;
+    _tc.setHex(gold ? 0xf0c39c : CONF_PAL[(Math.random() * CONF_PAL.length) | 0]);
     confCol[i * 3] = _tc.r; confCol[i * 3 + 1] = _tc.g; confCol[i * 3 + 2] = _tc.b;
     made++;
   }
@@ -467,9 +425,9 @@ scene.add(windPts);
 const windSeed = [];
 for (let i = 0; i < WIND_N; i++) windSeed.push({ ox: Math.random() * 28 - 14, y: Math.random() * 14 - 6, z: Math.random() * 12 - 6 });
 function updateWind(dt) {
-  const on = G.mode === 'playing' && Math.abs(G.wind) > 0.2;
+  const on = G.mode === 'playing' && Math.abs(G.wind) > 0.8;
   const m = windPts.material;
-  m.opacity += ((on ? 0.55 : 0) - m.opacity) * Math.min(1, dt * 5);
+  m.opacity += ((on ? 0.14 : 0) - m.opacity) * Math.min(1, dt * 5);
   windPts.visible = m.opacity > 0.02;
   if (!windPts.visible) return;
   for (let i = 0; i < WIND_N; i++) {
@@ -511,113 +469,33 @@ const heldInputs = new Set();
 let activePointerId = null;
 function clearHeldInputs() { heldInputs.clear(); activePointerId = null; G.holding = false; G.armed = false; }
 
-/* ══════════════ MENU PODIUM (3D character select) ══════════════ */
-const PODX = -7, PODTOP = -7.65;
-const menuGroup = new THREE.Group();
-scene.add(menuGroup);
-const turntable = new THREE.Group();
-turntable.position.set(PODX, 0, 0);
-menuGroup.add(turntable);
-const podBase = new THREE.Mesh(
-  new THREE.CylinderGeometry(3.1, 3.5, 0.7, 40),
-  new THREE.MeshStandardMaterial({ color: 0x6a1026, roughness: 0.4, metalness: 0.5, emissive: 0x1a0208, emissiveIntensity: 0.4 })
-);
-podBase.position.y = PODTOP - 0.35; podBase.receiveShadow = true;
-turntable.add(podBase);
-const podRim = new THREE.Mesh(
-  new THREE.TorusGeometry(3.28, 0.15, 8, 48),
-  new THREE.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0xffab00, emissiveIntensity: 1.1, roughness: 0.4 })
-);
-podRim.rotation.x = Math.PI / 2; podRim.position.y = PODTOP; turntable.add(podRim);
+/* ══════════════ MENU PODIUM — legacy section marker; coastal pier staging ══════════════ */
+const PODX = -7, PODTOP = -3.5;
+const menuGroup = new THREE.Group(); scene.add(menuGroup);
 const menuHeroes = {};
-for (const [nm, lx] of [['marc', -1.4], ['claire', 1.4]]) {
+for (const [nm, lx] of [['marc', -1.15], ['claire', 1.15]]) {
   const h = createHero(nm);
-  h.position.set(lx, PODTOP + 0.7, 0.1);
-  turntable.add(h);
-  menuHeroes[nm] = h;
+  poseHero(h, 0, 'idle', 0);
+  const bounds = new THREE.Box3().setFromObject(h);
+  h.userData.standingY = PODTOP - bounds.min.y;
+  h.position.set(PODX + lx, h.userData.standingY, 0.1);
+  h.rotation.y = -0.10;
+  menuGroup.add(h); menuHeroes[nm] = h;
 }
-const menuSpot = new THREE.SpotLight(0xffffff, 110, 24, Math.PI / 6.5, 0.4, 1.2);
-menuSpot.position.set(PODX, 7, 7);
-const menuSpotTgt = new THREE.Object3D(); menuSpotTgt.position.set(PODX, PODTOP, 0); scene.add(menuSpotTgt);
-menuSpot.target = menuSpotTgt; scene.add(menuSpot);
-
-/* ══════════════ CURTAIN (opens once on first menu) ══════════════ */
-const curtain = new THREE.Group();
-scene.add(curtain);
-const velvet = new THREE.MeshStandardMaterial({ color: 0x8f0f22, roughness: 0.7, emissive: 0x2a0208, emissiveIntensity: 0.45, side: THREE.DoubleSide });
-const drapes = [];
-for (const side of [-1, 1]) {
-  const d = new THREE.Mesh(new THREE.BoxGeometry(3.8, 8.4, 0.3), velvet);
-  const x0 = PODX + side * 1.9;
-  d.position.set(x0, -3.4, 4.2);
-  curtain.add(d);
-  drapes.push({ mesh: d, side, x0 });
-}
-const valance = new THREE.Mesh(
-  new THREE.BoxGeometry(8.4, 1.5, 0.5),
-  new THREE.MeshStandardMaterial({ color: 0xffcf3f, emissive: 0xffab00, emissiveIntensity: 0.9, roughness: 0.4 })
-);
-valance.position.set(PODX, 1.1, 4.3);
-curtain.add(valance);
-let curtainOpen = 0, curtainOpening = false, menuShown = false, menuSpin = 0;
-
-/* ══════════════ CINEMATIC INTRO (3D-7) — fly-through + spots + animated logo, skippable ══════════════ */
-const LOWFX = new URLSearchParams(location.search).has('lowfx');
-const intro = { active: false, done: false, t: 0, lit: 0 };
-let baseLights = null;   // captured lazily so we always restore the stage's real values
-const INTRO_DUR = 3.6, INTRO_SPOTS = [0.7, 1.3, 1.9];
-function playIntro() {
-  if (intro.active || G.mode !== 'menu') return;   // intro only makes sense over the menu scene
-  if (!baseLights) baseLights = { key: stage.key.intensity, rim: stage.rim.intensity, fill: stage.fill.intensity, amb: stage.ambient.intensity };
-  intro.active = true; intro.t = 0; intro.lit = 0;
-  stage.key.intensity = baseLights.key * 0.06;
-  stage.rim.intensity = baseLights.rim * 0.06;
-  stage.fill.intensity = baseLights.fill * 0.06;
-  stage.ambient.intensity = baseLights.amb * 0.25;
-  ui.menu.classList.add('hidden');
-  ui.introLogo.classList.remove('show');
-}
-function finishIntro() {
-  intro.active = false; intro.done = true;
-  if (baseLights) {
-    stage.key.intensity = baseLights.key; stage.rim.intensity = baseLights.rim;
-    stage.fill.intensity = baseLights.fill; stage.ambient.intensity = baseLights.amb;
-  }
-  ui.introLogo.classList.remove('show');
-  if (G.mode === 'menu') ui.menu.classList.remove('hidden');
-  if (curtainOpen < 1) curtainOpening = true;
-  lastInputT = G.t;
-}
-function updateIntro(dt) {
-  intro.t += dt;
-  const T = intro.t, k = Math.min(1, T / INTRO_DUR);
-  while (intro.lit < 3 && T > INTRO_SPOTS[intro.lit]) {   // spots wake up one by one
-    intro.lit++;
-    if (intro.lit === 1) stage.key.intensity = baseLights.key;
-    else if (intro.lit === 2) { stage.rim.intensity = baseLights.rim; stage.fill.intensity = baseLights.fill; }
-    else stage.ambient.intensity = baseLights.amb;
-    if (!reduceFlashes()) flash(0.1);
-    sfx.spot();
-  }
-  const e = 1 - Math.pow(1 - k, 3);   // ease-out dolly: high above the rail → down to the podium
-  camera.position.set(
-    PODX + (1 - e) * 36,
-    -3.4 + (1 - e) * 12.5,
-    8.8 + (1 - e) * 15 + Math.sin(k * Math.PI) * 3
-  );
-  const look = new THREE.Vector3(PODX + (1 - e) * 16, -5 + (1 - e) * 7, 0);
-  camera.lookAt(look);
-  if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); }
-  if (T > 2.2) ui.introLogo.classList.add('show');
-  if (T >= INTRO_DUR) { sfx.fanfare(); finishIntro(); }
-}
-
+// A live outdoor scene is the title screen. Cinematic replay remains an optional
+// API for old links; opening the game never hides the title or delays Play.
+const intro = { active: false, done: true, t: 0 };
+function playIntro() { intro.active = false; intro.done = true; }
+function finishIntro() { intro.active = false; intro.done = true; ui.introLogo.classList.remove('show'); }
+function updateIntro() {}
 function updateMenuSelection() {
   for (const nm in menuHeroes) {
-    const sel = nm === G.char;
-    menuHeroes[nm].position.y = PODTOP + 0.7 + (sel ? 0.4 : 0);
+    const selected = nm === G.char, h = menuHeroes[nm];
+    h.position.y = h.userData.standingY;
+    h.rotation.y = selected ? -0.10 : -0.22;
   }
 }
+
 function refreshBest() {
   if (REC.high <= 0) { ui.best.classList.add('hidden'); return; }
   const medals = REC.medals.map((t, w) => WORLD_ICON[w] + MEDAL_ICON[t]).join('  ');
@@ -625,9 +503,9 @@ function refreshBest() {
     '<span class="medals">' + medals + '</span>';
   ui.best.classList.remove('hidden');
 }
-function refreshMute() { ui.muteBtn.textContent = REC.mute ? '🔇' : '🔊'; }
+function refreshMute() { ui.muteBtn.textContent = 'Sound'; ui.muteBtn.setAttribute('aria-pressed', String(!REC.mute)); ui.muteBtn.setAttribute('aria-label', REC.mute ? 'Sound off' : 'Sound on'); }
 function refreshFx() {
-  ui.fxBtn.textContent = REC.reduceFx ? '🌙' : '✨';
+  ui.fxBtn.textContent = 'Motion';
   ui.fxBtn.classList.toggle('on', REC.reduceFx);
   ui.fxBtn.setAttribute('aria-pressed', String(REC.reduceFx));
   ui.fxBtn.setAttribute('aria-label', REC.reduceFx ? 'Flashes reduced — tap to restore' : 'Reduce flashes');
@@ -730,17 +608,14 @@ function enterMenu() {
   G.mode = 'menu';
   clearHeldInputs();
   hero.visible = false;
-  menuGroup.visible = true; curtain.visible = true; menuSpot.visible = true;
+  menuGroup.visible = true;
+  document.getElementById('settingsDialog')?.close();
   ui.attractBar.classList.remove('show');
   ui.hud.style.display = 'none'; tapBtn.classList.remove('on'); trail.visible = false;  // e.g. leaving the demo mid-flight
-  ui.pause.classList.add('hidden'); ui.pauseBtn.classList.add('hidden'); ui.introBtn.classList.remove('hidden');
+  ui.pause.classList.add('hidden'); ui.pauseBtn.classList.add('hidden'); ui.introBtn.classList.add('hidden');
   ui.timingCue.style.display = 'none';
-  if (!menuShown) {
-    menuShown = true; curtainOpen = 0;
-    // first menu ever: cinematic intro (auto-skipped on ?lowfx / reduced motion)
-    if (!intro.done && !LOWFX && !reduceMotion()) { playIntro(); }
-    else { intro.done = true; curtainOpening = true; }
-  }
+  intro.active = false; intro.done = true;
+  menuCamera(true);
   ui.over.classList.add('hidden'); ui.entry.classList.add('hidden');
   if (!intro.active) ui.menu.classList.remove('hidden');
   lastInputT = G.t;
@@ -770,16 +645,23 @@ function refreshHUD() {
   if (journeyLabel) journeyLabel.textContent = ['ACT I · THE GRAND CIRCUS', 'ACT II · THE ENCHANTED GARDEN', 'ACT III · THE SUNLIT COAST', 'ACT IV · THE STARS'][G.world];
   if (G.score !== lastScore) {
     ui.score.firstChild.textContent = String(G.score);
+    ui.score.setAttribute('aria-label', 'Score ' + G.score);
     ui.score.classList.remove('pop'); void ui.score.offsetWidth; ui.score.classList.add('pop');
     lastScore = G.score;
   }
-  ui.lives.textContent = '❤'.repeat(Math.max(0, G.lives)) || '—';
+  ui.lives.textContent = '●'.repeat(Math.max(0, G.lives)) || '—';
+  ui.lives.setAttribute('aria-label', G.lives + ' lives');
 }
 let comboTimer = 0, gradeTimer = 0;
-function showCombo(txt) { ui.combo.textContent = txt; ui.combo.style.opacity = '1'; comboTimer = 1.1; }
-function showGrade(txt, color) { ui.grade.textContent = txt; ui.grade.style.color = color || '#fff'; ui.grade.style.opacity = '1'; ui.grade.classList.remove('zoom'); void ui.grade.offsetWidth; ui.grade.classList.add('zoom'); gradeTimer = 0.9; }
+function showCombo(txt) {
+  const gain = String(txt).match(/\+\d+/);
+  ui.combo.textContent = gain ? gain[0] : '';
+  ui.combo.style.opacity = gain ? '1' : '0'; comboTimer = 0.6;
+}
+function showGrade() { ui.grade.textContent = ''; ui.grade.style.opacity = '0'; }
+
 let flashV = 0;
-function flash(v) { flashV = Math.max(flashV, reduceFlashes() ? v * 0.35 : v); }
+function flash(v) { flashV = Math.max(flashV, Math.min(0.035, reduceFlashes() ? v * 0.04 : v * 0.08)); }
 
 const tapBtn = $('tapBtn');
 $('playBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(false); });
@@ -790,7 +672,7 @@ $('replayBtn').addEventListener('click', () => { initAudio(); sfx.click(); start
 function pauseGame(reason = 'manual') {
   if (G.mode !== 'playing' || G.attract) return;
   G.mode = 'paused'; clearHeldInputs(); spaceControlHeld = false;
-  ui.pauseTitle.textContent = reason === 'idle' ? 'TAKE YOUR TIME' : 'PAUSED';
+  ui.pauseTitle.textContent = 'PAUSED';
   ui.pause.classList.remove('hidden'); ui.pauseBtn.classList.add('hidden');
   ui.pauseBtn.setAttribute('aria-label', 'Pause game');
   tapBtn.classList.remove('on'); ui.timingCue.style.display = 'none';
@@ -877,7 +759,8 @@ function startGame(daily) {
   placeHeroOnBar(bars[0]);
   snapPlayCamera();
   hero.visible = true;
-  menuGroup.visible = false; curtain.visible = false; menuSpot.visible = false;
+  menuGroup.visible = false;
+  document.getElementById('settingsDialog')?.close();
   ui.menu.classList.add('hidden'); ui.over.classList.add('hidden');
   ui.pause.classList.add('hidden'); ui.pauseBtn.classList.remove('hidden'); ui.introBtn.classList.add('hidden');
   ui.hud.style.display = 'flex';
@@ -999,7 +882,7 @@ tapBtn.addEventListener('keyup', (e) => {
 /* ══════════════ GAMEPAD — button A = grip/release (same as Space), d-pad/stick to navigate ══════════════ */
 let gpActive = false, gpPrevA = false;
 const gpPrev = {};                       // edge state for d-pad buttons
-function updateGpBadge() { ui.gpBadge.style.display = gpActive ? 'inline-block' : 'none'; }
+function updateGpBadge() { ui.gpBadge.style.display = 'none'; ui.gpBadge.setAttribute('aria-label', gpActive ? 'Controller connected' : 'Controller disconnected'); }
 function gpNav(d) {                       // directional input routed by screen
   if (intro.active || G.attract) { anyRealInput(); return; }
   // name entry: a gamepad can't type — d-pad has nothing to steer there anymore.
@@ -1147,8 +1030,8 @@ function releaseBar() {
 function enterWorld(w) {
   G.world = w;
   if (G.lap > 0) G.diffN++;   // endless: every world crossed raises the pace
-  ui.bannerTxt.textContent = 'World ' + (w + 1) + ' — ' + WORLD_NAMES[w];
-  ui.banner.classList.remove('show'); void ui.banner.offsetWidth; ui.banner.classList.add('show');
+  ui.bannerTxt.textContent = '';
+  ui.banner.classList.remove('show');
   ui.worldTag.textContent = WORLD_NAMES[w].toUpperCase() + (G.lap > 0 ? ' · LAP ' + (G.lap + 1) : '');
   flash(0.3); vibrate(18);
   setAudioWorld(w); sfx.fanfare(); sfx.applause(); refreshHUD();
@@ -1166,9 +1049,9 @@ function lapComplete() {
   const b = bars[0]; b.theta = -0.8; b.omega = 1.4;
   placeHeroOnBar(b); hero.rotation.z = 0; trail.visible = false;
   snapPlayCamera();
-  ui.worldTag.textContent = 'CIRCUS · LAP ' + (G.lap + 1);
-  ui.bannerTxt.textContent = G.lap === 1 ? '🎉 TOUR COMPLETE — ENDLESS MODE!' : 'LAP ' + (G.lap + 1) + ' — FASTER!';
-  ui.banner.classList.remove('show'); void ui.banner.offsetWidth; ui.banner.classList.add('show');
+  ui.worldTag.textContent = '';
+  ui.bannerTxt.textContent = '';
+  ui.banner.classList.remove('show');
   burst(hero.position, 60, true, 8); flash(0.35); vibrate(25);
   setAudioWorld(0); sfx.applause(); sfx.fanfare();
 }
@@ -1234,7 +1117,7 @@ function physics(dt) {
     const gp = Math.sin(G.t * 0.8);
     G.wind = Math.abs(gp) > 0.55 ? Math.sign(gp) * 1.6 * ((Math.abs(gp) - 0.55) / 0.45) : 0;
   } else G.wind = 0;
-  ui.wind.textContent = G.wind > 0 ? '💨 »»' : '«« 💨';
+  ui.wind.textContent = '';
   ui.wind.style.opacity = Math.abs(G.wind) > 0.25 ? '1' : '0';
 
   // pump toward held/rest amplitude
@@ -1332,10 +1215,10 @@ function physics(dt) {
 const previewPoints = new Float32Array(25 * 3);
 const previewGeometry = new THREE.BufferGeometry();
 previewGeometry.setAttribute('position', new THREE.BufferAttribute(previewPoints, 3));
-const previewMaterial = new THREE.PointsMaterial({ color: 0xffd76e, size: 0.12, transparent: true, opacity: 0.75, depthWrite: false });
+const previewMaterial = new THREE.PointsMaterial({ color: 0xe3c3a0, size: 0.055, transparent: true, opacity: 0.32, depthWrite: false });
 const trajectory = new THREE.Points(previewGeometry, previewMaterial);
 trajectory.frustumCulled = false; trajectory.visible = false; scene.add(trajectory);
-const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0.85, depthWrite: false }));
+const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 32), new THREE.MeshBasicMaterial({ color: 0xb9ded3, transparent: true, opacity: 0.72, depthWrite: false }));
 landingHalo.visible = false; scene.add(landingHalo);
 let previewTimer = 0, previewPlan = null;
 function updateControlCue(dt = 0.016) {
@@ -1343,17 +1226,19 @@ function updateControlCue(dt = 0.016) {
   if (G.mode !== 'playing') return;
   if (G.state !== 'swing') {
     ui.timingCue.style.display = 'none';
-    tapBtn.textContent = G.state === 'fly' ? 'TUCK' : 'HOLD';
+    tapBtn.textContent = ''; tapBtn.classList.toggle('flying', G.state === 'fly'); tapBtn.classList.toggle('holding', G.holding); tapBtn.classList.remove('ready');
+    tapBtn.setAttribute('aria-label', G.state === 'fly' ? 'Tuck' : 'Grip');
     return;
   }
-  tapBtn.textContent = G.holding ? 'RELEASE' : 'HOLD';
-  ui.timingCue.style.display = 'block';
+  tapBtn.textContent = ''; tapBtn.classList.remove('flying'); tapBtn.classList.toggle('holding', G.holding);
+  tapBtn.setAttribute('aria-label', G.holding ? 'Release' : 'Grip');
+  ui.timingCue.style.display = 'none';
   previewPlan = launchPlan();
   const b = bars[G.active], diff = releaseDiff(b, G.pumpAmp);
   const inWindow = (b.omega > 0.15 || apexGrace(b, G.pumpAmp)) && diff < goodWindow();
   const ready = G.holding && inWindow && !!previewPlan;
   ui.timingCue.classList.toggle('ready', ready);
-  ui.timingCue.textContent = ready ? 'RELEASE NOW' : G.holding ? 'KEEP HOLDING' : 'HOLD TO SWING';
+  ui.timingCue.textContent = ''; tapBtn.classList.toggle('ready', ready);
   if (G.holding && previewPlan && inWindow) {
     const velocity = { x: previewPlan.vx, y: previewPlan.vy };
     for (let i = 0; i < 25; i++) {
@@ -1368,54 +1253,60 @@ function updateControlCue(dt = 0.016) {
 
 /* ══════════════ CAMERA ══════════════ */
 const camTarget = new THREE.Vector3();
+const fitCamera = new THREE.PerspectiveCamera(55, camera.aspect, 0.1, 1000);
 function playCameraFrame() {
   const h = hero.position, current = bars[G.active], next = bars[Math.min(NBARS - 1, G.active + 1)];
   const here = bobPos(current), there = bobPos(next);
-  const minX = Math.min(h.x - 0.8, here.x - 0.8, there.x - 0.8, current.x - 0.8, next.x - 0.8);
-  const maxX = Math.max(h.x + 0.8, here.x + 0.8, there.x + 0.8, current.x + 0.8, next.x + 0.8);
-  const minY = Math.min(h.y - 1.25, there.y - HANG - 1.2);
-  const maxY = Math.max(current.py + 0.45, next.py + 0.45, h.y + HANG + 0.4);
-  const focus = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2, 0);
-  const halfFov = Math.tan(50 * Math.PI / 360);
-  const distance = Math.max((maxY - minY) / (2 * halfFov), (maxX - minX) / (2 * halfFov * camera.aspect)) * 1.10;
-  return { focus, position: new THREE.Vector3(focus.x - 1.2, focus.y + 0.65, distance) };
+  const minX = Math.min(h.x - 0.65, here.x - 0.8, there.x - 0.8, current.x - 0.8, next.x - 0.8);
+  const maxX = Math.max(h.x + 0.65, here.x + 0.8, there.x + 0.8, current.x + 0.8, next.x + 0.8);
+  const minY = Math.min(h.y - 1.2, there.y - HANG - 1.15);
+  const maxY = Math.max(current.py + 0.4, next.py + 0.4, h.y + HANG + 0.35);
+  const portrait = camera.aspect < 0.8, eyeOffset = portrait ? -8 : -4.5;
+  const fitX = portrait ? 0.93 : 0.85;
+  const focus = new THREE.Vector3((minX + maxX) / 2 + (portrait ? 0.65 : 0.20), (minY + maxY) / 2 + 0.2, -3.2);
+  const corners = [[minX,minY],[maxX,minY],[minX,maxY],[maxX,maxY]].map(([x,y]) => new THREE.Vector3(x,y,0));
+  fitCamera.aspect = camera.aspect; fitCamera.updateProjectionMatrix();
+  let near = 6.5, far = 55;
+  for (let i = 0; i < 8; i++) {
+    const distance = (near + far) / 2;
+    fitCamera.position.set(focus.x + eyeOffset, focus.y + 0.65, distance);
+    fitCamera.lookAt(focus); fitCamera.updateMatrixWorld();
+    const fits = corners.every(point => { const p = point.clone().project(fitCamera); return Math.abs(p.x) < fitX && p.y < 0.86 && p.y > -0.79; });
+    if (fits) far = distance; else near = distance;
+  }
+  return { focus, position: new THREE.Vector3(focus.x + eyeOffset, focus.y + 0.65, far) };
 }
 function snapPlayCamera() {
   const frame = playCameraFrame();
   camera.position.copy(frame.position); camTarget.copy(frame.focus); camera.lookAt(camTarget);
-  camera.fov = 50; camera.updateProjectionMatrix();
+  camera.fov = 55; camera.updateProjectionMatrix();
 }
 function updateCamera(dt) {
   const frame = playCameraFrame();
-  // Fit both real bars, all their ropes and the complete acrobat in every aspect
-  // ratio. A shallow side view keeps distance and direction easy to read.
-  camera.position.lerp(frame.position, 1 - Math.exp(-7 * dt));
-  camTarget.lerp(frame.focus, 1 - Math.exp(-7 * dt));
+  camera.position.lerp(frame.position, 1 - Math.exp(-6 * dt));
+  camTarget.lerp(frame.focus, 1 - Math.exp(-6 * dt));
   camera.lookAt(camTarget);
-  const targetFov = 50 + G.fovKick * (reduceMotion() ? 1 : 2);
+  const targetFov = 55 + G.fovKick * (reduceMotion() ? 0.5 : 1.5);
   if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
   G.fovKick = Math.max(0, G.fovKick - dt * 2.2);
 }
-function menuCamera() {
+function menuCamera(snap = false) {
   const landscape = camera.aspect > 1.2;
-  camera.position.lerp(new THREE.Vector3(PODX + Math.sin(G.t * 0.25) * 0.65, -4.3, landscape ? 6.6 : 8.8), 0.05);
-  camera.lookAt(PODX, -5.7, 0);
-  const fov = landscape ? 48 : 55;
+  const drift = reduceMotion() ? 0 : Math.sin(G.t * 0.11) * 0.26;
+  const position = landscape ? new THREE.Vector3(PODX - 6 + drift, 0.4, 10.5) : new THREE.Vector3(PODX - 4 + drift, 1.0, 17.5);
+  const focus = landscape ? new THREE.Vector3(PODX - 2, -0.5, -8) : new THREE.Vector3(PODX, -1.0, -7);
+  if (snap) camera.position.copy(position); else camera.position.lerp(position, 0.06);
+  camera.lookAt(focus);
+  const fov = landscape ? 52 : 50;
   if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
-
-function updateMenu(dt) {
-  menuSpin += dt;
-  turntable.rotation.y = Math.sin(menuSpin * 0.35) * 0.16;
-  poseHero(menuHeroes[G.char], G.t, 'salute', 0);
-  const other = G.char === 'marc' ? 'claire' : 'marc';
-  poseHero(menuHeroes[other], G.t, 'idle', 0);
-  valance.visible = curtainOpen < 0.9;
-  if (curtainOpening) {
-    curtainOpen = Math.min(1, curtainOpen + dt * 0.8);
-    if (curtainOpen >= 1) curtainOpening = false;
-    const e = 1 - Math.pow(1 - curtainOpen, 3);
-    for (const d of drapes) d.mesh.position.x = d.x0 + d.side * e * 4.4;
+function updateMenu() {
+  for (const nm in menuHeroes) {
+    const h = menuHeroes[nm]; poseHero(h, G.t, 'idle', 0);
+    // On the pier the athletes stand naturally, with relaxed arms at their
+    // sides. The overhead grip pose belongs only to the actual trapeze.
+    h.userData.arms[0].rotation.z = 2.94; h.userData.arms[1].rotation.z = -2.94;
+    h.userData.arms[0].rotation.x = h.userData.arms[1].rotation.x = 0.05;
   }
 }
 
@@ -1531,7 +1422,7 @@ window.__game = {
       barHorizontal: Math.abs(b.bar.rotation.z - Math.PI / 2) < 0.001,
       handGap: +(HANG - GRIP_Y).toFixed(3), gripGap: +gripGap.toFixed(3), handSpan: +handSpan.toFixed(3),
       wireGap: +wireGap.toFixed(3), ropeAngle: +b.ropes[0].rotation.z.toFixed(3), theta: +b.theta.toFixed(3),
-      mastZ: world.group.getObjectByName('circusMast')?.position.z };
+      environment: 'coastal', supportZ: b.mast.position.z };
   },
   // daily challenge (3D-7): seed + the first bars of the current rail (determinism check)
   daily: () => ({
@@ -1557,9 +1448,9 @@ window.__game = {
   },
   pick: (c) => { if (menuHeroes[c]) { G.char = c; rebuildHero(); updateMenuSelection(); } },
   menu: () => ({
-    podium: menuGroup.visible,
+    visible: menuGroup.visible, setting: 'coastal', platform: world.menuPlatform || { x: PODX, y: PODTOP, z: 0 },
     heroes: (menuGroup.visible && menuHeroes.marc.visible && menuHeroes.claire.visible) ? 2 : 0,
-    curtainOpen: +curtainOpen.toFixed(2),
+    curtainOpen: 1, // compatibility for historical automation; no curtains are rendered
     char: G.char,
   }),
 };
@@ -1570,7 +1461,7 @@ enterMenu();
 let last = performance.now(), physicsAccumulator = 0;
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
-  dt = Math.min(dt, 0.05);
+  dt = Math.max(0, Math.min(dt, 0.05));
   pollGamepad();
   if (G.mode === 'paused') {
     updateAudio('paused');
@@ -1601,9 +1492,9 @@ function frame(now) {
   for (const n of nets) {
     if (n.flashT > 0) {
       n.flashT -= dt;
-      n.m.material.opacity = 0.3 + Math.max(0, n.flashT) * 0.5;
+      n.m.material.opacity = 0.12 + Math.max(0, n.flashT) * 0.15;
       n.m.position.y = NET_Y - Math.sin(Math.max(0, n.flashT) * Math.PI) * 0.6;
-    } else { n.m.material.opacity = n.used ? 0.1 : 0.3; n.m.position.y = NET_Y; }
+    } else { n.m.material.opacity = n.used ? 0.025 : 0.08; n.m.position.y = NET_Y; }
   }
 
   if (G.mode === 'playing') {
@@ -1625,13 +1516,14 @@ function frame(now) {
     if (intro.active) updateIntro(dt); else menuCamera();
   }
   const rigX = G.mode === 'playing' ? hero.position.x : PODX;
-  for (const b of bars) {
-    const visible = Math.abs(b.x - rigX) < (G.mode === 'playing' ? 31 : 24);
-    b.g.visible = visible; b.anchors.forEach(anchor => { anchor.visible = visible; });
+  for (let index = 0; index < bars.length; index++) {
+    const b = bars[index];
+    const visible = G.mode === 'playing' && index >= G.active - 1 && index <= G.active + 3;
+    b.g.visible = visible; b.support.visible = visible; b.anchors.forEach(anchor => { anchor.visible = visible; });
     if (visible) layoutBar(b, dt);
   }
-  for (const s of stars) s.m.visible = !s.got && Math.abs(s.m.position.x - rigX) < 31;
-  for (const r of rings) r.m.visible = !r.got && Math.abs(r.m.position.x - rigX) < 31;
+  for (const s of stars) s.m.visible = G.mode === 'playing' && !s.got && Math.abs(s.m.position.x - rigX) < 31;
+  for (const r of rings) r.m.visible = G.mode === 'playing' && !r.got && Math.abs(r.m.position.x - rigX) < 31;
   updateConfetti(dt);
   updateFireworks(dt);
   updateWind(dt);

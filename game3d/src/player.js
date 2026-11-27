@@ -5,8 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // All body scaling happens about the hands, not about the feet.
 export const GRIP_Y = 1.92;
 
-const sphere = new THREE.SphereGeometry(1, 12, 10);
-const capsule = new THREE.CapsuleGeometry(1, 1, 4, 10);
+const sphere = new THREE.SphereGeometry(1, 20, 14);
 
 function starGeometry(radius = 1) {
   const shape = new THREE.Shape();
@@ -48,16 +47,15 @@ export function createHero(char) {
   const claire = char === 'claire';
   const g = new THREE.Group();
   const body = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0xf5c8a0, roughness: 0.73 });
-  const suit = new THREE.MeshStandardMaterial({ color: claire ? 0xe34f8c : 0x286ba9, roughness: 0.54 });
-  const darkSuit = new THREE.MeshStandardMaterial({ color: claire ? 0x9b2a5a : 0x17456f, roughness: 0.62 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf4d38a, metalness: 0.4, roughness: 0.37 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe8b993, roughness: 0.86 });
+  const suit = new THREE.MeshStandardMaterial({ color: claire ? 0xcc716f : 0x276b83, roughness: 0.86 });
+  const darkSuit = new THREE.MeshStandardMaterial({ color: claire ? 0x854b58 : 0x1a405c, roughness: 0.88 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4b479, metalness: 0.58, roughness: 0.43 });
   const ivory = new THREE.MeshStandardMaterial({ color: 0xfff3d7, roughness: 0.65 });
-  const hair = new THREE.MeshStandardMaterial({ color: claire ? 0xf3d57d : 0xe8ba51, roughness: 0.61 });
-  const hairShade = new THREE.MeshStandardMaterial({ color: claire ? 0xd6ad52 : 0xbe8b35, roughness: 0.68 });
+  const hair = new THREE.MeshStandardMaterial({ color: claire ? 0xe3c991 : 0xc89f59, roughness: 0.88 });
+  const hairShade = new THREE.MeshStandardMaterial({ color: claire ? 0xc4ab79 : 0xaf8b51, roughness: 0.90 });
   const ink = new THREE.MeshStandardMaterial({ color: 0x192a40, roughness: 0.7 });
-  const rose = new THREE.MeshStandardMaterial({ color: 0xde927c, roughness: 0.8 });
-  const boot = new THREE.MeshStandardMaterial({ color: claire ? 0xb33265 : 0x1b344e, roughness: 0.5 });
+  const boot = new THREE.MeshStandardMaterial({ color: claire ? 0x83545a : 0x203345, roughness: 0.81 });
 
   const ellipsoid = (parent, material, x, y, z, sx, sy, sz) => {
     const mesh = new THREE.Mesh(sphere, material);
@@ -73,118 +71,160 @@ export function createHero(char) {
     m.rotation.x = Math.PI / 2; return m;
   };
 
-  // Tailored leotard: shoulders, tapering waist, belt, piping and a real star.
-  const torso = mesh(body, new THREE.CylinderGeometry(0.31, 0.23, 0.72, 12), suit, 0, 0.62, 0);
-  torso.scale.z = 0.72;
-  ellipsoid(body, suit, 0, 0.94, 0, 0.31, 0.17, 0.23);
-  ellipsoid(body, darkSuit, 0, 0.22, 0, 0.24, 0.17, 0.19);
-  ellipsoid(body, skin, 0, 1.05, 0, 0.105, 0.16, 0.1);
-  const belt = trim(body, 0.235, 0.28, gold, 0.035); belt.scale.z = 0.76;
-  const collar = trim(body, 0.135, 1.015, ivory, 0.024); collar.scale.z = 0.78;
-  const badge = mesh(body, starGeo, gold, 0, 0.72, 0.232); badge.scale.setScalar(0.145);
+  const curve = (parent, points, material, radius = 0.01, segments = 12) => {
+    const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
+  };
+  const limb = (parent, material, a, b, radiusA, radiusB) => {
+    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b);
+    const direction = to.clone().sub(from);
+    const m = mesh(parent, new THREE.CylinderGeometry(radiusB, radiusA, direction.length(), 12), material, ...from.clone().add(to).multiplyScalar(0.5).toArray());
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    return m;
+  };
+  const lock = (parent, points, material, width = 0.045) => {
+    // An individually tapered swept lock catches a thin sunset highlight while
+    // retaining a defined hair silhouette. No bead-chain or plastic helmet.
+    const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const geometry = new THREE.TubeGeometry(path, 14, width, 6, false);
+    const position = geometry.attributes.position;
+    for (let ring = 0; ring <= 14; ring++) {
+      const center = path.getPointAt(ring / 14);
+      const taper = 0.30 + 0.70 * Math.sin(Math.PI * (0.16 + ring / 14 * 0.80));
+      for (let side = 0; side <= 6; side++) {
+        const index = ring * 7 + side;
+        const vertex = new THREE.Vector3().fromBufferAttribute(position, index).sub(center).multiplyScalar(taper).add(center);
+        position.setXYZ(index, vertex.x, vertex.y, vertex.z);
+      }
+    }
+    geometry.computeVertexNormals();
+    return mesh(parent, geometry, material, 0, 0, 0);
+  };
+
+  // Anatomical leotard: broad shoulders flow into the ribcage, a narrow waist
+  // and natural hip line. Matte panels, sewn piping and quiet metal accents.
+  const profile = [
+    [0.16, 0.15], [0.19, 0.24], [0.175, 0.36], [0.16, 0.48],
+    [0.185, 0.64], [0.235, 0.82], [0.25, 0.93], [0.205, 1.0],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const torso = mesh(body, new THREE.LatheGeometry(profile, 24), suit, 0, 0, 0);
+  torso.scale.z = 0.69;
+  ellipsoid(body, darkSuit, 0, 0.22, 0, 0.19, 0.11, 0.145);
+  ellipsoid(body, skin, 0, 1.07, 0, 0.079, 0.12, 0.075);
+  const belt = trim(body, 0.176, 0.34, gold, 0.012); belt.scale.z = 0.76;
+  const collar = trim(body, 0.095, 1.025, darkSuit, 0.019); collar.scale.z = 0.80;
+  const badge = mesh(body, starGeo, gold, 0, 0.79, 0.175); badge.scale.setScalar(0.081);
   for (const side of [-1, 1]) {
-    const seam = mesh(body, new THREE.CylinderGeometry(0.012, 0.012, 0.48, 5), gold, side * 0.16, 0.59, 0.174);
-    seam.rotation.z = side * -0.12;
+    curve(body, [[side * 0.19, 0.94, 0.09], [side * 0.125, 0.72, 0.13], [side * 0.10, 0.48, 0.09], [side * 0.12, 0.35, 0.085]], ivory, 0.007);
+    // Small epaulettes read as performance costume, without oversized armor.
+    const shoulder = ellipsoid(body, darkSuit, side * 0.215, 0.98, 0, 0.067, 0.049, 0.105);
+    shoulder.rotation.z = side * -0.2;
   }
 
   if (claire) {
     // Faceted pleats give the tutu a fabric edge rather than a solid cone.
-    const skirtGeo = new THREE.CylinderGeometry(0.23, 0.49, 0.28, 20, 1, true);
+    const skirtGeo = new THREE.CylinderGeometry(0.18, 0.39, 0.27, 32, 1, true);
     const p = skirtGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       if (p.getY(i) < 0) {
         const angle = Math.atan2(p.getZ(i), p.getX(i));
-        const pleat = 1 + 0.045 * Math.cos(angle * 10);
+        const pleat = 1 + 0.08 * Math.cos(angle * 16);
         p.setX(i, p.getX(i) * pleat); p.setZ(i, p.getZ(i) * pleat);
       }
     }
     skirtGeo.computeVertexNormals();
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0xffd9df, roughness: 0.7, side: THREE.DoubleSide });
+    const skirtMat = new THREE.MeshStandardMaterial({ color: 0xeac3bc, roughness: 0.94, side: THREE.DoubleSide });
     mesh(body, skirtGeo, skirtMat, 0, 0.20, 0);
-    const hem = trim(body, 0.487, 0.065, suit, 0.018); hem.scale.z = 1;
+    const hem = trim(body, 0.387, 0.065, suit, 0.012); hem.scale.z = 1;
   } else {
     // A small folded fabric cape. Its pivot sits on the shoulders and reacts to
     // flight, instead of intersecting the neck like a half-cone.
-    const cape = new THREE.Group(); cape.position.set(0, 0.98, -0.20);
+    const cape = new THREE.Group(); cape.position.set(0, 1.00, -0.16);
     const capeGeo = new THREE.BufferGeometry();
     capeGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-      -0.24, 0, 0, -0.43, -0.91, -0.24, 0, -0.84, -0.35,
-      -0.24, 0, 0, 0, -0.84, -0.35, 0, 0, -0.07,
-      0, 0, -0.07, 0, -0.84, -0.35, 0.43, -0.91, -0.24,
-      0, 0, -0.07, 0.43, -0.91, -0.24, 0.24, 0, 0,
+      -0.20, 0, 0, -0.35, -0.94, -0.24, 0, -0.89, -0.35,
+      -0.20, 0, 0, 0, -0.89, -0.35, 0, 0, -0.07,
+      0, 0, -0.07, 0, -0.89, -0.35, 0.35, -0.94, -0.24,
+      0, 0, -0.07, 0.35, -0.94, -0.24, 0.20, 0, 0,
     ], 3));
     capeGeo.computeVertexNormals();
-    mesh(cape, capeGeo, new THREE.MeshStandardMaterial({ color: 0xbe3343, roughness: 0.77, side: THREE.DoubleSide }), 0, 0, 0);
+    mesh(cape, capeGeo, new THREE.MeshStandardMaterial({ color: 0xa6474a, roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0);
     body.add(cape); g.userData.cape = cape;
   }
 
-  // A softly faceted face, warm nose/cheeks, brows and alert eyes. Eyes stay in
-  // front of the hairline, so the characters read at a small gameplay size.
-  ellipsoid(body, skin, 0, 1.33, 0, 0.315, 0.365, 0.285);
+  // Smaller, naturally proportioned face: real eyelids, restrained expression,
+  // a shaped jaw and nose. Details remain legible without oversized doll eyes.
+  ellipsoid(body, skin, 0, 1.39, 0, 0.222, 0.267, 0.208);
   for (const side of [-1, 1]) {
-    ellipsoid(body, skin, side * 0.31, 1.33, -0.015, 0.065, 0.095, 0.065);
-    ellipsoid(body, ivory, side * 0.113, 1.365, 0.262, 0.072, 0.083, 0.034);
-    ellipsoid(body, ink, side * 0.113, 1.36, 0.295, 0.042, 0.054, 0.020);
-    ellipsoid(body, ivory, side * 0.113 - 0.012, 1.382, 0.313, 0.014, 0.017, 0.007);
-    ellipsoid(body, hairShade, side * 0.118, 1.47, 0.251, 0.078, 0.018, 0.025);
-    ellipsoid(body, rose, side * 0.205, 1.265, 0.223, 0.054, 0.034, 0.011);
+    ellipsoid(body, skin, side * 0.219, 1.39, -0.01, 0.040, 0.062, 0.035);
+    ellipsoid(body, ivory, side * 0.083, 1.423, 0.188, 0.041, 0.024, 0.015);
+    ellipsoid(body, ink, side * 0.083, 1.421, 0.202, 0.017, 0.019, 0.008);
+    ellipsoid(body, ivory, side * 0.083 - 0.004, 1.427, 0.209, 0.005, 0.006, 0.003);
+    curve(body, [[side * 0.045, 1.442, 0.197], [side * 0.082, 1.449, 0.201], [side * 0.122, 1.439, 0.181]], hairShade, 0.0065, 10);
+    curve(body, [[side * 0.045, 1.481, 0.172], [side * 0.083, 1.489, 0.181], [side * 0.126, 1.477, 0.164]], hairShade, 0.010, 10);
   }
-  ellipsoid(body, skin, 0, 1.29, 0.296, 0.046, 0.053, 0.062);
-  const smile = mesh(body, new THREE.TorusGeometry(0.075, 0.012, 5, 12, Math.PI), ink, 0, 1.245, 0.266);
-  smile.rotation.z = Math.PI;
+  ellipsoid(body, skin, 0, 1.368, 0.202, 0.027, 0.056, 0.035);
+  ellipsoid(body, skin, 0, 1.333, 0.226, 0.026, 0.022, 0.021);
+  curve(body, [[-0.048, 1.283, 0.173], [0, 1.278, 0.186], [0.048, 1.286, 0.172]], new THREE.MeshStandardMaterial({ color: 0x99665a, roughness: 0.9 }), 0.0055, 12);
 
-  const hairCap = mesh(body, new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, 1.30), hair, 0, 1.34, -0.005);
-  hairCap.scale.set(0.337, 0.386, 0.31);
-  const fringe = ellipsoid(body, hair, -0.095, 1.59, 0.19, 0.195, 0.095, 0.135);
-  fringe.rotation.z = -0.23;
-  ellipsoid(body, hair, 0.15, 1.57, 0.17, 0.14, 0.08, 0.14);
+  const hairCap = mesh(body, new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, 1.34), hair, 0, 1.40, -0.008);
+  hairCap.scale.set(0.233, 0.283, 0.219);
+  // Swept strands break up the crown instead of a smooth spherical helmet.
+  for (let i = 0; i < 15; i++) {
+    const x = -0.19 + i * 0.027;
+    lock(body, [[x, 1.57, -0.10], [x - 0.015, 1.681 - Math.abs(x) * 0.42, 0.005], [x - 0.06, 1.59 - Math.abs(x) * 0.15, 0.176], [x - 0.08, 1.525 - Math.abs(x) * 0.10, 0.18]], i % 5 ? hair : hairShade, 0.011);
+  }
   if (claire) {
-    ellipsoid(body, hairShade, 0, 1.10, -0.23, 0.27, 0.43, 0.13);
-    for (const side of [-1, 1]) {
-      const lock = ellipsoid(body, hair, side * 0.285, 1.16, -0.025, 0.105, 0.36, 0.12);
-      lock.rotation.z = side * -0.10;
-      ellipsoid(body, hair, side * 0.29, 0.90, 0.015, 0.11, 0.135, 0.12);
+    for (let i = 0; i < 11; i++) {
+      const angle = Math.PI * 0.12 + i / 10 * Math.PI * 0.76;
+      const x = Math.cos(angle) * 0.20, z = -Math.sin(angle) * 0.18;
+      const side = x < 0 ? -1 : 1;
+      lock(body, [[x, 1.57, z], [x * 1.14, 1.34, z - 0.055], [x * 1.22, 1.08, z - 0.045], [x * 1.10 + side * 0.025, 0.87 + Math.abs(x) * 0.35, z + 0.018]], i % 3 ? hair : hairShade, 0.026);
     }
-    const pin = mesh(body, starGeo, gold, -0.255, 1.56, 0.20); pin.scale.setScalar(0.095); pin.rotation.y = -0.32;
+    for (const side of [-1, 1]) lock(body, [[side * 0.19, 1.55, 0.07], [side * 0.231, 1.30, 0.053], [side * 0.234, 1.08, 0.014], [side * 0.25, 0.96, 0.08]], hair, 0.024);
+    const pin = mesh(body, starGeo, gold, -0.19, 1.585, 0.14); pin.scale.setScalar(0.058); pin.rotation.y = -0.32;
   } else {
-    for (const side of [-1, 1]) ellipsoid(body, hair, side * 0.285, 1.25, -0.03, 0.075, 0.22, 0.11);
-    const braid = new THREE.Group(); braid.position.set(0, 1.45, -0.27);
-    for (let i = 0; i < 6; i++) {
-      const size = 0.11 - i * 0.009;
-      ellipsoid(braid, i % 2 ? hairShade : hair, (i % 2 ? -1 : 1) * 0.028, -0.13 - i * 0.15, -0.025 * i, size, 0.11, size * 0.85);
+    for (const side of [-1, 1]) lock(body, [[side * 0.19, 1.55, 0], [side * 0.232, 1.35, -0.03], [side * 0.21, 1.22, -0.06]], hair, 0.025);
+    const braid = new THREE.Group(); braid.position.set(0, 1.51, -0.195);
+    for (let strand = 0; strand < 3; strand++) {
+      const points = [];
+      for (let i = 0; i <= 15; i++) {
+        const f = i / 15, angle = f * Math.PI * 5 + strand * Math.PI * 2 / 3;
+        const radius = 0.036 * (1 - f * 0.60);
+        points.push([Math.cos(angle) * radius, -0.06 - f * 0.79, -f * 0.11 + Math.sin(angle) * radius]);
+      }
+      lock(braid, points, strand === 0 ? hairShade : hair, 0.028);
     }
-    const tie = mesh(braid, new THREE.TorusGeometry(0.057, 0.021, 5, 10), suit, 0, -0.91, -0.125);
+    const tie = mesh(braid, new THREE.TorusGeometry(0.026, 0.012, 6, 12), suit, 0, -0.84, -0.11);
     tie.rotation.x = Math.PI / 2;
     mergeDetails(braid); body.add(braid); g.userData.braid = braid;
   }
 
   const arms = [], hands = [];
   for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(side * 0.28, 0.98, 0);
-    // Two slender sections and an elbow, with the hand exactly at y=1.92.
-    const upper = mesh(pivot, capsule, skin, side * 0.015, 0.22, 0);
-    upper.scale.set(0.09, 0.145, 0.09); upper.rotation.z = side * -0.065;
-    ellipsoid(pivot, skin, side * 0.03, 0.46, 0, 0.09, 0.09, 0.09);
-    const forearm = mesh(pivot, capsule, skin, side * 0.046, 0.67, 0);
-    forearm.scale.set(0.075, 0.145, 0.075); forearm.rotation.z = side * -0.06;
-    const cuff = mesh(pivot, new THREE.CylinderGeometry(0.085, 0.085, 0.095, 10), gold, side * 0.06, 0.83, 0);
-    const hand = ellipsoid(pivot, skin, side * 0.06, GRIP_Y - 0.98, 0, 0.11, 0.105, 0.09);
-    // Hands remain individual so the rig harness can measure their world pose.
+    const pivot = new THREE.Group(); pivot.position.set(side * 0.25, 0.96, 0);
+    limb(pivot, skin, [0, 0.01, 0], [side * 0.045, 0.46, 0], 0.059, 0.048);
+    ellipsoid(pivot, skin, side * 0.045, 0.46, 0, 0.049, 0.051, 0.047);
+    limb(pivot, skin, [side * 0.045, 0.46, 0], [side * 0.09, 0.86, 0], 0.047, 0.034);
+    mesh(pivot, new THREE.CylinderGeometry(0.039, 0.039, 0.07, 12), darkSuit, side * 0.09, 0.87, 0);
+    mesh(pivot, new THREE.CylinderGeometry(0.041, 0.041, 0.014, 12), gold, side * 0.09, 0.90, 0);
+    const hand = ellipsoid(pivot, skin, side * 0.09, GRIP_Y - 0.96, 0, 0.063, 0.072, 0.046);
+    ellipsoid(pivot, skin, side * 0.09 - side * 0.050, 0.945, 0.025, 0.022, 0.042, 0.023);
     mergeDetails(pivot, new Set([hand]));
     body.add(pivot); arms.push(pivot); hands.push(hand);
   }
 
   const legs = [];
   for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(side * 0.14, 0.18, 0);
-    const thigh = mesh(pivot, capsule, suit, 0, -0.23, 0);
-    thigh.scale.set(0.11, 0.135, 0.11);
-    ellipsoid(pivot, darkSuit, 0, -0.46, 0, 0.105, 0.105, 0.1);
-    const shin = mesh(pivot, capsule, claire ? ivory : darkSuit, 0, -0.65, 0);
-    shin.scale.set(0.085, 0.13, 0.085);
-    mesh(pivot, new THREE.CylinderGeometry(0.10, 0.11, 0.23, 10), boot, 0, -0.88, 0);
-    ellipsoid(pivot, boot, 0, -0.98, 0.07, 0.115, 0.065, 0.17);
-    trim(pivot, 0.102, -0.78, gold, 0.016);
+    const pivot = new THREE.Group(); pivot.position.set(side * 0.108, 0.17, 0);
+    limb(pivot, suit, [0, 0, 0], [side * 0.014, -0.45, 0.01], 0.085, 0.059);
+    ellipsoid(pivot, darkSuit, side * 0.014, -0.46, 0.01, 0.060, 0.063, 0.057);
+    limb(pivot, claire ? suit : darkSuit, [side * 0.014, -0.47, 0.01], [side * 0.012, -0.87, 0], 0.059, 0.037);
+    mesh(pivot, new THREE.CylinderGeometry(0.047, 0.052, 0.16, 12), boot, side * 0.012, -0.91, 0);
+    ellipsoid(pivot, boot, side * 0.012, -0.995, 0.045, 0.058, 0.042, 0.119);
+    const sole = ellipsoid(pivot, darkSuit, side * 0.012, -1.025, 0.048, 0.060, 0.015, 0.122);
+    curve(pivot, [[-0.022, -0.92, 0.046], [0, -0.95, 0.075], [0.028, -0.97, 0.045]], ivory, 0.005, 8);
+    mesh(pivot, new THREE.CylinderGeometry(0.052, 0.052, 0.017, 12), gold, side * 0.012, -0.835, 0);
     mergeDetails(pivot); body.add(pivot); legs.push(pivot);
   }
 
@@ -203,11 +243,11 @@ export function poseHero(hero, t, state, spin) {
     arms[0].rotation.x = arms[1].rotation.x = 0;
   } else if (state === 'salute') {
     legs[0].rotation.x = 0.12; legs[1].rotation.x = -0.08;
-    arms[0].rotation.z = 0.15; arms[0].rotation.x = 0;
+    arms[0].rotation.z = 2.95; arms[0].rotation.x = 0;
     arms[1].rotation.z = -0.16 + Math.sin(t * 8) * 0.23; arms[1].rotation.x = -0.15;
   } else if (state === 'idle') {
     legs[0].rotation.x = Math.sin(t * 2) * 0.035; legs[1].rotation.x = -Math.sin(t * 2) * 0.035;
-    arms[0].rotation.z = 0.28; arms[1].rotation.z = -0.28;
+    arms[0].rotation.z = 2.95; arms[1].rotation.z = -2.95;
     arms[0].rotation.x = arms[1].rotation.x = 0.08;
   } else {
     legs[0].rotation.x = Math.sin(t * 3) * 0.15; legs[1].rotation.x = -Math.sin(t * 3) * 0.15;

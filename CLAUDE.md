@@ -2,14 +2,19 @@
 
 ## Direction actuelle
 
-La demande du **27 novembre 2026** remplace les anciennes feuilles de route :
-un seul excellent jeu, fondé sur la meilleure base retrouvée dans l’historique,
-avec une vraie amélioration de la jouabilité. Ne pas réintroduire le sélecteur,
-les cinq jeux ni les associations éditoriales avec des modèles IA.
+La dernière demande du **27 novembre 2026** remplace la restauration Showtime :
+un seul jeu, une refonte visuelle ambitieuse inspirée d’une côte tropicale au
+crépuscule, avec une scène riche, de la profondeur, une eau animée, une ville et
+des palmiers. Le niveau GTA VI demandé est une direction artistique ; ne pas
+prétendre atteindre la fidélité d’une production AAA dans ce projet navigateur.
 
-Base historique retenue : branche `claude/showtime-3d9`, commit `bff2759`
-(28 juillet), dont les éléments visuels n’avaient jamais rejoint `main`.
-Conserver les correctifs récents plutôt que remettre tout le dépôt à cette date.
+L’utilisateur a explicitement rejeté les deux apparences précédentes. Ne pas
+réintroduire le chapiteau, les enseignes de théâtre, le public en sphères ni les
+panneaux explicatifs. À l’ouverture : titre, choix du personnage, PLAY et icône
+de réglages seulement. Pendant le jeu : score, vies, pause et action tactile
+sans texte. Les détails secondaires sont accessibles sur demande dans les réglages.
+
+Conserver les correctifs de jouabilité, les sauvegardes et la publication unique.
 
 ## Garde-fous
 

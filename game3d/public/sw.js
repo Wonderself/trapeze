@@ -9,7 +9,8 @@ const ASSETS = [
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './favicon.svg'
+  './favicon.svg',
+  './sky/coastal-dusk.webp'
 ];
 
 async function precache() {
