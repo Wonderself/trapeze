@@ -58,12 +58,26 @@ try {
   await page.waitForFunction(() => !!window.__game, null, { timeout: 15000 });
   const capture = async (file) => {
     console.log('CAPTURE', path.basename(file));
-    await page.evaluate(() => window.__game.setRender(true));
-    await page.waitForTimeout(180);
-    // Keep the last composited frame while reading it back. Continuous full-FX
-    // software rendering can starve screenshot completion on the CI runner.
-    await page.evaluate(() => window.__game.setRender(false));
-    await page.screenshot({ path: file, timeout: 60000 });
+    const clock = await page.evaluate(() => {
+      const controlled = typeof window.__tick === 'function', wasManual = window.__manual;
+      if (controlled) window.__manual = true;
+      window.__game.setRender(true);
+      if (controlled) window.__tick();
+      return { controlled, wasManual };
+    });
+    try {
+      await page.waitForTimeout(180);
+      // Keep the composited frame while reading it back. Continuous full-FX
+      // rendering can starve screenshots; readback latency must not advance
+      // the controlled game clock into its legitimate idle-pause threshold.
+      await page.evaluate(() => window.__game.setRender(false));
+      await page.screenshot({ path: file, timeout: 60000 });
+    } finally {
+      await page.evaluate(({ controlled, wasManual }) => {
+        window.__game.setRender(false);
+        if (controlled) window.__manual = wasManual;
+      }, clock);
+    }
   };
   results.n_intro = await page.evaluate(() => {
     const before = window.__game.intro();
