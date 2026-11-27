@@ -46,25 +46,12 @@ jobs:
         run: echo "manifest=$(node tools/public_manifest.mjs _site)" >> "$GITHUB_OUTPUT"
       - name: Check publication verification contract
         run: node --test tools/public_manifest.test.mjs
-      - name: Check Canvas games
-        run: |
-          for file in trapeze-stars-v1.html trapeze-stars-v2.html trapeze-city-v3.html 2d/index.html; do
-            node tools/check.js "$file"
-          done
-          node tools/play_v3.js 6
-          node tools/play_v2.js
-          node tools/monkey_v1.js
-          node tools/monkey_v1.js 2d/index.html
-          node tools/monkey_v2.js
-          node tools/monkey_v3.js
-          node tools/reach_v3.js
-      - name: Check pages, responsive layout and service-worker upgrades
-        run: |
-          node tools/site_smoke.mjs _site --screenshots game3d/test/out/pages
-          npm run test:controls
-          npm run test:sw
-      - name: Capture Canvas menu, play, pause and end states
-        run: node tools/visual_states.mjs _site game3d/test/out/visual-states
+      - name: Check the single game, responsive layout and compatibility redirects
+        run: npm run test:site -- --screenshots game3d/test/out/pages
+      - name: Check PWA upgrades and migrate old installations
+        run: npm run test:sw
+      - name: Play the first three catches with real keyboard and touch inputs
+        run: npm run test:input
       - name: Check full Three.js game flow
         run: node game3d/test/smoke3d.mjs
       - name: Preserve screenshots for independent visual review

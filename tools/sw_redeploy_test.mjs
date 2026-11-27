@@ -1,118 +1,90 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { readdirSync } from 'node:fs';
+import {cp,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { launchChromium, startStaticServer } from './browser_helpers.mjs';
+import assert from 'node:assert/strict';
+import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 
-const source = path.resolve(process.argv[2] || '_site');
-const temporary = await mkdtemp(path.join(os.tmpdir(), 'trapeze-sw-'));
-await cp(source, temporary, { recursive: true });
-const server = await startStaticServer(temporary);
-const browser = await launchChromium({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const failures = [];
-
-try {
-  const context = await browser.newContext({ viewport: { width: 960, height: 560 } });
-  const page = await context.newPage();
-  let currentGame = '2d';
-  page.on('pageerror', error => failures.push(`${currentGame} pageerror: ${error.message}`));
-  page.on('console', message => { if (message.type() === 'error') failures.push(`${currentGame} console: ${message.text()}`); });
-
-  const legacyCaches = ['trapeze-stars-v2', 'trapeze3d-v2'];
-  await page.goto(`${server.origin}/`, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async names => {
-    const paths = ['/2d/index.html', '/3d/index.html'];
-    await Promise.all(names.map(async (name, index) => {
-      const cache = await caches.open(name);
-      await cache.put(paths[index], new Response(`stale-${name}`, { headers: { 'Content-Type': 'text/html' } }));
-    }));
-  }, legacyCaches);
-
-  await page.goto(`${server.origin}/2d/`, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  currentGame = '3d';
-  await page.goto(`${server.origin}/3d/?lowfx`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  await page.waitForFunction(() => Boolean(window.__game), null, { timeout: 30_000 });
-  await page.evaluate(() => navigator.serviceWorker.ready);
-
-  const initialCaches = await page.evaluate(() => caches.keys());
-  if (legacyCaches.some(name => initialCaches.includes(name))) {
-    failures.push(`legacy cache migration failed: ${initialCaches.join(', ')}`);
-  }
-  if (!initialCaches.some(name => name.startsWith('trapeze-2d-')) || !initialCaches.some(name => name.startsWith('trapeze-3d-'))) {
-    failures.push(`cache namespaces did not coexist: ${initialCaches.join(', ')}`);
-  }
-
-  const twoDIndex = path.join(temporary, '2d', 'index.html');
-  const twoDHtml = await readFile(twoDIndex, 'utf8');
-  const nextTwoDId = '20260913-redeploy-test';
-  await writeFile(twoDIndex, twoDHtml
-    .replace(/const PWA_VERSION='[^']+';/, `const PWA_VERSION='${nextTwoDId}';`)
-    .replace('</body>', '<div id="redeploy-marker" hidden>fresh-2d</div></body>'));
-
-  const threeDDirectory = path.join(temporary, '3d');
-  const assetsDirectory = path.join(threeDDirectory, 'assets');
-  const oldAsset = readdirSync(assetsDirectory).find(name => /^index-.*\.js$/.test(name));
-  if (!oldAsset) throw new Error('3D hashed JavaScript asset not found');
-  const newAsset = 'index-redeploy-test.js';
-  const oldThreeDId = initialCaches.find(name => name.startsWith('trapeze-3d-'))?.slice('trapeze-3d-'.length);
-  const nextThreeDId = 'redeploytest';
-  const oldAssetPath = path.join(assetsDirectory, oldAsset);
-  const assetSource = await readFile(oldAssetPath, 'utf8');
-  if (!oldThreeDId || !assetSource.includes(oldThreeDId)) {
-    throw new Error(`3D build id ${oldThreeDId || '(missing)'} not found in ${oldAsset}`);
-  }
-  await writeFile(path.join(assetsDirectory, newAsset), assetSource.replaceAll(oldThreeDId, nextThreeDId));
-  await rm(oldAssetPath);
-  const threeDIndex = path.join(threeDDirectory, 'index.html');
-  const threeDHtml = await readFile(threeDIndex, 'utf8');
-  await writeFile(threeDIndex, threeDHtml.replace(`assets/${oldAsset}`, `assets/${newAsset}`));
-
-  currentGame = '2d';
-  await page.goto(`${server.origin}/2d/`, { waitUntil: 'domcontentloaded' });
-  if (!(await page.locator('#redeploy-marker').count())) failures.push('2D online reload served stale HTML');
-  await page.waitForFunction(
-    id => caches.keys().then(keys => keys.includes(`trapeze-2d-${id}`)),
-    nextTwoDId,
-    { timeout: 30_000 },
-  );
-  await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  if (!(await page.locator('#redeploy-marker').count())) failures.push('2D offline reload lost the latest HTML');
-  await context.setOffline(false);
-
-  currentGame = '3d';
-  await page.goto(`${server.origin}/3d/?lowfx`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  await page.waitForFunction(() => Boolean(window.__game), null, { timeout: 30_000 });
-  await page.waitForFunction(
-    id => caches.keys().then(keys => keys.includes(`trapeze-3d-${id}`)),
-    nextThreeDId,
-    { timeout: 30_000 },
-  );
-  const loadedAsset = await page.evaluate(() => [...document.scripts].map(script => script.src).find(src => src.includes('/assets/index-')) || '');
-  if (!loadedAsset.endsWith(newAsset)) failures.push(`3D online reload did not use new hashed asset: ${loadedAsset}`);
-  await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
-  await page.waitForFunction(() => Boolean(window.__game), null, { timeout: 30_000 });
-  if (!(await page.evaluate(() => Boolean(window.__game)))) failures.push('3D offline reload did not boot');
-  await context.setOffline(false);
-
-  const finalCaches = await page.evaluate(() => caches.keys());
-  if (!finalCaches.includes(`trapeze-2d-${nextTwoDId}`) || !finalCaches.includes(`trapeze-3d-${nextThreeDId}`)) {
-    failures.push(`one service worker deleted the other scope cache: ${finalCaches.join(', ')}`);
-  }
-  if (finalCaches.some(name => initialCaches.includes(name))) {
-    failures.push(`stale cache survived a true build-id change: ${finalCaches.join(', ')}`);
-  }
-  await context.close();
-  console.log(JSON.stringify({ legacyCaches, initialCaches, finalCaches, renamedAsset: [oldAsset, newAsset], onlineAndOffline: ['2d', '3d'] }, null, 2));
-} finally {
-  await browser.close();
-  await server.close();
-  await rm(temporary, { recursive: true, force: true });
-}
-
-if (failures.length) {
-  console.error(failures.join('\n'));
-  process.exit(1);
-}
+const source=path.resolve(process.argv[2]||'_site');
+const temporary=await mkdtemp(path.join(os.tmpdir(),'trapeze-single-sw-'));
+await cp(source,temporary,{recursive:true});
+const server=await startStaticServer(temporary);
+const browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const context=await browser.newContext({viewport:{width:960,height:560}});
+ const page=await context.newPage();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto(`${server.origin}/?lowfx`,{waitUntil:'load'});
+ await page.waitForFunction(()=>!!window.__game);
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ // Preserve unrelated origin caches; retire both former games' namespaces.
+ await page.evaluate(async()=>{
+  localStorage.setItem('ts3d_high','12345');
+  for(const name of ['unrelated-app-cache','trapeze-2d-old','trapeze-3d-old','trapeze3d-v2','trapeze-stars-v2'])await caches.open(name);
+ });
+ const initialCaches=await page.evaluate(()=>caches.keys());
+ const oldId=initialCaches.find(name=>name.startsWith('trapeze-stars-')&&name!=='trapeze-stars-v2')?.slice('trapeze-stars-'.length);
+ assert(oldId,'initial single-game cache was not created');
+ const html=await readFile(path.join(temporary,'index.html'),'utf8');
+ const oldAsset=html.match(/src="\.\/assets\/([^"\s/]+\.js)"/)?.[1];
+ assert(oldAsset,'root game has no hashed JS bundle');
+ const newAsset='index-redeploy-test.js'; const nextId='single-redeploy-test';
+ const oldPath=path.join(temporary,'assets',oldAsset);
+ const js=await readFile(oldPath,'utf8');assert(js.includes(oldId),'source fingerprint absent from bundle');
+ await writeFile(path.join(temporary,'assets',newAsset),js.replaceAll(oldId,nextId));
+ await rm(oldPath);
+ await writeFile(path.join(temporary,'index.html'),html.replace(`assets/${oldAsset}`,`assets/${newAsset}`).replace('</body>','<div id="redeploy-marker" hidden>fresh</div></body>'));
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>!!window.__game);
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await page.waitForFunction(id=>caches.keys().then(keys=>keys.includes(`trapeze-stars-${id}`)),nextId,{timeout:30000});
+ const online=await page.evaluate(()=>({marker:!!document.getElementById('redeploy-marker'),score:localStorage.getItem('ts3d_high'),asset:[...document.scripts].some(s=>s.src.endsWith('index-redeploy-test.js'))}));
+ assert(online.marker&&online.asset,'online reload did not use newly built root HTML/bundle');
+ assert.equal(online.score,'12345','update lost the player record');
+ await context.setOffline(true);
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>!!window.__game);
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ assert(await page.locator('#redeploy-marker').count(),'offline reload lost latest build');
+ await context.setOffline(false);
+ const finalCaches=await page.evaluate(()=>caches.keys());
+ assert(finalCaches.includes('unrelated-app-cache'),'migration deleted an unrelated cache');
+ assert.deepEqual(finalCaches.filter(name=>name.startsWith('trapeze')&&name!=='unrelated-app-cache'),[`trapeze-stars-${nextId}`]);
+ await context.close();
+ // Install an actual old scoped worker first, then replace its bytes and update.
+ // This exercises the upgrade path rather than merely visiting a redirect.
+ for(const scope of ['2d','3d']){
+  const workerPath=path.join(temporary,scope,'sw.js');
+  const entryPath=path.join(temporary,scope,'index.html');
+  const migration=await readFile(workerPath,'utf8');
+  const alias=await readFile(entryPath,'utf8');
+  const legacyHTML=`<!doctype html><html><body><div id="legacy-install">Old ${scope} game</div><script>navigator.serviceWorker.register('./sw.js')</script></body></html>`;
+  await writeFile(entryPath,legacyHTML);
+  await writeFile(workerPath,`self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{await caches.open('trapeze-${scope}-legacy');await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(Promise.resolve(new Response(${JSON.stringify(legacyHTML)},{headers:{'content-type':'text/html'}})));});`);
+  const legacy=await browser.newContext({viewport:{width:960,height:560}});const tab=await legacy.newPage();
+  await tab.goto(`${server.origin}/${scope}/?lowfx`);
+  await tab.evaluate(()=>navigator.serviceWorker.ready);
+  await tab.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  assert(await tab.locator('#legacy-install').count(),'old installation was not active before migration');
+  await tab.evaluate(()=>localStorage.setItem('ts3d_high','54321'));
+  await writeFile(entryPath,alias);
+  await writeFile(workerPath,migration);
+  await tab.evaluate(async()=>{const registration=await navigator.serviceWorker.getRegistration();await registration.update();});
+  await tab.waitForURL(url=>url.pathname==='/');
+  await tab.waitForFunction(()=>!!window.__game);
+  await tab.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+  assert.equal(await tab.evaluate(()=>localStorage.getItem('ts3d_high')),'54321');
+  await tab.evaluate(()=>navigator.serviceWorker.ready);
+  await tab.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  assert(!(await tab.evaluate(()=>caches.keys())).includes(`trapeze-${scope}-legacy`),'legacy scoped cache survived upgrade');
+  await legacy.setOffline(true);
+  await tab.reload({waitUntil:'load'});
+  await tab.waitForFunction(()=>!!window.__game);
+  await legacy.close();
+ }
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({onlineAndOffline:'PASS',renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+}finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

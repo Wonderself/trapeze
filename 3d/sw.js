@@ -1,6 +1,6 @@
 /* Trapeze Stars 3D — offline service worker. */
-const CACHE_PREFIX = 'trapeze-3d-';
-const LEGACY_CACHES = new Set(['trapeze3d-v2']);
+const CACHE_PREFIX = 'trapeze-stars-';
+const LEGACY_CACHES = new Set(['trapeze3d-v2', 'trapeze-stars-v2']);
 const BUILD_ID = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = `${CACHE_PREFIX}${BUILD_ID}`;
 const ASSETS = [
@@ -39,7 +39,7 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(key => (key.startsWith(CACHE_PREFIX) && key !== CACHE) || LEGACY_CACHES.has(key))
+          .filter(key => (key.startsWith(CACHE_PREFIX) && key !== CACHE) || key.startsWith('trapeze-2d-') || key.startsWith('trapeze-3d-') || LEGACY_CACHES.has(key))
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())

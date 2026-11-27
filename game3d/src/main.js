@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createStage } from './scene.js';
+import { PHYSICS_DT, stepPendulum, planIntercept, projectileAt } from './flight.js';
 import { createWorld } from './world.js';
 import { createHero, poseHero, GRIP_Y } from './player.js';
 import { initAudio, updateAudio, setWorld as setAudioWorld, setMuted, audioState, sfx } from './audio.js';
@@ -195,7 +196,10 @@ for (let i = 0; i < NBARS; i++) {
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 10), barMat);
   bar.rotation.z = Math.PI / 2;
   bar.castShadow = true;
-  ropes.forEach((rope) => g.add(rope)); g.add(bar);
+  ropes.forEach((rope) => {
+    rope.userData.rest = rope.geometry.attributes.position.array.slice();
+    g.add(rope);
+  }); g.add(bar);
   barGroup.add(g);
   const anchors = [-1, 1].map((side) => {
     const anchor = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), anchorMat);
@@ -207,13 +211,24 @@ for (let i = 0; i < NBARS; i++) {
 }
 const bobPos = (b) => new THREE.Vector3(b.x + L * Math.sin(b.theta), b.py - L * Math.cos(b.theta), 0);
 const hangPos = (b) => bobPos(b).add(new THREE.Vector3(0, -HANG, 0));
-function layoutBar(b) {
+function layoutBar(b, dt = 1 / 60) {
+  b.ropeImpulse = (b.ropeImpulse || 0) * Math.exp(-3.4 * dt);
   const p = bobPos(b);
   b.bar.position.copy(p);
   b.ropes.forEach((rope, i) => {
     const side = i === 0 ? -1 : 1;
     rope.position.set((b.x + p.x) / 2 + side * BAR_SUPPORT_X, (b.py + p.y) / 2, 0);
     rope.rotation.z = b.theta;
+    // Living twin ropes: a slight tension-dependent bow and damped release
+    // ripple, with both endpoints fixed to the genuine rig geometry.
+    const vertices = rope.geometry.attributes.position, rest = rope.userData.rest;
+    const softness = 0.012 + 0.045 * Math.max(0, 1 - Math.abs(b.omega) / 2.2);
+    for (let k = 0; k < rest.length; k += 3) {
+      const along = (rest[k + 1] + L / 2) / L;
+      const envelope = Math.sin(along * Math.PI);
+      vertices.array[k] = rest[k] + envelope * (softness * Math.sin(b.theta) + b.ropeImpulse * Math.sin(along * 8 + G.t * 12));
+    }
+    vertices.needsUpdate = true;
     b.anchors[i].position.set(b.x + side * BAR_SUPPORT_X, b.py, 0);
   });
 }
@@ -223,13 +238,21 @@ const starGroup = new THREE.Group();
 scene.add(starGroup);
 const stars = [];
 const starMat = new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xffcf3f, emissiveIntensity: 1.8, roughness: 0.3 });
-const starGeo = new THREE.IcosahedronGeometry(0.34, 0);
+const starOutline = new THREE.Shape();
+for (let i = 0; i < 10; i++) {
+  const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.16 : 0.36;
+  const x = Math.cos(a) * r, y = Math.sin(a) * r;
+  if (i === 0) starOutline.moveTo(x, y); else starOutline.lineTo(x, y);
+}
+starOutline.closePath();
+const starGeo = new THREE.ExtrudeGeometry(starOutline, {depth:0.08,bevelEnabled:true,bevelThickness:0.02,bevelSize:0.02,bevelSegments:1,steps:1});
+starGeo.translate(0,0,-0.04);
 for (let i = 0; i < NBARS - 1; i++) {
   const A = barDefs[i], B = barDefs[i + 1];
   for (let k = 0; k < 2; k++) {
     const f = (k + 1) / 3;
     const x = A.x + f * (B.x - A.x);
-    const y = (A.py + B.py) / 2 - L + 1.4 + Math.sin(f * Math.PI) * 2.2;
+    const y = (A.py + B.py) / 2 - L - HANG + Math.sin(f * Math.PI) * 1.5;
     const m = new THREE.Mesh(starGeo, starMat);
     m.position.set(x, y, 0);
     starGroup.add(m);
@@ -245,7 +268,7 @@ const rings = [];
     if (gi + 1 >= NBARS) continue;
     const A = barDefs[gi], B = barDefs[gi + 1];
     const m = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 10, 40), ringMat.clone());
-    m.position.set((A.x + B.x) / 2, (A.py + B.py) / 2 - L * 0.88 - HANG + 1.9, 0);
+    m.position.set((A.x + B.x) / 2, (A.py + B.py) / 2 - L - HANG + 1.25, 0);
     scene.add(m);
     // Space mechanic: rings bob up and down — thread them mid-flight
     rings.push({ m, got: false, gi, baseX: m.position.x, baseY: m.position.y, mvY: A.w === SPACE_W });
@@ -303,13 +326,13 @@ function applyLayout(daily, seed = dailySeed()) {
     const A = barDefs[i], B = barDefs[i + 1];
     for (let k = 0; k < 2; k++) {
       const f = (k + 1) / 3;
-      stars[si].m.position.y = (A.py + B.py) / 2 - L + 1.4 + Math.sin(f * Math.PI) * 2.2;
+      stars[si].m.position.y = (A.py + B.py) / 2 - L - HANG + Math.sin(f * Math.PI) * 1.5;
       si++;
     }
   }
   for (const r of rings) {
     const A = barDefs[r.gi], B = barDefs[r.gi + 1];
-    r.baseY = (A.py + B.py) / 2 - L * 0.88 - HANG + 1.9;
+    r.baseY = (A.py + B.py) / 2 - L - HANG + 1.25;
     r.m.position.y = r.baseY;
   }
 }
@@ -476,7 +499,8 @@ const G = {
   lap: 0, diffN: 0, wScore: [0, 0, 0, 0], runMedals: [0, 0, 0, 0],
   starsGot: 0, flipsTot: 0, maxCombo: 0,
   flyFrom: new THREE.Vector3(), flyTo: new THREE.Vector3(), flyT: 0, flyDur: 0.72, arcH: 2.4, flyNext: -1, flyMode: 'catch',
-  vel: new THREE.Vector3(),
+  vel: new THREE.Vector3(), flightVelocity: new THREE.Vector3(), flightGravity: GF, simT: 0,
+  landSpin: null, lastCatchGap: 0, lastCatchAngleDelta: 0,
   timeScale: 1, slowmo: 0, fovKick: 0, shake: 0,
   attract: false, daily: false, dailyRunSeed: null,
 };
@@ -741,6 +765,9 @@ const $ = (id) => document.getElementById(id);
 const ui = { menu: $('menu'), pause: $('pause'), pauseTitle: $('pauseTitle'), pauseBtn: $('pauseBtn'), introBtn: $('introBtn'), timingCue: $('timingCue'), over: $('over'), hud: $('hud'), score: $('score'), lives: $('lives'), combo: $('combo'), grade: $('grade'), comboHold: $('comboHold'), comboFill: $('comboFill'), big: $('bigmsg'), bigsub: $('bigsub'), flash: $('flash'), banner: $('banner'), bannerTxt: $('bannerTxt'), worldTag: $('worldTag'), wind: $('windTag'), best: $('best'), newBest: $('newBest'), overStats: $('overStats'), overMedals: $('overMedals'), muteBtn: $('muteBtn'), fxBtn: $('fxBtn'), gpBadge: $('gpBadge'), menuBoard: $('menuBoard'), overBoard: $('overBoard'), entry: $('entry'), entryRank: $('entryRank'), entryScore: $('entryScore'), entryInput: $('entryInput'), photoWrap: $('photoWrap'), photoImg: $('photoImg'), shareBtn: $('shareBtn'), introLogo: $('introLogo'), attractBar: $('attractBar'), dailyBest: $('dailyBest') };
 let lastScore = -1;
 function refreshHUD() {
+  const journeyFill = document.getElementById('journeyFill'), journeyLabel = document.getElementById('journeyLabel');
+  if (journeyFill) journeyFill.style.width = ((G.active % BARS_PER_WORLD) / (BARS_PER_WORLD - 1) * 100) + '%';
+  if (journeyLabel) journeyLabel.textContent = ['ACT I · THE GRAND CIRCUS', 'ACT II · THE ENCHANTED GARDEN', 'ACT III · THE SUNLIT COAST', 'ACT IV · THE STARS'][G.world];
   if (G.score !== lastScore) {
     ui.score.firstChild.textContent = String(G.score);
     ui.score.classList.remove('pop'); void ui.score.offsetWidth; ui.score.classList.add('pop');
@@ -828,6 +855,7 @@ function startGame(daily) {
   G.mode = 'playing'; G.state = 'swing'; G.active = 0;
   G.score = 0; lastScore = -1; G.combo = 0; G.comboT = 0; G.lives = 3;
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
+  previewTimer = 0; previewPlan = null;
   G.grade = ''; G.lastFlips = 0; G.lastFlipBonus = 0; G.trick = false; G.flipRot = 0; G.salute = 0;
   G.timeScale = 1; G.slowmo = 0; G.fovKick = 0; G.shake = 0;
   G.world = 0; G.wind = 0; G.windOff = 0; G.netBounce = false; G.netSaves = 0;
@@ -847,6 +875,7 @@ function startGame(daily) {
   rebuildHero();
   layoutBar(bars[0]);
   placeHeroOnBar(bars[0]);
+  snapPlayCamera();
   hero.visible = true;
   menuGroup.visible = false; curtain.visible = false; menuSpot.visible = false;
   ui.menu.classList.add('hidden'); ui.over.classList.add('hidden');
@@ -917,7 +946,10 @@ function handleDown(source = 'script') {
   if (G.mode !== 'playing') return;
   lastInputT = G.t;
   if (G.state === 'swing') { heldInputs.add(source); G.holding = true; G.armed = true; }
-  else if (G.state === 'fly' && !G.trick) { G.trick = true; sfx.flip(); }
+  else if (G.state === 'fly') {
+    heldInputs.add(source); G.holding = true;
+    if (!G.trick && G.flyT < G.flyDur * 0.68) { G.trick = true; sfx.flip(); }
+  }
 }
 function handleUp(source = 'script') {
   if (!heldInputs.delete(source) || G.mode !== 'playing') return;
@@ -1052,7 +1084,7 @@ function updateBot() {   // same strategy as the smoke-test bot: pump, release n
     if (!G.holding) handleDown();
     else {
       const b = bars[G.active];
-      if (b.omega > 0 && Math.abs(b.theta - 0.45 * G.pumpAmp) < 0.2 * G.pumpAmp && G.pumpAmp > 1.18) handleUp();
+      if (b.omega > 0 && Math.abs(b.theta - 0.45 * G.pumpAmp) < 0.2 * G.pumpAmp && G.pumpAmp > 1.18 && launchPlan()) handleUp();
     }
   } else if (G.state === 'fly' && G.world === BEACH_W && !bot.flipped) { handleDown(); bot.flipped = true; }
 }
@@ -1073,44 +1105,42 @@ const releaseDiff = (b, amp) => apexGrace(b, amp) ? 0.2 : Math.abs(b.theta - 0.4
 // One small reach cushion makes a borderline finger lift land instead of
 // fizzling out a few pixels before the next bar, without skipping a bar.
 const reachFor = (base, amp, world) => base * (0.85 + (amp - AMP_MIN) / (AMP_MAX - AMP_MIN) * 0.3) * (world === SPACE_W ? 1.12 : 1) + 0.35;
+function launchPlan() {
+  const b = bars[G.active], next = bars[G.active + 1];
+  if (!next || (b.omega <= 0.15 && !apexGrace(b, G.pumpAmp))) return null;
+  const diff = releaseDiff(b, G.pumpAmp);
+  const quality = diff < perfectWindow() ? 'perfect' : diff < goodWindow() ? 'good' : 'ok';
+  const tangent = { x: L * b.omega * Math.cos(b.theta), y: L * b.omega * Math.sin(b.theta) };
+  const gravity = GF * (b.w === SPACE_W ? 0.78 : 1);
+  const plan = planIntercept({ from: hero.position, velocity: tangent, target: next,
+    time: G.simT, gravity, early: G.active < 4, quality, hang: HANG });
+  return plan ? { ...plan, quality } : null;
+}
 function releaseBar() {
-  const b = bars[G.active];
-  const nextI = G.active + 1;
-  const amp = G.pumpAmp;
-  // A little forgiveness at the forward apex avoids punishing a mobile finger
-  // lifted one frame late; a genuinely backward release still tumbles.
-  if ((b.omega <= 0.15 && !apexGrace(b, amp)) || nextI >= NBARS) { // backward / dead swing -> tumble
-    const v = L * b.omega;
-    G.vel.set(Math.cos(b.theta) * v * 0.5 + 1.0, Math.sin(b.theta) * v * 0.5, 0);
-    G.state = 'fumble'; G.spin = 0; G.grade = 'fumble';
-    trail.visible = true; trailReset(hero.position);
-    showGrade('WHOOPS!', '#ff7d7d'); vibrate(20); sfx.fumble();
-    return;
-  }
-  const diff = releaseDiff(b, amp);
-  // endless mode: each world entered past the first tour shrinks the timing windows −5% (floored)
-  const PW = perfectWindow(), GW = goodWindow();
-  let flyDur, arcH, reach;
-  if (diff < PW) { G.grade = 'perfect'; flyDur = 0.6; arcH = 2.8; reach = 5.0; showGrade('PERFECT!', '#ffcf3f'); }
-  else if (diff < GW) { G.grade = 'good'; flyDur = 0.75; arcH = 2.4; reach = 4.45; showGrade('GOOD!', '#d8ffef'); }
-  else { G.grade = 'ok'; flyDur = 0.95; arcH = 1.5; reach = 3.4; showGrade('OK', '#9a8fc5'); }
-  reach = reachFor(reach, amp, b.w);  // pumping extends reach; a borderline catch gets a little grace
-  if (b.w === SPACE_W) flyDur *= 1.25; // Space: low gravity, floatier arcs
-  G.windOff = 0;
-
-  const nb = bars[nextI];
-  const from = hero.position.clone();
-  const targ = new THREE.Vector3(nb.x + L * Math.sin(-0.5), nb.py - L * Math.cos(-0.5) - HANG, 0);
-  const dist = targ.x - from.x;
-  G.flyFrom.copy(from); G.flyT = 0; G.arcH = arcH;
+  const b = bars[G.active], plan = launchPlan();
+  b.ropeImpulse = 0.13;
+  G.flyFrom.copy(hero.position); G.flyT = 0; G.spin = 0; G.landSpin = null;
   G.trick = false; G.flipRot = 0; G.lastFlips = 0; G.lastFlipBonus = 0;
-  if (dist <= reach) { G.flyMode = 'catch'; G.flyTo.copy(targ); G.flyNext = nextI; G.flyDur = flyDur; }
-  else { G.flyMode = 'short'; G.flyTo.copy(from.clone().lerp(targ, Math.max(0.55, reach / dist))); G.flyNext = -1; G.flyDur = flyDur * 0.9; }
-  G.state = 'fly'; G.spin = 0;
-  G.fovKick = 1;
-  trail.visible = true; trailReset(from);
-  flash(G.grade === 'perfect' ? 0.28 : 0.15); vibrate(12);
-  sfx.whoosh();
+  G.windOff = 0; G.flightGravity = GF * (b.w === SPACE_W ? 0.78 : 1);
+  if (plan) {
+    G.grade = plan.quality; G.flyMode = 'catch'; G.flyNext = G.active + 1;
+    G.flyDur = plan.duration;
+    G.flightVelocity.set(plan.vx, plan.vy, 0);
+    G.flyTo.set(plan.target.x, plan.target.y, 0);
+    showGrade(G.grade === 'perfect' ? 'PERFECT!' : G.grade === 'good' ? 'NICE RELEASE!' : 'REACH!', G.grade === 'perfect' ? '#ffcf3f' : '#b6ffe6');
+  } else {
+    // A miss keeps the real tangent. The player can see why it went short or
+    // backwards, then retry from this bar rather than watching a canned arc.
+    G.grade = 'fumble'; G.flyMode = 'short'; G.flyNext = -1; G.flyDur = 1.05;
+    G.flightVelocity.set(L * b.omega * Math.cos(b.theta), L * b.omega * Math.sin(b.theta), 0);
+    showGrade(b.omega < 0 ? 'WAIT FOR THE FORWARD SWING' : 'A LITTLE EARLIER', '#ffd3a6');
+  }
+  G.state = plan ? 'fly' : 'fumble';
+  if (!plan) G.vel.copy(G.flightVelocity);
+  G.fovKick = 0.45;
+  trajectory.visible = false; landingHalo.visible = false;
+  trail.visible = true; trailReset(hero.position);
+  vibrate(plan ? 10 : 18); sfx.whoosh();
 }
 
 /* ══════════════ CATCH ══════════════ */
@@ -1121,7 +1151,7 @@ function enterWorld(w) {
   ui.banner.classList.remove('show'); void ui.banner.offsetWidth; ui.banner.classList.add('show');
   ui.worldTag.textContent = WORLD_NAMES[w].toUpperCase() + (G.lap > 0 ? ' · LAP ' + (G.lap + 1) : '');
   flash(0.3); vibrate(18);
-  setAudioWorld(w); sfx.fanfare(); sfx.applause();
+  setAudioWorld(w); sfx.fanfare(); sfx.applause(); refreshHUD();
 }
 
 /* endless mode: finishing the 4-world tour loops back to bar 0, faster */
@@ -1135,8 +1165,7 @@ function lapComplete() {
   G.windOff = 0; G.netBounce = false; G.world = 0; G.comboT = COMBO_TIME;
   const b = bars[0]; b.theta = -0.8; b.omega = 1.4;
   placeHeroOnBar(b); hero.rotation.z = 0; trail.visible = false;
-  camera.position.set(hero.position.x - 7.5, Math.max(hero.position.y + 4, 3), 12);
-  camTarget.set(hero.position.x + 2.5, hero.position.y - 0.5, 0);
+  snapPlayCamera();
   ui.worldTag.textContent = 'CIRCUS · LAP ' + (G.lap + 1);
   ui.bannerTxt.textContent = G.lap === 1 ? '🎉 TOUR COMPLETE — ENDLESS MODE!' : 'LAP ' + (G.lap + 1) + ' — FASTER!';
   ui.banner.classList.remove('show'); void ui.banner.offsetWidth; ui.banner.classList.add('show');
@@ -1148,9 +1177,16 @@ function doCatch(ci) {
   const flips = Math.floor(G.flipRot / (Math.PI * 2));
   const fromW = bars[G.active].w;
   G.active = ci; G.state = 'swing';
-  bars[ci].theta = -0.5;
-  bars[ci].omega = G.grade === 'perfect' ? 2.0 : 1.7;
-  hero.rotation.z = 0; G.spin = 0; G.armed = false;
+  const caught = bars[ci], previousAngle = caught.theta;
+  caught.ropeImpulse = 0.08;
+  // Preserve the intercepted bar's real pose and transfer tangential momentum.
+  const arrivingY = G.flightVelocity.y - G.flightGravity * G.flyT;
+  const angular = (G.flightVelocity.x * Math.cos(caught.theta) + arrivingY * Math.sin(caught.theta)) / L;
+  caught.omega = THREE.MathUtils.clamp(caught.omega * 0.25 + angular * 0.75, 0.75, 3.2);
+  G.lastCatchAngleDelta = Math.abs(caught.theta - previousAngle);
+  placeHeroOnBar(caught);
+  G.holding = heldInputs.size > 0; G.armed = G.holding;
+  hero.rotation.z = 0; G.spin = 0;
   trail.visible = false;
   G.combo++; G.comboT = COMBO_TIME;
   if (G.combo > G.maxCombo) G.maxCombo = G.combo;
@@ -1186,15 +1222,12 @@ function loseLife() {
 
 /* ══════════════ PHYSICS ══════════════ */
 function stepBar(b, dt, driven) {
-  const amp = driven ? G.pumpAmp : SOLO_AMP;
-  b.omega += -(GP / L) * Math.sin(b.theta) * dt;
-  const energy = 0.5 * b.omega * b.omega + (GP / L) * (1 - Math.cos(b.theta));
-  const targetE = (GP / L) * (1 - Math.cos(amp));
-  b.omega *= 1 + (targetE - energy) * 0.02 * (driven ? 1 : 0.4);
-  b.theta += b.omega * dt;
+  stepPendulum(b, dt, driven ? G.pumpAmp : SOLO_AMP, driven, GP, L);
 }
 
 function physics(dt) {
+  G.simT += dt;
+  for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(G.simT * b.mvSpd + b.mvPh) * b.mv;
   G.world = bars[G.active].w;
   // Beach mechanic: gusts of wind (visible streaks) push the flight arc
   if (G.world === BEACH_W) {
@@ -1215,34 +1248,38 @@ function physics(dt) {
   } else if (G.state === 'fly') {
     G.flyT += dt;
     const a = Math.min(1, G.flyT / G.flyDur);
-    if (G.flyMode === 'catch' && G.flyNext >= 0) {  // track drifting Jungle bars
-      const nb = bars[G.flyNext];
-      G.flyTo.set(nb.x + L * Math.sin(-0.5), nb.py - L * Math.cos(-0.5) - HANG, 0);
+    const point = projectileAt(G.flyFrom, G.flightVelocity, G.flightGravity, G.flyT);
+    // Gusts nudge the ballistic path; the held mid-air tuck reduces their effect.
+    G.windOff += G.wind * dt * (G.trick ? 0.06 : 0.16);
+    hero.position.set(point.x + G.windOff, point.y, 0);
+    if (a < 0.68) {
+      G.spin += dt * (G.trick ? 16 : 6.5);
+      if (G.trick) G.flipRot += dt * 16;
+    } else {
+      if (!G.landSpin) G.landSpin = { from: G.spin, to: Math.ceil((G.spin + 0.01) / (Math.PI * 2)) * Math.PI * 2 };
+      const approach = THREE.MathUtils.clamp((a - 0.68) / 0.22, 0, 1);
+      const smooth = approach * approach * (3 - 2 * approach);
+      G.spin = THREE.MathUtils.lerp(G.landSpin.from, G.landSpin.to, smooth);
+      if (G.trick) G.flipRot = Math.max(G.flipRot, G.spin);
     }
-    if (G.wind !== 0) G.windOff += G.wind * dt * (G.trick ? 0.3 : 1);  // flips fight the wind
-    const p = G.flyFrom.clone().lerp(G.flyTo, a);
-    p.y += Math.sin(a * Math.PI) * G.arcH;
-    p.x += G.windOff;
-    hero.position.copy(p);
-    const spinSpd = G.trick ? 16 : 6.5;
-    G.spin += dt * spinSpd;
-    if (G.trick) G.flipRot += dt * spinSpd;
     hero.rotation.z = G.spin;
     trailPush(hero.position, G.trick, G.t);
-    // bonus rings
     for (const r of rings) {
-      if (r.got) continue;
-      if (hero.position.distanceTo(r.m.position) < 1.0) {
+      if (!r.got && hero.position.distanceTo(r.m.position) < 1.15) {
         r.got = true; r.m.visible = false;
         G.score += 75; G.wScore[G.world] += 75; showCombo('+75 ◎'); burst(r.m.position, 26, true, 6); refreshHUD(); vibrate(10); sfx.ring();
       }
     }
-    if (a >= 1) {
-      if (G.flyMode === 'catch' && Math.abs(G.windOff) <= 1.35) doCatch(G.flyNext);
-      else { // fell short — or the gust won
-        G.vel.set(G.flyMode === 'catch' ? 1.0 : 2.2, 0, 0); G.state = 'fumble';
-        showGrade(G.flyMode === 'catch' ? 'GUSTED!' : 'TOO FAR!', '#ff9d5c');
-      }
+    const next = bars[G.flyNext];
+    const gap = next ? hero.position.distanceTo(hangPos(next)) : Infinity;
+    // Contact is with the moving bar itself, after the acrobat has reached out.
+    // A tiny grip radius absorbs thumb timing and the gentle beach gusts.
+    if (G.flyMode === 'catch' && a >= 0.90 && gap < 0.30) {
+      G.lastCatchGap = gap; doCatch(G.flyNext);
+    } else if (G.flyT > G.flyDur + 0.14) {
+      G.vel.set(G.flightVelocity.x, G.flightVelocity.y - G.flightGravity * G.flyT, 0);
+      G.state = 'fumble'; G.spin = 0;
+      if (G.flyMode === 'catch') showGrade('SO CLOSE — TRY THE GOLDEN ARC', '#ffd3a6');
     }
   } else if (G.state === 'fumble') {
     G.vel.y -= (G.world === SPACE_W ? GF * 0.8 : GF) * dt;  // Space: low gravity
@@ -1259,7 +1296,7 @@ function physics(dt) {
     } else if (G.netBounce && G.vel.y <= 0) {  // bounce apex → back on the bar
       G.netBounce = false; G.state = 'swing'; G.armed = false; trail.visible = false;
       const b = bars[G.active]; b.theta = -G.pumpAmp * 0.6; b.omega = 0;
-    } else if (hero.position.y < MISS_Y) loseLife();
+    } else if (hero.position.y < MISS_Y && !G.netBounce) loseLife();
   }
 
   // combo expiry (urgency)
@@ -1276,7 +1313,7 @@ function physics(dt) {
   // stars
   for (const s of stars) {
     if (s.got) continue;
-    s.m.rotation.y += dt * 2; s.m.rotation.x += dt * 1.3;
+    s.m.rotation.y = Math.sin(G.simT * 1.8 + s.m.position.x) * 0.45; s.m.rotation.z = Math.sin(G.simT * 2 + s.m.position.x) * 0.14;
     if (hero.position.distanceTo(s.m.position) < 1.25) {
       s.got = true; s.m.visible = false;
       G.score += 25; G.wScore[G.world] += 25; G.starsGot++; showCombo('+25 ⭐'); burst(s.m.position, 12, true, 4); refreshHUD(); vibrate(8); sfx.star();
@@ -1291,59 +1328,89 @@ function physics(dt) {
   }
 }
 
-function updateControlCue() {
+// A preview beside the action uses exactly the same solver as the release.
+const previewPoints = new Float32Array(25 * 3);
+const previewGeometry = new THREE.BufferGeometry();
+previewGeometry.setAttribute('position', new THREE.BufferAttribute(previewPoints, 3));
+const previewMaterial = new THREE.PointsMaterial({ color: 0xffd76e, size: 0.12, transparent: true, opacity: 0.75, depthWrite: false });
+const trajectory = new THREE.Points(previewGeometry, previewMaterial);
+trajectory.frustumCulled = false; trajectory.visible = false; scene.add(trajectory);
+const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0.85, depthWrite: false }));
+landingHalo.visible = false; scene.add(landingHalo);
+let previewTimer = 0, previewPlan = null;
+function updateControlCue(dt = 0.016) {
+  trajectory.visible = false; landingHalo.visible = false;
   if (G.mode !== 'playing') return;
   if (G.state !== 'swing') {
     ui.timingCue.style.display = 'none';
-    tapBtn.textContent = G.state === 'fly' ? 'FLIP' : 'HOLD';
+    tapBtn.textContent = G.state === 'fly' ? 'TUCK' : 'HOLD';
     return;
   }
   tapBtn.textContent = G.holding ? 'RELEASE' : 'HOLD';
   ui.timingCue.style.display = 'block';
-  const b = bars[G.active];
-  const diff = releaseDiff(b, G.pumpAmp);
+  previewPlan = launchPlan();
+  const b = bars[G.active], diff = releaseDiff(b, G.pumpAmp);
   const inWindow = (b.omega > 0.15 || apexGrace(b, G.pumpAmp)) && diff < goodWindow();
-  const base = diff < perfectWindow() ? 5.0 : 4.45;
-  const next = bars[G.active + 1];
-  const dist = next ? next.x + L * Math.sin(-0.5) - hero.position.x : Infinity;
-  const reachable = next && dist <= reachFor(base, G.pumpAmp, b.w);
-  const ready = G.holding && inWindow && reachable;
+  const ready = G.holding && inWindow && !!previewPlan;
   ui.timingCue.classList.toggle('ready', ready);
-  ui.timingCue.textContent = ready ? 'RELEASE NOW' : G.holding ? (inWindow && !reachable ? 'BUILD MOMENTUM' : 'KEEP HOLDING') : 'HOLD TO PUMP';
+  ui.timingCue.textContent = ready ? 'RELEASE NOW' : G.holding ? 'KEEP HOLDING' : 'HOLD TO SWING';
+  if (G.holding && previewPlan && inWindow) {
+    const velocity = { x: previewPlan.vx, y: previewPlan.vy };
+    for (let i = 0; i < 25; i++) {
+      const p = projectileAt(hero.position, velocity, previewPlan.gravity, previewPlan.duration * i / 24);
+      previewPoints[i * 3] = p.x; previewPoints[i * 3 + 1] = p.y + HANG; previewPoints[i * 3 + 2] = 0.08;
+    }
+    previewGeometry.attributes.position.needsUpdate = true; trajectory.visible = true;
+    landingHalo.position.set(previewPlan.target.x, previewPlan.target.y + HANG, 0.08);
+    landingHalo.visible = true;
+  }
 }
 
 /* ══════════════ CAMERA ══════════════ */
 const camTarget = new THREE.Vector3();
+function playCameraFrame() {
+  const h = hero.position, current = bars[G.active], next = bars[Math.min(NBARS - 1, G.active + 1)];
+  const here = bobPos(current), there = bobPos(next);
+  const minX = Math.min(h.x - 0.8, here.x - 0.8, there.x - 0.8, current.x - 0.8, next.x - 0.8);
+  const maxX = Math.max(h.x + 0.8, here.x + 0.8, there.x + 0.8, current.x + 0.8, next.x + 0.8);
+  const minY = Math.min(h.y - 1.25, there.y - HANG - 1.2);
+  const maxY = Math.max(current.py + 0.45, next.py + 0.45, h.y + HANG + 0.4);
+  const focus = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2, 0);
+  const halfFov = Math.tan(50 * Math.PI / 360);
+  const distance = Math.max((maxY - minY) / (2 * halfFov), (maxX - minX) / (2 * halfFov * camera.aspect)) * 1.10;
+  return { focus, position: new THREE.Vector3(focus.x - 1.2, focus.y + 0.65, distance) };
+}
+function snapPlayCamera() {
+  const frame = playCameraFrame();
+  camera.position.copy(frame.position); camTarget.copy(frame.focus); camera.lookAt(camTarget);
+  camera.fov = 50; camera.updateProjectionMatrix();
+}
 function updateCamera(dt) {
-  const h = hero.position;
-  const rm = reduceMotion();
-  const dolly = (!rm && G.timeScale < 0.9) ? 0.9 : 1;
-  const desired = new THREE.Vector3(h.x - 7.5 * dolly, Math.max(h.y + 4 * dolly, 3), 12 * dolly);
-  camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-  if (G.shake > 0) {
-    G.shake -= dt;
-    if (!rm) {   // prefers-reduced-motion / "reduce flashes": skip the jitter, keep the hit feedback (vibrate/flash)
-      camera.position.x += (Math.random() - 0.5) * 0.3;
-      camera.position.y += (Math.random() - 0.5) * 0.3;
-    }
-  }
-  camTarget.lerp(new THREE.Vector3(h.x + 2.5, h.y - 0.5, 0), 1 - Math.pow(0.0015, dt));
+  const frame = playCameraFrame();
+  // Fit both real bars, all their ropes and the complete acrobat in every aspect
+  // ratio. A shallow side view keeps distance and direction easy to read.
+  camera.position.lerp(frame.position, 1 - Math.exp(-7 * dt));
+  camTarget.lerp(frame.focus, 1 - Math.exp(-7 * dt));
   camera.lookAt(camTarget);
-  const targetFov = 58 + G.fovKick * (rm ? 3 : 7);
+  const targetFov = 50 + G.fovKick * (reduceMotion() ? 1 : 2);
   if (Math.abs(camera.fov - targetFov) > 0.05) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
   G.fovKick = Math.max(0, G.fovKick - dt * 2.2);
 }
 function menuCamera() {
-  camera.position.lerp(new THREE.Vector3(PODX + Math.sin(G.t * 0.25) * 2.0, -3.4, 8.8), 0.04);
+  const landscape = camera.aspect > 1.2;
+  camera.position.lerp(new THREE.Vector3(PODX + Math.sin(G.t * 0.25) * 0.65, -4.3, landscape ? 6.6 : 8.8), 0.05);
   camera.lookAt(PODX, -5.7, 0);
-  if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); }
+  const fov = landscape ? 48 : 55;
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
+
 function updateMenu(dt) {
   menuSpin += dt;
-  turntable.rotation.y = menuSpin * 0.5;
+  turntable.rotation.y = Math.sin(menuSpin * 0.35) * 0.16;
   poseHero(menuHeroes[G.char], G.t, 'salute', 0);
   const other = G.char === 'marc' ? 'claire' : 'marc';
   poseHero(menuHeroes[other], G.t, 'idle', 0);
+  valance.visible = curtainOpen < 0.9;
   if (curtainOpening) {
     curtainOpen = Math.min(1, curtainOpen + dt * 0.8);
     if (curtainOpen >= 1) curtainOpening = false;
@@ -1387,6 +1454,9 @@ let renderEnabled = true;
 
 /* ══════════════ TEST HARNESS ══════════════ */
 window.__game = {
+  perf: () => ({ scene: stage.calls ? stage.calls() : stage.renderer.info.render.calls, total: stage.callsTotal ? stage.callsTotal() : stage.renderer.info.render.calls }),
+  marquee: () => ({ present: !!world.marquee, bulbs: world.bulbCount || 0 }),
+  flight: () => ({ planned: !!launchPlan(), duration: G.flyDur, progress: G.flyT / G.flyDur, catchGap: G.lastCatchGap, angleJump: G.lastCatchAngleDelta, target: G.flyNext }),
   start: (c) => { if (c) { G.char = c; } startGame(); },
   down: handleDown,
   up: handleUp,
@@ -1474,14 +1544,14 @@ window.__game = {
   warp: (i) => {  // test helper: jump to bar i (camera snaps along)
     if (G.mode !== 'playing') return;
     i = Math.max(0, Math.min(NBARS - 1, i));
+    clearHeldInputs(); previewTimer = 0; previewPlan = null;
     G.active = i; G.state = 'swing'; G.armed = false; G.holding = false;
     G.netBounce = false; G.windOff = 0; G.world = bars[i].w;
     trail.visible = false;
     const b = bars[i]; b.theta = -0.6; b.omega = 1.2;
     layoutBar(b);
     placeHeroOnBar(b);
-    camera.position.set(hero.position.x - 7.5, Math.max(hero.position.y + 4, 3), 12);
-    camTarget.set(hero.position.x + 2.5, hero.position.y - 0.5, 0);
+    snapPlayCamera();
     ui.worldTag.textContent = WORLD_NAMES[G.world].toUpperCase();
     setAudioWorld(G.world);
   },
@@ -1497,7 +1567,7 @@ window.__game = {
 enterMenu();
 
 /* ══════════════ MAIN LOOP ══════════════ */
-let last = performance.now();
+let last = performance.now(), physicsAccumulator = 0;
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
   dt = Math.min(dt, 0.05);
@@ -1524,7 +1594,7 @@ function frame(now) {
   world.applyMood(stage, G.mode === 'playing' ? hero.position.x : PODX);
   // Moving targets must be current before flight/catch physics, but visible
   // ropes and bars are laid out after the pendulum step to avoid a frame of lag.
-  for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(G.t * b.mvSpd + b.mvPh) * b.mv;
+  if (G.mode !== 'playing') for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(G.t * b.mvSpd + b.mvPh) * b.mv;
 
   // safety nets: visible in play only; flash + dip when they catch someone
   netGroup.visible = G.mode === 'playing';
@@ -1538,19 +1608,30 @@ function frame(now) {
 
   if (G.mode === 'playing') {
     if (G.attract) updateBot();
-    physics(sdt);
+    physicsAccumulator += sdt;
+    while (physicsAccumulator >= PHYSICS_DT && G.mode === 'playing') {
+      physics(PHYSICS_DT); physicsAccumulator -= PHYSICS_DT;
+    }
     let ps = 'swing';
-    if (G.state === 'fly') ps = 'fly';
-    else if (G.salute > 0) { ps = 'salute'; G.salute -= dt; }
+    if (G.state === 'fly') ps = G.flyT / G.flyDur > 0.78 ? 'swing' : 'fly';
+    if (G.salute > 0) G.salute -= dt;
     poseHero(hero, G.t, ps, G.spin);
     updateCamera(dt);
-    updateControlCue();
+    updateControlCue(dt);
   } else {
+    physicsAccumulator = 0; trajectory.visible = false; landingHalo.visible = false;
     for (let i = 0; i < NBARS; i++) stepBar(bars[i], dt, false);
     if (G.mode === 'menu') updateMenu(dt);
     if (intro.active) updateIntro(dt); else menuCamera();
   }
-  for (const b of bars) layoutBar(b);
+  const rigX = G.mode === 'playing' ? hero.position.x : PODX;
+  for (const b of bars) {
+    const visible = Math.abs(b.x - rigX) < (G.mode === 'playing' ? 31 : 24);
+    b.g.visible = visible; b.anchors.forEach(anchor => { anchor.visible = visible; });
+    if (visible) layoutBar(b, dt);
+  }
+  for (const s of stars) s.m.visible = !s.got && Math.abs(s.m.position.x - rigX) < 31;
+  for (const r of rings) r.m.visible = !r.got && Math.abs(r.m.position.x - rigX) < 31;
   updateConfetti(dt);
   updateFireworks(dt);
   updateWind(dt);

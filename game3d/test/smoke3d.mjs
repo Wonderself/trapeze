@@ -287,7 +287,7 @@ try {
     const t0 = performance.now();
     const chk = () => {
       const s = window.__game.state();
-      if (s.state === 'swing' && s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.05 * s.amp) {
+      if (s.state === 'swing' && s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.05 * s.amp && window.__game.flight().planned) {
         window.__game.action();
         return res(window.__game.state().grade);
       }
@@ -304,7 +304,7 @@ try {
     const t0 = performance.now();
     const chk = () => {
       const s = window.__game.state();
-      if (s.state === 'swing') return res({ flips: s.flips, bonus: s.flipBonus, grade: s.grade, timeScale: +s.timeScale.toFixed(2) });
+      if (s.state === 'swing') return res({ flips: s.flips, bonus: s.flipBonus, grade: s.grade, timeScale: +s.timeScale.toFixed(2), heldThroughCatch: s.holding, contact: window.__game.flight(), rig: window.__game.rig() });
       if (performance.now() - t0 > 5000) return res({ timeout: true, state: s.state });
       requestAnimationFrame(chk);
     }; chk();
@@ -317,7 +317,7 @@ try {
       const s = window.__game.state();
       if (s.state === 'swing' && s.omega < -0.3) {
         window.__game.action();
-        return res(window.__game.state().state);
+        return res(window.__game.state().grade);
       }
       if (performance.now() - t0 > 9000) return res('timeout');
       requestAnimationFrame(chk);
@@ -386,7 +386,7 @@ try {
           // Force the first catch inside the PERFECT window so the tour
           // exercises photo finish once; keep later catches fast and lenient.
           const releaseWindow = s.active === 0 ? 0.08 : 0.2;
-          if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < releaseWindow * s.amp && s.amp > 1.18) {
+          if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < releaseWindow * s.amp && s.amp > 1.18 && window.__game.flight().planned) {
             window.__game.up(); phase = 'fly';
           }
         }
@@ -454,11 +454,11 @@ try {
   // and the base rail (PLAY) must differ from the daily one — a real re-roll, not a no-op
   results.p_base = await page.evaluate(() => { window.__game.start('marc'); return window.__game.daily(); });
 
-  // ---- (q) commercial showcase page shipped alongside the game ----
+  // ---- (q) the legacy showcase returns to the single playable game ----
   results.q_showcase = (() => {
     try {
       const h = readFileSync(path.join(DIST, 'showcase.html'), 'utf8');
-      return { present: true, cta: h.includes('Play the demo'), shots: existsSync(path.join(DIST, 'shots', 'menu.jpg')) };
+      return { present: true, redirectsToGame: h.includes("new URL('./',location.href)") && h.includes('Play Trapeze Stars'), noOldDemo: !h.includes('Play the demo') };
     } catch { return { present: false }; }
   })();
 
@@ -503,7 +503,7 @@ try {
       if (performance.now() - t0 > 90000) return res({ ok: false, why: 'timeout' });
       if (s.state === 'swing') {
         if (phase !== 'hold') { window.__game.down(); phase = 'hold'; }
-        else if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.2 * s.amp && s.amp > 1.18) { window.__game.up(); phase = 'fly'; }
+        else if (s.omega > 0 && Math.abs(s.theta - 0.45 * s.amp) < 0.2 * s.amp && s.amp > 1.18 && window.__game.flight().planned) { window.__game.up(); phase = 'fly'; }
       } else phase = 'air';
       requestAnimationFrame(loop);
     }; loop();
@@ -546,7 +546,7 @@ try {
   if (results.webgl !== 'ok') code = 3;
   else if (!(m.podium && m.heroes === 2 && m.curtainOpen > 0.6 && m.switched === 'claire')) code = 9;
   else if (results.a_perfect !== 'perfect') code = 5;
-  else if (!results.c_flip || !(results.c_flip.flips >= 1)) code = 6;
+  else if (!results.c_flip || !(results.c_flip.flips >= 1 && results.c_flip.heldThroughCatch && results.c_flip.contact.catchGap < 0.30 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
   else if (results.b_early !== 'fumble') code = 7;
   else if (!(n1.lives === 3 && n1.netSaves === 1)) code = 10;      // net must save the first fall
   else if (!(n2.lives === 2 && n2.netSaves === 1)) code = 11;      // and only once per world
@@ -602,7 +602,7 @@ try {
              && results.p_daily1.seed === results.p_daily2.seed
              && JSON.stringify(results.p_daily1.bars) === JSON.stringify(results.p_daily2.bars)
              && JSON.stringify(results.p_base.bars) !== JSON.stringify(results.p_daily1.bars))) code = 25;  // daily rail deterministic (and a real re-roll)
-  else if (!(results.q_showcase && results.q_showcase.present && results.q_showcase.cta && results.q_showcase.shots)) code = 26;  // showcase landing page shipped in dist
+  else if (!(results.q_showcase && results.q_showcase.present && results.q_showcase.redirectsToGame && results.q_showcase.noOldDemo)) code = 26;  // showcase landing page shipped in dist
   // ---- 3D-8 gates ----
   else if (!(results.r_net && results.r_net.configured === false && results.r_net.tabs === 0
              && results.r_net.rows === null)) code = 27;  // unconfigured: WORLD tab absent, flow untouched

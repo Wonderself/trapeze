@@ -6,10 +6,12 @@
     "build:artifact": "npm run build:3d && node tools/prepare_site.mjs --output _site",
     "build": "npm run build:3d && node tools/prepare_site.mjs --sync-3d --output _site",
     "test:site": "node tools/site_smoke.mjs _site",
-    "test:controls": "node tools/demo_v1_v2.mjs _site && node tools/classic_layout_smoke.mjs _site && node tools/city_controls_smoke.mjs _site && node tools/2d_controls_smoke.mjs _site",
+    "test:controls": "node game3d/test/smoke3d.mjs",
     "test:sw": "node tools/sw_redeploy_test.mjs _site",
-    "verify:deploy": "npm run test:logic && npm run build && npm run test:site && npm run test:controls && npm run test:sw",
+    "verify:deploy": "npm run test:logic && npm run build && npm run test:publication && npm run test:site && npm run test:sw && npm run test:input && npm run test:controls",
     "test:storage": "node game3d/test/storage3d.mjs",
-    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs"
+    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs",
+    "test:publication": "node --test tools/public_manifest.test.mjs",
+    "test:input": "node tools/real_input_smoke.mjs _site"
   }
 }
