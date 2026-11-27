@@ -39,6 +39,8 @@ jobs:
           npm ci --prefix game3d
           npm ci --prefix tools
           npx --prefix tools playwright-core install --with-deps chromium
+      - name: Check articulated hands, joints and landing continuity
+        run: npm run test:rig
       - name: Build deployable site
         run: npm run build:artifact
       - name: Capture exact public artifact hashes

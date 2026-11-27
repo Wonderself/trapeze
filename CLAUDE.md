@@ -2,19 +2,27 @@
 
 ## Direction actuelle
 
-La dernière demande du **27 novembre 2026** remplace la restauration Showtime :
-un seul jeu, une refonte visuelle ambitieuse inspirée d’une côte tropicale au
-crépuscule, avec une scène riche, de la profondeur, une eau animée, une ville et
-des palmiers. Le niveau GTA VI demandé est une direction artistique ; ne pas
-prétendre atteindre la fidélité d’une production AAA dans ce projet navigateur.
+La dernière demande du **27 novembre 2026** porte sur les codes graphiques et
+surtout sur un vrai envol. La côte ne suffit pas : conserver une identité
+massive à deux lignes, des polices réellement chargées localement et une
+animation articulée lisible en jeu, sans surcharge de texte.
 
-L’utilisateur a explicitement rejeté les deux apparences précédentes. Ne pas
-réintroduire le chapiteau, les enseignes de théâtre, le public en sphères ni les
-panneaux explicatifs. À l’ouverture : titre, choix du personnage, PLAY et icône
-de réglages seulement. Pendant le jeu : score, vies, pause et action tactile
-sans texte. Les détails secondaires sont accessibles sur demande dans les réglages.
+Le saut normal doit montrer charge → extension → montée → apex → bras qui
+cherchent la barre → absorption. Aucun salto automatique ni rotation forcée
+pour retrouver une pose à la réception. Les figures sont volontaires ; un
+appui trop tardif replie le corps sans accélérer artificiellement un tour.
+La barre est orientée sur Z, perpendiculaire au déplacement X ; le personnage
+regarde dans le sens du vol. Les mains restent contraintes à la vraie barre
+pendant la prise, même lorsque le bassin et les coudes absorbent l’impact.
 
-Conserver les correctifs de jouabilité, les sauvegardes et la publication unique.
+La caméra doit rendre l’action lisible et rester continue à la réception.
+Les mouvements du lagon, des oiseaux, des piétons et des véhicules sont réels.
+Les preuves comprennent des séquences du moteur, pas seulement des poses ou
+des tests numériques. Les captures à temps de simulation fixe ne sont pas
+une mesure des performances d’un téléphone physique.
+
+Conserver un seul jeu et l’interface minimale. Son aide, ses scores et les
+réglages secondaires restent accessibles uniquement sur demande.
 
 ## Garde-fous
 
@@ -35,6 +43,7 @@ existants ; ne jamais réécrire l’historique pour simplifier une restauration
 npm ci --prefix game3d
 npm ci --prefix tools
 npm run verify:deploy
+# Le test de rig Three.js se lance après installation de game3d.
 ```
 
 Le build copie le jeu à la **racine de `_site/`**. Les anciennes routes sont des

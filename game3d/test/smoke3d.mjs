@@ -218,17 +218,27 @@ try {
   // merely the right angle with too little pumped reach.
   results.u_cueReach = await page.evaluate(() => new Promise((res) => {
     window.__game.start('marc'); window.__game.down();
-    const deadline = performance.now() + 12000;
+    const deadline = performance.now() + 18000;
+    const phases = new Set();
+    let released = null, text = '', iconText = '', maxRootRoll = 0, maxPoseSpin = 0, maxPitch = 0, minKnee = Infinity, maxKnee = -Infinity;
     const check = () => {
+      const state = window.__game.state(), motion = window.__game.motion();
+      phases.add(motion.phase);
+      maxRootRoll = Math.max(maxRootRoll, Math.abs(motion.rootRotation));
+      maxPoseSpin = Math.max(maxPoseSpin, Math.abs(motion.pose?.spin || 0));
+      maxPitch = Math.max(maxPitch, Math.abs(motion.pose?.pitch || 0));
+      for (const knee of motion.pose?.knees || []) { minKnee = Math.min(minKnee, knee); maxKnee = Math.max(maxKnee, knee); }
       const cue = document.getElementById('timingCue');
-      if (cue.classList.contains('ready')) {
-        const txt = cue.textContent;
-        window.__game.up();
-        const s = window.__game.state();
+      if (!released && cue.classList.contains('ready')) {
+        text = cue.textContent; iconText = document.getElementById('tapBtn').textContent;
+        window.__game.up(); released = window.__game.state();
+      } else if (released && state.active > 0 && state.state === 'swing') {
+        const contact = window.__game.flight(), rig = window.__game.rig();
         window.__game.toMenu();
-        return res({ text: txt, iconText: document.getElementById('tapBtn').textContent, grade: s.grade, state: s.state, flyMode: s.flyMode });
+        return res({ text, iconText, grade: released.grade, state: released.state, flyMode: released.flyMode,
+          caught: true, contact, rig, phases: [...phases], maxRootRoll, maxPoseSpin, maxPitch, kneeTravel: maxKnee - minKnee, lives: state.lives });
       }
-      if (performance.now() > deadline) { window.__game.toMenu(); return res({ timeout: true }); }
+      if (performance.now() > deadline) { window.__game.toMenu(); return res({ timeout: true, state, phases: [...phases] }); }
       requestAnimationFrame(check);
     }; check();
   }));
@@ -599,12 +609,15 @@ try {
              && results.u_gripOwnership.spaceStillHeld && results.u_gripOwnership.releaseOnLastInput)) code = 39;
   else if (!(results.u_cueReach && results.u_cueReach.text === '' && results.u_cueReach.iconText === ''
              && ['perfect', 'good'].includes(results.u_cueReach.grade)
-             && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch')) code = 40;
+             && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch'
+             && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.contact.catchGap < 0.30
+             && results.u_cueReach.maxRootRoll < 0.001 && results.u_cueReach.maxPoseSpin === 0 && results.u_cueReach.maxPitch < 1.1
+             && results.u_cueReach.kneeTravel > 0.35 && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
   else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.actions)) code = 33;
   else if (!(results.u_pause320 && results.u_pause320.top >= 0 && results.u_pause320.helpRight <= results.u_pause320.viewportW && results.u_pause320.resumeBottom <= results.u_pause320.viewportH && results.u_pause320.menuBottom <= results.u_pause320.viewportH)) code = 37;
   else if (!(results.u_resume && results.u_resume.mode === 'playing' && results.u_resume.hidden)) code = 34;
   else if (!(results.u_idlePlay && results.u_idlePlay.mode === 'paused' && results.u_idlePlay.title === 'PAUSED')) code = 35;
-  else if (!(results.u_rig && results.u_rig.ropes === 2 && results.u_rig.anchors === 2 && results.u_rig.barHorizontal && results.u_rig.handGap === 0
+  else if (!(results.u_rig && results.u_rig.ropes === 2 && results.u_rig.anchors === 2 && results.u_rig.barHorizontal && results.u_rig.barAxis === 'z' && results.u_rig.travelAxis === 'x' && Math.abs(results.u_rig.heroYaw - Math.PI / 2) < 0.001 && results.u_rig.handGap === 0
              && Math.abs(results.u_rig.theta) > 0.3 && results.u_rig.gripGap < 0.02 && results.u_rig.handSpan < 0.75
              && results.u_rig.wireGap < 0.02 && Math.abs(results.u_rig.ropeAngle - results.u_rig.theta) < 0.15
              && results.u_rig.environment === 'coastal' && results.u_rig.supportZ < 0)) code = 36;

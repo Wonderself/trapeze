@@ -4,6 +4,13 @@ Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscu
 lagon animé, palmiers, marina, hôtels Art déco et skyline. Maintenir pour prendre
 de l’élan, relâcher pour s’envoler, toucher en vol pour une figure.
 
+Le personnage dispose d’articulations et d’une prise à deux bras : préparation,
+extension, vol et absorption remplacent la rotation automatique du saut normal.
+Le vent sonore et la caméra accompagnent l’élan.
+
+Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
+remplacent la précédente typographie générique.
+
 L’interface laisse la place au décor. Les réglages, records et instructions
 restent accessibles depuis l’icône dédiée, sans panneaux permanents.
 
@@ -57,6 +64,7 @@ puis prépare le site isolé `_site/`. Le workflow GitHub Pages publie uniquemen
 ```sh
 npm run test:logic        # sauvegardes, transitions, réseau et physique
 npm run build            # jeu + artefact public unique
+npm run test:rig          # contacts réels des mains et continuité des articulations
 npm run test:publication # contrat de vérification des octets publiés
 npm run test:site         # menu mobile/desktop, commandes et anciens liens
 npm run test:sw           # mise à jour, migration des anciennes PWA, hors ligne

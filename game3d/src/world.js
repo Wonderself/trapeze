@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCoastalCity } from './coastal-city.js';
+import { createCoastalFlock, createLagoonTraffic } from './living-coast.js';
 
 const SEA_Y = -8.35;
 const QUAY_Y = -7.95;
@@ -106,20 +107,29 @@ function mergeStaticParts(root) {
 }
 
 function gardenGeometry(x0, x1) {
-  const positions = [], uv = [], indices = [], lengthSteps = 100, depthSteps = 10;
+  const positions = [], uv = [], colours = [], indices = [], lengthSteps = 100, depthSteps = 18;
+  const green = new THREE.Color('#738b58'), dry = new THREE.Color('#b0ac78'), tint = new THREE.Color();
   for (let i = 0; i <= lengthSteps; i++) {
     const x = THREE.MathUtils.lerp(x0, x1, i / lengthSteps);
     const near = -63.5 + Math.sin(x * .037) * 3.2 + Math.sin(x * .087) * .8;
     const far = -134 + Math.sin(x * .025 + 1) * 4.5;
     for (let j = 0; j <= depthSteps; j++) {
       const f = j / depthSteps, z = THREE.MathUtils.lerp(near, far, f);
-      const y = QUAY_Y + .035 + Math.sin(f * Math.PI) * (.12 + Math.sin(x * .051) * .045);
+      // Shallow dune hummocks beside the path flatten out again beneath the
+      // buildings. The curved park edge has a real profile, not a painted band.
+      const dune = Math.sin(Math.min(1, f * 4.8) * Math.PI) * (.34 + Math.sin(x * .071) * .15);
+      const y = QUAY_Y + .035 + dune + Math.sin(f * Math.PI) * (.10 + Math.sin(x * .051) * .035);
       positions.push(x, y, z); uv.push(x / 14, z / 14);
+      const weathered = .5 + Math.sin(x * .065 + z * .12) * .22 + Math.sin(x * .17 - z * .07) * .13;
+      tint.lerpColors(green, dry, weathered * .48);
+      colours.push(tint.r, tint.g, tint.b);
       if (i && j) { const k = i * (depthSteps + 1) + j; indices.push(k - depthSteps - 2, k, k - 1, k - depthSteps - 2, k - depthSteps - 1, k); }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(indices); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  g.setIndex(indices); g.computeVertexNormals();
   return g;
 }
 
@@ -195,14 +205,15 @@ function makeOcean(x0, x1) {
       uDeep: { value: new THREE.Color('#075465') },
       uShallow: { value: new THREE.Color('#209b9c') },
       uEvening: { value: 0 },
+      uBoatTrails: { value: [new THREE.Vector4(0, -500, 1, 0), new THREE.Vector4(0, -500, 1, 0)] },
     },
     vertexShader: `
       uniform float uTime;
       varying vec3 vWorld;
       void main() {
         vec3 p = position;
-        p.y += sin(p.x * .24 + uTime * .7) * cos(p.z * .31 + uTime * .38) * .045;
-        p.y += sin(p.x * .59 - p.z * .42 + uTime * .92) * .018;
+        p.y += sin(p.x * .24 + uTime * .7) * cos(p.z * .31 + uTime * .38) * .075;
+        p.y += sin(p.x * .59 - p.z * .42 + uTime * .92) * .028;
         vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
       }`,
@@ -210,6 +221,7 @@ function makeOcean(x0, x1) {
       uniform float uTime;
       uniform vec3 uSunDirection, uHorizon, uZenith, uDeep, uShallow;
       uniform float uEvening;
+      uniform vec4 uBoatTrails[2];
       varying vec3 vWorld;
       void main() {
         vec2 p = vWorld.xz;
@@ -242,8 +254,24 @@ function makeOcean(x0, x1) {
         float backEdge = -41.5 - sin(p.x * .027) * 1.2 - sin(p.x * .069 + .4) * .6;
         float frontEdge = 18.0 + sin(p.x * .022 + .3) * 2.8;
         float shore = min(abs(p.y - backEdge), abs(p.y - frontEdge));
-        float foam = pow(1.0 - smoothstep(.0, .65, shore + sin(p.x * 2.1 + uTime) * .12), 2.0);
-        colour = mix(colour, vec3(.38, .56, .49), foam * .18);
+        float lap = sin(p.x * .8 + uTime * .78) * .2 + sin(p.x * 2.1 - uTime * .65) * .08;
+        float foam = pow(1.0 - smoothstep(.0, .95, shore + lap), 2.0);
+        colour = mix(colour, vec3(.46, .64, .58), foam * .30);
+        // Kelvin-like wakes stay attached to the physical, moving hulls.
+        float wake = 0.0;
+        for (int i = 0; i < 2; i++) {
+          vec2 delta = p - uBoatTrails[i].xy;
+          vec2 direction = normalize(uBoatTrails[i].zw);
+          float behind = -dot(delta, direction);
+          float across = dot(delta, vec2(-direction.y, direction.x));
+          float envelope = smoothstep(1.4, 3.8, behind) * (1.0 - smoothstep(19.0, 37.0, behind));
+          float spread = .65 + max(0.0, behind) * .19;
+          float edge = exp(-pow((abs(across) - spread) / (.24 + max(0.0, behind) * .018), 2.0));
+          float wash = exp(-across * across / (.42 + max(0.0, behind) * .13));
+          float broken = .60 + .4 * sin(behind * 3.8 - uTime * 2.4 + across * 2.1);
+          wake += envelope * (edge * .43 + wash * .14) * broken;
+        }
+        colour = mix(colour, vec3(.64, .77, .71), clamp(wake, 0.0, .55));
         float ripple = sin(p.x * 4.1 + p.y * 2.9 + uTime * 1.2);
         colour += vec3(.04, .075, .07) * pow(max(ripple, 0.0), 20.0) * fresnel * .13;
         float haze = smoothstep(100.0, 410.0, distance(cameraPosition.xz, p));
@@ -352,7 +380,7 @@ export function createWorld(scene, segs) {
   group.add(coastRibbon(x0, x1, frontEdge, 140, sandMat));
   const coastalGardens = new THREE.Mesh(
     gardenGeometry(x0, x1),
-    new THREE.MeshStandardMaterial({ map: grassTexture, color: 0xb5c59f, roughness: 1, side: THREE.DoubleSide, ...materialRelief(grassTexture, 'grass') })
+    new THREE.MeshStandardMaterial({ map: grassTexture, color: 0xffffff, vertexColors: true, roughness: 1, side: THREE.DoubleSide, ...materialRelief(grassTexture, 'grass') })
   );
   coastalGardens.receiveShadow = true;
   group.add(coastalGardens, coastalPlanting(x0, x1));
@@ -369,9 +397,13 @@ export function createWorld(scene, segs) {
     makePier(pierGroup, x, -44.5, 1.55, 15, QUAY_Y + .2, deckMat, pilingMat);
     const yacht = createYacht(); yacht.position.set(x + 4, SEA_Y + .06, -33.5 - i % 2 * 1.2);
     yacht.rotation.y = Math.PI * (i % 2 ? .93 : 1.05); yacht.scale.setScalar(i === 2 ? .86 : .72);
-    pierGroup.add(yacht); boats.push({ group: yacht, y: yacht.position.y, phase: i * 1.7 });
+    pierGroup.add(yacht); boats.push({ group: yacht, y: yacht.position.y, phase: i * 1.7, transit: i >= 2 });
   }
-  const fleet = instanceFleet(pierGroup, boats);
+  const fleet = instanceFleet(group, boats);
+  const navigation = createLagoonTraffic(segs[0].x0, segs[3].x1, SEA_Y);
+  const flock = createCoastalFlock(group, segs[0].x0, segs[3].x1);
+  let lifeTime = 0;
+  const movingBoats = [];
 
   // Menu dock: the acrobats stand on a real platform above the same lagoon.
   const platform = new THREE.Group(); platform.name = 'coastalMenuPier'; group.add(platform);
@@ -418,12 +450,22 @@ export function createWorld(scene, segs) {
   city.group.position.z = -24;
   let focusX = MENU_PLATFORM.x;
   function update(t) {
+    lifeTime = t;
     waterMat.uniforms.uTime.value = t;
+    movingBoats.length = 0;
+    let trail = 0;
     for (const boat of boats) {
-      boat.group.position.y = boat.y + Math.sin(t * .7 + boat.phase) * .055;
-      boat.group.rotation.z = Math.sin(t * .48 + boat.phase) * .012;
+      if (boat.transit) {
+        const motion = navigation.sample(t, trail === 0 ? .075 : .58, boat.group);
+        waterMat.uniforms.uBoatTrails.value[trail++].set(motion.x, motion.z, motion.dx, motion.dz);
+        movingBoats.push(motion);
+      } else {
+        boat.group.position.y = boat.y + Math.sin(t * .7 + boat.phase) * .065;
+        boat.group.rotation.z = Math.sin(t * .48 + boat.phase) * .014;
+      }
     }
     fleet.update();
+    flock.update(t);
     city.update?.(t);
   }
   function applyMood(stage, x) {
@@ -440,5 +482,5 @@ export function createWorld(scene, segs) {
     pierGroup.visible = x < segs[1].x1 + 35;
     platform.visible = x < segs[0].x1;
   }
-  return { group, update, applyMood, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances } } };
+  return { group, update, applyMood, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3), movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), city: city.lifeState?.() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances } } };
 }

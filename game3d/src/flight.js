@@ -25,7 +25,7 @@ export function planIntercept({ from, velocity, target, time, gravity = 15, earl
   for (let step = 1; step <= 156; step++) {
     stepPendulum(forecast, PHYSICS_DT, 0.42);
     const duration = step * PHYSICS_DT;
-    if (duration < 0.54) continue;
+    if (duration < 0.72) continue;
     const point = barPosition(forecast, time + duration, 3.3, hang);
     const vx = (point.x - from.x) / duration;
     const vy = (point.y - from.y + 0.5 * gravity * duration ** 2) / duration;
@@ -34,7 +34,7 @@ export function planIntercept({ from, velocity, target, time, gravity = 15, earl
     // A clear arch and a short flight feel deliberate; favour the natural launch.
     const apex = vy ** 2 / (2 * gravity);
     if (apex < 0.55) continue;
-    const cost = correction + Math.abs(duration - 0.78) * 1.8;
+    const cost = correction + Math.abs(duration - 0.86) * 1.8;
     if (!best || cost < best.cost) best = { duration, vx, vy, gravity, target: point, theta: forecast.theta, omega: forecast.omega, cost };
   }
   return best;

@@ -10,7 +10,9 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './favicon.svg',
-  './sky/coastal-dusk.webp'
+  './sky/coastal-dusk.webp',
+  './fonts/display.woff2',
+  './fonts/interface.woff2'
 ];
 
 async function precache() {

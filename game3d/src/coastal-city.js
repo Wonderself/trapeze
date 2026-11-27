@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // An original, hand-built coastal city. Every architectural detail is batched
-// by material and district; hundreds of balconies/windows do not become
+// by material; hundreds of balconies/windows do not become
 // hundreds of submissions. Nothing crosses the acrobat's z=0 flight lane.
 export function createCoastalCity(scene, segs) {
   const group = new THREE.Group(); group.name = 'CoastalCity'; scene.add(group);
@@ -262,6 +262,43 @@ export function createCoastalCity(scene, segs) {
     for(let c=0;c<4;c++)parkedCar(districts[i],seg.x0+7+c*(seg.x1-seg.x0-12)/4,-32.7,i,-.12);
   });
 
+  // Small planted courtyards break up the lawn between the hotels and road:
+  // palmetto fans, low clipped hedges and warm stone planters, all static-batched.
+  const shrubGeo=new THREE.SphereGeometry(1,8,6);
+  segs.forEach((seg,i)=>{
+    const d=districts[i];
+    for(let n=0;n<9;n++){
+      const x=seg.x0+4+random()*(seg.x1-seg.x0-8),z=-38-random()*13;
+      cylinder(d,M.trunk,x,BASE+.065,z,1.2,.12,1.45);
+      for(let c=0;c<3;c++)piece(d,shrubGeo,c%2?M.leaf:M.leafLight,x+(c-1)*.65,BASE+.5+random()*.22,z+(random()-.5)*.5,.64,.46,.6);
+      const points=[];
+      for(let blade=0;blade<9;blade++){
+        const a=blade*Math.PI*2/9,dx=Math.cos(a),dz=Math.sin(a),sx=-dz,sz=dx;
+        points.push(x+sx*.08,BASE+.1,z+sz*.08,x+dx*.58+sx*.11,BASE+.58,z+dz*.58+sz*.11,x+dx*1.05,BASE+.32,z+dz*1.05);
+        points.push(x+sx*.08,BASE+.1,z+sz*.08,x+dx*1.05,BASE+.32,z+dz*1.05,x+dx*.58-sx*.11,BASE+.55,z+dz*.58-sz*.11);
+      }
+      const fan=new THREE.BufferGeometry();fan.setAttribute('position',new THREE.Float32BufferAttribute(points,3));fan.computeVertexNormals();fan.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(points.length/3*2),2));piece(d,fan,M.leafLight,0,0,0);fan.dispose();
+    }
+  });
+
+  // Wind changes the existing merged foliage in the vertex shader, preserving
+  // batching. Individual fronds respond at different phases; trunks move less.
+  const windClock={value:0};
+  for(const [mat,isLeaf]of [[M.leaf,true],[M.leafLight,true],[M.trunk,false],[M.trunkLight,false]]){
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.uCoastalWind=windClock;
+      shader.vertexShader='uniform float uCoastalWind;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        float heightMask=smoothstep(-6.8,4.0,position.y);
+        float breath=sin(uCoastalWind*.63+position.x*.035+position.z*.025);
+        transformed.x+=heightMask*heightMask*breath*${isLeaf?'.22':'.095'};
+        transformed.z+=heightMask*sin(uCoastalWind*.49+position.x*.047)*${isLeaf?'.13':'.045'};
+        ${isLeaf?'transformed.y+=heightMask*sin(uCoastalWind*1.7+position.x*.7+position.z*.5)*.035;':''}
+      `);
+    };
+    mat.customProgramCacheKey=()=>isLeaf?'coastal-foliage-wind-v1':'coastal-trunk-wind-v1';
+  }
+
   // Shared materials span all four districts. At this skyline distance, fading
   // entire districts would pop silhouettes into the horizon. One merged mesh
   // per material is cheaper and stable while the camera travels the coast.
@@ -291,19 +328,122 @@ export function createCoastalCity(scene, segs) {
   const proxyDummy=new THREE.Object3D();
   shadowVolumes.forEach((v,i)=>{proxyDummy.position.set(v.x,v.y,v.z);proxyDummy.scale.set(v.w,v.h,v.d);proxyDummy.updateMatrix();shadowProxy.setMatrixAt(i,proxyDummy.matrix);});
   group.add(shadowProxy);
-  const count=8;
+  const count=10;
   const trafficBody=new THREE.InstancedMesh(carBody,paints[0],count);
   const trafficRoof=new THREE.InstancedMesh(carRoof,M.carGlass,count);
   const trafficWheel=new THREE.InstancedMesh(wheelGeo,M.tire,count*4);
   const trafficLights=new THREE.InstancedMesh(unitBox,M.headlight,count*2);
-  for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights]){m.frustumCulled=false;group.add(m);}
+  const tailMaterial=new THREE.MeshStandardMaterial({color:0xe65955,emissive:0xe02521,emissiveIntensity:1.3,roughness:.45});
+  const trafficTail=new THREE.InstancedMesh(unitBox,tailMaterial,count*2);
+  for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights,trafficTail]){m.frustumCulled=false;group.add(m);}
   for(let i=0;i<count;i++)trafficBody.setColorAt(i,new THREE.Color(['#b8d5cf','#db8a88','#c1c6d5','#dfc69b'][i%4]));
   const first=segs[0].x0-25,last=segs[segs.length-1].x1+25,range=last-first;
-  const dummy=new THREE.Object3D();let focus=0;
+  // Fully articulated pedestrians: a torso, hips, two jointed legs and arms,
+  // hands, hair and shoes. Instancing keeps thirty-two people to eight draws including soft foot shadows.
+  const people=[];
+  segs.forEach((seg,w)=>{
+    const length=seg.x1-seg.x0;
+    for(let i=0;i<8;i++)people.push({id:people.length,w,a:seg.x0+4+(i%2)*.85,b:seg.x1-5+(i%2)*.85,
+      z:i<6?-17.82-(i%2)*.36:-19.7,speed:.72+(i%3)*.13,phase:i<4?i*.5+w*4:6+i*4,
+      still:i>=6,standX:seg.x0+length*.4+(i-6)*.9,scale:.89+random()*.20,skin:random(),x:0,gait:0});
+  });
+  const P=people.length;
+  const personSkin=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.83});
+  const personCloth=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.90});
+  const personPants=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.87});
+  const skinParts=new THREE.InstancedMesh(shrubGeo,personSkin,P*7);
+  const shirts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.19,.155,.56,8),personCloth,P);
+  const trousers=new THREE.InstancedMesh(unitBox,personPants,P*5);
+  const heads=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.12,.07,3,8),personSkin,P);
+  const hairParts=new THREE.InstancedMesh(new THREE.SphereGeometry(.127,8,6,0,Math.PI*2,0,Math.PI*.63),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.90}),P);
+  const shoes=new THREE.InstancedMesh(shrubGeo,new THREE.MeshStandardMaterial({color:0x26343c,roughness:.84}),P*2);
+  const bags=new THREE.InstancedMesh(unitBox,new THREE.MeshStandardMaterial({color:0x926e4a,roughness:.75}),P);
+  const personShadows=new THREE.InstancedMesh(shadowPlane,M.contact,P);
+  const pedestrianMeshes=[skinParts,shirts,trousers,heads,hairParts,shoes,bags,personShadows];
+  for(const mesh of pedestrianMeshes){mesh.frustumCulled=false;mesh.castShadow=false;group.add(mesh);}
+  const shirtsPalette=[0xb56d67,0x527e91,0xd3c6a2,0x729886,0xafa0b5,0xd2a06d];
+  const trouserPalette=[0x334955,0x4e5657,0x746b5b,0x37576c];
+  const skinPalette=[0xf0c39c,0xc58f69,0x935c43,0xe4ad89];
+  people.forEach((p,i)=>{
+    const skin=new THREE.Color(skinPalette[Math.floor(p.skin*skinPalette.length)]);
+    heads.setColorAt(i,skin);for(let n=0;n<7;n++)skinParts.setColorAt(i*7+n,skin);
+    shirts.setColorAt(i,new THREE.Color(shirtsPalette[i%shirtsPalette.length]));
+    hairParts.setColorAt(i,new THREE.Color([0x493a30,0x2e2928,0xa98850,0x73513d][i%4]));
+    for(let n=0;n<5;n++)trousers.setColorAt(i*5+n,new THREE.Color(trouserPalette[i%4]));
+  });
+  const dummy=new THREE.Object3D(),pedDummy=new THREE.Object3D(),pedQ=new THREE.Quaternion();
+  const axisUp=new THREE.Vector3(0,1,0),vA=new THREE.Vector3(),vB=new THREE.Vector3();
+  let focus=0,lastTime=0,lastTraffic=[];
+  function personPart(mesh,index,p,dx,y,dz,sx,sy,sz,rx=0){
+    vA.set(dx,y,dz).multiplyScalar(p.scale).applyQuaternion(pedQ);
+    pedDummy.position.set(p.x+vA.x,BASE+vA.y,p.z+vA.z);pedDummy.quaternion.copy(pedQ);
+    if(rx)pedDummy.rotateX(rx);
+    pedDummy.scale.set(sx*p.scale,sy*p.scale,sz*p.scale);pedDummy.updateMatrix();mesh.setMatrixAt(index,pedDummy.matrix);
+  }
+  function segment(mesh,index,p,a,b,radius,depth){
+    vA.copy(a).add(b).multiplyScalar(.5);vB.copy(b).sub(a);
+    const len=vB.length();const q=new THREE.Quaternion().setFromUnitVectors(axisUp,vB.normalize());
+    const local=vA.clone().multiplyScalar(p.scale).applyQuaternion(pedQ);
+    pedDummy.position.set(p.x+local.x,BASE+local.y,p.z+local.z);pedDummy.quaternion.copy(pedQ).multiply(q);
+    pedDummy.scale.set(radius*p.scale,len*(mesh===skinParts?.5:1)*p.scale,(depth||radius)*p.scale);pedDummy.updateMatrix();mesh.setMatrixAt(index,pedDummy.matrix);
+  }
+  function animatePeople(t){
+    for(const p of people){
+      const length=p.b-p.a,travel=length/p.speed,wait=3.2,cycle=travel*2+wait*2;
+      const age=((t+p.phase)%cycle+cycle)%cycle;
+      let moving=!p.still,dir=1;
+      if(p.still){p.x=p.standX;moving=false;dir=p.id%2?-.18:.18;}
+      else if(age<travel)p.x=p.a+age*p.speed;
+      else if(age<travel+wait){p.x=p.b;moving=false;dir=-1;}
+      else if(age<travel*2+wait){p.x=p.b-(age-travel-wait)*p.speed;dir=-1;}
+      else{p.x=p.a;moving=false;}
+      const hidden=Math.abs(p.x-focus)>100;
+      const originalScale=p.scale;if(hidden)p.scale=0;
+      const gait=moving?Math.sin((t+p.phase)*5.2*p.speed):Math.sin(t*.9+p.id)*.025;
+      p.gait=gait;
+      // The figures face their route; standing pairs turn towards one another.
+      pedQ.setFromAxisAngle(axisUp,p.still?(p.id%2?-Math.PI/2:Math.PI/2):(dir>0?Math.PI/2:-Math.PI/2));
+      const bob=moving?Math.abs(Math.sin((t+p.phase)*5.2*p.speed))*.028:0;
+      personPart(personShadows,p.id,p,0,.065,0,.58,.40,1,-Math.PI/2);
+      personPart(shirts,p.id,p,0,1.03+bob,0,1,1,1);
+      personPart(trousers,p.id*5,p,0,.73+bob,0,.31,.18,.23);
+      personPart(heads,p.id,p,0,1.48+bob,0,1,1,1);
+      personPart(hairParts,p.id,p,0,1.53+bob,-.015,1,1,1);
+      personPart(skinParts,p.id*7,p,0,1.30+bob,0,.072,.095,.070);
+      for(const side of[-1,1]){
+        const idx=side<0?0:1,swing=gait*side*.42;
+        const hip=new THREE.Vector3(side*.09,.71+bob,0);
+        const knee=new THREE.Vector3(side*.09,.40+bob,Math.sin(swing)*.23);
+        const foot=new THREE.Vector3(side*.09,.09,Math.sin(swing)*.37);
+        segment(trousers,p.id*5+1+idx*2,p,hip,knee,.115,.13);
+        segment(trousers,p.id*5+2+idx*2,p,knee,foot,.10,.11);
+        personPart(shoes,p.id*2+idx,p,foot.x,.07,foot.z+.035,.10,.065,.17);
+        const shoulder=new THREE.Vector3(side*.215,1.24+bob,0);
+        const elbow=new THREE.Vector3(side*.23,.99+bob,-Math.sin(swing)*.18);
+        const hand=new THREE.Vector3(side*.22,.76+bob,-Math.sin(swing)*.29);
+        if(p.still&&idx===0){elbow.set(side*.26,1.06+bob,.14);hand.set(side*.10,1.23+bob,.27);}
+        segment(skinParts,p.id*7+1+idx*3,p,shoulder,elbow,.055,.060);
+        segment(skinParts,p.id*7+2+idx*3,p,elbow,hand,.050,.055);
+        personPart(skinParts,p.id*7+3+idx*3,p,hand.x,hand.y,hand.z,.055,.065,.055);
+      }
+      personPart(bags,p.id,p,-.24,.71+bob,.02,p.id%4===0?.17:0,p.id%4===0?.22:0,p.id%4===0?.11:0);
+      p.scale=originalScale;
+    }
+    for(const mesh of pedestrianMeshes)mesh.instanceMatrix.needsUpdate=true;
+  }
+
   function update(t){
+    lastTime=t;windClock.value=t;animatePeople(t);
+    M.window.emissiveIntensity=.86+Math.sin(t*.23)*.035;
+    M.neonPink.emissiveIntensity=1.30+Math.sin(t*.31)*.055;
+    M.neonCyan.emissiveIntensity=.91+Math.sin(t*.27+.7)*.045;
+    lastTraffic=[];
     for(let i=0;i<count;i++){
       const direction=i%2?1:-1;
-      const x=first+((i/count*range+t*(2.4+i%3*.55)*direction)%range+range)%range;
+      const speed=4.2+(i%3)*.8,phase=i*1.7;
+      const distance=t*speed+1.2/.17*(Math.sin(t*.17+phase)-Math.sin(phase));
+      const x=first+((i/count*range+distance*direction)%range+range)%range;
+      if(i<4)lastTraffic.push({x,speed:speed+1.2*Math.cos(t*.17+phase)});
       const z=direction>0?-24.1:-27.9;
       const hidden=Math.abs(x-focus)>95;
       dummy.position.set(x,BASE,z);dummy.rotation.set(0,direction<0?Math.PI:0,0);dummy.scale.setScalar(hidden?0:1);dummy.updateMatrix();
@@ -314,11 +454,13 @@ export function createCoastalCity(scene, segs) {
       }
       for(let side=0;side<2;side++){
         dummy.position.set(x+direction*2.30,BASE+.73,z+(side?-.52:.52));dummy.scale.set(hidden?0:.08,hidden?0:.17,hidden?0:.31);dummy.updateMatrix();trafficLights.setMatrixAt(i*2+side,dummy.matrix);
+        dummy.position.set(x-direction*2.26,BASE+.72,z+(side?-.54:.54));dummy.scale.set(hidden?0:.08,hidden?0:.14,hidden?0:.28);dummy.updateMatrix();trafficTail.setMatrixAt(i*2+side,dummy.matrix);
       }
     }
-    for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights])m.instanceMatrix.needsUpdate=true;
+    for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights,trafficTail])m.instanceMatrix.needsUpdate=true;
   }
   function setFocus(x){focus=x;}
   update(0);
-  return {group,update,setFocus,stats:{districts:districts.length,staticMeshes,trafficVehicles:count}};
+  const lifeState=()=>({time:lastTime,wind:Math.sin(lastTime*.63)*.22,pedestrians:people.slice(0,8).map(p=>({x:p.x,z:p.z,gait:p.gait,standing:p.still})),traffic:lastTraffic});
+  return {group,update,setFocus,lifeState,stats:{districts:districts.length,staticMeshes,trafficVehicles:count,pedestrians:P}};
 }

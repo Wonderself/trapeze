@@ -22,6 +22,7 @@ try{
   page.on('response',response=>{if(response.status()>=400)failures.push(`HTTP ${response.status()} ${response.url()}`);});
   await page.goto(`${server.origin}/?lowfx`,{waitUntil:'load'});
   await page.waitForFunction(()=>!!window.__game);
+  await page.evaluate(()=>document.fonts.ready);
   await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
   await page.waitForTimeout(600);
   const layout=await page.evaluate(()=>{
@@ -32,11 +33,15 @@ try{
    return {title:document.title,lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth-innerWidth,
     oldSelector:!!document.querySelector('#versions,[data-versions-link]'),duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),
     controls:controls.map(e=>({id:e.id||e.dataset.char,rect:rect(e),named:!!(e.getAttribute('aria-label')||e.textContent).trim()})),
+    brand:[...document.querySelectorAll('.logo-line,.sunset-crest')].map(rect),
+    fonts:document.fonts.check('400 48px "Trapeze Display"')&&document.fonts.check('600 18px "Trapeze Interface"'),
     manifest:document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
    };
   });
   if(!layout.title||layout.lang!=='en'||layout.overflow>1||layout.duplicateIds.length||layout.oldSelector)failures.push(`invalid root game layout ${width}x${height}: ${JSON.stringify(layout)}`);
   if(!layout.manifest)failures.push('root game has no PWA manifest');
+  if(!layout.fonts)failures.push('licensed game typography failed to load');
+  for(const r of layout.brand)if(r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5)failures.push(`brand clipped ${width}x${height}: ${JSON.stringify(r)}`);
   const quietMenu=await page.evaluate(()=>({words:document.getElementById('menu').innerText.trim().split(/\s+/).filter(Boolean),sheetOpen:document.getElementById('settingsDialog').open}));
   if(quietMenu.words.length>5||quietMenu.sheetOpen)failures.push(`initial menu is cluttered: ${JSON.stringify(quietMenu)}`);
   await page.locator('#settingsBtn').click();

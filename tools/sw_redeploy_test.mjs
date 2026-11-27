@@ -51,6 +51,12 @@ try{
  assert(await page.locator('#redeploy-marker').count(),'offline reload lost latest build');
  const offlineSky=await page.evaluate(async()=>{const response=await fetch('./sky/coastal-dusk.webp');const bytes=await response.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',bytes);return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};});
  assert(offlineSky.ok&&offlineSky.hash===expectedSkyHash,'offline reload lost the authored coastal panorama');
+ for(const font of ['display','interface']){
+  const expected=createHash('sha256').update(await readFile(path.join(source,`fonts/${font}.woff2`))).digest('hex');
+  const actual=await page.evaluate(async font=>{const r=await fetch(`./fonts/${font}.woff2`);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return {ok:r.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},font);
+  assert(actual.ok&&actual.hash===expected,`offline reload lost ${font} typography`);
+ }
+
  await context.setOffline(false);
  const finalCaches=await page.evaluate(()=>caches.keys());
  assert(finalCaches.includes('unrelated-app-cache'),'migration deleted an unrelated cache');
