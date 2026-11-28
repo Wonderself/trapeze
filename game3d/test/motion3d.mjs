@@ -259,3 +259,36 @@ test('surface sculling and a shark glance articulate native limbs without transl
     near(pose.pitch, .2); near(pose.anchor, 0); near(pose.spin, 0); assert.deepEqual(pose.offset, [0, 0, 0]);
   }
 });
+
+test('GRAB intention prepares open palms without inventing or delaying their geometric contact', () => {
+  const base = { attitudeAngle: .2, attitudeOmega: .4, reachAlpha: .8, grabReady: true,
+    com: { x: 4.3, y: 2, z: 0 }, gripBar: { x: 4.5, y: 3.2, z: 0 } };
+  const searching = air(.76, { ...base, grabArmed: false });
+  const requested = air(.76, { ...base, grabArmed: true, grabAge: 0 });
+  near(searching.anchor, .8); near(requested.anchor, .8);
+  near(searching.handGrip, 0); near(requested.handGrip, 0);
+  assert.deepEqual(requested.hands, searching.hands, 'a valid late press must not introduce a slower palm trajectory');
+  assert(requested.reachIntent >= searching.reachIntent);
+  near(requested.pitch, .2); assert.deepEqual(requested.offset, [0, 0, 0]);
+  const distant = air(.76, { ...base, reachAlpha: 0, grabArmed: true, grabAge: .2 });
+  near(distant.anchor, 0, 0); near(distant.handGrip, 0, 0);
+});
+
+test('finger closure and load begin at the actual catch, while hips and legs follow the shoulders', () => {
+  const incoming = air(.89, { grabReady: true, grabArmed: true, grabAge: .3, reachAlpha: 1,
+    attitudeAngle: .2, attitudeOmega: .4 });
+  const base = { state: 'swing', phase: 'catch', incomingPose: incoming, grabArmed: false,
+    attitudeAngle: .2, attitudeOmega: .4, bodySwingAngle: .22, bodySwingOmega: 1.4,
+    anticipation: .6, autoBalance: true, impact: .7 };
+  const contact = sampleMotion({ ...base, catchAge: 0 });
+  near(contact.handGrip, 0); near(contact.catchLoad, 0); near(contact.anchor, 1);
+  for (const name of ['lift', 'hipShift', 'spine', 'shoulderLift']) near(contact[name], incoming[name]);
+  for (const name of ['thighs', 'knees', 'ankles']) assert.deepEqual(contact[name], incoming[name]);
+  const loaded = sampleMotion({ ...base, catchAge: .08 });
+  near(loaded.handGrip, 1); assert(loaded.catchLoad > .6);
+  assert(Math.abs(loaded.hipShift - incoming.hipShift) < .02, 'the pelvis must not jump to the next pumping posture at contact');
+  const settled = sampleMotion({ ...base, catchAge: .74 });
+  const hanging = sampleMotion({ ...base, catchAge: Infinity });
+  near(settled.hipShift, hanging.hipShift, .0001);
+  assert.deepEqual(settled.thighs, hanging.thighs); near(settled.catchLoad, 0, .0001);
+});

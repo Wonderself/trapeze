@@ -469,7 +469,7 @@ export function createCoastalCity(scene, segs) {
     const length=seg.x1-seg.x0;
     for(let i=0;i<8;i++)people.push({id:people.length,w,a:seg.x0+4+(i%2)*.85,b:seg.x1-5+(i%2)*.85,
       z:i<6?-17.82-(i%2)*.36:-19.7,speed:.72+(i%3)*.13,phase:i<4?i*.5+w*4:6+i*4,
-      still:i>=6,standX:seg.x0+length*.4+(i-6)*.9,scale:.89+random()*.20,skin:random(),x:0,gait:0});
+      still:i>=6,standX:seg.x0+length*.4+(i-6)*.9,scale:.89+random()*.20,skin:random(),x:0,gait:0,pauseOffset:0,cheerUntil:-1,cheerBlend:0,cheerEvent:0,heading:null,lookX:0,lookZ:24});
   });
   const P=people.length;
   const personSkin=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.83});
@@ -511,23 +511,31 @@ export function createCoastalCity(scene, segs) {
     pedDummy.position.set(p.x+local.x,BASE+local.y,p.z+local.z);pedDummy.quaternion.copy(pedQ).multiply(q);
     pedDummy.scale.set(radius*p.scale,len*(mesh===skinParts?.5:1)*p.scale,(depth||radius)*p.scale);pedDummy.updateMatrix();mesh.setMatrixAt(index,pedDummy.matrix);
   }
-  function animatePeople(t){
+  function animatePeople(t,dt,context){
     for(const p of people){
+      const cheering=context.mode==='playing'&&t<p.cheerUntil;
+      p.cheerBlend+=((cheering?1:0)-p.cheerBlend)*(1-Math.exp(-dt*8));
+      if(cheering)p.pauseOffset+=dt;
       const length=p.b-p.a,travel=length/p.speed,wait=3.2,cycle=travel*2+wait*2;
-      const age=((t+p.phase)%cycle+cycle)%cycle;
+      const age=((t-p.pauseOffset+p.phase)%cycle+cycle)%cycle;
       let moving=!p.still,dir=1;
       if(p.still){p.x=p.standX;moving=false;dir=p.id%2?-.18:.18;}
       else if(age<travel)p.x=p.a+age*p.speed;
       else if(age<travel+wait){p.x=p.b;moving=false;dir=-1;}
       else if(age<travel*2+wait){p.x=p.b-(age-travel-wait)*p.speed;dir=-1;}
       else{p.x=p.a;moving=false;}
+      if(cheering)moving=false;
       const hidden=Math.abs(p.x-focus)>100;
       const originalScale=p.scale;if(hidden)p.scale=0;
-      const gait=moving?Math.sin((t+p.phase)*5.2*p.speed):Math.sin(t*.9+p.id)*.025;
-      p.gait=gait;
+      const targetGait=moving?Math.sin((t-p.pauseOffset+p.phase)*5.2*p.speed):Math.sin(t*.9+p.id)*.025;
+      p.gait+=(targetGait-p.gait)*(1-Math.exp(-dt*16));const gait=p.gait;
       // The figures face their route; standing pairs turn towards one another.
-      pedQ.setFromAxisAngle(axisUp,p.still?(p.id%2?-Math.PI/2:Math.PI/2):(dir>0?Math.PI/2:-Math.PI/2));
-      const bob=moving?Math.abs(Math.sin((t+p.phase)*5.2*p.speed))*.028:0;
+      let heading=p.still?(p.id%2?-Math.PI/2:Math.PI/2):(dir>0?Math.PI/2:-Math.PI/2);
+      if(cheering)heading=Math.atan2(p.lookX-p.x,p.lookZ-p.z);
+      if(!Number.isFinite(p.heading))p.heading=heading;
+      else p.heading+=Math.atan2(Math.sin(heading-p.heading),Math.cos(heading-p.heading))*(1-Math.exp(-dt*6));
+      pedQ.setFromAxisAngle(axisUp,p.heading);
+      const bob=moving?Math.abs(gait)*.028:0;
       personPart(personShadows,p.id,p,0,.065,0,.58,.40,1,-Math.PI/2);
       personPart(shirts,p.id,p,0,1.03+bob,0,1,1,1);
       personPart(trousers,p.id*5,p,0,.73+bob,0,.31,.18,.23);
@@ -546,6 +554,11 @@ export function createCoastalCity(scene, segs) {
         const elbow=new THREE.Vector3(side*.23,.99+bob,-Math.sin(swing)*.18);
         const hand=new THREE.Vector3(side*.22,.76+bob,-Math.sin(swing)*.29);
         if(p.still&&idx===0){elbow.set(side*.26,1.06+bob,.14);hand.set(side*.10,1.23+bob,.27);}
+        if(p.cheerBlend>.002){
+          const blend=p.cheerBlend,clap=.035+Math.abs(Math.sin(t*9+p.id*.3))*.06;
+          elbow.x+=(side*.29-elbow.x)*blend;elbow.y+=(1.41+bob-elbow.y)*blend;elbow.z+=(.16-elbow.z)*blend;
+          hand.x+=(side*clap-hand.x)*blend;hand.y+=(1.49+bob-hand.y)*blend;hand.z+=(.32-hand.z)*blend;
+        }
         segment(skinParts,p.id*7+1+idx*3,p,shoulder,elbow,.055,.060);
         segment(skinParts,p.id*7+2+idx*3,p,elbow,hand,.050,.055);
         personPart(skinParts,p.id*7+3+idx*3,p,hand.x,hand.y,hand.z,.055,.065,.055);
@@ -556,8 +569,13 @@ export function createCoastalCity(scene, segs) {
     for(const mesh of pedestrianMeshes)mesh.instanceMatrix.needsUpdate=true;
   }
 
-  function update(t){
-    lastTime=t;windClock.value=t;animatePeople(t);
+  function update(t,context={},events=[]){
+    const dt=THREE.MathUtils.clamp(t-lastTime,0,.05);lastTime=t;windClock.value=t;
+    for(const event of events)if(event.type==='catch'){
+      const nearby=people.filter(p=>Math.abs(p.x-event.position.x)<20).sort((a,b)=>Math.abs(a.x-event.position.x)-Math.abs(b.x-event.position.x)).slice(0,4);
+      for(const p of nearby){p.cheerUntil=t+1.5;p.cheerEvent=event.id;p.lookX=event.position.x;p.lookZ=event.position.z-group.position.z;}
+    }
+    animatePeople(t,dt,context);
     M.window.emissiveIntensity=.86+Math.sin(t*.23)*.035;
     M.neonPink.emissiveIntensity=1.30+Math.sin(t*.31)*.055;
     M.neonCyan.emissiveIntensity=.91+Math.sin(t*.27+.7)*.045;
@@ -585,6 +603,6 @@ export function createCoastalCity(scene, segs) {
   }
   function setFocus(x){focus=x;}
   update(0);
-  const lifeState=()=>({time:lastTime,wind:Math.sin(lastTime*.63)*.22,pedestrians:people.slice(0,8).map(p=>({x:p.x,z:p.z,gait:p.gait,standing:p.still})),traffic:lastTraffic});
+  const lifeState=()=>({time:lastTime,wind:Math.sin(lastTime*.63)*.22,pedestrians:people.slice(0,8).map(p=>({x:p.x,z:p.z,gait:p.gait,standing:p.still})),reactions:people.filter(p=>p.cheerBlend>.1).map(p=>({id:p.id,eventId:p.cheerEvent,x:+p.x.toFixed(3),applause:+p.cheerBlend.toFixed(3)})),traffic:lastTraffic});
   return {group,update,setFocus,lifeState,stats:{districts:districts.length,staticMeshes,trafficVehicles:count,pedestrians:P}};
 }

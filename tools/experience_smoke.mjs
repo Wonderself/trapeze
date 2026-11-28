@@ -1,5 +1,6 @@
 // Off-window native inputs. Never use the launch planner/readiness to choose
-// when to press: a successful perfect-timing bot is not a usability benchmark.
+// when to launch. Every transfer now requires a separate, intentional GRAB;
+// this is the skilled successful route, not a promise that JUMP alone is safe.
 // Run only after allocating a browser/GPU slot to this task.
 import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -12,7 +13,7 @@ const out = path.resolve(process.argv[3] || 'game3d/test/out/experience');
 const transfers = Number(process.env.TRAPEZE_EXPERIENCE_JUMPS || 20);
 assert(Number.isInteger(transfers) && transfers > 0 && transfers <= 40, 'experience transfer count must be 1..40');
 const delays = [0, .15, .4, .8, 1.4, 2, .05, .6, 1.05, 1.8];
-const report = {definition: 'Native CDP touch / keyboard at predetermined delays; no planner-driven inputs. Controlled 60Hz game clock, not phone FPS. Salto also requires actual-frame visual review.', site, transfersPerRun: transfers, runs: [], failures: []};
+const report = {definition: 'Skilled native JUMP + separate GRAB at 300ms before predicted arrival; predetermined launch delays, no planner/readiness-driven inputs. Missing/mistimed GRAB risk is tested separately. Controlled 60Hz game clock, not phone FPS.', site, transfersPerRun: transfers, runs: [], failures: []};
 await mkdir(out, {recursive: true});
 const html = await readFile(path.join(site, 'index.html'), 'utf8');
 report.bundle = html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];
@@ -42,11 +43,13 @@ async function open(character, touch) {
         angleSource: Number.isFinite(m.rig?.bodyWorldAngle) ? 'rig-world-angle' : 'rendered-pose-angle',
         handError: Math.max(...(m.rig?.handErrors || [Infinity])), comError: m.rig?.comError ?? Infinity,
         catchDisplacement: m.catchDisplacement, visualCatchCOMJump: m.visualCatchCOMJump,
+        grabArmed: !!s.grabArmed, grab: window.__game.catchControl?.(), releaseCount:s.releaseCount,
         jumpLabel: button?.innerText.trim()};
     };
   });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {if (message.type() === 'error') errors.push(message.text());});
   await page.goto(`${server.origin}/?lowfx`, {timeout: 60000});
   await page.waitForFunction(() => !!window.__game, null, {polling: 20});
   await page.evaluate(() => {__game.skipIntro(); __game.setRender(false);});
@@ -95,12 +98,26 @@ async function open(character, touch) {
     await page.keyboard.up(key);
     return feedback[0];
   };
+  const advanceToAge = async target => page.evaluate(target => {
+    const samples=[];
+    for(let i=0;i<240;i++){
+      const sample=__experienceRead();if(sample.state!=='fly'||sample.age>=target)break;
+      __experienceTick();samples.push(__experienceRead());
+    }return samples;
+  },target);
+  const grab = async () => {
+    const before=await read();assert.equal(before.state,'fly','GRAB requires a real flight');
+    const approach=await advanceToAge(before.duration-.30);
+    assert.match((await page.locator('#tapBtn').innerText()).trim(),/GRAB/i,'the primary action must change to GRAB in flight');
+    const response=await press();assert(response.grabArmed||response.state==='swing','valid separate GRAB must arm the receiving contact immediately');
+    return [...approach,response];
+  };
   const capture = async name => {
     await page.evaluate(() => {__game.setRender(true); __experienceTick(); __game.setRender(false);});
     const file = path.join(out, `${touch ? 'touch' : 'keyboard'}-${character}-${name}.png`);
     await page.screenshot({path: file}); return {file, sample: await read()};
   };
-  return {context, page, errors, read, advance, press, capture};
+  return {context, page, errors, read, advance, press, grab, capture};
 }
 
 function validatePose(samples, label) {
@@ -119,7 +136,7 @@ try {
   for (const [character, touch] of [['marc', true], ['claire', true], ['marc', false]]) {
     const game = await open(character, touch), run = {character, input: touch ? 'touch' : 'keyboard', requests: []};
     report.runs.push(run);
-    console.log(`EXPERIENCE ${run.input}/${character}: ${transfers} predetermined JUMP taps`);
+    console.log(`EXPERIENCE ${run.input}/${character}: ${transfers} skilled JUMP + GRAB transfers`);
     try {
       run.startFrame = await game.capture('start');
       for (let index = 0; index < transfers; index++) {
@@ -135,11 +152,12 @@ try {
         validatePose(takeoff, `${character} takeoff ${index}`);
         const launch = takeoff.at(-1);
         assert.equal(launch.state, 'fly', 'a queued request must produce a flight within four seconds');
+        assert.equal(launch.grabArmed,false,'JUMP must not automatically arm the receiving grip');
         if (!index) run.takeoffFrame = await game.capture('takeoff');
-        const landing = await game.advance(60 * 4, 'land');
+        const landing = [...await game.grab(),...await game.advance(60 * 4, 'land')];
         validatePose(landing, `${character} landing ${index}`);
         const caught = landing.at(-1);
-        assert.equal(caught.state, 'swing', 'normal JUMP must reach the next grip');
+        assert.equal(caught.state, 'swing', 'a JUMP followed by valid GRAB must reach the next grip');
         assert.equal(caught.active, before.active + 1, 'a request must advance exactly one trapeze');
         assert.equal(caught.flips, 0, 'normal JUMP must not force a somersault');
         assert(caught.catchDisplacement < 1e-9 && caught.visualCatchCOMJump < .005, 'assistance must not teleport COM at capture');
@@ -175,7 +193,7 @@ try {
       const response = await game.press('#flipBtn');
       const firstPart = await game.advance(Math.min(8, Math.max(1, Math.floor((before.duration - before.age) * 60 / 3))), 'land');
       run.airFrame = await game.capture(`salto-${Math.round(fraction * 100)}`);
-      const landing = firstPart.at(-1)?.state === 'swing' ? firstPart : [...firstPart, ...await game.advance(60 * 4, 'land')];
+      const landing = firstPart.at(-1)?.state === 'swing' ? firstPart : [...firstPart, ...await game.grab(), ...await game.advance(60 * 4, 'land')];
       validatePose(landing, `SALTO ${fraction}`);
       const caught = landing.at(-1);
       assert.equal(caught.state, 'swing', 'an offered or safely declined SALTO must not spoil the normal catch');

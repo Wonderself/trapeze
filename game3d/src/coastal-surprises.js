@@ -9,7 +9,7 @@ const smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
 const mod=(x,n)=>((x%n)+n)%n;
 const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 
-function colouredGeometry(parts){
+export function colouredGeometry(parts){
   const geometries=parts.map(([geometry,colour,position=[0,0,0],scale=[1,1,1],rotation=[0,0,0]])=>{
     let g=geometry.clone();if(g.index){const flat=g.toNonIndexed();g.dispose();g=flat;}
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...position),new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)),new THREE.Vector3(...scale)));
@@ -123,8 +123,23 @@ export function createCoastalSurprises(parent,segs,seaY){
   group.add(new THREE.Mesh(colouredGeometry(perchParts),material));perchParts.forEach(([g])=>g.dispose());
 
   const fishCount=15,fish=new THREE.InstancedMesh(fishGeometry,material,fishCount);fish.frustumCulled=false;group.add(fish);
-  const rippleGeometry=new THREE.TorusGeometry(1,.022,4,28);rippleGeometry.rotateX(Math.PI/2);
-  const ripples=new THREE.InstancedMesh(rippleGeometry,new THREE.MeshBasicMaterial({color:'#d2eee3',transparent:true,opacity:.62,depthWrite:false}),6);ripples.frustumCulled=false;group.add(ripples);
+  // Soft, short, incomplete wakes. Opaque torus outlines read as white hoops
+  // in the close water camera, especially when three fish enter together.
+  const rippleGeometry=new THREE.PlaneGeometry(1,1);rippleGeometry.rotateX(-Math.PI/2);
+  const rippleFade=new THREE.InstancedBufferAttribute(new Float32Array(6),1);rippleGeometry.setAttribute('aFade',rippleFade);
+  const rippleMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uColor:{value:new THREE.Color('#bfd9d0')}},
+    vertexShader:`attribute float aFade;varying vec2 vUv;varying float vFade;varying float vPhase;
+      void main(){vUv=uv;vFade=aFade;vPhase=instanceMatrix[3].x*.7+instanceMatrix[3].z*1.3;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uColor;varying vec2 vUv;varying float vFade;varying float vPhase;
+      void main(){vec2 p=(vUv-.5)*2.;float angle=atan(p.y,p.x);float radius=length(p)*(1.+.025*sin(angle*5.+vPhase));
+        float band=smoothstep(.66,.78,radius)*(1.-smoothstep(.81,.98,radius));float arc=smoothstep(-.35,.65,sin(angle*2.+vPhase));
+        gl_FragColor=vec4(uColor,band*arc*vFade*.12);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`});
+  const ripples=new THREE.InstancedMesh(rippleGeometry,rippleMaterial,6);ripples.frustumCulled=false;group.add(ripples);
+  const droplets=new THREE.InstancedMesh(new THREE.SphereGeometry(.038,5,4),new THREE.MeshBasicMaterial({color:'#d9f0e8',transparent:true,opacity:.75,depthWrite:false}),18);droplets.frustumCulled=false;group.add(droplets);
+  const leapPulses=Array.from({length:3},()=>({at:-100,x:0,z:0,height:1,duration:.9,id:0,cause:''}));
   const shadowPixels=new Uint8Array(32*32*4);
   for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,d=Math.hypot((x-15.5)/16,(y-15.5)/16);shadowPixels.set([255,255,255,Math.round(Math.max(0,1-d)**2*150)],i);}
   const shadowMap=new THREE.DataTexture(shadowPixels,32,32,THREE.RGBAFormat);shadowMap.magFilter=shadowMap.minFilter=THREE.LinearFilter;shadowMap.needsUpdate=true;
@@ -172,18 +187,28 @@ export function createCoastalSurprises(parent,segs,seaY){
   ]),material,2);passengers.frustumCulled=false;group.add(passengers);
   const passengerArms=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.045,.25,2,7),new THREE.MeshStandardMaterial({color:'#cba07e',roughness:.80}),8);passengerArms.frustumCulled=false;group.add(passengerArms);
   const dummy=new THREE.Object3D(),vA=new THREE.Vector3(),vB=new THREE.Vector3(),tangent=new THREE.Vector3(),localMatrix=new THREE.Matrix4();dummy.rotation.order='YXZ';
-  const activeEvents=[];let lastTime=0,focus=segs[0].x0,lastContext={},parrotPerch=null,parrotStart=-Infinity,parrotPhase='',waterScatter=0,crabGreeting=0;
+  const activeEvents=[];let lastTime=0,focus=segs[0].x0,lastContext={},parrotPerch=null,parrotStart=-Infinity,parrotPhase='',waterScatter=0,crabGreeting=0,lastCatch=null,lastWater=null,parrotReaction=0;
   const segment=(mesh,index,a,b,radius=1)=>{
     dummy.position.copy(a).add(b).multiplyScalar(.5);vB.copy(b).sub(a);const length=vB.length();
     dummy.quaternion.setFromUnitVectors(UP,vB.normalize());dummy.scale.set(radius,length/.34,radius);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   };
 
-  function update(t,context={},boats=[]){
+  function update(t,context={},boats=[],events=[]){
     const dt=Math.min(.05,Math.max(0,t-lastTime));lastTime=t;lastContext=context;focus=Number.isFinite(context.hero?.x)?context.hero.x:segs[0].x0+8;activeEvents.length=0;
     const watery=context.mode==='playing'&&['water','fumble'].includes(context.phase);
     waterScatter+=((watery?1:0)-waterScatter)*(1-Math.exp(-dt*4));
+    if(context.mode!=='playing'){lastCatch=lastWater=null;for(const pulse of leapPulses)pulse.at=-100;}
+    for(const event of events){
+      if(event.type==='catch')lastCatch=event;
+      if(event.type==='water')lastWater=event;
+      if(['low','water'].includes(event.type))for(let i=0;i<3;i++){
+        const pulse=leapPulses[i];pulse.at=t+i*.19;pulse.x=event.position.x+(i-1)*1.15;pulse.z=event.position.z-3.1-i*.8;
+        pulse.height=event.type==='water'?.85:1.1;pulse.duration=.84+i*.07;pulse.id=event.id;pulse.cause=event.type;
+      }
+    }
     for(const [birdIndex,bird] of pelicans.entries()){
-      const age=mod(t+bird.phase,31);
+      let age=mod(t+bird.phase,31);
+      for(const event of events)if(['low','water'].includes(event.type)&&Math.abs(event.position.x-bird.x)<24&&age>=5&&age<13){bird.phase+=13-age;age=13;bird.reaction=event.id;sfx.bird?.();}
       // A long glide, a flare with feet down, a quiet look, then a committed
       // downstroke take-off. Smoothstep gives zero speed at the perch.
       let flight=1,landing=0;
@@ -193,52 +218,75 @@ export function createCoastalSurprises(parent,segs,seaY){
       else {bird.route.getPoint(u,bird.group.position);bird.route.getTangent(u,tangent);flight=smooth(0,.8,flightAge)*(1-smooth(21.8,23,flightAge));landing=smooth(21,23,flightAge);}
       const watch=Math.atan2(.2+Math.sin(t*.38)*.08,1),heading=Math.atan2(tangent.x,tangent.z);
       bird.group.rotation.y=age<5?turn(heading,watch,smooth(3.8,5,age)):age<13?watch:age<14.2?turn(watch,heading,smooth(13,14.2,age)):heading;
-      poseBird(bird,t+bird.phase,flight,Math.sin(u*TAU)*.16*flight,landing);
+      const cheerAge=lastCatch?t-lastCatch.time:99,stretch=perched&&cheerAge>=0&&cheerAge<1&&Math.abs(lastCatch.position.x-bird.x)<18?Math.sin(cheerAge*Math.PI)*.12:0;
+      poseBird(bird,t+bird.phase,Math.max(flight,stretch),Math.sin(u*TAU)*.16*flight,landing);
+      if(perched){bird.legs.rotation.x=0;bird.legs.scale.y=1;}
       bird.group.rotation.x=-Math.atan2(tangent.y,Math.hypot(tangent.x,tangent.z))*.45*flight;
       if(bird.fish){bird.fish.visible=true;bird.fish.scale.setScalar(.65);}
       bird.group.visible=Math.abs(bird.group.position.x-focus)<48;
       const phase=age<5?'landing':age<13?'perched':age<17?'takeoff':'gliding';
-      if(bird.group.visible){activeEvents.push({kind:'pelican-fish',phase,position:bird.group.position.toArray()});if(phase==='perched'&&bird.lastPhase!=='perched'&&context.mode==='playing'&&Math.abs(bird.x-focus)<20)sfx.bird?.();}bird.lastPhase=phase;
+      if(bird.group.visible){activeEvents.push({kind:'pelican-fish',phase,eventId:bird.reaction||0,position:bird.group.position.toArray()});if(phase==='perched'&&bird.lastPhase!=='perched'&&context.mode==='playing'&&Math.abs(bird.x-focus)<20)sfx.bird?.();}bird.lastPhase=phase;
       dummy.position.set(bird.x,seaY+1.095,bird.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(bird.group.visible?(1-flight)*.48:0);dummy.updateMatrix();contacts.setMatrixAt(birdIndex,dummy.matrix);
     }
 
     // The colourful visitor picks only a support that is safely behind play.
     const safeIndex=Math.max(0,(context.active||0)-2),bar=context.bars?.[safeIndex];
     if(context.mode==='playing'&&(context.active||0)>=3&&bar){
-      if(!parrotPerch||t-parrotStart>=23){parrotPerch={x:bar.x,y:bar.py+.435,z:-2.75,bar:safeIndex};parrotStart=t;}
+      if(!parrotPerch||t-parrotStart>=23){parrotPerch={x:bar.x,y:bar.py+.435,z:-2.75,bar:safeIndex};parrotStart=t;parrotReaction=0;}
       const support=context.bars?.[parrotPerch.bar];if(support){parrotPerch.x=support.x;parrotPerch.y=support.py+.435;}
-      const age=t-parrotStart,flight=age<4?1-smooth(2.8,4,age):age<14?0:smooth(14,15,age);
+      let age=t-parrotStart;
+      for(const event of events)if(['release','low'].includes(event.type)&&age>=4&&age<14&&Math.abs(event.position.x-parrotPerch.x)<15){parrotStart=t-14;age=14;parrotReaction=event.id;sfx.bird?.();}
+      const flight=age<4?1-smooth(2.8,4,age):age<14?0:smooth(14,15,age);
       const arrival=1-smooth(0,4,age),departure=smooth(14,20,age);
       parrot.group.position.set(parrotPerch.x+arrival*7-departure*10,parrotPerch.y+arrival*3+departure*4,parrotPerch.z-arrival*8-departure*5);
       parrot.group.rotation.y=turn(Math.atan2(-7,8),Math.atan2(-10,-5),smooth(13,14.5,age));poseBird(parrot,t+2,flight,Math.sin(t*.7)*.11*flight,1-flight);
       parrot.group.visible=Math.abs(parrot.group.position.x-focus)<21&&age<20;
       const phase=flight<.1?'perched':age<4?'landing':'takeoff';
-      if(parrot.group.visible){activeEvents.push({kind:'parrot',phase,bar:parrotPerch.bar,position:parrot.group.position.toArray()});if(phase==='perched'&&parrotPhase!=='perched'&&context.mode==='playing')sfx.bird?.();}parrotPhase=phase;
-    }else {parrot.group.visible=false;parrotPerch=null;parrotPhase='';}
+      if(parrot.group.visible){activeEvents.push({kind:'parrot',phase,bar:parrotPerch.bar,eventId:parrotReaction,position:parrot.group.position.toArray()});if(phase==='perched'&&parrotPhase!=='perched'&&context.mode==='playing')sfx.bird?.();}parrotPhase=phase;
+    }else {parrot.group.visible=false;parrotPerch=null;parrotPhase='';parrotReaction=0;}
 
     for(let i=0;i<fishCount;i++){
       const school=i<6?0:1,rank=i%6,center=segs[school*2].x0+13,schoolPhase=t*.38+school-rank*.12;
       const scatter=waterScatter*Math.max(0,1-Math.abs(center-focus)/20);
       let x=center+Math.sin(schoolPhase)*5+scatter*(center>focus?1:-1)*3,y=seaY-.08+Math.sin(t*.9+i)*.08-scatter*.12,z=-9-school*3+Math.cos(schoolPhase)*1.4+(rank%2?-.12:.12)-scatter*2;
       let pitch=0,heading=Math.atan2(Math.cos(schoolPhase)*1.9,-Math.sin(schoolPhase)*.532);
-      if(i>=12){const leap=mod(t+i*3.8,17),f=leap/1.10;x=segs[(i-12)%4].x0+17+f*3;z=-11-(i-12)*2;
-        heading=Math.PI/2;if(f<=1){y=seaY+4*1.45*f*(1-f);pitch=-Math.atan2(4*1.45*(1-2*f),3);activeEvents.push({kind:'leaping-fish',position:[x,y,z]});}else y=seaY-.6;
+      let reactiveFish=false;
+      if(i>=12){
+        const pulse=leapPulses[i-12],pulseAge=t-pulse.at;reactiveFish=pulse.at>-50&&pulseAge<2.8;
+        const duration=reactiveFish?pulse.duration:1.10,height=reactiveFish?pulse.height:1.45;
+        const leap=reactiveFish?pulseAge:mod(t+i*3.8,17),f=leap/duration;
+        x=reactiveFish?pulse.x+f*1.65:segs[(i-12)%4].x0+17+f*3;z=reactiveFish?pulse.z:-11-(i-12)*2;
+        heading=Math.PI/2;if(f>=0&&f<=1){y=seaY+4*height*f*(1-f);pitch=-Math.atan2(4*height*(1-2*f),reactiveFish?1.65:3);activeEvents.push({kind:'leaping-fish',eventId:reactiveFish?pulse.id:0,cause:reactiveFish?pulse.cause:'ambient',position:[x,y,z]});}else y=seaY-.6;
       }
-      dummy.position.set(x,y,z);dummy.rotation.set(pitch,heading+Math.sin(t*8+i)*.065,Math.sin(t*8+i)*.025);dummy.scale.setScalar(Math.abs(x-focus)<40?.65:0);dummy.updateMatrix();fish.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x,y,z);dummy.rotation.set(pitch,heading+Math.sin(t*8+i)*.065,Math.sin(t*8+i)*.025);dummy.scale.setScalar(Math.abs(x-focus)<40?(reactiveFish?.9:.65):0);dummy.updateMatrix();fish.setMatrixAt(i,dummy.matrix);
     }fish.instanceMatrix.needsUpdate=true;
     for(let i=0;i<6;i++){
-      const jump=Math.floor(i/2),age=mod(t+(jump+12)*3.8-(i%2?1.10:0),17),size=.10+age*.75;
-      dummy.position.set(segs[jump].x0+17+(i%2?3:0),seaY+.04,-11-jump*2);dummy.rotation.set(0,0,0);dummy.scale.setScalar(age<1.7?size:0);dummy.updateMatrix();ripples.setMatrixAt(i,dummy.matrix);
-    }ripples.instanceMatrix.needsUpdate=true;
+      const jump=Math.floor(i/2),pulse=leapPulses[jump],reactive=pulse.at>-50&&t-pulse.at<2.8;
+      const age=reactive?t-pulse.at-(i%2?pulse.duration:0):mod(t+(jump+12)*3.8-(i%2?1.10:0),17),duration=1.05,radius=.08+Math.max(0,age)*.32;
+      const fade=age>=0&&age<duration?smooth(0,.10,age)*(1-smooth(.18,duration,age)):0;
+      dummy.position.set(reactive?pulse.x+(i%2?1.65:0):segs[jump].x0+17+(i%2?3:0),seaY+.035,reactive?pulse.z:-11-jump*2);dummy.rotation.set(0,0,0);dummy.scale.setScalar(fade>0?radius*2:0);dummy.updateMatrix();ripples.setMatrixAt(i,dummy.matrix);rippleFade.setX(i,fade);
+    }ripples.instanceMatrix.needsUpdate=true;rippleFade.needsUpdate=true;
+    for(let i=0;i<18;i++){
+      const pulse=leapPulses[Math.floor(i/6)],age=t-pulse.at,angle=i*2.39996,speed=.55+(i%3)*.18;
+      const height=.04+(2.2+(i%3)*.3)*age-4.5*age*age,visible=age>=0&&age<.7&&height>.02;
+      dummy.position.set(pulse.x+Math.cos(angle)*speed*age,seaY+height,pulse.z+Math.sin(angle)*speed*age);dummy.rotation.set(age*2,angle,0);dummy.scale.set(visible?1:0,visible?1.5:0,visible?1:0);dummy.updateMatrix();droplets.setMatrixAt(i,dummy.matrix);
+    }droplets.instanceMatrix.needsUpdate=true;
 
     duck.position.set(duckX+Math.sin(t*.19)*1.2,seaY+Math.sin(t*.85)*.055,-9+Math.cos(t*.21)*.4);duck.rotation.set(Math.sin(t*.51)*.025,-.5+Math.sin(t*.18)*.22,Math.sin(t*.65)*.045);duck.visible=Math.abs(duckX-focus)<40;
+    const waterWave=(x,z)=>{
+      if(!lastWater)return 0;const distance=Math.hypot(x-lastWater.position.x,z-lastWater.position.z),age=t-lastWater.time-distance/12;
+      return distance<30&&age>=0&&age<3?Math.sin(age*10)*Math.exp(-age*1.7)*(1-distance/40):0;
+    };
+    const duckWave=waterWave(duck.position.x,duck.position.z);duck.rotation.z+=duckWave*.26;duck.position.y+=duckWave*.16;
     dummy.position.set(duck.position.x,seaY+.018,duck.position.z);dummy.rotation.set(0,0,0);dummy.scale.set(duck.visible?2.1:0,1,duck.visible?1.7:0);dummy.updateMatrix();contacts.setMatrixAt(2,dummy.matrix);
     if(duck.visible)activeEvents.push({kind:'duck-float',position:duck.position.toArray()});
     const crabX=segs[3].x0+12+Math.sin(t*.28)*3;
     crab.position.set(crabX,seaY+Math.sin(t*1.1)*.055,-8+Math.cos(t*.28)*.6);crab.rotation.set(Math.sin(t*.7)*.025,.35+Math.cos(t*.28)*.10,Math.sin(t*.9)*.045);crab.visible=Math.abs(crabX-focus)<40;
+    const crabWave=waterWave(crab.position.x,crab.position.z);crab.rotation.z+=crabWave*.19;crab.position.y+=crabWave*.11;
     dummy.position.set(crab.position.x,seaY+.018,crab.position.z);dummy.rotation.set(0,crab.rotation.y,0);dummy.scale.set(crab.visible?1.9:0,1,crab.visible?.7:0);dummy.updateMatrix();contacts.setMatrixAt(3,dummy.matrix);contacts.instanceMatrix.needsUpdate=true;
     crabGreeting+=((Math.abs(crabX-focus)<17&&context.mode==='playing'?1:0)-crabGreeting)*(1-Math.exp(-dt*3));
-    for(const {claw,sign}of claws){claw.rotation.z=sign*(.15+crabGreeting*.32+Math.sin(t*2.5+sign)*(.14+crabGreeting*.18));claw.rotation.x=Math.sin(t*1.4)*.15;}
+    const cheerAge=lastCatch?t-lastCatch.time:99,crabCheer=cheerAge>=0&&cheerAge<1.4&&Math.abs(lastCatch.position.x-crabX)<25?Math.sin(cheerAge*Math.PI/1.4):0;
+    for(const {claw,sign}of claws){claw.rotation.z=sign*(.15+crabGreeting*.32+crabCheer*.3+Math.sin(t*2.5+sign)*(.14+crabGreeting*.18));claw.rotation.x=Math.sin(t*1.4)*.15+Math.abs(crabWave)*.4;}
     for(let i=0;i<6;i++){const sign=i<3?-1:1;dummy.position.set(sign*.26,.27,(i%3-1)*.12);dummy.rotation.set(0,sign*.4,sign*(1.1+Math.sin(t*3+i)*.10));dummy.scale.setScalar(1);dummy.updateMatrix();crabLegs.setMatrixAt(i,dummy.matrix);}crabLegs.instanceMatrix.needsUpdate=true;
     if(crab.visible)activeEvents.push({kind:'surfing-crab',position:crab.position.toArray()});
 
@@ -247,15 +295,20 @@ export function createCoastalSurprises(parent,segs,seaY){
       if(!boat){dummy.scale.setScalar(0);dummy.updateMatrix();passengers.setMatrixAt(i,dummy.matrix);for(let a=0;a<4;a++)passengerArms.setMatrixAt(i*4+a,dummy.matrix);continue;}
       boat.group.updateMatrixWorld(true);const boatMatrix=boat.group.matrixWorld;
       dummy.position.set(i?-.35:.35,1.35,2.65);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();localMatrix.multiplyMatrices(boatMatrix,dummy.matrix);passengers.setMatrixAt(i,localMatrix);
+      const cheering=lastCatch&&t-lastCatch.time<1.6&&Math.abs(boat.group.position.x-lastCatch.position.x)<40;
+      const cheerAge=lastCatch?t-lastCatch.time:99,cheerBlend=cheering?smooth(0,.25,cheerAge)*(1-smooth(1.2,1.6,cheerAge)):0;
       const waving=Math.abs(boat.group.position.x-focus)<25;
       for(let side=0;side<2;side++){
         const s=side?1:-1,shoulder=new THREE.Vector3(i?-.35+s*.21:.35+s*.21,2.40,2.65),elbow=new THREE.Vector3(shoulder.x+s*.13,2.11,2.65),hand=new THREE.Vector3(shoulder.x+s*.16,1.96,2.72);
         if(waving&&side===1){elbow.set(shoulder.x+.20,2.61,2.65);hand.set(shoulder.x+.25+Math.sin(t*5+i)*.09,2.88,2.65);}
+        if(cheerBlend>0){elbow.lerp(new THREE.Vector3(shoulder.x+s*.12,2.51,2.80),cheerBlend);hand.lerp(new THREE.Vector3((i?-.35:.35)+s*(.035+Math.abs(Math.sin(t*9))*.065),2.56,2.98),cheerBlend);}
         for(const [a,b,j]of[[shoulder,elbow,0],[elbow,hand,1]]){vA.copy(a).applyMatrix4(boatMatrix);const end=b.clone().applyMatrix4(boatMatrix);segment(passengerArms,i*4+side*2+j,vA,end,boat.group.scale.x);}
       }
-      if(waving)activeEvents.push({kind:'boat-wave',position:boat.group.position.toArray()});
+      if(waving||cheering)activeEvents.push({kind:cheering?'boat-cheer':'boat-wave',eventId:cheering?lastCatch.id:0,position:boat.group.position.toArray()});
     }passengers.instanceMatrix.needsUpdate=passengerArms.instanceMatrix.needsUpdate=true;
   }
   update(0);
-  return{group,update,perchBar:()=>parrot.group.visible?(parrotPerch?.bar??-1):-1,state:()=>({time:+lastTime.toFixed(3),focus:+focus.toFixed(3),district:lastContext.district||0,events:activeEvents.map(e=>({...e,position:e.position.map(n=>+n.toFixed(3))})),pool:{pelicans:2,parrots:1,fish:15,ripples:6,duck:1,crab:1,passengers:2},waterScatter:+waterScatter.toFixed(3),parrotPerch}),stats:{actors:22,instancedFish:fishCount,pooledRipples:6}};
+  return{group,update,perchBar:()=>parrot.group.visible?(parrotPerch?.bar??-1):-1,state:()=>({time:+lastTime.toFixed(3),focus:+focus.toFixed(3),district:lastContext.district||0,events:activeEvents.map(e=>({...e,position:e.position.map(n=>+n.toFixed(3))})),pool:{pelicans:2,parrots:1,fish:15,ripples:6,droplets:18,duck:1,crab:1,passengers:2},waterScatter:+waterScatter.toFixed(3),reactions:{catchId:lastCatch?.id||0,waterId:lastWater?.id||0,fish:leapPulses.filter(p=>tWithin(lastTime,p.at,2.8)).map(p=>({eventId:p.id,cause:p.cause,at:p.at}))},parrotPerch}),stats:{actors:22,instancedFish:fishCount,pooledRipples:6,pooledDroplets:18}};
 }
+
+const tWithin=(time,start,duration)=>time>=start&&time-start<duration;

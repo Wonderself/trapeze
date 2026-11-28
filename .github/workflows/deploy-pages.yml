@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       public_manifest: ${{ steps.public_manifest.outputs.manifest }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: read
@@ -54,9 +54,11 @@ jobs:
         run: npm run test:site -- --screenshots game3d/test/out/pages
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
-      - name: Play the first three catches with real keyboard and touch inputs
+      - name: Play jump and voluntary grabs with real keyboard and touch inputs
         run: npm run test:input
-      - name: Check forgiving jump requests and in-flight somersaults
+      - name: Check deliberate grab timing, genuine misses and correction
+        run: npm run test:risk
+      - name: Check voluntary catches, real misses and in-flight somersaults
         run: npm run test:experience
       - name: Play varied encounters and water recovery without regressions
         run: npm run test:encounters

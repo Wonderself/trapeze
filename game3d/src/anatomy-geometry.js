@@ -105,6 +105,19 @@ function merge(list) {
   const geometry = mergeGeometries(list.map(g => g.index ? g.toNonIndexed() : g));
   return geometry;
 }
+function handDigits(side,closed) {
+  const xs=[-.031,-.010,.011,.030],lengths=[.060,.081,.075,.057];
+  const digits=xs.map((x,index)=>{
+    const length=lengths[index],short=.081-length;
+    return {radius:index===0||index===3?.0074:.0085,points:closed
+      ?[[x,.025,0],[x,.060-short*.35,.015],[x,.057-short*.35,.050-short*.15],[x,.025+short*.10,.065-short*.18],[x,.003+short*.30,.054-short*.25]]
+      :[[x,.025,0],[x,.025+length*.35,.003],[x,.025+length*.7,.009],[x,.025+length,.016],[x,.025+length+.002,.015]]};
+  });
+  digits.push({radius:.011,points:closed
+    ?[[-side*.035,-.025,.006],[-side*.061,-.005,.026],[-side*.050,.022,.052],[-side*.025,.031,.057]]
+    :[[-side*.034,-.027,.004],[-side*.059,-.016,.012],[-side*.072,.003,.021],[-side*.079,.021,.025]]});
+  return digits;
+}
 function handShape(side, closed) {
   const palm = new THREE.SphereGeometry(1, 20, 14);
   palm.scale(.048, .052, .022); palm.translate(0, -.005, 0);
@@ -113,22 +126,12 @@ function handShape(side, closed) {
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),wrist=clamp((-y-.010)/.045,0,1);
     // Narrow carpal end, flattened metacarpal back, broad thenar/thumb pad.
     const thenar=Math.exp(-.5*(((x+side*.022)/.019)**2+((y+.014)/.032)**2));
-    p.setXYZ(i,x*(1-.26*wrist),y,z*(z<0?.80:1)+Math.max(0,z/.022)*thenar*.003);
+    const knuckles=[-.031,-.010,.011,.030].reduce((sum,cx)=>sum+Math.exp(-.5*(((x-cx)/.010)**2+((y-.027)/.013)**2)),0);
+    p.setXYZ(i,x*(1-.26*wrist),y,z*(z<0?.80:1)+Math.max(0,z/.022)*thenar*.003-Math.max(0,-z/.022)*knuckles*.0011);
   }
   palm.computeVertexNormals();
   const parts = [palm];
-  const xs = [-.031, -.010, .011, .030], lengths = [.060, .081, .075, .057];
-  for (let finger = 0; finger < 4; finger++) {
-    const x = xs[finger], length = lengths[finger];
-    const points = closed
-      ? [[x, .025, 0], [x, .060, .015], [x, .057, .050], [x, .025, .065], [x, .003, .054]]
-      : [[x, .025, 0], [x, .025 + length * .35, .003], [x, .025 + length * .7, .009], [x, .025 + length, .016], [x, .025 + length + .002, .015]];
-    parts.push(tube(points, finger === 0 || finger === 3 ? .0074 : .0085, 12, 8));
-  }
-  const thumb = closed
-    ? [[-side * .035, -.025, .006], [-side * .061, -.005, .026], [-side * .050, .022, .052], [-side * .025, .031, .057]]
-    : [[-side * .034, -.027, .004], [-side * .059, -.016, .012], [-side * .072, .003, .021], [-side * .079, .021, .025]];
-  parts.push(tube(thumb, .011, 12, 8));
+  for(const digit of handDigits(side,closed))parts.push(tube(digit.points,digit.radius,12,8));
   return merge(parts);
 }
 export function createSleeveGeometry() {
@@ -145,6 +148,37 @@ export function createHandGeometry(side = 1) {
   open.morphAttributes.normal = [closed.attributes.normal];
   open.morphTargetsRelative = false;
   return open;
+}
+
+function nailShape(side,closed) {
+  const positions=[],uv=[],indices=[],rows=4,cols=6;
+  for(const digit of handDigits(side,closed)) {
+    const curve=new THREE.CatmullRomCurve3(digit.points.map(p=>new THREE.Vector3(...p)));
+    let tangent=curve.getTangentAt(0),dorsal=new THREE.Vector3(0,0,-1);dorsal.addScaledVector(tangent,-dorsal.dot(tangent)).normalize();
+    const frames=[dorsal.clone()];
+    for(let step=1;step<=80;step++){
+      const next=curve.getTangentAt(step/80),rotation=new THREE.Quaternion().setFromUnitVectors(tangent,next);
+      dorsal.applyQuaternion(rotation).addScaledVector(next,-dorsal.dot(next)).normalize();frames.push(dorsal.clone());tangent=next;
+    }
+    const start=positions.length/3;
+    for(let row=0;row<=rows;row++){
+      const v=row/rows,t=.73+v*.20,center=curve.getPointAt(t),direction=curve.getTangentAt(t),normal=frames[Math.round(t*80)],across=new THREE.Vector3().crossVectors(direction,normal).normalize();
+      const tip=t>.81?Math.sqrt(Math.max(.001,1-((t-.81)/.19)**2)):1,skinRadius=digit.radius*(1-.30*t)*tip;
+      const width=skinRadius*.76*(.76+.24*Math.sin(v*Math.PI));
+      for(let col=0;col<=cols;col++){
+        const u=col/cols,s=u*2-1,p=center.clone().addScaledVector(normal,skinRadius+.00015+.00045*(1-s*s)).addScaledVector(across,s*width);
+        positions.push(p.x,p.y,p.z);uv.push(u,v);
+        if(row<rows&&col<cols){const a=start+row*(cols+1)+col,b=a+cols+1;indices.push(a,a+1,b,a+1,b+1,b);}
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+}
+
+// Five subtle keratin surfaces share one draw call and the skin's exact curl
+// topology. They remain attached to the distal phalanges through the grip.
+export function createHandNailsGeometry(side=1) {
+  const open=nailShape(side,false),closed=nailShape(side,true);open.morphAttributes.position=[closed.attributes.position];open.morphAttributes.normal=[closed.attributes.normal];open.morphTargetsRelative=false;closed.dispose();return open;
 }
 
 export function createHairCapGeometry() {

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMotion } from './motion.js';
 import { createFaceGeometry } from './face-geometry.js';
-import { createTorsoGeometry, createPelvisGeometry, createLimbGeometry, createHandGeometry, createSleeveGeometry } from './anatomy-geometry.js';
-import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry } from './character-detail-geometry.js';
+import { createTorsoGeometry, createPelvisGeometry, createLimbGeometry, createHandGeometry, createHandNailsGeometry, createSleeveGeometry } from './anatomy-geometry.js';
+import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
+import { poseCharacterDetails } from './character-articulation.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
@@ -51,6 +52,8 @@ export function createHero(char) {
   const headPivot = new THREE.Group(); headPivot.position.y = 0.70; torsoPivot.add(headPivot);
   const headArt = new THREE.Group(); headArt.position.y = -1.12; headPivot.add(headArt);
   const skin = makeCharacterMaterial('skin', characterSkinTone(char));
+  const nailColor=new THREE.Color(characterSkinTone(char)).lerp(new THREE.Color('#f0d8c8'),.18);
+  const nailMaterial=makeCharacterMaterial('skin',nailColor,{roughness:.66,specularIntensity:.32,normalScale:new THREE.Vector2(.08,.08)});
   const faceSkin = makeFaceMaterial(char);
   const suit = makeCharacterMaterial('fabric', claire ? 0xa35f59 : 0x283c4b);
   const darkSuit = makeCharacterMaterial('fabric', claire ? 0x392d38 : 0x1a242d);
@@ -156,7 +159,7 @@ export function createHero(char) {
   // True two-segment limbs. Each articulated node owns a tapered anatomical
   // shell; elbows and knees overlap softly rather than looking like ball joints.
   const fleshSegment = (parent, material, kind, length) => mesh(parent, createLimbGeometry(kind, length), material, 0, 0, 0);
-  const arms = [], elbows = [], hands = [], wrists = [], handMeshes = [];
+  const arms = [], elbows = [], hands = [], wrists = [], handMeshes = [], handNails=[];
   const UPPER_ARM = 0.43, FOREARM = 0.38;
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.25, 0.54, 0);
@@ -173,12 +176,13 @@ export function createHero(char) {
     const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
     const wrist = new THREE.Group(); wrist.position.y = FOREARM; elbow.add(wrist);
     const hand = mesh(wrist, createHandGeometry(side), skin, 0, 0, 0);
+    const nails=mesh(hand,createHandNailsGeometry(side),nailMaterial,0,0,0);nails.castShadow=false;handNails.push(nails);
     handMeshes.push(hand);
     mergeDetails(elbow); mergeDetails(shoulder);
     torsoPivot.add(shoulder); arms.push(shoulder); elbows.push(elbow); hands.push(wrist); wrists.push(wrist);
   }
 
-  const legs = [], knees = [], ankles = [];
+  const legs = [], knees = [], ankles = [],shoeMeshes=[];
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
     const thighGeometry=createLimbGeometry('thigh',.46);
@@ -198,15 +202,17 @@ export function createHero(char) {
     }
     curve(ankle,[[-.044,-.123,-.029],[-.050,-.124,.040],[-.043,-.130,.119],[0,-.133,.155],[.043,-.130,.119],[.050,-.124,.040]],panelSuit,.0016,28);
     mesh(ankle,new THREE.BoxGeometry(.016,.038,.006),panelSuit,0,-.016,-.042);
-    mergeDetails(ankle); mergeDetails(knee); mergeDetails(hip);
+    mergeDetails(ankle);
+    for(const part of ankle.children)if(part.isMesh){addShoeFlexMorph(part.geometry);part.updateMorphTargets();shoeMeshes.push(part);}
+    mergeDetails(knee); mergeDetails(hip);
     pelvis.add(hip); legs.push(hip); knees.push(knee); ankles.push(ankle);
   }
 
   mergeDetails(torsoArt); mergeDetails(pelvisArt,new Set(shorts)); mergeDetails(headArt,new Set([face,nativeHair]));
   const size = claire ? 1.06 : 0.92;
   body.scale.setScalar(size); body.position.y = GRIP_Y * (1 - size); g.add(body);
-  const skeleton = { body, pelvis, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,
-    hips: legs, knees, ankles, shorts, size, upperArm: UPPER_ARM, forearm: FOREARM };
+  const skeleton = { body, pelvis, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,handNails,
+    hips: legs, knees, ankles, shorts,shoeMeshes, size, upperArm: UPPER_ARM, forearm: FOREARM };
   Object.assign(g.userData, { legs, arms, hands, char, skeleton, gripSpan: .34 * size,
     portraitFocus: [0, 1.16, .02], portraitHead: [0, HEAD_Y, .02], portraitScale: 1 });
   poseHero(g, 0, 'idle', 0);
@@ -381,11 +387,7 @@ export function poseHero(hero, t, state, spin, context = {}) {
     solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0));
     rig.comError = 0;
   }
-  for (const hand of rig.handMeshes) hand.morphTargetInfluences[0] = Math.max(0, Math.min(1, pose.handGrip ?? pose.anchor));
-  const blinkPhase=(Math.max(0,t)+(hero.userData.char==='claire'?2.8:1.3))%4.7;
-  if(hero.userData.face)hero.userData.face.morphTargetInfluences[0]=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0;
-  for(const eye of hero.userData.eyes||[])eye.rotation.set(state==='idle'?.012*Math.sin(t*.31):0,state==='idle'?.032*Math.sin(t*.23+.6):0,0);
-  if(hero.userData.nativeHair)hero.userData.nativeHair.morphTargetInfluences[0]=Math.max(0,Math.min(1,(state==='fly'?.6:.12)+.10*Math.sin(t*2.4)));
+  poseCharacterDetails(hero,t,state,pose,context,gripTargets());
   if (hero.userData.looseHair) hero.userData.looseHair.rotation.x = (state === 'fly' ? -.16 : 0) + Math.sin(t * 2.4) * .018;
   if (cape) cape.rotation.x = -0.1 + Math.sin(t * 5) * 0.045 + (state === 'fly' ? 0.35 : 0);
   if (braid) {

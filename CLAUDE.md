@@ -2,7 +2,21 @@
 
 ## Direction actuelle
 
-La dernière demande du **28 novembre 2026** veut un jeu moins plat : rencontres
+La dernière demande du **28 novembre 2026** trouve le jeu trop automatique :
+il faut davantage d'interactions et une vraie possibilité de tomber, modérée
+et contrôlée par le joueur. Le primaire devient **JUMP → WAIT → GRAB → READY**.
+Le départ reste assisté ; toute réception exige une nouvelle pression GRAB dans
+une fenêtre généreuse. Les trois premières prises ont une fenêtre plus large,
+sans réception automatique cachée. Maintenir JUMP, répéter une touche ou un
+click synthétique après pointerdown ne doit pas armer la prise. Un GRAB validé
+ne programme jamais le saut suivant. Un oubli ou un appui nettement mal placé
+peut entraîner la vraie chute, l'eau et les requins ; le premier secours par
+monde reste gratuit. Les bons timings annoncés doivent prendre des deux tailles.
+Tester séparément réussite volontaire, vrais ratés, correction d'un appui précoce,
+maintien, pause et bords de fenêtre ; rapporter honnêtement les taux des grilles
+d'appuis, sans exiger que tout appui aléatoire réussisse.
+
+La demande précédente du même jour veut un jeu moins plat : rencontres
 variées, singe qui aide réellement à lancer plus haut, mouvements plus naturels,
 oiseaux et détails amusants. Une chute doit aller jusqu'à l'eau, puis montrer
 le personnage en surface et un requin qui le mange, sans sang. Garder un échec
@@ -34,7 +48,8 @@ la prise change les vitesses sans repositionner le COM. Mesurer les deux vraies
 paumes avant admission. Le bouton SALTO en vol commande une manœuvre angulaire
 assistée et continue, avec groupé puis extension ; documenter cette aide de jeu
 sans la présenter comme une conservation parfaite du moment angulaire.
-Un appui trop tardif doit rester sans danger. Aucun salto imposé au vol normal.
+Un appui SALTO trop tardif reste ignoré. Une prise GRAB manquée peut faire tomber.
+Aucun salto imposé au vol normal.
 La portée doit rester respectée pendant tout l'attachement, y compris un cycle
 après une figure. Une prise juste au premier contact ne valide pas la suspension ;
 ne pas remplacer la contrainte par un gainage visuel qui expire après un délai.

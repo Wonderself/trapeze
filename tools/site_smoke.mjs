@@ -81,6 +81,15 @@ try{
   await page.waitForFunction(()=>window.__game.state().mode==='playing');
   assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'JUMP','jump action has no visible label');
   assert(!(await page.locator('#flipBtn').isVisible()),'Salto must stay hidden before flight');
+  await page.evaluate(()=>{
+   const button=document.getElementById('tapBtn');window.__sitePrimaryFrames={};
+   const record=()=>{
+    const label=button.querySelector('.action-label'),name=label.textContent.trim();if(window.__sitePrimaryFrames[name])return;
+    const rect=element=>{const r=element.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
+    window.__sitePrimaryFrames[name]={button:rect(button),label:rect(label),disabled:button.getAttribute('aria-disabled'),ready:button.classList.contains('catch-ready'),armed:button.classList.contains('catch-armed')};
+   };
+   window.__sitePrimaryObserver=new MutationObserver(record);window.__sitePrimaryObserver.observe(button,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','aria-disabled']});record();
+  });
   const beforeJump=await page.evaluate(()=>window.__game.state());
   const jumpBox=await page.locator('#tapBtn').boundingBox();
   assert(jumpBox&&jumpBox.width>=44&&jumpBox.height>=44,'jump action must be a real touch target');
@@ -107,11 +116,33 @@ try{
    await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }else{await page.locator('#flipBtn').focus();await page.keyboard.press('Enter');}
   await page.waitForFunction(()=>document.getElementById('flipBtn').classList.contains('flip-active'),null,{timeout:1000});
+  // Read the actual visible cue. The UI test never calls an automatic catch
+  // helper or uses a hidden planner time to make the second native action.
+  await page.waitForFunction(()=>document.querySelector('#tapBtn .action-label').textContent==='GRAB'&&document.getElementById('tapBtn').classList.contains('catch-ready'),null,{timeout:8000});
+  assert.equal(await page.locator('#tapBtn').getAttribute('aria-label'),'Grab','ready action is not named Grab');
+  const grabBox=await page.locator('#tapBtn').boundingBox();
+  assert(grabBox&&grabBox.width>=44&&grabBox.height>=44,'Grab is not a real touch target');
+  if(touch){
+   await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:grabBox.x+grabBox.width/2,y:grabBox.y+grabBox.height/2}]});
+   await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{await page.locator('#tapBtn').focus();await page.keyboard.press('Space');}
+  await page.waitForFunction(()=>document.getElementById('tapBtn').classList.contains('catch-armed')&&document.querySelector('#tapBtn .action-label').textContent==='READY',null,{timeout:1000});
+  assert(await page.evaluate(()=>window.__game.state().grabArmed),'native Grab did not arm the physical catch');
   await page.waitForFunction(active=>window.__game.state().active>active,beforeJump.active,{timeout:8000});
   const afterJump=await page.evaluate(()=>window.__game.state());
   assert.equal(afterJump.lives,beforeJump.lives,'the first Jump plus optional Salto consumed a life');
   assert.equal(afterJump.netSaves,beforeJump.netSaves,'the first Jump plus optional Salto fell into the net instead of catching');
-  assert(!afterJump.jumpQueued,'one physical tap queued an extra unwanted jump');
+  assert(!afterJump.jumpQueued,'Grab also queued an extra unwanted jump');
+  assert.equal(afterJump.primaryAction,'jump','the catch did not restore the Jump action');
+  const primaryFrames=await page.evaluate(()=>{window.__sitePrimaryObserver.disconnect();return window.__sitePrimaryFrames});
+  for(const name of ['WAIT','GRAB','READY']){
+   const frame=primaryFrames[name];assert(frame,`${name} cue was never displayed`);
+   const r=frame.button,label=frame.label;
+   assert(r.w>=44&&r.h>=44&&r.x>=0&&r.y>=0&&r.x+r.w<=width&&r.y+r.h<=height,`${name} action clipped at ${width}x${height}`);
+   assert(label.x>=r.x+2&&label.x+label.w<=r.x+r.w-2,`${name} label is cut off at ${width}x${height}`);
+   assert.equal(frame.disabled,name==='GRAB'?'false':'true',`${name} accessibility state is unclear`);
+  }
+  assert(primaryFrames.GRAB.ready&&primaryFrames.READY.armed,'Grab window and accepted feedback were not distinct');
   if(touch)await touchSession.detach();
   await page.locator('#pauseBtn').click();
   assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','pause action failed');
@@ -123,14 +154,14 @@ try{
   assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','closing settings resumed the game unexpectedly');
   await page.locator('#resumeBtn').click();
   if((await page.evaluate(()=>window.__game.state().mode))!=='playing')failures.push(`resume failed ${width}x${height}`);
-  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/JUMP|SALTO/g,'').replace(/[\d❤●\s,.+x×—-]/g,''));
+  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/JUMP|SALTO|GRAB|WAIT|READY|LATE/g,'').replace(/[\d❤●\s,.+x×—-]/g,''));
   if(gameplayCopy)failures.push(`unrequested gameplay text ${width}x${height}: ${gameplayCopy}`);
   await page.evaluate(()=>window.__game.toMenu());
   await page.locator('#settingsBtn').click();
   await page.locator('#dailyBtn').click();
   assert(await page.evaluate(()=>window.__game.state().mode==='playing'&&window.__game.daily().active&&!document.getElementById('settingsDialog').open),'daily run did not close settings and start');
   await page.evaluate(()=>window.__game.toMenu());
-  results.push({viewport:`${width}x${height}`,menu:'PASS',jumpSaltoPauseResume:'PASS'});
+  results.push({viewport:`${width}x${height}`,menu:'PASS',jumpSaltoGrabPauseResume:'PASS',primaryStates:['WAIT','GRAB','READY']});
   await context.close();
  }
  // Intermediate screens and orientation changes reuse the same portrait bitmaps.

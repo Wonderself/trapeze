@@ -5,6 +5,7 @@ import { prepareCharacterSurfaces } from './character-surfaces.js';
 import { createWorld } from './world.js';
 import { createCourse, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
+import {createCatchControl,beginCatchFlight,readCatchControl,requestCatch,consumeCatch,missCatch} from './catch-control.js';
 import { createMonkeyGuide } from './monkey-guide.js';
 import { createWaterFall } from './water-fall.js';
 import { createHero, poseHero, GRIP_Y, COM_Y, getCOM, getInertia } from './player.js';
@@ -422,13 +423,14 @@ let hero = createHero('marc');
 const playableHeroes = new Map([['marc', hero]]);
 scene.add(hero);
 
+const CATCH=createCatchControl();
 const G = {
   mode: 'menu', char: 'marc',
   com: new THREE.Vector3(), comVelocity: new THREE.Vector3(),
   body: { length: BODY_REST_LENGTH * 0.92, restLength: BODY_REST_LENGTH * 0.92, lengthV: 0, angle: -0.8, omega: 0 },
   charge: 0, attitude: -0.8, angularMomentum: 0, tuckFraction: 0, tuckWanted: false,
   figureArmed: false, figureCharge: 0, preparedRelease: false, trickStartedAt: 0,
-  jumpQueued: false, jumpQueuedAtSim: 0, releaseCount: 0, lastJumpWait: 0, attachAtSim: 0,
+  grabCueFlightId:-1,jumpQueued: false, jumpQueuedAtSim: 0, releaseCount: 0, lastJumpWait: 0, attachAtSim: 0,
   flipRequested: false, flipCompleted: false, flipPlan: null, flipStartedAt: 0, flipReserve: 1,
   monkeyContactTime:0,monkeyContactActive:-1,launchPower: 0, launchEncounter: null, launchApex: -Infinity, ringPasses: 0, ringAttempts: 0, lastRing: null,
   diveQueued:false,fallAt: 0, fallPose: null, waterAt: 0, waterPose: null, waterEntry: null, waterImpactSpeed: 0, waterStage: '', lastWaterFall: null,
@@ -589,6 +591,7 @@ function refreshDaily() {
 function enterMenu() {
   G.mode = 'menu';
   clearHeldInputs();
+  Object.assign(CATCH,createCatchControl());
   monkeyGuide.reset(); waterFall.reset();
   hero.visible = false;
   menuGroup.visible = false;
@@ -756,7 +759,8 @@ function startGame(daily) {
   G.score = 0; lastScore = -1; G.combo = 0; G.comboT = 0; G.lives = 3;
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
   G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = .85;
-  G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
+  Object.assign(CATCH,createCatchControl());
+  G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
   G.flipRequested = G.flipCompleted = false; G.flipPlan = null; G.flipReserve = 1;
   monkeyGuide.reset(); waterFall.reset(); G.waterEntry = null; G.launchPower = 0; G.launchEncounter = null; G.lastWaterFall = null; G.ringPasses = G.ringAttempts = 0; G.lastRing = null;
   G.releasePose = G.incomingPose = null; G.preparedRelease = false;
@@ -795,7 +799,7 @@ function startGame(daily) {
   tapBtn.classList.add('on');
   lastInputT = G.t;
   app.focus({ preventScroll: true });
-  refreshHUD();
+  refreshHUD();updateControlCue();
 }
 function awardMedals() {
   for (let w = 0; w < NWORLDS; w++) {
@@ -853,12 +857,20 @@ function showOver() {
 
 /* ══════════════ TAP JUMP / OPTIONAL IN-FLIGHT SALTO ══════════════ */
 function requestJump() {
-  if(G.mode!=='playing'||!['swing','fly'].includes(G.state))return false;
+  if(G.mode!=='playing'||G.state!=='swing')return false;
   initAudio();lastInputT=G.t;G.diveQueued=false;
   if(!G.jumpQueued){G.jumpQueued=true;G.jumpQueuedAtSim=G.simT;sfx.click();vibrate(8);if(bars[G.active]?.encounter?.type==='monkey')sfx.monkey();}
   tapBtn.classList.add('queued');tapBtn.setAttribute('aria-label','Jump queued');
   return true;
 }
+function requestGrab(){
+  if(G.mode!=='playing'||G.state!=='fly')return false;
+  initAudio();lastInputT=G.t;G.diveQueued=false;
+  const accepted=requestCatch(CATCH,G.flyT);
+  if(accepted){sfx.grabArm();vibrate(10);}else if(CATCH.reason==='too-early'||CATCH.reason==='too-late'){sfx.grabEarly();vibrate(4);}
+  updateControlCue();return accepted;
+}
+function primaryAction(){return G.state==='fly'?requestGrab():requestJump();}
 function availableSalto() {
   if(G.mode!=='playing'||G.state!=='fly'||G.flipRequested||!G.flipReserve)return null;
   return createSalto({angle:G.attitude,omega:G.angularMomentum/bodyInertia(G.tuckFraction,heroScale()),targetAngle:G.plannedCatchAngle,remaining:G.flyDur-G.flyT});
@@ -872,7 +884,7 @@ function requestFlip() {
 function handleDown(source='script') {
   if(G.mode!=='playing')return;
   if(heldInputs.has(source))return;
-  heldInputs.add(source);G.holding=true;requestJump();
+  heldInputs.add(source);G.holding=true;primaryAction();
 }
 function handleUp(source='script') {
   heldInputs.delete(source);G.holding=heldInputs.size>0;
@@ -896,12 +908,12 @@ function pointerUp(e){if(e.pointerId!==activePointerId)return;activePointerId=nu
 app.addEventListener('pointerdown',pointerDown);
 tapBtn.addEventListener('pointerdown',e=>{e.stopPropagation();pointerDown(e);});
 addEventListener('pointerup',pointerUp);addEventListener('pointercancel',pointerUp);
-tapBtn.addEventListener('keydown',e=>{if((e.code==='Enter'||e.code==='Space')&&!e.repeat){e.preventDefault();e.stopPropagation();handleDown('tap-keyboard');}});
+tapBtn.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)handleDown('tap-keyboard');}});
 tapBtn.addEventListener('keyup',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();handleUp('tap-keyboard');}});
-tapBtn.addEventListener('click',e=>{if(e.detail===0)requestJump();});
+tapBtn.addEventListener('click',e=>{if(e.detail===0)primaryAction();});
 flipBtn?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();requestFlip();});
 flipBtn?.addEventListener('click',e=>{if(e.detail===0)requestFlip();});
-flipBtn?.addEventListener('keydown',e=>{if((e.code==='Enter'||e.code==='Space')&&!e.repeat){e.preventDefault();e.stopPropagation();requestFlip();}});
+flipBtn?.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)requestFlip();}});
 flipBtn?.addEventListener('keyup',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();}});
 
 /* ══════════════ GAMEPAD — button A = grip/release (same as Space), d-pad/stick to navigate ══════════════ */
@@ -1023,11 +1035,12 @@ function motionContext() {
   else if (G.mode === 'playing' && G.state === 'water') phase = 'water';
   else if (G.mode === 'playing' && catchAge < 0.45) phase = 'catch';
   else if (G.mode === 'playing' && anticipation > 0.12) phase = 'anticipation';
+  const grab=readCatchControl(CATCH,G.flyT,G.mode==='playing'&&G.state==='fly');
   const encounter = bars[G.active]?.encounter;
   const easeLoad=v=>{const q=Math.max(0,Math.min(1,v));return q*q*(3-2*q);};
   const monkeyCharge = encounter?.type === 'monkey' && G.state === 'swing' ? .65*easeLoad((G.simT-G.attachAtSim)/.72)+.35*(G.jumpQueued?easeLoad((G.simT-G.jumpQueuedAtSim)/.22):0) : 0;
   const gripPoint = receiver ? bobPos(receiver) : null;
-  return { phase, encounter, monkeyCharge, lookTarget:encounter?.type==='monkey'?monkeyGuide.group.position.clone().add(new THREE.Vector3(0,.4,0)):null, launchPower:G.launchPower, fallAge:Math.max(0,G.simT-G.fallAt),fallPose:G.fallPose,waterAge:G.state==='water'?Math.max(0,G.simT-G.waterAt):0,waterPose:G.waterPose,waterPhase:waterFall.state?.phase||'impact',waterImpactSpeed:G.waterImpactSpeed,sharkTarget:waterFall.state?.sharkTarget,waterDepth:Math.max(0,SEA_Y-G.com.y), flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
+  return { phase, grabReady:grab.ready,grabArmed:grab.armed,grabAge:grab.age,catchRequested:grab.armed,grabQuality:CATCH.lastCatch?.quality||null, encounter, monkeyCharge, lookTarget:encounter?.type==='monkey'?monkeyGuide.group.position.clone().add(new THREE.Vector3(0,.4,0)):null, launchPower:G.launchPower, fallAge:Math.max(0,G.simT-G.fallAt),fallPose:G.fallPose,waterAge:G.state==='water'?Math.max(0,G.simT-G.waterAt):0,waterPose:G.waterPose,waterPhase:waterFall.state?.phase||'impact',waterImpactSpeed:G.waterImpactSpeed,sharkTarget:waterFall.state?.sharkTarget,waterDepth:Math.max(0,SEA_Y-G.com.y), flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
     bodySwingAngle: G.body.angle, bodySwingOmega: G.body.omega, bodyLength: G.body.length, bodyRestLength: G.body.restLength, bodyLengthRate: G.body.lengthV,
     attitudeAngle: G.attitude, attitudeOmega: G.angularMomentum / bodyInertia(G.tuckFraction, heroScale()), plannedCatchAngle: G.plannedCatchAngle || 0, physicalInertia: bodyInertia(G.tuckFraction, heroScale()), angularMomentum: G.angularMomentum,
     holding: G.holding, autoBalance:G.mode==='playing'&&G.state==='swing', jumpQueued:G.jumpQueued, flipRequested:G.flipRequested, pump: G.charge, anticipation, releaseAnticipation: G.releaseAnticipation,
@@ -1065,7 +1078,7 @@ function releaseBar(plan=launchPlan()) {
   G.lastFlips = G.lastFlipBonus = 0; G.windOff = 0;
   const before = { x: G.comVelocity.x, y: G.comVelocity.y };
   G.grade = plan.quality; G.flyMode = 'catch'; G.flyNext = G.active + 1;
-  G.flyDur = plan?.duration || 1.1; G.plannedCatchAngle = plan?.reach.angle || 0;
+  G.flyDur = plan?.duration || 1.1; beginCatchFlight(CATCH,G.releaseCount,G.flyDur,G.active+G.lap*NBARS); G.plannedCatchAngle = plan?.reach.angle || 0;
   G.flightVelocity.set(plan?.vx ?? before.x, plan?.vy ?? before.y, 0); G.comVelocity.copy(G.flightVelocity);
   G.launchImpulse = plan?.impulseVector || { x: 0, y: 0 }; G.releaseImpulse = plan?.impulse || 0;
   const inertia = bodyInertia(0, heroScale()), oldMomentum = G.angularMomentum;
@@ -1111,6 +1124,7 @@ function lapComplete() {
 }
 
 function doCatch(ci) {
+  const intent=consumeCatch(CATCH,G.flyT);if(!intent)return false;G.grade=intent.quality;
   const caught = bars[ci], oldTheta = caught.theta, oldCOM = G.com.clone(), beforeVisualCOM = getCOM(hero).clone(), fromW = bars[G.active].w;
   G.catchCOMBefore = oldCOM.toArray(); G.catchVisualCOMBefore = beforeVisualCOM.toArray();
   G.incomingPose = clonePose(hero.userData.motionState);
@@ -1154,6 +1168,7 @@ function startDive(){
 }
 function beginFall() {
   if(G.state==='fumble'||G.state==='water')return;
+  missCatch(CATCH);
   G.diveQueued=false;G.fallFov=camera.fov;G.fallPose=clonePose(hero.userData.motionState);G.fallAt=G.simT;G.jumpQueued=false;G.state='fumble';G.netBounce=false;
   G.vel.copy(G.comVelocity);G.flipPlan=null;G.flipRequested=G.flipCompleted=false;G.trick=false;
   waterFall.begin({position:hero.position.clone(),velocity:G.vel.clone(),seaY:SEA_Y,reducedMotion:reduceMotion()});
@@ -1236,7 +1251,7 @@ function physics(dt) {
     if (next) {
       const point = freeBarPoint(next, now, L), reach = reachEnvelope(point, G.com, G.comVelocity, G.active, heroScale());
       const alignment = Math.abs(Math.atan2(Math.sin(G.attitude - reach.angle), Math.cos(G.attitude - reach.angle)));
-      if (G.flyT >= G.flyDur - 0.055 && reach.reachable && gripAlignmentAllowed(reach.radius, alignment, G.active, heroScale())) {
+      if (CATCH.armed && G.flyT >= G.flyDur - 0.055 && reach.reachable && gripAlignmentAllowed(reach.radius, alignment, G.active, heroScale())) {
         // Admission uses the actual articulated palms, after the unconstrained
         // reaching pose. Never manufacture a zero by first snapping into grip.
         poseHero(hero, G.t, 'fly', 0, motionContext());
@@ -1255,7 +1270,7 @@ function physics(dt) {
     if(feet<=SEA_Y){
       G.state='water';G.waterAt=G.simT;G.waterPose=clonePose(hero.userData.motionState);G.waterImpactSpeed=Math.hypot(G.vel.x,G.vel.y);
       G.waterEntry={position:G.com.clone(),velocity:G.vel.clone(),angle:G.attitude,omega:G.angularMomentum/inertia};
-      waterFall.impact({position:new THREE.Vector3(G.com.x,SEA_Y,0)});sfx.splash();trail.visible=false;
+      waterFall.impact({position:new THREE.Vector3(G.com.x,SEA_Y,0),velocity:G.vel.clone()});sfx.splash();trail.visible=false;
     }
   } else if (G.state === 'water') {
     const age=G.simT-G.waterAt,entry=sampleWaterEntry(G.waterEntry,age,SEA_Y);
@@ -1304,18 +1319,28 @@ const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 32), 
 landingHalo.visible = false; scene.add(landingHalo);
 let previewTimer = 0, previewPlan = null;
 function updateControlCue(){
-  const playing=G.mode==='playing',flying=playing&&G.state==='fly';
+  const playing=G.mode==='playing',flying=playing&&G.state==='fly',grab=readCatchControl(CATCH,G.flyT,flying);
   tapBtn.classList.toggle('on',playing&&['swing','fly'].includes(G.state));
   tapBtn.classList.toggle('queued',G.jumpQueued);tapBtn.classList.toggle('flying',flying);
-  tapBtn.setAttribute('aria-label',G.jumpQueued?'Jump queued':flying?'Jump — queue the next jump':'Jump');
-  tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
+  const progress=grab.armed?1:!flying?0:G.flyT<CATCH.openAt?G.flyT/Math.max(.01,CATCH.openAt):(CATCH.closeAt-G.flyT)/Math.max(.01,CATCH.closeAt-CATCH.openAt);
+  tapBtn.style.setProperty('--grab-progress',String(Math.max(0,Math.min(1,progress))));
+  if(grab.ready&&G.grabCueFlightId!==CATCH.flightId){G.grabCueFlightId=CATCH.flightId;sfx.grabReady();}
+  const late=flying&&!grab.armed&&!grab.ready&&G.flyT>CATCH.openAt;
+  tapBtn.classList.toggle('catch-mode',flying);tapBtn.classList.toggle('catch-ready',grab.ready);tapBtn.classList.toggle('catch-armed',grab.armed);tapBtn.classList.toggle('catch-late',late);
+  const label=flying?(grab.armed?'READY':grab.ready?'GRAB':late?'LATE':'WAIT'):'JUMP';
+  const text=tapBtn.querySelector('.action-label');if(text)text.textContent=label;
+  tapBtn.setAttribute('aria-label',flying?(grab.armed?'Ready — grab armed':grab.ready?'Grab':late?'Late — too late, missed the bar':'Wait — grab not available'):G.jumpQueued?'Jump queued':'Jump');
+  tapBtn.setAttribute('aria-disabled',String(flying&&!grab.ready));tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
+  tapBtn.title=flying?'Grab the next bar — Space / Enter':'Jump — Space / Enter';
   if(flipBtn){const available=!!availableSalto();flipBtn.classList.toggle('on',flying);flipBtn.classList.toggle('flip-active',G.flipRequested);flipBtn.disabled=!available;flipBtn.setAttribute('aria-label',available?'Salto':G.flipRequested?'Salto active':'Salto unavailable — too late');}
   trajectory.visible=false;landingHalo.visible=false;ui.timingCue.style.display='none';ui.timingCue.textContent='';
   previewPlan=playing&&G.state==='swing'?launchPlan():null;
-  const ready=!!previewPlan;ui.timingCue.classList.toggle('ready',ready);tapBtn.classList.toggle('ready',ready);
+  const ready=!!previewPlan;ui.timingCue.classList.toggle('ready',ready);tapBtn.classList.toggle('ready',!flying&&ready);
   if(ready&&G.jumpQueued){
     for(let i=0;i<25;i++){const t=previewPlan.duration*i/24;previewPoints[i*3]=G.com.x+previewPlan.vx*t+.5*G.wind*.12*t*t;previewPoints[i*3+1]=G.com.y+previewPlan.vy*t-.5*GF*t*t;previewPoints[i*3+2]=.08;}
-    previewGeometry.attributes.position.needsUpdate=true;trajectory.visible=true;landingHalo.position.set(previewPlan.target.x,previewPlan.target.y,.08);landingHalo.visible=true;
+    previewGeometry.attributes.position.needsUpdate=true;trajectory.visible=true;landingHalo.position.set(previewPlan.target.x,previewPlan.target.y,.08);landingHalo.rotation.y=0;landingHalo.visible=true;
+  }else if(grab.ready){
+    const target=bobPos(bars[G.flyNext]);landingHalo.position.copy(target);landingHalo.rotation.y=Math.PI/2;landingHalo.visible=true;
   }
 }
 
@@ -1462,6 +1487,7 @@ window.__game = {
   encounter: () => ({current:bars[G.active]?.encounter,launch:G.launchEncounter,launchId:G.releaseCount,launchAt:G.releaseAt,power:G.launchPower,apexObserved:G.launchApex,apexPredicted:G.flyFrom.y+G.flightVelocity.y**2/(2*GF),targetCOM:G.launchTargetCOM,impulse:G.launchImpulse,wind:G.flightWindAccel,releaseCOM:G.flyFrom.toArray(),velocity:G.flightVelocity.toArray(),gravity:GF,duration:G.flyDur,physicalContactTime:G.monkeyContactTime,monkeyAtLaunch:G.launchMonkeyContact,monkey:monkeyGuide.debug(),ringPasses:G.ringPasses,ringAttempts:G.ringAttempts,lastRing:G.lastRing}),
   waterFall: () => ({...waterFall.debug(),last:G.lastWaterFall,waterAge:G.state==='water'?G.simT-G.waterAt:0,entry:G.waterEntry?{position:G.waterEntry.position.toArray(),velocity:G.waterEntry.velocity.toArray(),angle:G.waterEntry.angle,omega:G.waterEntry.omega}:null,heroVisible:hero.visible,com:G.com.toArray(),velocity:G.comVelocity.toArray()}),
   feel: () => flightFeel.debug(),
+  catchControl: () => readCatchControl(CATCH,G.flyT,G.mode==='playing'&&G.state==='fly'),
   flip: requestFlip,
   dive: startDive,
   forceMissForTest: () => {if(G.mode==='playing')beginFall();},
@@ -1474,6 +1500,7 @@ window.__game = {
   action: () => { handleDown(); handleUp(); },
   state: () => ({
     mode: G.mode, state: G.state, active: G.active, score: G.score, lives: G.lives, t: +G.t.toFixed(2),
+    grabReady:readCatchControl(CATCH,G.flyT,G.mode==='playing'&&G.state==='fly').ready,grabArmed:G.state==='fly'&&CATCH.armed,primaryAction:G.state==='fly'?'grab':'jump',
     combo: G.combo, grade: G.grade, holding: G.holding, jumpQueued:G.jumpQueued,jumpWait:G.jumpQueued?G.simT-G.jumpQueuedAtSim:0,releaseCount:G.releaseCount,jumpId:G.releaseCount,lastJumpWait:G.lastJumpWait,flipAvailable:!!availableSalto(),flipRequested:G.flipRequested,flipCompleted:G.flipCompleted, flyMode: G.flyMode, figureArmed: G.figureArmed, preparedRelease: G.preparedRelease, tuck: G.tuckFraction,
     flips: G.lastFlips, flipBonus: G.lastFlipBonus,
     theta: bars[G.active] ? bars[G.active].theta : 0, omega: bars[G.active] ? bars[G.active].omega : 0,
@@ -1557,7 +1584,7 @@ window.__game = {
   warp: (i) => {  // test helper: jump to bar i (camera snaps along)
     if (G.mode !== 'playing') return;
     i = Math.max(0, Math.min(NBARS - 1, i));
-    clearHeldInputs(); monkeyGuide.reset(); waterFall.reset(); hero.visible=true; G.waterEntry=null; previewTimer = 0; previewPlan = null;
+    clearHeldInputs(); Object.assign(CATCH,createCatchControl()); G.grabCueFlightId=-1; monkeyGuide.reset(); waterFall.reset(); hero.visible=true; G.waterEntry=null; previewTimer = 0; previewPlan = null;
     G.active = i; G.state = 'swing'; G.armed = false; G.holding = false;
     G.netBounce = false; G.windOff = 0; G.world = bars[i].w; G.catchAt = G.releaseAt = -1e6; G.trickAngle = 0; G.trickVelocity = 0;
     trail.visible = false;
@@ -1566,7 +1593,7 @@ window.__game = {
     resetSuspension(b, -0.6);
     snapPlayCamera();
     ui.worldTag.textContent = WORLD_NAMES[G.world].toUpperCase();
-    setAudioWorld(G.world);
+    setAudioWorld(G.world);updateControlCue();
   },
   pick: (c) => selectChar(c),
   menu: () => ({
@@ -1604,7 +1631,7 @@ function frame(now) {
   G.timeScale+=(desiredTimeScale-G.timeScale)*Math.min(1,dt*9);
   const sdt = dt * G.timeScale;
 
-  world.update(G.t,{hero:hero.position,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter});
+  world.update(G.t,{hero:hero.position,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind});
   world.applyMood(stage, G.mode === 'playing' ? hero.position.x : PODX);
   // Moving targets must be current before flight/catch physics, but visible
   // ropes and bars are laid out after the pendulum step to avoid a frame of lag.

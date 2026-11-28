@@ -116,8 +116,28 @@ export function createShoeGeometry(sole = false) {
       const u = seg / segments, phi = u * Math.PI * 2;
       const y = sole ? -.145 + .007 * Math.cos(phi) : Math.max(-.143, cy + ry * Math.cos(phi));
       positions.push(rx * Math.sin(phi) * (sole ? 1.018 : 1), y, z); uv.push(u, t);
-      if (ring < rings && seg < segments) { const a = ring * (segments + 1) + seg, b = a + segments + 1; index.push(a, a + 1, b, a + 1, b + 1, b); }
+      if (ring < rings && seg < segments) { const a = ring * (segments + 1) + seg, b = a + segments + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
+    }
+  }
+  // Heel and toe are actual closed surfaces. The old open, inward-facing
+  // longitudinal shell could read as a black hole when the sole faced camera.
+  for(const end of[0,1]){
+    const center=positions.length/3,z=end?.163:-.075,cy=sole?-.145:end?-.128:-.113;
+    positions.push(0,cy,z);uv.push(.5,end);
+    const start=end?rings*(segments+1):0;
+    for(let seg=0;seg<segments;seg++){
+      if(end)index.push(center,start+seg+1,start+seg);else index.push(center,start+seg,start+seg+1);
     }
   }
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(index); geometry.computeVertexNormals(); return geometry;
+}
+
+export function addShoeFlexMorph(geometry) {
+  const position=geometry.attributes.position,flex=position.clone();
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i),weight=THREE.MathUtils.smoothstep(z,.055,.115),angle=-.12*weight,c=Math.cos(angle),s=Math.sin(angle),dy=y+.126,dz=z-.075;
+    flex.setXYZ(i,x,-.126+dy*c-dz*s,.075+dy*s+dz*c);
+  }
+  const bent=geometry.clone();bent.setAttribute('position',flex);bent.computeVertexNormals();
+  geometry.morphAttributes.position=[flex];geometry.morphAttributes.normal=[bent.attributes.normal];geometry.morphTargetsRelative=false;bent.dispose();return geometry;
 }

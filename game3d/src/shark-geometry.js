@@ -85,11 +85,13 @@ export function createShark(assets){
   const mouth=add(g.mouth,m.inside);mouth.position.set(1.50,-.17,0);mouth.scale.set(.46,.045,.305);
   for(const side of[-1,1]){const eye=add(g.eye,m.eye);eye.position.set(1.28,.125,side*.365);eye.scale.set(1,.8,.64);}
   const mouthPoint=new THREE.Object3D();mouthPoint.position.copy(mouth.position);root.add(mouthPoint);
+  const dorsalPoint=new THREE.Object3D();dorsalPoint.position.set(-.33,1.13,0);root.add(dorsalPoint);
   function pose(time,gape=0,energy=1){
     tail.rotation.y=Math.sin(time*8.5)*.28*energy;
+    tail.rotation.x=Math.sin(time*8.5-.55)*.045*energy;
     jaw.rotation.z=-clamp(gape,0,1)*.88;
     mouth.position.y=-.17-gape*.15;mouth.scale.y=.045+gape*.26;
     mouthPoint.position.copy(mouth.position);
   }
-  return {root,tail,jaw,mouth,mouthPoint,pose};
+  return {root,tail,jaw,mouth,mouthPoint,dorsalPoint,pose};
 }

@@ -52,6 +52,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text() + ' [' + ((m.location() && m.location().url) || '') + ']'); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  await page.addInitScript(()=>{
+    // Positive-route driver presses a fresh GRAB a quarter-second before
+    // contact. Separate negative cases deliberately never call this helper.
+    window.__catchCentral=()=>{
+      if(!window.__game)return false;
+      const state=__game.state(),control=__game.catchControl();
+      if(state.state==='fly'&&!control.armed&&__game.motion().flightT>=Math.max(control.openAt,control.closeAt-.23)&&__game.motion().flightT<=control.closeAt){__game.action();return true;}
+      return false;
+    };
+  });
+
 
   await page.goto(`${origin}/index.html`, { waitUntil: 'load' });
 
@@ -238,7 +249,7 @@ try {
   results.u_cueReach=await page.evaluate(()=>new Promise(res=>{
     __game.start('marc');__game.down();__game.up();const acknowledged=__game.state().jumpQueued;
     const deadline=performance.now()+18000,phases=new Set();let released=null,maxRootRoll=0,maxPoseSpin=0,maxPitch=0,minKnee=Infinity,maxKnee=-Infinity,minAir=Infinity,maxAir=-Infinity,ballisticError=0;
-    const check=()=>{const state=__game.state(),motion=__game.motion();phases.add(motion.phase);
+    const check=()=>{__catchCentral();const state=__game.state(),motion=__game.motion();phases.add(motion.phase);
       maxRootRoll=Math.max(maxRootRoll,Math.abs(motion.rootRotation));maxPoseSpin=Math.max(maxPoseSpin,Math.abs(motion.pose?.spin||0));maxPitch=Math.max(maxPitch,Math.abs(motion.pose?.pitch||0));
       for(const k of motion.pose?.knees||[]){minKnee=Math.min(minKnee,k);maxKnee=Math.max(maxKnee,k);}
       if(state.state==='fly'){
@@ -288,7 +299,7 @@ try {
   // Even a tap on the returning swing is buffered and caught safely.
   results.u_apex=await page.evaluate(()=>new Promise(res=>{
     __game.start('marc');let requested=false,queued=false;const deadline=performance.now()+24000;
-    const check=()=>{const s=__game.state();
+    const check=()=>{__catchCentral();const s=__game.state();
       if(!requested&&s.state==='swing'&&s.theta>.2&&s.omega<-.2){__game.down();__game.up();requested=true;queued=__game.state().jumpQueued;}
       if(requested&&s.active===1){const out={queued,caught:true,lives:s.lives,netSaves:s.netSaves,contact:__game.flight(),motion:__game.motion()};__game.toMenu();return res(out);}
       if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);
@@ -308,23 +319,32 @@ try {
   await page.waitForFunction(()=>!!window.__game);
   // Progress using a tap after each actual catch, with no access to ready.
   results.a_perfect=await page.evaluate(()=>{
-    window.__manual=true;__game.setRender(false);__game.start('claire');let requested=-1;
-    for(let frame=0;frame<60*180;frame++){
-      __tick();const s=__game.state();
-      if(s.state==='swing'&&requested!==s.active){__game.action();requested=s.active;}
-      if(s.state==='fly'&&s.grade==='perfect'){window.__manual=false;return'perfect';}
+    window.__manual=true;__game.setRender(false);__game.start('claire');__game.action();
+    for(let frame=0;frame<60*30;frame++){
+      __tick();__catchCentral();const s=__game.state();
+      if(s.active===1&&s.state==='swing'){window.__manual=false;return s.grade;}
       if(s.lives<3||s.netSaves>0||s.mode!=='playing')break;
     }
     window.__manual=false;return'timeout';
   });
   results.a_perfectAt=await page.evaluate(()=>__game.state().active);
 
-  // Primary JUMP in flight queues the NEXT transfer and never performs Salto.
+  // The primary in flight means GRAB, never Salto or a queued next JUMP.
   results.c_flip=await page.evaluate(()=>new Promise(res=>{
-    let pressed=false,momentumGap=0,maxTuck=0;const initial=__game.state().active,deadline=performance.now()+7000;
+    __game.start('marc');__game.action();let pressed=false,momentumGap=0,maxTuck=0;
+    const deadline=performance.now()+9000;
     const check=()=>{const s=__game.state(),m=__game.motion();maxTuck=Math.max(maxTuck,s.tuck);
       if(!pressed&&s.state==='fly'&&__game.flight().progress>.5){const before=m.angularMomentum;__game.action();momentumGap=Math.abs(__game.motion().angularMomentum-before);pressed=true;}
-      if(pressed&&s.active>initial&&s.state==='swing')return res({flips:s.flips,bonus:s.flipBonus,queuedNext:s.jumpQueued,contact:__game.flight(),rig:__game.rig(),motion:__game.motion(),momentumGap,maxTuck});
+      if(pressed&&s.active===1&&s.state==='swing')return res({flips:s.flips,bonus:s.flipBonus,noNextQueued:!s.jumpQueued&&s.releaseCount===1,control:__game.catchControl(),contact:__game.flight(),rig:__game.rig(),motion:__game.motion(),momentumGap,maxTuck});
+      if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);
+    };check();
+  }));
+
+  // Keeping the original JUMP pressed is not a second, voluntary GRAB.
+  results.u_noGrab=await page.evaluate(()=>new Promise(res=>{
+    __game.start('marc');__game.down('held-jump');let sawFlight=false;const deadline=performance.now()+14000;
+    const check=()=>{const s=__game.state();sawFlight ||= s.state==='fly';
+      if(sawFlight&&s.state==='fumble'){const out={sawFlight,state:s,control:__game.catchControl()};__game.up('held-jump');__game.toMenu();return res(out);}
       if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);
     };check();
   }));
@@ -332,7 +352,7 @@ try {
   async function saltoCase(fraction){return page.evaluate(fraction=>new Promise(res=>{
     __game.start('marc');__game.action();let pressed=false,available=false,capture=null,caughtAt=0,previous=null,turn=0,maxStep=0,maxPostHands=0,maxPostCOM=0,ballisticError=0;
     const deadline=performance.now()+16000;
-    const check=()=>{const s=__game.state(),m=__game.motion();
+    const check=()=>{__catchCentral();const s=__game.state(),m=__game.motion();
       const angle=m.rig?.bodyWorldAngle;
       if(s.state==='fly'){
         if(previous!==null){const d=Math.atan2(Math.sin(angle-previous),Math.cos(angle-previous));turn+=d;maxStep=Math.max(maxStep,Math.abs(d));}previous=angle;
@@ -400,7 +420,7 @@ try {
     window.__manual=true;__game.setRender(false);__game.wipe();__game.start('marc');
     let maxWorld=0,maxComJump=0,maxRenderedComJump=0,maxPalmGap=0,maxAttachedHandGap=0,maxAttachedCOM=0,maxEnergyGain=-Infinity,catches=0,last=0,lastCatch=0,maxHold=0,requested=-1;
     for(let frame=0;frame<60*700;frame++){
-      __tick();const s=__game.state();maxWorld=Math.max(maxWorld,s.world);
+      __tick();__catchCentral();const s=__game.state();maxWorld=Math.max(maxWorld,s.world);
       if(s.state==='swing'){const m=__game.motion();maxAttachedHandGap=Math.max(maxAttachedHandGap,...(m.rig?.handErrors||[0]));maxAttachedCOM=Math.max(maxAttachedCOM,m.rig?.comError||0);}
       if(s.active>last){const m=__game.motion();catches+=s.active-last;last=s.active;lastCatch=s.t;maxComJump=Math.max(maxComJump,m.catchDisplacement);maxRenderedComJump=Math.max(maxRenderedComJump,m.visualCatchCOMJump);maxPalmGap=Math.max(maxPalmGap,m.catchHandGapAfter);maxEnergyGain=Math.max(maxEnergyGain,m.catchEnergyAfter-m.catchEnergyBefore);}
       if(s.lap>=1){
@@ -515,7 +535,7 @@ try {
     const t0 = performance.now();
     let phase = 'air';
     const loop = () => {
-      const s = window.__game.state();
+      __catchCentral();const s = window.__game.state();
       if (s.score > 0 && s.state === 'swing') return res({ ok: true, score: s.score });
       if (s.mode !== 'playing') return res({ ok: false, why: s.mode });
       if (performance.now() - t0 > 90000) return res({ ok: false, why: 'timeout' });
@@ -560,9 +580,10 @@ try {
   if (results.webgl !== 'ok') code = 3;
   else if (!(m.visible && m.setting === 'coastal' && m.platformY === -3.5 && m.heroes === 0 && m.portraits && m.pooledActors <= 2 && m.switched === 'claire')) code = 9;
   else if (results.a_perfect !== 'perfect') code = 5;
-  else if (!results.c_flip || !(results.c_flip.flips === 0 && results.c_flip.bonus === 0 && results.c_flip.maxTuck === 0 && results.c_flip.momentumGap < 1e-10 && results.c_flip.queuedNext && results.c_flip.contact.catchGap <= 0.035 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
+  else if (!results.c_flip || !(results.c_flip.flips === 0 && results.c_flip.bonus === 0 && results.c_flip.maxTuck === 0 && results.c_flip.momentumGap < 1e-10 && results.c_flip.noNextQueued && results.c_flip.control.catches === 1 && results.c_flip.contact.catchGap <= 0.035 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
   else if (![results.c_prepared,results.c_mid].every(r=>r&&r.caught&&r.available&&r.requested&&r.completed&&r.flips===1&&r.bonus>=50&&r.lives===3&&r.netSaves===0&&Math.abs(r.turn)>Math.PI*1.5&&Math.abs(r.turn)<Math.PI*2.5&&r.maxStep<1.3&&r.ballisticError<1e-8&&r.maxPostHands<=.001&&r.maxPostCOM<=.005&&r.contact.catchGap<=.035&&r.motion.catchDisplacement<1e-9&&r.motion.visualCatchCOMJump<.005&&r.motion.catchHandGapAfter<.001&&r.motion.catchEnergyAfter<=r.motion.catchEnergyBefore+1e-8)) code=42;
   else if (!(results.c_late&&results.c_late.caught&&!results.c_late.available&&!results.c_late.requested&&results.c_late.flips===0&&results.c_late.lives===3&&results.c_late.netSaves===0&&results.c_late.contact.catchGap<=.035)) code=43;
+  else if (!(results.u_noGrab&&results.u_noGrab.sawFlight&&results.u_noGrab.state.active===0&&results.u_noGrab.state.lives===3&&results.u_noGrab.state.netSaves===0&&results.u_noGrab.control.catches===0&&results.u_noGrab.control.lastFailure==='no-grab')) code=44;
   else if (results.b_early !== 'safe-no-release') code = 7;
   else if (!(n1.lives === 3 && n1.netSaves === 1 && n1.sawFall && n1.sawWater && n1.sawVisibleSurface && n1.sawHiddenBite && n1.heroVisible && n1.last.events.impact===1 && n1.last.events.bite===1)) code = 10;      // net must save the first fall
   else if (!(n2.lives === 2 && n2.netSaves === 1)) code = 11;      // and only once per world

@@ -153,6 +153,17 @@ const eventSound = (gap, fn) => {
   });
 };
 export const sfx = {
+  grabReady: eventSound(.35,t => {
+    osc('sine',640,t,.075,.035,sfxG,820);
+    keys(76,t+.025,.15,.009,sfxG);
+  }),
+  grabArm: eventSound(.15,t => {
+    noise(t,.035,.035,650,1800);
+    osc('sine',185,t,.065,.025,sfxG,125);
+  }),
+  grabEarly: eventSound(.3,t => {
+    osc('sine',190,t,.055,.022,sfxG,135);
+  }),
   monkey: eventSound(1.1,t => {
     // Three rounded chatter notes, kept behind the player's movement sounds.
     for(let i=0;i<3;i++){

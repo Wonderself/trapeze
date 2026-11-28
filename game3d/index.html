@@ -64,9 +64,19 @@ body:has(#menu:not(.hidden),#pause:not(.hidden),#over:not(.hidden),#entry:not(.h
 .action-button.on{display:flex}.action-button .action-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 #tapBtn{width:112px;height:62px;background:#fff8e9;color:#111722;overflow:hidden}
 #tapBtn::after{content:'';position:absolute;left:12px;right:12px;bottom:6px;height:2px;border-radius:1px;background:linear-gradient(90deg,#eaa5b9,#96d9df);opacity:.7}
-#tapBtn .jump-wait{opacity:0}#tapBtn.queued .jump-arrow{opacity:0}#tapBtn.queued .jump-wait{opacity:1}
+#tapBtn .jump-wait,#tapBtn .grab-hand,#tapBtn .grab-check,#tapBtn .grab-miss{opacity:0}#tapBtn.queued .jump-arrow{opacity:0}#tapBtn.queued .jump-wait{opacity:1}
 #tapBtn.queued{background:#ffd4df;transform:translateY(2px);box-shadow:0 3px 0 #11141d,0 8px 24px #08131d33}#tapBtn.queued::after{animation:queued-pulse .65s ease-in-out infinite alternate;opacity:1}
 #tapBtn.ready:not(.queued){background:#f2ffed}#tapBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #11141d,0 5px 16px #08131d26}
+#tapBtn.catch-mode{background:#223b4ded;color:#c5d3d9;border-color:#cbd7d98c;box-shadow:0 5px 0 #0b1925,0 8px 24px #08131d33}
+#tapBtn.catch-mode .jump-arrow{opacity:0}#tapBtn.catch-mode .jump-wait{opacity:1}
+#tapBtn.catch-mode::after{height:3px;background:#d0e7e5;transform:scaleX(var(--grab-progress,0));transform-origin:left;animation:none;opacity:.75}
+#tapBtn.catch-mode.catch-ready{background:#dcf5e4;color:#102e2b;border-color:#17342f;box-shadow:0 5px 0 #0d2524,0 8px 24px #08131d33}
+#tapBtn.catch-ready .jump-wait,#tapBtn.catch-armed .jump-wait{opacity:0}#tapBtn.catch-ready .grab-hand{opacity:1}
+#tapBtn.catch-ready::after{background:#317f6b;opacity:1}
+#tapBtn.catch-mode.catch-armed{background:#ffd4df;color:#25232e;border-color:#28202d;box-shadow:0 5px 0 #231b2c,0 8px 24px #08131d33}
+#tapBtn.catch-armed .grab-hand{opacity:0}#tapBtn.catch-armed .grab-check{opacity:1}#tapBtn.catch-armed::after{background:#a24d71;transform:scaleX(1)}
+#tapBtn.catch-mode.catch-late{background:#efc5b8;color:#4a2528;border-color:#56363a}#tapBtn.catch-late .jump-wait{opacity:0}#tapBtn.catch-late .grab-miss{opacity:1}#tapBtn.catch-late::after{transform:scaleX(0)}
+#tapBtn.catch-mode[aria-disabled="true"]:active{transform:none}
 #flipBtn{width:94px;height:50px;margin-bottom:5px;background:#142a3ee8;color:#fff7f0;border-color:#fff5e68c;box-shadow:0 4px 0 #07101c,0 8px 20px #07101c2b;font-size:18px;gap:7px;padding:8px}
 #flipBtn .action-icon{width:20px;height:20px}#flipBtn .flip-closed{opacity:0}#flipBtn:disabled .flip-closed{opacity:1}#flipBtn.flip-active{background:#f5b5cf;color:#172033;border-color:#fbe2eb}#flipBtn.flip-active .action-icon{animation:flip-turn .55s ease-out}
 #flipBtn:disabled{color:#b7c1c9;background:#203044e8;border-color:#9aa8b580;cursor:default;box-shadow:0 2px 0 #07101c}#flipBtn.flip-active:disabled{color:#172033;background:#f5b5cf;border-color:#fbe2eb}#flipBtn.flip-active:disabled .flip-closed{opacity:0}#flipBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #07101c}
@@ -134,7 +144,7 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 <div id="gameActions" role="group" aria-label="Game actions">
   <button id="flipBtn" class="action-button" aria-label="Salto — somersault" aria-keyshortcuts="F ArrowUp" title="Salto — F / ↑"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 7a8 8 0 1 0 1 8M19 7V2m0 5h-5"/><path d="m10 9 4 3-4 3"/><path class="flip-closed" d="m4 4 16 16"/></svg><span class="action-label">SALTO</span></button>
-  <button id="tapBtn" class="action-button" aria-label="Jump" aria-keyshortcuts="Space Enter" title="Jump — Space / Enter"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><g class="jump-arrow"><path d="M5 18 18 5M8 5h10v10"/><path d="M5 22h14"/></g><g class="jump-wait"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></g></svg><span class="action-label">JUMP</span></button>
+  <button id="tapBtn" class="action-button" aria-label="Jump" aria-keyshortcuts="Space Enter" title="Jump — Space / Enter"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><g class="jump-arrow"><path d="M5 18 18 5M8 5h10v10"/><path d="M5 22h14"/></g><g class="jump-wait"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></g><g class="grab-hand"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8c0 3-2.5 5-5.5 5H12c-2 0-3.5-1.2-4.5-2.8L4 13a1.5 1.5 0 0 1 2.5-1.6L9 14"/></g><g class="grab-check"><path d="m5 12 4 4L19 6"/></g><g class="grab-miss"><path d="m6 6 12 12M18 6 6 18"/></g></svg><span class="action-label">JUMP</span></button>
 </div>
 <div id="combo" aria-hidden="true"></div><div id="flash"></div>
 
@@ -159,13 +169,13 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <div class="setting-row"><span>Reduce flashes</span><button id="fxBtn" class="switch" aria-label="Reduce flashes" aria-pressed="false"></button></div>
   <button id="dailyBtn" class="drawer-action">Daily run<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
   <details id="recordsDetails"><summary>Scores<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div id="best" class="hidden"></div><div id="menuBoard" class="board"></div></details>
-  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Tap JUMP</b><span>Timing is automatic</span></p><p><b>In the air</b><span>SALTO for a flip</span></p><p><b>Tap JUMP again</b><span>Queue the next jump</span></p><small>Space / Enter · JUMP&nbsp; · &nbsp;F / ↑ · SALTO</small></div></details>
+  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Tap JUMP</b><span>Take off from the bar</span></p><p><b>Then tap GRAB</b><span>When the hand turns green</span></p><p><b>Try SALTO</b><span>Flip, then catch the bar</span></p><small>Space / Enter · JUMP / GRAB&nbsp; · &nbsp;F / ↑ · SALTO</small></div></details>
 </dialog>
 
 <div id="pause" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><div class="pauseSecondary"><button id="pauseMenuBtn" class="btn ghost">HOME</button><button id="diveBtn" class="btn ghost" aria-label="Dive into the water"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 16c2-2 3 2 5 0s3 2 5 0 3 2 4 0"/></svg>DIVE</button></div>
   <button id="pauseSettingsBtn" class="icon-button" aria-label="Open settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
-  <div id="pauseHelp" class="support-only">Mouse or Space / Enter · Touch: tap JUMP. The swing is automatic and an early tap waits for a good takeoff. During a jump, choose SALTO or F / Arrow Up for a flip. JUMP in the air queues the next jump.</div>
+  <div id="pauseHelp" class="support-only">Mouse or Space / Enter · Touch: tap JUMP to take off, then tap GRAB when the hand turns green to catch the next bar. WAIT means the bar is still too far away. SALTO or F / Arrow Up adds a flip; you still need to GRAB. The first water rescue in each district is free.</div>
 </div>
 <div id="over" class="screen hidden">
   <h2 id="bigmsg">Nice flying!</h2><div id="bigsub">0</div><div id="newBest" class="hidden">NEW BEST</div>

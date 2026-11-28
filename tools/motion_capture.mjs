@@ -6,8 +6,8 @@ import {spawnSync} from 'node:child_process';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
-const action=process.argv[4]||'ordinary',encounter=action==='encounter',fall=action==='fall',dive=action==='dive';
-const waterStory=fall||dive;
+const action=process.argv[4]||'ordinary',encounter=action==='encounter',fall=action==='fall',dive=action==='dive',miss=action==='miss';
+const waterStory=fall||dive||miss;
 const salto=['salto','trick','prepared','encounter'].includes(action);
 const fullfx=process.argv.includes('--fullfx'),phone=process.argv.includes('--phone'),landscape=process.argv.includes('--landscape');
 const viewportText=process.argv.find(arg=>arg.startsWith('--viewport='))?.split('=')[1];
@@ -70,7 +70,7 @@ try{
  if(!dive)await tap('#tapBtn','JUMP');
  for(let frame=0;frame<fps*Math.max(20,catches*12);frame++){
   for(let sub=0;sub<60/fps;sub++){
-   const before=await page.evaluate(()=>({state:__game.state(),motion:__game.motion()}));
+   const before=await page.evaluate(()=>({state:__game.state(),motion:__game.motion(),grab:__game.catchControl()}));
    if(dive&&!diveRequested&&frame>=Math.round(fps*.2)){
     await tap('#pauseBtn','PAUSE');await tap('#diveBtn','DIVE');diveRequested=true;
    }
@@ -80,6 +80,13 @@ try{
    if(salto&&!saltoRequested&&before.state.state==='fly'&&before.motion.flightT>=.10&&before.state.flipAvailable){
     await tap('#flipBtn','SALTO');saltoRequested=true;
    }
+   if(!waterStory&&before.state.state==='fly'&&before.state.grabReady&&!before.state.grabArmed&&
+      before.motion.flightT>=before.grab.openAt+Math.min(.18,.35*(before.grab.closeAt-before.grab.openAt))){
+    // React to the visible cue with a fresh native press. The palm trajectory
+    // is free to prepare earlier; only this request authorizes the catch.
+    await tap('#tapBtn','GRAB');
+    if(!await page.evaluate(()=>__game.state().grabArmed))throw new Error('Native GRAB did not arm the announced reception');
+   }
    if(fall&&!faultInjected&&before.state.state==='fly'&&before.motion.flightT>.2&&before.motion.velocity.y<-.5){
     const event=await page.evaluate(()=>{if(typeof __game.forceMissForTest!=='function')throw new Error('Fall capture needs the explicit QA fault hook');const before=__game.motion();__game.forceMissForTest();return{state:__game.state(),before,after:__game.motion()};});
     inputs.push({label:'QA_FORCE_MISS',frame,...event});faultInjected=true;
@@ -88,7 +95,7 @@ try{
   }
   const sample=await page.evaluate(()=>{
    const inspected=__game.inspectFrame?.();
-   return {state:__game.state(),motion:__game.motion(),life:__game.coastLife?.()||null,flight:__game.flight(),encounter:__game.encounter?.()||null,water:__game.waterFall?.()||null,
+   return {state:__game.state(),motion:__game.motion(),grab:__game.catchControl(),life:__game.coastLife?.()||null,flight:__game.flight(),encounter:__game.encounter?.()||null,water:__game.waterFall?.()||null,
     camera:inspected?{position:inspected.camera.position.toArray(),quaternion:inspected.camera.quaternion.toArray(),fov:inspected.camera.fov,heroVisible:inspected.hero.visible}:null};
   });
   released ||=sample.state.state==='fly'||(dive&&sample.state.state==='fumble');
@@ -100,13 +107,14 @@ try{
   if(!waterStory&&sample.state.active>=targetBar&&caughtAt===null)caughtAt=frame;
   waterSeen ||=sample.state.state==='water';
   if(fall&&sample.state.state==='water'&&sample.motion.waterAge>=2.25){waterComplete=true;break;}
-  if(dive&&waterSeen&&sample.state.state==='swing'&&recoveredAt===null)recoveredAt=frame;
-  if(dive&&recoveredAt!==null&&frame-recoveredAt>=Math.ceil(fps*1.1)){waterComplete=true;break;}
+  if((dive||miss)&&waterSeen&&sample.state.state==='swing'&&recoveredAt===null)recoveredAt=frame;
+  if((dive||miss)&&recoveredAt!==null&&frame-recoveredAt>=Math.ceil(fps*1.1)){waterComplete=true;break;}
   if(caughtAt!==null&&frame-caughtAt>=Math.ceil(fps*.8))break;
  }
  if(waterStory){
-  if(!released||!(fall?faultInjected:diveRequested)||!waterComplete)throw new Error('Fall did not complete its water/shark/recovery beat');
+  if(!released||!(fall?faultInjected:dive?diveRequested:miss)||!waterComplete)throw new Error('Fall did not complete its water/shark/recovery beat');
   if(!frames.some(frame=>frame.state.state==='water'&&frame.motion.waterAge>=.7&&frame.water?.heroVisible))throw new Error('The human vanished before the surface struggle');
+  if(miss&&(!frames.some(frame=>frame.grab.lastFailure==='no-grab')||inputs.some(input=>input.label==='GRAB')||frames.some(frame=>frame.state.active!==startingBar)))throw new Error('Miss capture must be an actual omitted GRAB, without forced fall or automatic reception');
  }else if(!released||caughtAt===null)throw new Error('No actual release and catch within capture window');
  if(encounter&&!frames.some(frame=>frame.motion.launchPower>.5))throw new Error('The monkey did not provide a real higher launch');
  if(salto&&(!saltoRequested||!frames.some(frame=>frame.state.flips>0)))throw new Error('SALTO tap did not complete an actual figure');
@@ -115,6 +123,6 @@ try{
  if(encode.status!==0)throw new Error(encode.stderr||'ffmpeg failed');
  console.log(JSON.stringify({source,sourceBundle,character,mode:action,viewport,startingBar,catches,frames:frames.length,catch:caughtAt,waterComplete,recoveredAt,errors,video:path.join(output,'jump.mp4')}));
 }finally{
- await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
+ await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,gripPolicy:miss?'intentionally omitted':waterStory?'water-story':'native GRAB after visible cue',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
  await context.close();await browser.close();await server.close();
 }

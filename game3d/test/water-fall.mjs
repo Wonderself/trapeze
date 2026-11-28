@@ -26,6 +26,18 @@ test('water encounter preserves the visible human until actual impact then a rea
  tick(f,.12);assert.equal(f.state.hideHero,true);assert.equal(f.state.events.bite,1);assert(f.state.biteDistance<1e-8);assert(f.state.bitePosition.distanceTo(new THREE.Vector3(7,SEA+.64,0))<1e-8);
  f.dispose();
 });
+test('actual incoming velocity makes a steep crown or a carried low splash without changing bite timing',()=>{
+ const vertical=make(),skimming=make();
+ for(const f of[vertical,skimming])f.begin({position:{x:7,y:-3,z:0},velocity:{x:0,y:-1,z:0}});
+ vertical.impact({position:{x:7,y:SEA,z:0},velocity:{x:0,y:-16,z:0}});
+ skimming.impact({position:{x:7,y:SEA,z:0},velocity:{x:15.6,y:-3.5,z:0}});
+ const steep=vertical.debug(),low=skimming.debug();
+ assert.equal(steep.entryStyle,'vertical');assert.equal(low.entryStyle,'skimming');
+ assert(steep.meanSprayVelocity[1]>low.meanSprayVelocity[1]*1.6,'a steep dive must throw spray upward');
+ assert(low.meanSprayVelocity[0]>steep.meanSprayVelocity[0]+1.5,'a shallow entry must carry spray in the actual travel direction');
+ assert.equal(steep.liveDrops,low.liveDrops);assert.equal(steep.pooledDrops,48);
+ for(const f of[vertical,skimming]){tick(f,1.45);assert(f.state.hideHero);assert.equal(f.state.events.bite,1);assert(f.state.biteDistance<1e-8);f.dispose();}
+});
 test('zero simulation delta freezes impact, jaws, particles and recovery',()=>{
  const f=make();f.begin({position:{x:7,y:-3,z:0}});f.impact({position:{x:7,y:SEA,z:0}});tick(f,.5);
  const before=JSON.stringify(f.debug());for(let i=0;i<100;i++)f.update(0,context);assert.equal(JSON.stringify(f.debug()),before);f.dispose();

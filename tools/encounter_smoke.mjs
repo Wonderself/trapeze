@@ -1,5 +1,5 @@
 // Independent encounter/sea-recovery acceptance. Uses real native touches at
-// fixed delays, never readiness/planner hooks and never injects a missed catch.
+// fixed launch delays and a separate GRAB, never injects a missed catch.
 // Allocate the shared GPU before running. Controlled clock is not a FPS test.
 import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -11,7 +11,7 @@ const site = path.resolve(process.argv[2] || '_site');
 const out = path.resolve(process.argv[3] || 'game3d/test/out/encounters');
 const startedAt=Date.now();
 const diveOnly=process.env.TRAPEZE_ENCOUNTER_DIVE_ONLY==='1';
-const report = {definition:'Actual native JUMP/SALTO and Pause → DIVE; independent geometric/ballistic checks. Fixed 60Hz animation clock, not hardware FPS.',scope:diveOnly?'DIVE-only supplement':'routes, variety and DIVE',site,runs:[],failures:[]};
+const report = {definition:'Skilled native JUMP + GRAB, optional SALTO and Pause → DIVE; independent geometric/ballistic checks. Missing-GRAB risk is tested separately. Fixed 60Hz animation clock, not hardware FPS.',scope:diveOnly?'DIVE-only supplement':'routes, variety and DIVE',site,runs:[],failures:[]};
 await mkdir(out,{recursive:true});
 const html = await readFile(path.join(site,'index.html'),'utf8');
 report.bundle = html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];
@@ -46,7 +46,7 @@ async function open(character,origin=server.origin){
       const data={frame:__encFrame,s,e,w,com:[m.com.x,m.com.y,m.com.z||0],bodyAngle:m.rig.bodyWorldAngle,fallAge:m.fallAge,platform:__game.menu().platform,
         handError:Math.max(...m.rig.handErrors),comError:m.rig.comError,ballistic:m.ballistic,
         catchDisplacement:m.catchDisplacement,visualCatchCOMJump:m.visualCatchCOMJump,shoulder,
-        receiver:f.receiver.getWorldPosition(f.hero.position.clone()).toArray(),flipDisabled:document.getElementById('flipBtn').disabled};
+        receiver:f.receiver.getWorldPosition(f.hero.position.clone()).toArray(),flipDisabled:document.getElementById('flipBtn').disabled,grab:__game.catchControl?.()};
       // Exact mesh bounds only where geometry is an acceptance criterion:
       // near the wooden platform, and the first sea-impact frame. Measuring
       // every vertex throughout the surface/shark sequence adds no evidence.
@@ -69,6 +69,7 @@ async function open(character,origin=server.origin){
   });
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
   await page.goto(origin,{timeout:60000});
   await page.waitForFunction(()=>!!window.__game,null,{polling:20});
   await page.evaluate(()=>{__game.skipIntro();__game.setRender(false);});
@@ -102,13 +103,16 @@ async function open(character,origin=server.origin){
     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     return (await advance(1))[0];
   };
+  const advanceToAge=async target=>page.evaluate(target=>{
+    const samples=[];for(let i=0;i<240;i++){const sample=__encRead();if(sample.s.state!=='fly'||sample.ballistic.age>=target)break;__encTick();samples.push(__encRead());}return samples;
+  },target);
   const capture=async name=>{
     await page.evaluate(()=>{__game.setRender(true);__encTick();__encTick();__game.setRender(false);});
     const file=path.join(out,`${character}-${name}.png`);await page.screenshot({path:file});
     return {file,sample:await read(),resources:await page.evaluate(()=>__game.resourceStats?.()||null),cpuResources:await page.evaluate(()=>__encResources()),perf:await page.evaluate(()=>__game.perf())};
   };
   await tap(`.pick[data-char="${character}"]`);await tap('#playBtn');
-  return {context,page,errors,read,advance,tap,capture};
+  return {context,page,errors,read,advance,advanceToAge,tap,capture};
 }
 
 function healthy(samples,label){
@@ -146,6 +150,7 @@ async function route(game,character){
     const reply=await game.tap('#tapBtn');assert(reply.s.jumpQueued||reply.s.state==='fly','native JUMP has no immediate feedback');
     const waiting=reply.s.state==='fly'?[reply]:[reply,...await game.advance(240,'fly')];healthy(waiting,`launch ${character}/${index}`);
     const launch=waiting.at(-1);assert.equal(launch.s.state,'fly','queued JUMP did not launch within 4s');
+    assert.equal(!!launch.s.grabArmed,false,'JUMP alone armed the receiving grip');
     const e=launch.e,entry={index,kind:e.launch.type,requestToFlight:(launch.frame-before.frame)/60,duration:e.duration,apexPredicted:e.apexPredicted,
       releaseCOM:e.releaseCOM,velocity:e.velocity,impulse:e.impulse,power:e.power,receiver:launch.receiver,monkey:e.monkey};
     let airborne=[];
@@ -180,6 +185,11 @@ async function route(game,character){
       const crossing=await game.advance(120,'ring');airborne.push(...crossing);
       run.frames.push(await game.capture(`precision-${index}-crossing`));
     }
+    airborne.push(...await game.advanceToAge(entry.duration-.30));
+    const beforeGrab=await game.read();assert.equal(beforeGrab.s.state,'fly','a contact happened before separate GRAB');
+    assert.match(await game.page.locator('#tapBtn').innerText(),/GRAB/i,'flight action must visibly change to GRAB');
+    const grab=await game.tap('#tapBtn');airborne.push(grab);
+    assert(grab.s.grabArmed||grab.s.state==='swing','valid GRAB did not arm the real receiving contact');
     const landing=await game.advance(240,'catch'),samples=[launch,...airborne,...landing];healthy(samples,`catch ${character}/${index}`);
     const caught=samples.at(-1);assert.equal(caught.s.state,'swing');assert.equal(caught.s.active,before.s.active+1);
     assert(caught.catchDisplacement<1e-9&&caught.visualCatchCOMJump<.005,'assistance projected COM at contact');
