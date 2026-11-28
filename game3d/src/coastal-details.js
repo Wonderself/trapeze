@@ -45,7 +45,7 @@ export function createCoastalDetails(parent,segs,seaY){
     const targetWind=Number.isFinite(context.wind)?context.wind:.2;
     wind+=(targetWind-wind)*(1-Math.exp(-dt*2.5));
     kite.position.set(kiteAnchor.x-1.7+Math.sin(t*.53)*.45+wind*.42,5.8+Math.sin(t*.76)*.27,kiteAnchor.z-.8+Math.sin(t*.39)*.30);
-    kite.rotation.set(-.12+Math.sin(t*.8)*.045,-.18+wind*.13,.10+Math.sin(t*.9)*.13+wind*.07);
+    kite.rotation.set(-.12+Math.sin(t*.8)*.045,.85+wind*.13,.10+Math.sin(t*.9)*.13+wind*.07);
     const kiteVisible=Math.abs(focus-kiteAnchor.x)<45;kite.visible=tail.visible=tether.visible=kiteVisible;
     kite.updateMatrixWorld(true);
     for(let i=0;i<6;i++){

@@ -70,8 +70,8 @@ hors ligne, tour complet et comparaison des octets publics avec le build testé.
 
 ## Copie de publication et revue
 
-Le build final est `assets/index-uoiGhLpv.js`, SHA-256
-`97a9dd6202b08c54a5e4292644c57b1d5b81be1759f3b88528b6a1f22653d03b`.
+Le build final est `assets/index-v0QcLfvt.js`, SHA-256
+`2054a931a264526c807b1259d230c7d76527c6f1ff598ddc80f317c11604ce25`.
 Les contrôles CPU passent : logique et parcours des deux tailles, contrôleur
 partagé de prise, 20 tests de mouvement, 21 tests du rig/détails et 10 tests
 singe/eau. La première revue native passe 32 scénarios de risque, 64 timings
@@ -84,3 +84,7 @@ GRAB implicite ; les ronds de poissons ont été réduits et adoucis après revu
 des images. Les mouvements, la trajectoire et les paumes sont identiques.
 Les commandes focalisées sont revalidées nativement sur `uoiGhLpv` et les
 nouveaux détails sont revus dans la caméra du jeu.
+
+La revue du décor a ensuite orienté le cerf-volant vers la baie : son losange
+était presque de tranche dans la caméra de jeu. Cette seule orientation ne
+change ni les ancrages, ni le vent, ni les mouvements ou contrôles du personnage.
