@@ -604,7 +604,11 @@ try {
              && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch'
              && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.netSaves === 0 && results.u_cueReach.motion.catchHandGapAfter < .001 && results.u_cueReach.contact.catchGap <= 0.035 && results.u_cueReach.ballisticError < 1e-8 && results.u_cueReach.airExcursion < Math.PI && results.u_cueReach.motion.catchDisplacement < 1e-9 && results.u_cueReach.motion.visualCatchCOMJump < 0.005
              && results.u_cueReach.maxRootRoll < 0.001 && results.u_cueReach.maxPoseSpin === 0 && results.u_cueReach.maxPitch < 1.1
-             && results.u_cueReach.kneeTravel > 0.12 && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
+             && results.u_cueReach.motion.releasePose.supportLoad > 0 && results.u_cueReach.motion.incomingPose.phase === 'reach'
+             && results.u_cueReach.motion.incomingPose.anchor === 1
+             && results.u_cueReach.motion.incomingPose.knees.length === 2
+             && results.u_cueReach.motion.incomingPose.knees.every(angle => Number.isFinite(angle) && Math.abs(angle) <= .20)
+             && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
   else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.actions)) code = 33;
   else if (!(results.u_pause320 && results.u_pause320.top >= 0 && results.u_pause320.helpRight <= results.u_pause320.viewportW && results.u_pause320.resumeBottom <= results.u_pause320.viewportH && results.u_pause320.menuBottom <= results.u_pause320.viewportH)) code = 37;
   else if (!(results.u_resume && results.u_resume.mode === 'playing' && results.u_resume.hidden)) code = 34;
