@@ -1,5 +1,4 @@
-// The played rail and all physics tours use this one authored generator.
-// Heights are continuous: a wider transfer never also asks for an uphill leap.
+// The game and all physics tours share this authored coastal programme.
 export const COURSE_SEED = 20260718;
 export const BARS_PER_WORLD = 12;
 export const WORLD_COUNT = 4;
@@ -9,27 +8,39 @@ function random(seed) {
   let value = seed >>> 0;
   return () => { value = (Math.imul(value, 1664525) + 1013904223) >>> 0; return value / 4294967296; };
 }
+export function encounterAt(index) {
+  const local = index % BARS_PER_WORLD, district = Math.floor(index / BARS_PER_WORLD);
+  const type = local < 3 ? 'learning' : local === 5 ? 'monkey' : local === 3 || local === 9 ? 'precision' : local === 7 || local === 8 ? 'traverse' : local >= 10 ? 'moving' : 'swing';
+  return { type, kind: type, index, district, ring: type === 'precision', assisted: type === 'monkey' };
+}
 const gapRandom = random(COURSE_SEED);
 const anchorX = [0];
 for (let i = 1; i < BAR_COUNT; i++) {
-  const world = Math.floor(i / BARS_PER_WORLD);
+  const world = Math.floor(i / BARS_PER_WORLD), from = encounterAt(i - 1);
   const [lo, hi] = i < 4 ? [4.2, 4.6] : [[4.0, 4.7], [4.1, 4.9], [4.2, 5.0], [4.3, 5.2]][world];
-  anchorX.push(anchorX[i - 1] + (lo + gapRandom() * (hi - lo)) * .85);
+  const gap = (lo + gapRandom() * (hi - lo)) * .85;
+  anchorX.push(anchorX[i - 1] + gap + (from.type === 'traverse' ? .65 : from.type === 'monkey' ? .30 : 0));
 }
 export function createCourse(seed = COURSE_SEED) {
   const rnd = random(seed), bars = [];
-  let height = 6.2;
+  let baseHeight = 6.2;
   for (let i = 0; i < BAR_COUNT; i++) {
-    const world = Math.floor(i / BARS_PER_WORLD), gap = i ? anchorX[i] - anchorX[i - 1] : 0;
+    const world = Math.floor(i / BARS_PER_WORLD), local = i % BARS_PER_WORLD, gap = i ? anchorX[i] - anchorX[i - 1] : 0;
     if (i) {
-      let rise = (rnd() - .5) * (i < 4 ? .18 : .28) + (6.2 - height) * .16;
+      let rise = (rnd() - .5) * (i < 4 ? .18 : .28) + (6.2 - baseHeight) * .16;
       if (gap > 4.15) rise = -.08 - rnd() * .12;
-      height = clamp(height + rise, 5.55, 6.8);
+      baseHeight = clamp(baseHeight + rise, 5.7, 6.65);
     }
-    const moving = world === 1 && i % BARS_PER_WORLD !== 0;
-    bars.push({ x: anchorX[i], bx: anchorX[i], py: height, w: world,
-      mv: moving ? .12 + rnd() * .08 : 0, mvSpd: moving ? .35 + rnd() * .15 : 0, mvPh: rnd() * Math.PI * 2,
-      theta: (i % 2 ? 1 : -1) * (i < 12 ? .06 : .11) * rnd(), omega: 0 });
+    // A monkey's upward set reaches a real elevated receiver; the following
+    // traverse then descends in two steps instead of repeating a flat arc.
+    const elevation = local === 6 ? 1.15 : local === 7 ? .82 : local === 8 ? .34 : 0;
+    const finaleReceiver=i>0&&(local===11||local===0);
+    const moving=finaleReceiver||(world===1&&local>0);
+    bars.push({ x: anchorX[i], bx: anchorX[i], py: baseHeight + elevation, w: world,
+      mv: moving ? (finaleReceiver ? .60+world*.04 : .12) + rnd()*.08 : 0,
+      mvSpd: moving ? (finaleReceiver ? 1.05 : .35) + rnd()*.15 : 0, mvPh: rnd() * Math.PI * 2,
+      theta: (i % 2 ? 1 : -1) * (i < 12 ? .06 : .11) * rnd(), omega: 0, encounter: encounterAt(i) });
   }
+  for(let i=0;i<bars.length-1;i++)if(bars[i].encounter.ring)bars[i].encounter.ringCenter={x:(bars[i].x+bars[i+1].x)/2,y:(bars[i].py+bars[i+1].py)/2-3.3-1.3402+1.15,z:0,radius:1.50};
   return bars;
 }

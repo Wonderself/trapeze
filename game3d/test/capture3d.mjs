@@ -177,7 +177,8 @@ for (let index = 0; index < 400; index++) {
   const body = { length: 1 + random() * .7, angle: (random() - .5) * 1.5, omega: (random() - .5) * 4, lengthV: 0 };
   if (index % 2) Object.assign(bar, { mv: .6, mvSpd: .8, mvPh: random() * 6.2 });
   const pivot = { x: pivotMotion(bar, time).x, y: bar.py }, beforeBar = freeBarPoint(bar, time, LENGTH);
-  const com = suspensionPoint(bar, body, time, LENGTH), direction = random() * Math.PI * 2, strength = random() * 5.8;
+  const impulseLimit = [5.8, 6.4, 10.5][index % 3]; // normal, long traverse, monkey assist
+  const com = suspensionPoint(bar, body, time, LENGTH), direction = random() * Math.PI * 2, strength = random() * impulseLimit;
   const impulse = { x: Math.cos(direction) * strength, y: Math.sin(direction) * strength };
   const spinBefore = (random() - .5) * 1.4, spinImpulse = (random() - .5) * 1.6;
   const before = BAR_MASS * cross(relative(beforeBar, pivot), { x: beforeBar.vx, y: beforeBar.vy })
@@ -194,7 +195,7 @@ for (let index = 0; index < 400; index++) {
   assert.equal(body.length, radius, 'a departure impulse must not project the COM radius');
   maxNonAxialReleaseError = Math.max(maxNonAxialReleaseError, error);
 }
-console.log(`PASS 400 non-axial assisted releases: full orbital/spin angular-momentum error ${maxNonAxialReleaseError}`);
+console.log(`PASS 400 non-axial assisted releases up to 10.5m/s: full orbital/spin angular-momentum error ${maxNonAxialReleaseError}`);
 
 // With no muscle drive and a fixed length/pivot, gravity and the saturated
 // torsional spring exchange energy while damping removes it. This detects

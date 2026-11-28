@@ -274,6 +274,94 @@ export function createCoastalCity(scene, segs) {
     }
   });
 
+  // Four small waterfront addresses, with no signs or text. Their silhouettes
+  // and objects give each neighbourhood a reason to be remembered. All parts
+  // join the existing material batches, so these details add no draw calls.
+  const detailSphere=new THREE.SphereGeometry(1,9,6);
+  function parasol(d,x,z,radius,colours=[M.ivory,M.blush]){
+    cylinder(d,M.gold,x,BASE+1.35,z,.035,2.7);
+    const panels=[[],[]];
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+      panels[i%2].push(0,.43,0,Math.cos(b)*radius,0,Math.sin(b)*radius,Math.cos(a)*radius,0,Math.sin(a)*radius);
+      const rib=new THREE.CylinderGeometry(.012,.012,Math.hypot(radius,.43),4);
+      const p=new THREE.Vector3(Math.cos(a)*radius*.5,.215,Math.sin(a)*radius*.5),dir=new THREE.Vector3(Math.cos(a)*radius,-.43,Math.sin(a)*radius).normalize();
+      const rotation=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir));
+      piece(d,rib,M.gold,x+p.x,BASE+2.7+p.y,z+p.z,1,1,1,rotation);rib.dispose();
+    }
+    panels.forEach((vertices,i)=>{
+      const fabric=new THREE.BufferGeometry();fabric.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));fabric.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));fabric.computeVertexNormals();
+      piece(d,fabric,colours[i],x,BASE+2.7,z);fabric.dispose();
+    });
+    piece(d,detailSphere,M.gold,x,BASE+3.16,z,.065,.08,.065);
+  }
+  function chair(d,x,z,angle){
+    const rotation=new THREE.Euler(0,angle,0),q=new THREE.Quaternion().setFromEuler(rotation);
+    const part=(mat,dx,y,dz,w,h,depth)=>{const p=new THREE.Vector3(dx,y,dz).applyQuaternion(q);box(d,mat,x+p.x,BASE+p.y,z+p.z,w,h,depth,rotation);};
+    part(M.trunkLight,0,.47,0,.56,.09,.57);part(M.mint,0,.85,-.25,.56,.52,.075);
+    for(const side of[-1,1])for(const end of[-1,1])part(M.gold,side*.23,.23,end*.23,.035,.46,.035);
+  }
+  function slattedCrate(d,x,z){
+    box(d,M.trunk,x,BASE+.30,z,.90,.57,.68);
+    for(let row=0;row<3;row++)for(const side of[-1,1])box(d,M.trunkLight,x,BASE+.12+row*.18,z+side*.35,.96,.10,.035);
+    for(const side of[-1,1])box(d,M.ivory,x+side*.40,BASE+.30,z+.38,.04,.56,.035);
+    for(let i=0;i<3;i++)piece(d,detailSphere,M.metal,x-.26+i*.25,BASE+.61,z+(i%2?-.06:.07),.09,.045,.27,new THREE.Euler(0,(i-1)*.28,0));
+  }
+  segs.forEach((seg,i)=>{
+    const d=districts[i],x=seg.x0+10,z=-18.3;
+    if(i===0){
+      // A fishmonger's little dock stall: scalloped canopy, iced crates,
+      // stainless counter and hanging lifebuoy against a warm wood frame.
+      box(d,M.trunk,x,BASE+.77,z,2.7,.16,1.05);box(d,M.dark,x,BASE+.36,z,2.3,.64,.78);
+      for(const side of[-1,1])cylinder(d,M.gold,x+side*1.35,BASE+1.33,z-.3,.035,2.66);
+      for(let stripe=0;stripe<8;stripe++)box(d,stripe%2?M.ivory:M.mint,x-1.4+stripe*.4,BASE+2.68,z,.40,.12,1.9,new THREE.Euler(.10,0,0));
+      for(let stripe=0;stripe<8;stripe++)piece(d,detailSphere,stripe%2?M.ivory:M.mint,x-1.4+stripe*.4,BASE+2.58,z+.96,.20,.15,.035);
+      box(d,M.metal,x,BASE+.89,z,2.5,.035,.93);slattedCrate(d,x-1.8,z+.3);slattedCrate(d,x+1.8,z+.3);
+      const buoy=new THREE.TorusGeometry(.27,.075,6,16);piece(d,buoy,M.ivory,x+1.35,BASE+1.62,z-.27);buoy.dispose();
+      shadow(d,x,z,4.8,2.4);
+    }else if(i===1){
+      for(let n=0;n<2;n++){
+        const cx=x+n*5.8;parasol(d,cx,z,1.45,[M.ivory,M.peach]);
+        cylinder(d,M.gold,cx,BASE+.40,z,.05,.8);cylinder(d,M.white,cx,BASE+.84,z,.64,.09);
+        for(const side of[-1,1])chair(d,cx+side*1.0,z,side>0?-Math.PI/2:Math.PI/2);
+        cylinder(d,M.ivory,cx+.19,BASE+.94,z+.12,.065,.13);cylinder(d,M.gold,cx-.18,BASE+.91,z-.10,.075,.03);
+        shadow(d,cx,z,2.9,2.7);
+      }
+    }else if(i===2){
+      // A surf rack and three deliberately different longboards, with wax
+      // stripes, fins and a wicker basket instead of another generic kiosk.
+      for(const side of[-1,1])box(d,M.trunk,x+side*1.8,BASE+.83,z,.09,1.65,.09);
+      box(d,M.trunk,x,BASE+1.40,z,3.8,.09,.10);
+      for(let n=0;n<3;n++){
+        const bx=x+(n-1)*1.05,rotation=new THREE.Euler(-.19,0,(n-1)*.09);
+        piece(d,detailSphere,[M.mint,M.blush,M.peach][n],bx,BASE+1.25,z+.25,.32,1.22,.075,rotation);
+        box(d,M.ivory,bx,BASE+1.25,z+.335,.075,2.15,.012,rotation);
+        box(d,M.gold,bx+.15,BASE+.48,z+.29,.025,.22,.13,rotation);
+      }
+      cylinder(d,M.trunkLight,x+2.5,BASE+.38,z,.35,.70);piece(d,detailSphere,M.ivory,x+2.5,BASE+.76,z,.36,.08,.36);
+      parasol(d,x+5,z-.25,1.7,[M.mint,M.ivory]);chair(d,x+5,z+.4,.2);shadow(d,x+1.5,z,5.2,2.3);
+    }else{
+      // A tiny gelato tricycle, parked at the final dusk promenade.
+      box(d,M.blush,x,BASE+.80,z,1.9,1.1,1.0);box(d,M.ivory,x,BASE+1.40,z,2.0,.13,1.12);
+      for(const side of[-1,1]){
+        const wheel=new THREE.TorusGeometry(.36,.045,6,16);piece(d,wheel,M.dark,x+side*.65,BASE+.39,z+.57);wheel.dispose();
+        piece(d,disk,M.metal,x+side*.65,BASE+.39,z+.57,.12,.035,.12,new THREE.Euler(Math.PI/2,0,0));
+        cylinder(d,M.gold,x+side*.89,BASE+1.80,z-.36,.027,1.0);
+      }
+      for(let n=0;n<7;n++)box(d,n%2?M.blush:M.ivory,x-.99+n*.33,BASE+2.36,z,.33,.10,1.55);
+      const cone=new THREE.ConeGeometry(.13,.35,8);piece(d,cone,M.trunkLight,x,BASE+1.64,z,.9,1,.9,new THREE.Euler(0,0,Math.PI));cone.dispose();
+      piece(d,detailSphere,M.ivory,x,BASE+1.88,z,.19,.19,.19);piece(d,detailSphere,M.peach,x+.04,BASE+2.05,z,.16,.16,.16);
+      shadow(d,x,z,2.9,1.7);
+    }
+    // Wind-tossed little flowering planters soften the hard promenade edge.
+    for(let n=0;n<3;n++){
+      const px=x+9+n*1.1;cylinder(d,M.ivory,px,BASE+.28,z-.4,.36,.54);
+      piece(d,detailSphere,M.leaf,px,BASE+.65,z-.4,.36,.25,.36);
+      for(let flower=0;flower<4;flower++)piece(d,detailSphere,flower%2?M.blush:M.peach,px+Math.sin(flower*2.4)*.22,BASE+.86+(flower%2)*.055,z-.4+Math.cos(flower*2.4)*.22,.07,.055,.07);
+    }
+  });
+  detailSphere.dispose();
+
   // Vehicles have a shaped body, sloped glazed cabin, chrome bumpers and four
   // wheels. Parked cars are static batches; a few quiet cruisers are instanced.
   const carShape=new THREE.Shape();

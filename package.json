@@ -8,12 +8,14 @@
     "test:site": "node tools/site_smoke.mjs _site",
     "test:controls": "node game3d/test/smoke3d.mjs",
     "test:sw": "node tools/sw_redeploy_test.mjs _site",
-    "verify:deploy": "npm run test:logic && npm run build && npm run test:rig && npm run test:publication && npm run test:site && npm run test:sw && npm run test:input && npm run test:experience && npm run test:controls",
+    "verify:deploy": "npm run test:logic && npm run build && npm run test:rig && npm run test:events && npm run test:publication && npm run test:site && npm run test:sw && npm run test:input && npm run test:experience && npm run test:encounters && npm run test:controls",
     "test:storage": "node game3d/test/storage3d.mjs",
     "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && node game3d/test/capture3d.mjs && npm run test:motion",
     "test:publication": "node --test tools/public_manifest.test.mjs",
     "test:input": "node tools/real_input_smoke.mjs _site",
     "test:experience": "node tools/experience_smoke.mjs _site",
+    "test:encounters": "node tools/encounter_smoke.mjs _site",
+    "test:events": "node --test game3d/test/monkey-guide.mjs game3d/test/water-fall.mjs",
     "test:motion": "node --test game3d/test/motion3d.mjs",
     "test:rig": "node --test game3d/test/rig3d.mjs"
   }

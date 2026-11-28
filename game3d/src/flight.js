@@ -114,20 +114,29 @@ export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=f
 // Accessible jump assist acts only at takeoff, against the supporting bar.
 // A finite impulse selects a genuine ballistic arc. It never homes or moves a
 // receiving bar/COM into place; the visible loading phase precedes this set.
-export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0}) {
- const forecast={...target};let best=null;
- for(let n=1;n<=156;n++){
-  stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<.82)continue;
+export function launchProfile(encounter = null) {
+ const type = encounter?.type || 'swing';
+ return type === 'monkey' ? {type,minAir:1.28,maxAir:1.65,preferredAir:1.44,maxImpulse:10.5,maxSideImpulse:6.4,maxVy:11.5,minGrip:.72,loadTime:.22}
+  : type === 'precision' ? {type,minAir:.90,maxAir:1.35,preferredAir:1.02,maxImpulse:6.2,maxSideImpulse:5.3,maxVy:8.5,minGrip:.54,loadTime:.14}
+  : type === 'traverse' ? {type,minAir:.94,maxAir:1.42,preferredAir:1.08,maxImpulse:6.3,maxSideImpulse:5.4,maxVy:8.7,minGrip:.56,loadTime:.14}
+  : {type,minAir:.82,maxAir:1.3,preferredAir:.96,maxImpulse:5.8,maxSideImpulse:5.2,maxVy:8,minGrip:.52,loadTime:.14};
+}
+export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0,encounter=null}) {
+ const profile=launchProfile(encounter),forecast={...target};let best=null;
+ for(let n=1;n<=Math.ceil(profile.maxAir/PHYSICS_DT);n++){
+  stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<profile.minAir)continue;
   const bar=freeBarPoint(forecast,time+t);
   for(const angle of[-.32,-.16,0,.16,.32]){
    const r=BODY_REST_LENGTH*scale,p={x:bar.x+r*Math.sin(angle),y:bar.y-r*Math.cos(angle)};
    const vx=(p.x-com.x-.5*wind*t*t)/t,vy=(p.y-com.y+.5*gravity*t*t)/t;
    const impulseVector={x:vx-velocity.x,y:vy-velocity.y},impulse=Math.hypot(impulseVector.x,impulseVector.y);
-   if(impulse>5.8||Math.abs(impulseVector.x)>5.2||impulseVector.y<-.5||vx<.8||vx>9||vy<1.2||vy>8)continue;
+   if(impulse>profile.maxImpulse||Math.abs(impulseVector.x)>profile.maxSideImpulse||impulseVector.y<-.5||vx<.8||vx>9||vy<1.2||vy>profile.maxVy)continue;
    const v={x:vx+wind*t,y:vy-gravity*t},reach=reachEnvelope(bar,p,v,skill,scale);if(!reach.reachable)continue;
    const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>1.8)continue;
-   const cost=impulse*.25+Math.abs(t-.96)*2+Math.abs(reach.radialSpeed)*.15+Math.abs(angle)*.12;
-   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
+   const ring=encounter?.ringCenter,planeTime=ring?(Math.abs(wind)<1e-8?(ring.x-com.x)/vx:(Math.sqrt(Math.max(0,vx*vx+2*wind*(ring.x-com.x)))-vx)/wind):0;
+   const ringError=ring&&planeTime>0&&planeTime<t?Math.abs(com.y+vy*planeTime-.5*gravity*planeTime*planeTime-ring.y):0;
+   const cost=impulse*.25+Math.abs(t-profile.preferredAir)*2+Math.abs(reach.radialSpeed)*.15+Math.abs(angle)*.12+ringError*.8;
+   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,ringPredictedError:ringError,encounter:profile.type,launchPower:profile.type==='monkey'?1:0,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
   }
  }return best;
 }
@@ -210,6 +219,25 @@ export function stepAttached(bar, body, dt, time, { attitude, momentum, drive = 
   const grip=captureSuspension(event.bar,com,{x:com.vx,y:com.vy},time+lo,3.3,{inertia:Icontact,momentum:event.momentum});
   Object.assign(event.body,grip.body,{restLength:body.restLength,initialGripOffset:body.initialGripOffset,stopCount:(body.stopCount||0)+1,stopEnergyGain:Math.max(body.stopEnergyGain||-Infinity,grip.afterEnergy-grip.beforeEnergy)});
   return adopt(coupled(event.bar,event.body,event.attitude,grip.angularMomentum,dt-lo,time+lo,Icontact));
+}
+
+// A voluntary dive waits until the athlete's entire ballistic descent clears
+// the starting pier. The wait changes neither velocity nor position.
+export function diveClearsPlatform(position,velocity,platform){
+ const left=platform.x-platform.width/2,right=platform.x+platform.width/2,deck=platform.y;
+ const descendingTime=level=>Math.max(0,(velocity.y+Math.sqrt(Math.max(0,velocity.y*velocity.y+2*REAL_GRAVITY*(position.y-level))))/REAL_GRAVITY);
+ const first=descendingTime(deck+1.45),last=descendingTime(deck-1.45);
+ const a=position.x+velocity.x*first,b=position.x+velocity.x*last,min=Math.min(a,b),max=Math.max(a,b),margin=Math.max(left-max-1.45,min-right-1.45);
+ return {clear:margin>=0,margin,first,last,span:[min,max]};
+}
+
+// Continuous entry under water drag/buoyancy. Position and velocity at impact
+// are retained; the body resurfaces before the cartoon shark arrives.
+export function sampleWaterEntry(entry,age,seaY=-8.35){
+ const t=Math.max(0,age),target=seaY-.30,a=entry.position.y-target,b=entry.velocity.y+7*a,e=Math.exp(-7*t);
+ const angleTarget=entry.angle+wrapAngle(.20-entry.angle),aa=entry.angle-angleTarget,ab=entry.omega+6*aa,ae=Math.exp(-6*t);
+ return {x:entry.position.x+entry.velocity.x*(1-Math.exp(-4*t))/4,y:target+(a+b*t)*e,vx:entry.velocity.x*Math.exp(-4*t),vy:(b-7*(a+b*t))*e,
+  angle:angleTarget+(aa+ab*t)*ae,omega:(ab-6*(aa+ab*t))*ae};
 }
 
 // An optional arcade maneuver, not a claim of torque-free human dynamics.

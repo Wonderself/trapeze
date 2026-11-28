@@ -262,7 +262,7 @@ try {
     const after = window.__game.state();
     return { mode: after.mode, visible: !document.getElementById('pause').classList.contains('hidden'),
       frozen: after.t === before.t && after.theta === before.theta && after.score === before.score,
-      actions: !document.getElementById('resumeBtn').hidden && !document.getElementById('pauseMenuBtn').hidden };
+      actions: !document.getElementById('resumeBtn').hidden && !document.getElementById('pauseMenuBtn').hidden && !!document.getElementById('diveBtn') };
   }, pausedBefore);
   await page.setViewportSize({ width: 320, height: 568 });
   results.u_pause320 = await page.evaluate(() => {
@@ -352,14 +352,17 @@ try {
   results.c_late=await saltoCase(.88);
 
   // Releasing with no JUMP request is safe. The checkpoint/net tests use an
-  // explicit fault-injection hook; ordinary controls can no longer cause it.
-  results.b_early=await page.evaluate(()=>{__game.start('marc');__game.up();const s=__game.state();const safe=s.state==='swing'&&!s.jumpQueued&&s.releaseCount===0;__game.forceMissForTest();return safe?'safe-no-release':'unsafe';});
-  // ---- (h1) ...but the FIRST fall of a world lands in the safety net: no life lost ----
+  // optional pause-menu DIVE reaches the full water sequence through the UI.
+  results.b_early=await page.evaluate(()=>{__game.start('marc');__game.up();const s=__game.state();const safe=s.state==='swing'&&!s.jumpQueued&&s.releaseCount===0;document.getElementById('pauseBtn').click();document.getElementById('diveBtn').click();return safe?'safe-no-release':'unsafe';});
+  // First voluntary fall: water entry, visible swimmer, cartoon bite, free recovery.
   results.h_net1 = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
+    const t0 = performance.now();let sawFall=false,sawWater=false,sawVisibleSurface=false,sawHiddenBite=false;
     const chk = () => {
-      const s = window.__game.state();
-      if (s.state === 'swing' && s.mode === 'playing') return res({ lives: s.lives, netSaves: s.netSaves });
+      const s = window.__game.state(),water=window.__game.waterFall();
+      sawFall ||= s.state==='fumble';sawWater ||= s.state==='water';
+      if(s.state==='water'&&water.waterAge>.65&&water.waterAge<1.25&&water.heroVisible&&water.headPosition[1]>water.surfaceY)sawVisibleSurface=true;
+      if(s.state==='water'&&water.events.bite===1&&!water.heroVisible)sawHiddenBite=true;
+      if (s.state === 'swing' && s.mode === 'playing'&&!s.diveQueued) return res({ lives: s.lives, netSaves: s.netSaves,sawFall,sawWater,sawVisibleSurface,sawHiddenBite,last:water.last,heroVisible:water.heroVisible });
       if (s.mode !== 'playing') return res({ mode: s.mode });
       if (performance.now() - t0 > 20000) return res({ timeout: true });
       requestAnimationFrame(chk);
@@ -561,7 +564,7 @@ try {
   else if (![results.c_prepared,results.c_mid].every(r=>r&&r.caught&&r.available&&r.requested&&r.completed&&r.flips===1&&r.bonus>=50&&r.lives===3&&r.netSaves===0&&Math.abs(r.turn)>Math.PI*1.5&&Math.abs(r.turn)<Math.PI*2.5&&r.maxStep<1.3&&r.ballisticError<1e-8&&r.maxPostHands<=.001&&r.maxPostCOM<=.005&&r.contact.catchGap<=.035&&r.motion.catchDisplacement<1e-9&&r.motion.visualCatchCOMJump<.005&&r.motion.catchHandGapAfter<.001&&r.motion.catchEnergyAfter<=r.motion.catchEnergyBefore+1e-8)) code=42;
   else if (!(results.c_late&&results.c_late.caught&&!results.c_late.available&&!results.c_late.requested&&results.c_late.flips===0&&results.c_late.lives===3&&results.c_late.netSaves===0&&results.c_late.contact.catchGap<=.035)) code=43;
   else if (results.b_early !== 'safe-no-release') code = 7;
-  else if (!(n1.lives === 3 && n1.netSaves === 1)) code = 10;      // net must save the first fall
+  else if (!(n1.lives === 3 && n1.netSaves === 1 && n1.sawFall && n1.sawWater && n1.sawVisibleSurface && n1.sawHiddenBite && n1.heroVisible && n1.last.events.impact===1 && n1.last.events.bite===1)) code = 10;      // net must save the first fall
   else if (!(n2.lives === 2 && n2.netSaves === 1)) code = 11;      // and only once per world
   else if (!worldsOk) code = 12;                                    // 4 worlds present & tracked
   else if (!results.d_endless || !results.d_endless.ok || results.d_endless.catches !== 47 || results.d_endless.maxComJump >= 1e-9 || results.d_endless.maxRenderedComJump >= 0.005 || results.d_endless.maxPalmGap >= 0.001 || results.d_endless.maxAttachedHandGap > .001 || results.d_endless.maxAttachedCOM > .005 || results.d_endless.maxEnergyGain > 1e-8) code = 8;

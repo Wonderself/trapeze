@@ -76,6 +76,8 @@ body:has(#menu:not(.hidden),#pause:not(.hidden),#over:not(.hidden),#entry:not(.h
 #timingCue,#journey,#worldTag,#windTag,#comboHold,#grade,#banner,#introLogo,#introBtn,#attractBar,#gpBadge{display:none!important}
 #pauseTitle{font-size:36px;font-weight:800;letter-spacing:3px;margin-bottom:28px;text-transform:uppercase}
 #pause .btn{width:208px}#pause .btn.ghost{margin-top:12px;border:0;min-height:44px}
+#pause{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}#pause>*{flex-shrink:0}
+.pauseSecondary{display:flex;gap:12px;margin-top:12px}#pause .pauseSecondary .btn{display:flex;align-items:center;justify-content:center;gap:7px;width:98px;min-width:0;min-height:44px;margin:0;padding:10px 8px;font-size:18px}.pauseSecondary svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #pauseSettingsBtn{margin-top:26px;background:transparent;border:0}
 #settingsDialog{position:fixed;inset:18px 18px auto auto;margin:0;width:min(360px,calc(100vw - 36px));max-height:calc(100dvh - 36px);padding:24px;border:1px solid #ffffff24;border-radius:3px;background:#11131b;color:var(--white);box-shadow:0 20px 80px #07192f45;backdrop-filter:blur(24px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;text-align:left}
 #settingsDialog::backdrop{background:#0d1b2e40;backdrop-filter:blur(3px)}
@@ -161,7 +163,7 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 </dialog>
 
 <div id="pause" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-  <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><button id="pauseMenuBtn" class="btn ghost">HOME</button>
+  <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><div class="pauseSecondary"><button id="pauseMenuBtn" class="btn ghost">HOME</button><button id="diveBtn" class="btn ghost" aria-label="Dive into the water"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 16c2-2 3 2 5 0s3 2 5 0 3 2 4 0"/></svg>DIVE</button></div>
   <button id="pauseSettingsBtn" class="icon-button" aria-label="Open settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
   <div id="pauseHelp" class="support-only">Mouse or Space / Enter · Touch: tap JUMP. The swing is automatic and an early tap waits for a good takeoff. During a jump, choose SALTO or F / Arrow Up for a flip. JUMP in the air queues the next jump.</div>
 </div>

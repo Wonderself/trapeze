@@ -2,7 +2,18 @@
 
 ## Direction actuelle
 
-La dernière demande du **28 novembre 2026** refuse encore les personnages
+La dernière demande du **28 novembre 2026** veut un jeu moins plat : rencontres
+variées, singe qui aide réellement à lancer plus haut, mouvements plus naturels,
+oiseaux et détails amusants. Une chute doit aller jusqu'à l'eau, puis montrer
+le personnage en surface et un requin qui le mange, sans sang. Garder un échec
+généreux : la première récupération reste gratuite, les suivantes coûtent une vie.
+L'option secondaire DIVE en pause permet de voir cette scène sans rendre les
+sauts ordinaires plus difficiles. Le contact du singe doit précéder son impulsion ;
+les anneaux sont des bonus facultatifs fondés sur le passage réel du corps.
+Les prises élevées et mobiles doivent être réellement atteignables des deux tailles.
+Les animaux et effets utilisent des pools bornés, avec une revue native sur téléphone.
+
+La demande précédente du même jour refuse encore les personnages
 « gadget » et un saut trop difficile. La priorité est un appui JUMP intuitif,
 un balancement plus vif et une option SALTO réellement accessible en vol.
 Le jeu entretient l'élan et tamponne la demande jusqu'à un départ atteignable ;
@@ -51,7 +62,7 @@ réglages secondaires restent accessibles uniquement sur demande.
 ## Garde-fous
 
 - Source du jeu : `game3d/src/` et `game3d/index.html`. Interface anglaise.
-- Cadeau pour Marc & Claire : échec généreux, filet, commandes lisibles.
+- Cadeau pour Marc & Claire : échec généreux, récupération après la scène d'eau, commandes lisibles.
 - Boucle centrale : balancer → lâcher → voler → rattraper. Une action principale.
 - Cible mobile, avec un décor lisible, une caméra adaptée et peu de draw calls.
 - Conserver `window.__game`, l’architecture modulaire et les sauvegardes `ts3d_*`.

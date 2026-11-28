@@ -179,3 +179,83 @@ test('release frees the measured palms before reaching for a different receiver'
   near(air(.10, { releasePose: source, reachAlpha: 0 }).handGrip, 0);
   near(air(.89, { releasePose: source, reachAlpha: 1 }).anchor, 1);
 });
+
+test('monkey loading visibly compresses the connected chain while retaining both hand constraints', () => {
+  const base = { state: 'swing', bodySwingAngle: .2, attitudeAngle: .18, attitudeOmega: .4,
+    autoBalance: true, anticipation: .25, encounter: { type: 'monkey' } };
+  const neutral = sampleMotion({ ...base, monkeyCharge: 0 });
+  const loaded = sampleMotion({ ...base, monkeyCharge: 1 });
+  near(loaded.pitch, .18); near(loaded.pitchRate, .4); near(loaded.anchor, 1); near(loaded.spin, 0);
+  assert(loaded.thighs[0] - neutral.thighs[0] > .28);
+  assert(loaded.knees[0] < neutral.knees[0] - .25);
+  assert(loaded.shoulderLift > neutral.shoulderLift);
+  assert.equal(loaded.phase, 'monkey-charge');
+  for (let q = 0; q <= 1; q += .02) finitePose(sampleMotion({ ...base, monkeyCharge: q }));
+  const plain = sampleMotion({ ...base, encounter: { type: 'swing' }, monkeyCharge: 1 });
+  assert.deepEqual(plain.thighs, neutral.thighs, 'ordinary bars cannot inherit a monkey wind-up');
+});
+
+test('the large monkey arc opens from the measured release and never adds a normal-jump rotation', () => {
+  const source = sampleMotion({ state: 'swing', encounter: { type: 'monkey' }, monkeyCharge: 1, anticipation: .5 });
+  const start = air(0, { releasePose: source, launchPower: 1, attitudeAngle: .3, attitudeOmega: .2 });
+  for (const key of ['thighs', 'knees', 'hands']) assert.deepEqual(start[key], source[key]);
+  for (let t = 0; t < 1.2; t += .02) {
+    const pose = air(t, { duration: 1.2, launchPower: 1, attitudeAngle: .3 + t * .2, attitudeOmega: .2 });
+    finitePose(pose); near(pose.pitch, .3 + t * .2); near(pose.spin, 0); near(pose.tuck, 0);
+    assert.deepEqual(pose.offset, [0, 0, 0]);
+  }
+});
+
+test('an ordinary departure transmits its measured impulse through the shoulder, hip and ankle line', () => {
+  const context = { attitudeAngle: .2, attitudeOmega: .4, reachAlpha: 0 };
+  const quiet = air(.12, context), pushed = air(.12, { ...context, launchImpulse: { x: 3, y: 6 } });
+  near(quiet.pitch, pushed.pitch); near(pushed.spin, 0); near(pushed.tuck, 0);
+  assert(pushed.shoulderLift > quiet.shoulderLift && pushed.hipShift < quiet.hipShift);
+  assert(pushed.spine > quiet.spine && pushed.ankles[0] > quiet.ankles[0]);
+  assert.deepEqual(pushed.offset, [0, 0, 0]);
+  const later = air(.4, { ...context, launchImpulse: { x: 3, y: 6 } });
+  near(later.spine, air(.4, context).spine, 1e-10);
+});
+
+test('the eyes leave the monkey continuously before turning toward the actual receiver', () => {
+  const base = { state: 'swing', autoBalance: true, anticipation: .45, monkeyCharge: 1,
+    encounter: { type: 'monkey', position: { x: 5, y: 4.4, z: 1 } },
+    com: { x: 4.5, y: 3, z: 0 }, attitudeAngle: .2, attitudeOmega: .4 };
+  const source = sampleMotion(base);
+  const flight = t => sampleMotion({ ...base, state: 'fly', phase: 'launch', monkeyCharge: 0,
+    flightT: t, duration: 1.4, releasePose: source, gripBar: { x: 9, y: 4, z: 0 }, reachAlpha: 0, launchPower: 1 });
+  const start = flight(0), settled = flight(.25);
+  near(start.headPitch, source.headPitch); near(start.headYaw, source.headYaw); near(start.pitch, .2);
+  assert(Math.abs(flight(.001).headPitch - source.headPitch) < .001);
+  assert(Math.abs(flight(.001).headYaw - source.headYaw) < .001);
+  assert(settled.headYaw > start.headYaw, 'the glance returns progressively from the monkey side');
+  near(settled.pitch, start.pitch); near(settled.spin, 0);
+});
+
+test('a missed reach yields into descent and water without resetting the limbs or physical attitude', () => {
+  const source = air(.6, { attitudeAngle: .22, attitudeOmega: .3, reachAlpha: .4 });
+  const fall = sampleMotion({ state: 'fumble', phase: 'fall', fallAge: 0, fallPose: source,
+    attitudeAngle: .22, attitudeOmega: .3, velocity: { x: 5, y: -7 } });
+  for (const key of ['thighs', 'knees', 'hands']) assert.deepEqual(fall[key], source[key]);
+  near(fall.headPitch, source.headPitch); near(fall.anchor, 0); near(fall.spin, 0);
+  const descent = sampleMotion({ state: 'fumble', phase: 'fall', fallAge: .6, fallPose: source,
+    attitudeAngle: .3, attitudeOmega: .2, velocity: { x: 4, y: -12 } });
+  const wet = sampleMotion({ state: 'water', phase: 'water', waterAge: 0, waterPose: descent,
+    attitudeAngle: .3, attitudeOmega: .2, waterImpactSpeed: 12 });
+  for (const key of ['thighs', 'knees', 'hands']) assert.deepEqual(wet[key], descent[key]);
+  near(wet.headPitch, descent.headPitch); near(wet.pitch, .3); near(wet.anchor, 0);
+});
+
+test('surface sculling and a shark glance articulate native limbs without translating or spinning the body', () => {
+  const base = { state: 'water', phase: 'water', attitudeAngle: .2, attitudeOmega: 0,
+    com: { x: 4, y: -8.5, z: 0 }, sharkTarget: { x: 7, y: -8.2, z: 3 },
+    lookTarget: { x: 4, y: 5, z: -3 }, waterImpactSpeed: 9 };
+  const early = sampleMotion({ ...base, waterAge: .35 });
+  const panic = sampleMotion({ ...base, waterAge: 1.05, waterPhase: 'panic' });
+  assert.notDeepEqual(early.hands, panic.hands, 'a person actively sculls at the surface');
+  assert(panic.headYaw < 0, 'the head tracks the actual approaching shark side');
+  for (let t = 0; t < 1.4; t += .02) {
+    const pose = sampleMotion({ ...base, waterAge: t }); finitePose(pose);
+    near(pose.pitch, .2); near(pose.anchor, 0); near(pose.spin, 0); assert.deepEqual(pose.offset, [0, 0, 0]);
+  }
+});

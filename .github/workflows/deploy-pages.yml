@@ -41,6 +41,8 @@ jobs:
           npx --prefix tools playwright-core install --with-deps chromium
       - name: Check articulated hands, joints and landing continuity
         run: npm run test:rig
+      - name: Check monkey contact, water entry and shark recovery
+        run: npm run test:events
       - name: Build deployable site
         run: npm run build:artifact
       - name: Capture exact public artifact hashes
@@ -56,6 +58,8 @@ jobs:
         run: npm run test:input
       - name: Check forgiving jump requests and in-flight somersaults
         run: npm run test:experience
+      - name: Play varied encounters and water recovery without regressions
+        run: npm run test:encounters
       - name: Check full Three.js game flow
         run: node game3d/test/smoke3d.mjs
       - name: Preserve screenshots for independent visual review

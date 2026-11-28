@@ -145,7 +145,43 @@ export function updateAudio(mode) {
 
 /* ── SFX ── */
 const S = (fn) => (...a) => { if (ctx && !muted) { try { fn(ctx.currentTime, ...a); } catch (e) {} } };
+const eventSound = (gap, fn) => {
+  let previous = -Infinity;
+  return S((time,...args) => {
+    if (time-previous < gap) return;
+    previous=time;fn(time,...args);
+  });
+};
 export const sfx = {
+  monkey: eventSound(1.1,t => {
+    // Three rounded chatter notes, kept behind the player's movement sounds.
+    for(let i=0;i<3;i++){
+      osc('sine',650+i*95,t+i*.085,.075,.055,sfxG,920-i*80);
+      noise(t+i*.085,.045,.025,700,2200);
+    }
+  }),
+  boost: eventSound(.5,t => {
+    // Rope tension releases into a longer, airy upward sweep.
+    osc('sine',135,t,.16,.10,sfxG,62);
+    noise(t,.10,.10,180,900);noise(t+.045,.58,.16,650,3400);
+    keys(76,t+.09,.30,.018,sfxG);
+  }),
+  splash: eventSound(.75,t => {
+    noise(t,.12,.22,90,1300);noise(t+.035,.58,.16,500,4200);
+    osc('sine',92,t,.24,.075,sfxG,37);
+    noise(t+.24,.42,.055,1600,5200);
+  }),
+  shark: eventSound(1.2,t => {
+    // A comic jaw snap and second wash, without a loud horror stinger.
+    osc('sine',67,t,.28,.10,sfxG,36);
+    noise(t+.07,.055,.13,300,1700);
+    noise(t+.12,.44,.16,160,2300);
+    osc('triangle',245,t+.075,.065,.035,sfxG,125);
+  }),
+  bird: eventSound(2.4,t => {
+    osc('sine',1240,t,.12,.024,sfxG,1720);
+    osc('sine',1510,t+.13,.10,.016,sfxG,1150);
+  }),
   whoosh: S((t) => {
     // Pressure leaving the rig, followed by a wider breath of air.
     noise(t, .12, .13, 100, 600); noise(t + .025, .40, .16, 500, 2400);

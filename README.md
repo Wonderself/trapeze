@@ -6,6 +6,13 @@ automatique : toucher **JUMP** ou appuyer sur **Espace** demande le prochain sau
 Le jeu garde la demande jusqu'à un départ atteignable. Pendant le vol, **SALTO**
 ou **F** lance une figure si le temps restant permet sa réception.
 
+Le parcours alterne désormais anneaux de précision facultatifs, traversées,
+prises mobiles et lancements plus hauts avec un singe accroché au trapèze.
+Pélicans, perroquet, poissons bondissants, canard et crabe sur une planche
+animent la côte. Une chute se poursuit dans l'eau : nage, arrivée du requin,
+morsure cartoon et reprise. Le premier sauvetage de chaque monde reste gratuit.
+**Pause → DIVE** permet aussi de tenter volontairement le plongeon.
+
 La trajectoire suit le centre de masse réel du personnage. Le balancement couple
 le corps et la barre ; une réception projette leurs vitesses sans déplacer le
 corps. Les deux paumes doivent atteindre la vraie barre. Le départ utilise une
@@ -75,11 +82,13 @@ puis prépare le site isolé `_site/`. Le workflow GitHub Pages publie uniquemen
 npm run test:logic        # sauvegardes, transitions, réseau et physique
 npm run build            # jeu + artefact public unique
 npm run test:rig          # contacts réels des mains et continuité des articulations
+npm run test:events       # contact du singe, eau, morsure et reprise sans fuite d'objets
 npm run test:publication # contrat de vérification des octets publiés
 npm run test:site         # menu mobile/desktop, commandes et anciens liens
 npm run test:sw           # mise à jour, migration des anciennes PWA, hors ligne
 npm run test:input        # vraies entrées clavier/tactile, trois prises chacune
 npm run test:experience   # appuis naïfs hors fenêtre et choix de salto en vol
+npm run test:encounters   # parcours varié, bonus et vrais plongeons depuis l'interface
 npm run test:controls     # parcours complet des quatre mondes en WebGL
 npm run verify:deploy     # tous les contrôles ci-dessus
 ```
@@ -89,9 +98,13 @@ Les revues de mouvement utilisent le vrai moteur à temps de simulation contrôl
 ```sh
 node tools/motion_capture.mjs _site game3d/test/out/ordinary ordinary --fullfx
 node tools/motion_capture.mjs _site game3d/test/out/salto salto --fullfx --claire --phone
+node tools/motion_capture.mjs _site game3d/test/out/encounter encounter --fullfx --phone
+node tools/motion_capture.mjs _site game3d/test/out/dive dive --fullfx --phone
 ```
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
+La conception et les preuves de cette nouvelle passe sont décrites dans
+[le rapport des rencontres](docs/ENCOUNTERS-2026-11-28.md).
 
 Le miroir Coolify historique est un hébergement distinct ; un push sur GitHub
 Pages ne prouve pas qu’il a été redéployé. Seule l’adresse canonique fait foi pour

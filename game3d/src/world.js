@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createCoastalCity } from './coastal-city.js';
 import { createCoastalFlock, createLagoonTraffic } from './living-coast.js';
+import { createCoastalSurprises } from './coastal-surprises.js';
 import { coastalReflectionGLSL } from './coastal-reflection.js';
 
 const SEA_Y = -8.35;
@@ -415,6 +416,7 @@ export function createWorld(scene, segs) {
   const fleet = instanceFleet(group, boats);
   const navigation = createLagoonTraffic(segs[0].x0, segs[3].x1, SEA_Y);
   const flock = createCoastalFlock(group, segs[0].x0, segs[3].x1);
+  const surprises = createCoastalSurprises(group,segs,SEA_Y);
   let lifeTime = 0;
   const movingBoats = [];
 
@@ -462,7 +464,7 @@ export function createWorld(scene, segs) {
   const city = createCoastalCity(group, segs);
   city.group.position.z = -24;
   let focusX = MENU_PLATFORM.x;
-  function update(t) {
+  function update(t,context={}) {
     lifeTime = t;
     waterMat.uniforms.uTime.value = t;
     movingBoats.length = 0;
@@ -479,6 +481,7 @@ export function createWorld(scene, segs) {
     }
     fleet.update();
     flock.update(t);
+    surprises.update(t,context,boats);
     city.update?.(t);
   }
   function applyMood(stage, x) {
@@ -502,5 +505,5 @@ export function createWorld(scene, segs) {
     pierGroup.visible = x < segs[1].x1 + 35;
     platform.visible = x < segs[0].x1;
   }
-  return { group, update, applyMood, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3), movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), city: city.lifeState?.() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances } } };
+  return { group, update, applyMood, perchBar:surprises.perchBar, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3), movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), city: city.lifeState?.(), surprises:surprises.state() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances }, surprises:surprises.stats } };
 }

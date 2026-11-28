@@ -115,6 +115,8 @@ try{
   if(touch)await touchSession.detach();
   await page.locator('#pauseBtn').click();
   assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','pause action failed');
+  const diveBox=await page.locator('#diveBtn').boundingBox();
+  assert(diveBox&&diveBox.width>=44&&diveBox.height>=44&&diveBox.x>=0&&diveBox.y>=0&&diveBox.x+diveBox.width<=width&&diveBox.y+diveBox.height<=height,'optional Dive action is clipped or too small');
   assert(!(await page.locator('#tapBtn').isVisible())&&!(await page.locator('#flipBtn').isVisible()),'game actions remain active over pause');
   await page.locator('#pauseSettingsBtn').click();
   await page.keyboard.press('Escape');
