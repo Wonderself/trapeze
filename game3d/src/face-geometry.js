@@ -5,7 +5,17 @@ import humanHeads from './data/human-heads.json' with { type: 'json' };
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
 export function createFaceGeometry({ female = false } = {}) {
   const source = humanHeads.heads[female ? 'claire' : 'marc'];
-  const sourceP=source.positions, sourceUV=humanHeads.uv, cut=-.235;
+  const sourceP=[...source.positions], sourceUV=humanHeads.uv, cut=-.34;
+  // Keep the real neck topology and the same native skin UVs through the
+  // collar. The former separate constant-colour tube read as a plastic band.
+  // Only the low native trapezius flare is tailored to fit beneath the shirt.
+  for(let i=0;i<sourceP.length;i+=3) {
+    const y=sourceP[i+1];if(y>=-.205)continue;
+    const u=Math.max(0,Math.min(1,(-y-.205)/.095)),blend=u*u*(3-2*u);
+    const angle=Math.atan2(sourceP[i],sourceP[i+2]+.065);
+    const x=Math.sin(angle)*(.080/.62),z=Math.cos(angle)*(.064/.62)-(.003/.62);
+    sourceP[i]+=(x-sourceP[i])*blend;sourceP[i+2]+=(z-sourceP[i+2])*blend;
+  }
   const positions=[],uv=[],indices=[],lookup=new Map(),boundary=new Map(),outNormals=[];
   const originalGeometry=new THREE.BufferGeometry();originalGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sourceP,3));originalGeometry.setIndex(humanHeads.index);originalGeometry.computeVertexNormals();
   const sourceN=originalGeometry.attributes.normal;
@@ -60,6 +70,24 @@ export function createFaceGeometry({ female = false } = {}) {
   geometry.computeBoundingSphere();geometry.userData.landmarks=structuredClone(source.landmarks);
   geometry.userData.neckBoundary=neck;
   geometry.userData.neckNormals=neck.map(point=>{const i=positions.findIndex((value,index)=>index%3===0&&Math.abs(value-point[0])<1e-7&&Math.abs(positions[index+1]-point[1])<1e-7&&Math.abs(positions[index+2]-point[2])<1e-7)/3;return i>=0?[normal.getX(i),normal.getY(i),normal.getZ(i)]:[0,0,1];});
+  // The native eyelids actually close over the eyes. A region blend preserves
+  // the surrounding orbital anatomy; there are no separate cartoon lid tubes.
+  const blink = geometry.attributes.position.clone();
+  for(let i=0;i<blink.count;i++) {
+    const x=blink.getX(i),y=blink.getY(i),z=blink.getZ(i);
+    for(const key of ['leftEyeCenter','rightEyeCenter']) {
+      const eye=source.landmarks[key];
+      if(z<eye[2]+.008)continue;
+      const distance=Math.hypot((x-eye[0])/.043,(y-eye[1])/.031);
+      const u=Math.max(0,Math.min(1,(distance-.43)/.65)),weight=1-u*u*(3-2*u);
+      if(weight<=0)continue;
+      blink.setY(i,y+(eye[1]+.001-y)*weight);
+      blink.setZ(i,z+(Math.max(z,eye[2]+.026)-z)*weight);
+    }
+  }
+  const closed=geometry.clone();closed.setAttribute('position',blink);closed.computeVertexNormals();
+  geometry.morphAttributes.position=[blink];geometry.morphAttributes.normal=[closed.attributes.normal];
+  geometry.morphTargetsRelative=false;closed.dispose();
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
   return geometry;
 }
@@ -106,7 +134,7 @@ export function createScalpGeometry(head) {
   const signed=point=>{
     const phi=Math.atan2(point[0],point[2]+.015),front=Math.cos(phi);
     let hairline=front>=0?-.040+.160*Math.pow(front,1.4):-.040+.080*front;
-    hairline+=.022*Math.exp(-(((phi-.38)/.23)**2))-.018*Math.exp(-(((phi+.40)/.52)**2))+.0025*Math.sin(phi*9+.4);
+    hairline+=.012*Math.exp(-(((phi-.38)/.23)**2))-.008*Math.exp(-(((phi+.40)/.52)**2))+.0025*Math.sin(phi*19+.4)+.0013*Math.sin(phi*37-.3);
     if(Math.abs(point[0])>.150)hairline=Math.max(hairline,.020+(Math.abs(point[0])-.150)*2.5);
     return point[1]-hairline;
   };
@@ -117,7 +145,9 @@ export function createScalpGeometry(head) {
     if(!lookup.has(v.key)){
       lookup.set(v.key,positions.length/3);
       const phi=Math.atan2(v.p[0],v.p[2]+.015),root=Math.max(0,Math.min(1,v.d/.040));
-      const thickness=(.010+.010*Math.exp(-(((phi+.60)/.85)**2)))*root*root*(3-2*root);
+      // This is the dark root underlayer. The separate projected flowing locks
+      // now supply the hairstyle volume, rather than inflating a smooth helmet.
+      const thickness=(.004+.003*Math.exp(-(((phi+.60)/.85)**2)))*root*root*(3-2*root);
       positions.push(...v.p.map((coordinate,i)=>coordinate+v.n[i]*thickness));normals.push(...v.n);
       uv.push(phi/(Math.PI*2)+.5,(.262-v.p[1])/.39);
     }

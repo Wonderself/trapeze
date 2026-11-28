@@ -14,7 +14,7 @@ const anchorX = [0];
 for (let i = 1; i < BAR_COUNT; i++) {
   const world = Math.floor(i / BARS_PER_WORLD);
   const [lo, hi] = i < 4 ? [4.2, 4.6] : [[4.0, 4.7], [4.1, 4.9], [4.2, 5.0], [4.3, 5.2]][world];
-  anchorX.push(anchorX[i - 1] + lo + gapRandom() * (hi - lo));
+  anchorX.push(anchorX[i - 1] + (lo + gapRandom() * (hi - lo)) * .85);
 }
 export function createCourse(seed = COURSE_SEED) {
   const rnd = random(seed), bars = [];
@@ -22,14 +22,14 @@ export function createCourse(seed = COURSE_SEED) {
   for (let i = 0; i < BAR_COUNT; i++) {
     const world = Math.floor(i / BARS_PER_WORLD), gap = i ? anchorX[i] - anchorX[i - 1] : 0;
     if (i) {
-      let rise = (rnd() - .5) * (i < 4 ? .30 : .60) + (6.2 - height) * .16;
-      if (gap > 4.9) rise = -.12 - rnd() * .18;
+      let rise = (rnd() - .5) * (i < 4 ? .18 : .28) + (6.2 - height) * .16;
+      if (gap > 4.15) rise = -.08 - rnd() * .12;
       height = clamp(height + rise, 5.55, 6.8);
     }
     const moving = world === 1 && i % BARS_PER_WORLD !== 0;
     bars.push({ x: anchorX[i], bx: anchorX[i], py: height, w: world,
-      mv: moving ? .16 + rnd() * .12 : 0, mvSpd: moving ? .35 + rnd() * .15 : 0, mvPh: rnd() * Math.PI * 2,
-      theta: (i % 2 ? 1 : -1) * (i < 12 ? .12 : .22) * rnd(), omega: 0 });
+      mv: moving ? .12 + rnd() * .08 : 0, mvSpd: moving ? .35 + rnd() * .15 : 0, mvPh: rnd() * Math.PI * 2,
+      theta: (i % 2 ? 1 : -1) * (i < 12 ? .06 : .11) * rnd(), omega: 0 });
   }
   return bars;
 }

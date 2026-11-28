@@ -2,8 +2,9 @@
 
 Marc and Claire use two derived head meshes from MakeHuman's hm08 mesh and
 its young male/female shape targets. The face, lips, nostrils, eyelids and ears
-come from that anatomical topology. Hair, costume, body articulation, materials
-and animation are authored in this repository.
+come from that anatomical topology. Their scalp hair and native diffuse skin
+maps also derive from the MakeHuman team's CC0 assets. Costume, articulation,
+material setup, additional surface detail and animation are authored here.
 
 Upstream: [makehumancommunity/makehuman](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482),
 commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`.
@@ -29,3 +30,32 @@ applies the shape deltas and fits both heads to the same character coordinate
 system. `--cache /path/to/assets` reuses an existing download. The source assets
 identify Data Collection AB, Joel Palmius and Jonas Hauquier as their copyright
 holders at the September 2020 CC0 release.
+
+## Skin maps and hair cards
+
+The official [system asset declaration](https://github.com/makehumancommunity/makehuman-static-website/blob/c80cd4e19a723cb0cbfa947db2f9e490efa06be8/content/Assets/AssetPacks/makehuman_system_assets.md)
+explicitly lists `young_caucasian_male`, `young_caucasian_female`, `short02`
+and `ponytail01` as CC0. The files used here come from the derived, explicitly
+CC0 [avatar asset collection](https://github.com/ffunch/vrm-avatar-maker/blob/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md).
+No application code from either project is incorporated.
+
+`tools/prepare_character_textures.py` verifies the two pinned diffuse image
+checksums and keeps only the anatomical head/neck UV islands. Authored pore
+normals and regional roughness share one image per face; the native diffuse
+pigment is not replaced by painted light or shadow. Rebuilding requires NumPy
+and Pillow. Full source body atlases are not published with the game.
+
+`tools/prepare_character_hair.py` fits the two native hair meshes to the same
+macro shapes and head normalization as the face. It preserves their UVs and
+alpha textures, and uses only Python's standard library. The derived geometry
+is `game3d/src/data/human-hair.json`; pinned source URLs and SHA-256 values are
+recorded in [HUMAN-HAIR-SOURCES.json](HUMAN-HAIR-SOURCES.json).
+
+```sh
+python tools/prepare_character_textures.py
+python tools/prepare_character_hair.py
+```
+
+All six runtime face/hair maps are local files under
+`game3d/public/textures/characters/`. The build generates `precache-assets.json`
+so an installed game obtains those exact maps before retiring its older cache.

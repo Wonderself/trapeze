@@ -39,6 +39,14 @@ const buildId = sourceFingerprint();
 // Relative assets keep the build portable across GitHub Pages, Coolify and file previews.
 export default defineConfig({
   base: './',
+  plugins: [{
+    name: 'trapeze-offline-assets',
+    generateBundle() {
+      const assets = walk('public').filter(file => file !== 'public/sw.js')
+        .map(file => './' + file.slice('public/'.length)).sort();
+      this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:1,assets},null,2)+'\n'});
+    },
+  }],
   define: {
     __TRAPEZE_BUILD_ID__: JSON.stringify(buildId),
   },

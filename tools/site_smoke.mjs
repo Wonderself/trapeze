@@ -24,6 +24,8 @@ try{
   await page.waitForFunction(()=>!!window.__game);
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForFunction(()=>document.documentElement.dataset.portraits==='ready',null,{timeout:60000});
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextures),'ready','portrait textures fell back instead of loading');
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'6','portraits did not await all six face/hair images');
   await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
   await page.waitForTimeout(600);
   const layout=await page.evaluate(()=>{
@@ -44,9 +46,10 @@ try{
   const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>{
    const pixels=canvas.getContext('2d').getImageData(canvas.width*.2,canvas.height*.16,canvas.width*.6,canvas.height*.55).data;
    let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)visible++;
-   return{char:canvas.dataset.character,source:canvas.dataset.source,coverage:visible/(pixels.length/4)};
+   return{char:canvas.dataset.character,source:canvas.dataset.source,textureCount:canvas.dataset.textureCount,face:canvas.dataset.faceSource,surface:canvas.dataset.surfaceSource,hair:canvas.dataset.hairSource,coverage:visible/(pixels.length/4)};
   }));
   if(portraits.length!==2||new Set(portraits.map(p=>p.char)).size!==2||portraits.some(p=>p.source!=='game-model'||p.coverage<.15))failures.push(`missing real model face portraits: ${JSON.stringify(portraits)}`);
+  for(const p of portraits)if(p.textureCount!=='6'||!p.face.endsWith(`/textures/characters/${p.char}-face-color.webp`)||!p.surface.endsWith(`/textures/characters/${p.char}-face-surface.webp`)||!p.hair.endsWith(`/textures/characters/${p.char}-hair.webp`))failures.push(`portrait uses fallback or wrong character maps: ${JSON.stringify(p)}`);
 
   if(!layout.fonts)failures.push('licensed game typography failed to load');
   for(const r of layout.brand)if(r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5)failures.push(`brand clipped ${width}x${height}: ${JSON.stringify(r)}`);
@@ -76,33 +79,56 @@ try{
   }
   await page.locator('#playBtn').click();
   await page.waitForFunction(()=>window.__game.state().mode==='playing');
+  assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'JUMP','jump action has no visible label');
+  assert(!(await page.locator('#flipBtn').isVisible()),'Salto must stay hidden before flight');
+  const beforeJump=await page.evaluate(()=>window.__game.state());
+  const jumpBox=await page.locator('#tapBtn').boundingBox();
+  assert(jumpBox&&jumpBox.width>=44&&jumpBox.height>=44,'jump action must be a real touch target');
   let touchSession;
   if(touch){
-   const r=await page.locator('#tapBtn').boundingBox();
-   assert(r&&r.width>=44&&r.height>=44,'mobile action must be a visible touch target');
    touchSession=await context.newCDPSession(page);
-   const point={x:r.x+r.width/2,y:r.y+r.height/2};
+   const point={x:jumpBox.x+jumpBox.width/2,y:jumpBox.y+jumpBox.height/2};
    await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:point.x,y:point.y-44}]});
-  }else{await page.mouse.move(width*.7,height*.6);await page.mouse.down();await page.keyboard.press('f');}
-  const preparation=await page.evaluate(()=>window.__game.state());
-  assert(preparation.holding&&preparation.figureArmed&&preparation.state==='swing','preparation gesture released the bar or failed to arm');
-  const progress=await page.evaluate(()=>{const held=window.__game.state().holding;window.__game.pause();return {held,paused:window.__game.state().mode};});
-  if(!progress.held||progress.paused!=='paused')failures.push(`real ${touch?'touch':'mouse'} hold/pause failed ${width}x${height}: ${JSON.stringify(progress)}`);
-  if(touch){await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touchSession.detach();}else await page.mouse.up();
+   await page.waitForTimeout(150);
+  }else{await page.locator('#tapBtn').focus();await page.keyboard.down('Space');}
+  const accepted=await page.evaluate(()=>{const state=window.__game.state();return state.jumpQueued||state.state==='fly'||state.active>0});
+  assert(accepted,'an ordinary early Jump press was ignored');
+  // Lifting the finger/key must not cancel a queued jump or become the launch trigger.
+  if(touch)await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  else await page.keyboard.up('Space');
+  await page.waitForFunction(()=>window.__game.state().state==='fly',null,{timeout:8000});
+  await page.waitForFunction(()=>document.getElementById('flipBtn').classList.contains('on'));
+  const flipBox=await page.locator('#flipBtn').boundingBox();
+  assert(flipBox&&flipBox.width>=44&&flipBox.height>=44,'airborne Salto is not a touch target');
+  assert.equal((await page.locator('#flipBtn .action-label').innerText()).trim(),'SALTO','Salto has no visible label');
+  assert(!(await page.locator('#flipBtn').isDisabled()),'Salto was unavailable at the start of flight');
+  if(touch){
+   await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:flipBox.x+flipBox.width/2,y:flipBox.y+flipBox.height/2}]});
+   await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{await page.locator('#flipBtn').focus();await page.keyboard.press('Enter');}
+  await page.waitForFunction(()=>document.getElementById('flipBtn').classList.contains('flip-active'),null,{timeout:1000});
+  await page.waitForFunction(active=>window.__game.state().active>active,beforeJump.active,{timeout:8000});
+  const afterJump=await page.evaluate(()=>window.__game.state());
+  assert.equal(afterJump.lives,beforeJump.lives,'the first Jump plus optional Salto consumed a life');
+  assert.equal(afterJump.netSaves,beforeJump.netSaves,'the first Jump plus optional Salto fell into the net instead of catching');
+  assert(!afterJump.jumpQueued,'one physical tap queued an extra unwanted jump');
+  if(touch)await touchSession.detach();
+  await page.locator('#pauseBtn').click();
+  assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','pause action failed');
+  assert(!(await page.locator('#tapBtn').isVisible())&&!(await page.locator('#flipBtn').isVisible()),'game actions remain active over pause');
   await page.locator('#pauseSettingsBtn').click();
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','closing settings resumed the game unexpectedly');
   await page.locator('#resumeBtn').click();
   if((await page.evaluate(()=>window.__game.state().mode))!=='playing')failures.push(`resume failed ${width}x${height}`);
-  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/[\d❤●\s,.+x×—-]/g,''));
+  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/JUMP|SALTO/g,'').replace(/[\d❤●\s,.+x×—-]/g,''));
   if(gameplayCopy)failures.push(`unrequested gameplay text ${width}x${height}: ${gameplayCopy}`);
   await page.evaluate(()=>window.__game.toMenu());
   await page.locator('#settingsBtn').click();
   await page.locator('#dailyBtn').click();
   assert(await page.evaluate(()=>window.__game.state().mode==='playing'&&window.__game.daily().active&&!document.getElementById('settingsDialog').open),'daily run did not close settings and start');
   await page.evaluate(()=>window.__game.toMenu());
-  results.push({viewport:`${width}x${height}`,menu:'PASS',startHoldPauseResume:'PASS'});
+  results.push({viewport:`${width}x${height}`,menu:'PASS',jumpSaltoPauseResume:'PASS'});
   await context.close();
  }
  // Intermediate screens and orientation changes reuse the same portrait bitmaps.

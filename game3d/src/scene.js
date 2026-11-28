@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
+import { coastalPanoramaGLSL } from './coastal-reflection.js';
 
 // The environment is deliberately local: the skyline's light, the water and
 // reflective surfaces all share the same evening rather than unrelated colours.
@@ -56,6 +57,7 @@ function createSky(scene) {
       uniform vec3 uSun, uHorizon, uZenith;
       uniform sampler2D uNoise, uPanorama;
       const float PI = 3.14159265359;
+      ${coastalPanoramaGLSL}
       float field(vec2 p) {
         float n = texture2D(uNoise,p).r * .54;
         n += texture2D(uNoise,p * 2.13 + .17).r * .27;
@@ -95,10 +97,9 @@ function createSky(scene) {
         // An optional authored panorama adds distant coastal detail while the
         // foreground, water, buildings and palms remain real moving geometry.
         if(uPanoramaMix>.001) {
-          vec2 uv=vec2(clamp(.5+atan(d.x,-d.z)/(2.0*PI)*3.5+uPanoramaRotation,.005,.995),
-            clamp(asin(clamp(d.y,-1.0,1.0))/PI*2.5+1.0-uPanoramaHorizon,.005,.995));
-          vec3 coast=texture2D(uPanorama,uv).rgb;
-          float horizonBand=(1.0-smoothstep(.30,.76,abs(d.y)))*(1.0-smoothstep(-.40,-.02,d.z));
+          vec3 panorama=coastalPanoramaCoordinates(d,uPanoramaRotation,uPanoramaHorizon);
+          vec3 coast=texture2D(uPanorama,panorama.xy).rgb;
+          float horizonBand=(1.0-smoothstep(.30,.76,abs(d.y)))*(1.0-smoothstep(-.40,-.02,d.z))*panorama.z;
           sky=mix(sky,coast,uPanoramaMix*horizonBand);
         }
         sky = mix(sky,vec3(.095,.17,.23),(1.0-smoothstep(-.25,.02,d.y)));

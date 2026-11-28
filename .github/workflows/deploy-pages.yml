@@ -54,6 +54,8 @@ jobs:
         run: npm run test:sw
       - name: Play the first three catches with real keyboard and touch inputs
         run: npm run test:input
+      - name: Check forgiving jump requests and in-flight somersaults
+        run: npm run test:experience
       - name: Check full Three.js game flow
         run: node game3d/test/smoke3d.mjs
       - name: Preserve screenshots for independent visual review

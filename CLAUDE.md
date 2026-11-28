@@ -2,19 +2,28 @@
 
 ## Direction actuelle
 
-La dernière demande du **27 novembre 2026** exige beaucoup plus de précision
-sur le gameplay, la morphologie, les mouvements et le graphisme. La sélection
-doit montrer les vrais visages du modèle 3D. Une revue de gros plans et de
-séquences réelles est obligatoire : des métriques vertes ne suffisent pas à
-qualifier une tête ou un mouvement de réaliste. Conserver l'identité massive
-à deux lignes, les polices locales et très peu de texte.
+La dernière demande du **28 novembre 2026** refuse encore les personnages
+« gadget » et un saut trop difficile. La priorité est un appui JUMP intuitif,
+un balancement plus vif et une option SALTO réellement accessible en vol.
+Le jeu entretient l'élan et tamponne la demande jusqu'à un départ atteignable ;
+le joueur n'a plus à relâcher dans une fenêtre de 233 ms. Tester des appuis
+naïfs à des instants variés, sans attendre le signal interne du planner.
+
+Les personnages doivent ressembler à des acrobates adultes contemporains,
+sans cape de super-héros ni jupe conique. Les vrais modèles jouables, avec
+textures de peau et coiffures détaillées, servent aussi à la sélection.
+Une revue de gros plans, de silhouettes entières et de séquences sur téléphone
+est obligatoire : des métriques vertes ne prouvent ni beauté ni plaisir.
+Conserver l'identité à deux lignes, les polices locales et très peu de texte.
 
 Le saut suit un centre de masse physique explicite. Barre et corps forment une
-suspension couplée ; le pompage apporte un couple musculaire, pas une servo
-d'amplitude. L'envol est balistique et la prise change les vitesses sans
-repositionner le COM. Mesurer les deux vraies paumes avant admission. Les figures
-se préparent avant le lâcher (F/glissement vers le haut) : le groupé modifie
-l'inertie en conservant le moment angulaire, sans rotation gratuite en l'air.
+suspension couplée. L'aide au départ est une impulsion bornée, avec sa réaction
+sur la barre, pas une attraction vers le receveur. L'envol reste balistique et
+la prise change les vitesses sans repositionner le COM. Mesurer les deux vraies
+paumes avant admission. Le bouton SALTO en vol commande une manœuvre angulaire
+assistée et continue, avec groupé puis extension ; documenter cette aide de jeu
+sans la présenter comme une conservation parfaite du moment angulaire.
+Un appui trop tardif doit rester sans danger. Aucun salto imposé au vol normal.
 La portée doit rester respectée pendant tout l'attachement, y compris un cycle
 après une figure. Une prise juste au premier contact ne valide pas la suspension ;
 ne pas remplacer la contrainte par un gainage visuel qui expire après un délai.
@@ -24,6 +33,8 @@ pendant la prise, même lorsque le bassin et les coudes absorbent l’impact.
 
 Les têtes utilisent les données anatomiques CC0 documentées dans
 `docs/HUMAN-ASSETS.md` ; garder la provenance et la licence avec les assets.
+Les cartes de visage et de cheveux doivent être prêtes avant les portraits,
+chargées localement et précachées pour les installations hors connexion.
 L'envergure doit rester proche de la hauteur debout (actuellement 1,031) ; les
 anciens bras de 0,54 + 0,54 produisaient un rapport de 1,269. Les segments
 actuels sont 0,43 + 0,38. Recalibrer portée et inertie sur le rig mesuré après

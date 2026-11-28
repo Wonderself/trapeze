@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "assets": [
+    "./.nojekyll",
+    "./favicon.svg",
+    "./fonts/SOURCES.md",
+    "./fonts/display-OFL.txt",
+    "./fonts/display.woff2",
+    "./fonts/interface-OFL.txt",
+    "./fonts/interface.woff2",
+    "./icon-192.png",
+    "./icon-512.png",
+    "./licenses/makehuman-CC0.txt",
+    "./manifest.json",
+    "./shots/fly.jpg",
+    "./shots/menu.jpg",
+    "./shots/space.jpg",
+    "./showcase.html",
+    "./sky/coastal-dusk.webp",
+    "./textures/characters/atlas-provenance.json",
+    "./textures/characters/claire-face-color.webp",
+    "./textures/characters/claire-face-surface.webp",
+    "./textures/characters/claire-hair.webp",
+    "./textures/characters/marc-face-color.webp",
+    "./textures/characters/marc-face-surface.webp",
+    "./textures/characters/marc-hair.webp"
+  ]
+}

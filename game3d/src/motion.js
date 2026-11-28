@@ -8,7 +8,8 @@ const vector = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
 const pair = x => [x, x];
 const finite = (x, fallback = 0) => Number.isFinite(x) ? x : fallback;
 const copyPair = (values, fallback) => Array.isArray(values) && values.length === 2 ? [...values] : pair(fallback);
-const gripHands = () => [[-.34, 1.92, 0], [.34, 1.92, 0]];
+// Body-local reach, distinct from the world's bar height/GRIP_Y anchor.
+const gripHands = () => [[-.34, 1.74, 0], [.34, 1.74, 0]];
 
 function finish(pose, context) {
   if (Number.isFinite(context.attitudeAngle)) {
@@ -38,11 +39,12 @@ function attachedPose(context) {
   const physicalSuspension = Number.isFinite(context.suspensionAngle) || Number.isFinite(context.bodySwingAngle);
   const omega = finite(context.suspensionOmega, finite(context.bodySwingOmega, finite(context.omega)));
   const suppliedLoad = Number.isFinite(context.anticipation) ? clamp(context.anticipation) : null;
-  const beat = suppliedLoad ?? (context.holding && omega > 0
+  const balancing = context.holding || context.autoBalance;
+  const beat = suppliedLoad ?? (balancing && omega > 0
     ? smooth(-.85, -.12, theta) * (1 - smooth(.08, .62, theta)) : 0);
   // A little radial shortening already requires a visible scapular set and
   // hollow. The response is continuous at zero, but reads before full charge.
-  const set = context.holding ? clamp(finite(context.setEffort)) : 0;
+  const set = balancing ? clamp(finite(context.setEffort)) : 0;
   const load = 1 - (1 - beat) * (1 - beat) * (1 - .42 * set);
   const traction = clamp((Math.cos(theta) + omega * omega * .31 - .35) / 1.9);
   // The whole body follows the real suspension. A modest hollow/sweep is an
@@ -52,14 +54,14 @@ function attachedPose(context) {
   return {
     pitch, pitchRate: physicalSuspension ? omega : omega * .24,
     lift: load * .028 - traction * .008,
-    hipShift: load * .048,
-    spine: -.105 * load,
-    thighs: pair(.38 * load + lag),
-    knees: pair(-.055 - .245 * load - .025 * (1 - traction)),
-    ankles: pair(.10 - .105 * load),
+    hipShift: load * .060,
+    spine: -.12 * load,
+    thighs: pair(.49 * load + lag),
+    knees: pair(-.065 - .31 * load - .025 * (1 - traction)),
+    ankles: pair(.12 - .14 * load),
     hands: gripHands(),
     yaw: .025, headPitch: clamp(-pitch * .22, -.16, .16), headYaw: .025,
-    shoulderLift: -.014 * traction + .024 * load,
+    shoulderLift: -.018 * traction + .030 * load,
     elbowBias: -.08 + .08 * (1 - traction) - .035 * load,
     supportLoad: traction,
     load: beat,
@@ -99,13 +101,13 @@ export function sampleMotion(context = {}) {
     result.breath = breath * .0035;
     result.stance = .025 * Math.sin(t * .19 + personalPhase);
     result.thighs = pair(.018); result.knees = pair(-.04); result.ankles = pair(.022);
-    result.hands = [[-.295, -.10, .045 + breath * .003], [.295, -.10, .045 + breath * .003]];
+    result.hands = [[-.29, .18, .06 + breath * .003], [.29, .18, .06 + breath * .003]];
     result.shoulderLift = breath * .0015;
     result.elbowBias = -.15;
     result.headPitch = -.015 + Math.sin(t * .31 + personalPhase) * .012;
     result.headYaw = .045 + Math.sin(t * .17 + personalPhase) * .055;
     if (result.phase === 'salute') {
-      result.hands[1] = [.41 + Math.sin(t * 3.1) * .035, 1.80, .10];
+      result.hands[1] = [.41 + Math.sin(t * 3.1) * .035, 1.68, .10];
       result.headYaw = .025;
     }
     return finish(result, context);
@@ -126,7 +128,7 @@ export function sampleMotion(context = {}) {
   const isAir = state === 'fly' || ['launch', 'rise', 'apex', 'reach'].includes(phase);
   if (isAir) {
     const source = releasePose(context), u = clamp(age / duration);
-    const extension = smooth(0, Math.min(.15, duration * .22), age);
+    const extension = smooth(0, Math.min(.16, duration * .24), age);
     const remaining = Math.max(0, duration - age);
     const reach = Number.isFinite(context.reachAlpha) ? clamp(context.reachAlpha)
       : smooth(0, 1, 1 - remaining / Math.min(.22, duration * .32));
@@ -159,22 +161,31 @@ export function sampleMotion(context = {}) {
       result.pitch = mix(result.pitch, bearing, alignment);
       result.receiverAngle = bearing;
     }
-    result.lift = mix(finite(source.lift), -.008, extension);
-    result.hipShift = mix(finite(source.hipShift), -.008, extension);
-    result.spine = mix(finite(source.spine), -.018, extension);
+    const layout = Math.sin(Math.PI * u) * (1 - reach);
+    // Open the hip after the set, carry a slight arch, then close the ribcage
+    // towards the hands. These are internal links around the physical COM.
+    result.lift = mix(finite(source.lift), -.012, extension);
+    result.hipShift = mix(finite(source.hipShift), -.025 * layout, extension);
+    result.spine = mix(finite(source.spine), .045 * layout - .035 * reach, extension);
     const thighs = copyPair(source.thighs, .10), knees = copyPair(source.knees, -.14), ankles = copyPair(source.ankles, .08);
     const speed = clamp(Math.hypot(finite(velocity.x), finite(velocity.y)) / 14);
     // Both legs form one long line. At the apex the flyer stays braced; there
     // is no gravity-free squat or decorative alternating bicycle movement.
-    const trailing = -.045 - .035 * speed * Math.sin(u * Math.PI);
+    const trailing = -.045 - .085 * speed * layout + .075 * reach;
     result.thighs = thighs.map(value => mix(value, trailing, extension));
-    result.knees = knees.map(value => mix(value, -.055, extension));
-    const pointed = .14 - .035 * smooth(.48, .88, u);
+    result.knees = knees.map(value => mix(value, -.085 - .025 * reach, extension));
+    const pointed = .19 - .095 * smooth(.48, .94, u);
     result.ankles = ankles.map(value => mix(value, pointed, extension));
     // The long line continues through the shoulders. Keeping the hands low
     // would leave both elbows at a right angle throughout an ordinary flight.
-    const armSweep = .15 + .15 * smooth(.04, .38, age);
-    const armY = .96 + 1.065 * Math.cos(armSweep), armZ = 1.065 * Math.sin(armSweep);
+    const armSweep = .12 + .22 * smooth(.04, .38, age);
+    // Native anatomy is .43 upper arm + .38 forearm. Leave elbow reserve;
+    // the old 1.065 target belonged to the discarded overlong arms.
+    result.shoulderLift = mix(finite(source.shoulderLift), -.005, extension) + .01 * reach;
+    const shoulder = .54 + result.shoulderLift;
+    const shoulderY = .42 + result.lift + shoulder * Math.cos(result.spine);
+    const shoulderZ = result.hipShift - shoulder * Math.sin(result.spine);
+    const armY = shoulderY + .785 * Math.cos(armSweep), armZ = shoulderZ + .785 * Math.sin(armSweep);
     const forwardHands = [[-.29, armY, armZ], [.29, armY, armZ]];
     const sourceHands = source.actualHands || source.hands || gripHands();
     result.hands = sourceHands.map((hand, i) => vector(vector(hand, forwardHands[i], extension), gripHands()[i], reach));
@@ -186,7 +197,6 @@ export function sampleMotion(context = {}) {
     result.yaw = mix(finite(source.yaw, .025), .015, extension);
     result.headPitch = clamp(-result.pitch * .28, -.22, .22);
     result.headYaw = .02;
-    result.shoulderLift = mix(finite(source.shoulderLift), -.005, extension) + .01 * reach;
     result.elbowBias = mix(finite(source.elbowBias, -.08), -.03, extension);
 
     const intentAge = Number.isFinite(context.trickAge) ? Math.max(0, context.trickAge) : age;
@@ -194,11 +204,11 @@ export function sampleMotion(context = {}) {
       : context.trick ? smooth(0, .13, intentAge) * (1 - smooth(duration - .32, duration - .12, age)) : 0;
     result.tuck = tuck;
     if (tuck > 0) {
-      result.thighs = result.thighs.map(value => mix(value, 1.36, tuck));
-      result.knees = result.knees.map(value => mix(value, -1.97, tuck));
+      result.thighs = result.thighs.map(value => mix(value, 1.50, tuck));
+      result.knees = result.knees.map(value => mix(value, -2.14, tuck));
       result.ankles = result.ankles.map(value => mix(value, .02, tuck));
-      result.hands = result.hands.map((hand, i) => vector(hand, [(i ? 1 : -1) * .14, .61, .25], tuck));
-      result.spine -= .13 * tuck;
+      result.hands = result.hands.map((hand, i) => vector(hand, [(i ? 1 : -1) * .18, .48, .49], tuck));
+      result.spine -= .17 * tuck;
       result.anchor *= 1 - tuck;
     }
     result.spin = context.trick ? finite(context.trickAngle) : 0;
@@ -211,29 +221,29 @@ export function sampleMotion(context = {}) {
   const catchAge = context.catchAge;
   if (Number.isFinite(catchAge) && catchAge >= 0 && catchAge < .75) {
     const source = context.incomingPose || {};
-    const recovery = smooth(0, .54, catchAge);
+    const recovery = smooth(0, .46, catchAge);
     const impact = Number.isFinite(context.impact) ? clamp(context.impact)
       : clamp(Math.hypot(finite(context.incomingVelocity?.x), finite(context.incomingVelocity?.y)) / 12, .15, 1);
-    const elapsed = catchAge / .085;
+    const elapsed = catchAge / .075;
     const absorption = elapsed * Math.exp(1 - elapsed) * (1 - smooth(.42, .72, catchAge));
     const incomingPitch = finite(source.pitch, finite(context.incomingPitch, -.08));
     const incomingRate = finite(source.pitchRate);
     result.phase = 'catch';
     result.pitch = mix(incomingPitch, hanging.pitch, recovery) + incomingRate * catchAge * Math.exp(-catchAge * 12) * (1 - recovery);
-    const r = clamp(catchAge / .54);
-    const recoveryRate = r > 0 && r < 1 ? 30 * r * r * (r - 1) * (r - 1) / .54 : 0;
+    const r = clamp(catchAge / .46);
+    const recoveryRate = r > 0 && r < 1 ? 30 * r * r * (r - 1) * (r - 1) / .46 : 0;
     result.pitchRate = recoveryRate * (hanging.pitch - incomingPitch) + recovery * hanging.pitchRate
       + incomingRate * Math.exp(-catchAge * 12) * ((1 - catchAge * 12) * (1 - recovery) - catchAge * recoveryRate);
     result.yaw = mix(finite(source.yaw, hanging.yaw), hanging.yaw, recovery);
     result.spin = finite(context.catchTrickAngle) * (1 - smooth(0, .32, catchAge));
-    result.lift = mix(finite(source.lift, -.008), hanging.lift, recovery) + absorption * .035 * impact;
+    result.lift = mix(finite(source.lift, -.012), hanging.lift, recovery) + absorption * .045 * impact;
     result.hipShift = mix(finite(source.hipShift, -.008), hanging.hipShift, recovery);
     result.spine = mix(finite(source.spine, -.018), hanging.spine, recovery) - absorption * .025 * impact;
-    for (const [name, fallback, give] of [['thighs', -.025, .014], ['knees', -.055, -.065], ['ankles', .12, -.025]]) {
+    for (const [name, fallback, give] of [['thighs', -.045, .025], ['knees', -.085, -.085], ['ankles', .19, -.045]]) {
       const initial = copyPair(source[name], fallback);
       result[name] = initial.map((value, i) => mix(value, hanging[name][i], recovery) + absorption * give * impact);
     }
-    result.shoulderLift = mix(finite(source.shoulderLift, .005), hanging.shoulderLift, recovery) - absorption * .018 * impact;
+    result.shoulderLift = mix(finite(source.shoulderLift, .005), hanging.shoulderLift, recovery) - absorption * .025 * impact;
     result.elbowBias = mix(finite(source.elbowBias, -.03), hanging.elbowBias, recovery) + absorption * .10 * impact;
     // The real COM solver owns catch displacement. Keep the legacy offset only
     // for callers without a physical suspension/COM, never apply it twice.

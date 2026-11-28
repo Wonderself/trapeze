@@ -49,7 +49,7 @@ function suspensionDerivative(q, bar, body, time, drive, gravity, length) {
   const barV = { x: length * thetaV * Math.cos(theta), y: length * thetaV * Math.sin(theta) };
   const comV = { x: barV.x + r * phiV * Math.cos(phi) + radialV * Math.sin(phi), y: barV.y + r * phiV * Math.sin(phi) - radialV * Math.cos(phi) };
   const energy = 0.5 * m1 * (barV.x ** 2 + barV.y ** 2) + 0.5 * m2 * (comV.x ** 2 + comV.y ** 2) + (m1 + m2) * gravity * length * (1 - Math.cos(theta)) + m2 * gravity * (restLength - r * Math.cos(phi));
-  const budget = gravity * ((m1 + m2) * length + m2 * restLength) * (1 - Math.cos(1.18));
+  const budget = gravity * ((m1 + m2) * length + m2 * restLength) * (1 - Math.cos(.75));
   const effort = drive * bounded((budget - energy) / (budget * 0.35), 0, 1);
   const radialTarget = restLength - effort * 0.28 * (0.5 + 0.5 * Math.tanh((theta + thetaV * 0.12) * thetaV / (theta * theta + thetaV * thetaV * (length + restLength) / gravity + 0.000001) * 6));
   const radialA = body.fixedLength ? 0 : bounded(120 * (radialTarget - r) - 18 * radialV, -4, 4);
@@ -111,64 +111,35 @@ export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=f
   return true;
 }
 
-// The set impulse has ONE physical direction: towards the bar along the body
-// line. We choose its strength within a visible, charged muscle limit, rather
-// than solving arbitrary X/Y velocities to force an endpoint catch.
-export function planReachLaunch({ com, velocity, bodyAngle, target, time, charge = 1, skill = 0, wind = 0, gravity = REAL_GRAVITY, scale = 1, attitudeAngle = bodyAngle, attitudeOmega = 0 }) {
-  const forecast = { ...target }, samples = [];
-  for (let i = 1; i <= 180; i++) {
-    stepFreeBar(forecast, PHYSICS_DT, time + (i - 1) * PHYSICS_DT, gravity);
-    const duration = i * PHYSICS_DT;
-    if (duration >= 0.60) samples.push({ duration, point: freeBarPoint(forecast, time + duration), theta: forecast.theta });
+// Accessible jump assist acts only at takeoff, against the supporting bar.
+// A finite impulse selects a genuine ballistic arc. It never homes or moves a
+// receiving bar/COM into place; the visible loading phase precedes this set.
+export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0}) {
+ const forecast={...target};let best=null;
+ for(let n=1;n<=156;n++){
+  stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<.82)continue;
+  const bar=freeBarPoint(forecast,time+t);
+  for(const angle of[-.32,-.16,0,.16,.32]){
+   const r=BODY_REST_LENGTH*scale,p={x:bar.x+r*Math.sin(angle),y:bar.y-r*Math.cos(angle)};
+   const vx=(p.x-com.x-.5*wind*t*t)/t,vy=(p.y-com.y+.5*gravity*t*t)/t;
+   const impulseVector={x:vx-velocity.x,y:vy-velocity.y},impulse=Math.hypot(impulseVector.x,impulseVector.y);
+   if(impulse>5.8||Math.abs(impulseVector.x)>5.2||impulseVector.y<-.5||vx<.8||vx>9||vy<1.2||vy>8)continue;
+   const v={x:vx+wind*t,y:vy-gravity*t},reach=reachEnvelope(bar,p,v,skill,scale);if(!reach.reachable)continue;
+   const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>1.8)continue;
+   const cost=impulse*.25+Math.abs(t-.96)*2+Math.abs(reach.radialSpeed)*.15+Math.abs(angle)*.12;
+   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
   }
-  let best = null;
-  const maxImpulse = 0.8 + bounded(charge, 0, 1) * (skill < 4 ? 1.8 : 1.6);
-  const direction = { x: -Math.sin(bodyAngle), y: Math.cos(bodyAngle) };
-  const nominal = maxImpulse * 0.72;
-  for (const sample of samples) {
-    const t = sample.duration;
-    const base = { x: com.x + velocity.x * t + 0.5 * wind * t * t - sample.point.x, y: com.y + velocity.y * t - 0.5 * gravity * t * t - sample.point.y };
-    const along = base.x * direction.x + base.y * direction.y;
-    const norm = base.x * base.x + base.y * base.y;
-    const candidates = [0, maxImpulse, nominal];
-    const minRadius = (skill < 4 ? BODY_REST_LENGTH - .04 : BODY_REACH_MIN) * scale;
-    for (const radius of [minRadius + 0.003, (BODY_REST_LENGTH - .0205) * scale, BODY_REACH_MAX * scale - 0.003, BODY_REST_LENGTH * scale]) {
-      const d = along * along - norm + radius * radius;
-      if (d >= 0) { const root = Math.sqrt(d); candidates.push((-along - root) / t, (-along + root) / t); }
-    }
-    for (const impulse of candidates) {
-      if (impulse < 0 || impulse > maxImpulse) continue;
-      const launch = { x: velocity.x + direction.x * impulse, y: velocity.y + direction.y * impulse };
-      if (launch.x < 4.5 || launch.y < 0.7) continue;
-      const p = { x: sample.point.x + base.x + direction.x * impulse * t, y: sample.point.y + base.y + direction.y * impulse * t };
-      const v = { x: launch.x + wind * t, y: launch.y - gravity * t };
-      const reach = reachEnvelope(sample.point, p, v, skill, scale);
-      if (!reach.reachable) continue;
-      const setAngularVelocity = wrapAngle(reach.angle - attitudeAngle) / t;
-      // Ordinary flight keeps the angular momentum acquired on the bar.
-      // Reject a path needing an invisible angular braking impulse at lift-off.
-      const decay = Math.exp(-0.012 * PHYSICS_DT);
-      const rotation = attitudeOmega * PHYSICS_DT * decay * (1 - Math.exp(-0.012 * t)) / (1 - decay);
-      const alignment = Math.abs(wrapAngle(reach.angle - attitudeAngle - rotation));
-      if(!gripAlignmentAllowed(reach.radius,alignment,skill,scale,true))continue;
-      const sync = Math.abs(wrapAngle(reach.angle - sample.theta));
-      const cost = Math.abs(reach.radius - BODY_REST_LENGTH * scale) * 3 + sync * 0.5 + Math.abs(reach.radialSpeed) * 0.08 + Math.abs(impulse - nominal) * 0.12 + Math.abs(t - 0.95) * 0.35 + Math.abs(setAngularVelocity - attitudeOmega) * 0.15;
-      if (!best || cost < best.cost) best = { duration: t, vx: launch.x, vy: launch.y, impulse, impulseVector: { x: direction.x * impulse, y: direction.y * impulse }, angularVelocity: setAngularVelocity, cost, reach, target: sample.point, sync,
-        quality: reach.radius > (BODY_REST_LENGTH - .002) * scale && sync < 0.30 && Math.abs(reach.radialSpeed) < 3.4 ? 'perfect' : 'good' };
-    }
-  }
-  return best;
+ }return best;
 }
-
 export function applyReleaseReaction(bar, body, impulseVelocity, spinImpulse = 0, length = 3.3) {
-  const angularReaction = ATHLETE_MASS * length * (Math.cos(bar.theta) * impulseVelocity.x + Math.sin(bar.theta) * impulseVelocity.y) + spinImpulse;
+  const angularReaction = ATHLETE_MASS * ((length * Math.cos(bar.theta) + body.length * Math.cos(body.angle)) * impulseVelocity.x + (length * Math.sin(bar.theta) + body.length * Math.sin(body.angle)) * impulseVelocity.y) + spinImpulse;
   const deltaOmega = -angularReaction / (BAR_MASS * length ** 2);
   bar.omega += deltaOmega;
   return deltaOmega;
 }
 // Measured mass-normalized inertias of the actual adult links at five tuck
 // fractions. Monotone Hermite interpolation keeps rotation smooth and conserves H.
-const BODY_INERTIA = [.35954551, .34147161, .28414112, .23324860, .18796548];
+const BODY_INERTIA = [.35363352, .31256221, .25993701, .22654243, .17690943];
 export function bodyInertia(tuck = 0, scale = 1) {
   const q = bounded(tuck, 0, 1) * 4, index = Math.min(3, Math.floor(q)), t = q - index;
   const slopes = BODY_INERTIA.slice(1).map((value, i) => value - BODY_INERTIA[i]);
@@ -240,3 +211,25 @@ export function stepAttached(bar, body, dt, time, { attitude, momentum, drive = 
   Object.assign(event.body,grip.body,{restLength:body.restLength,initialGripOffset:body.initialGripOffset,stopCount:(body.stopCount||0)+1,stopEnergyGain:Math.max(body.stopEnergyGain||-Infinity,grip.afterEnergy-grip.beforeEnergy)});
   return adopt(coupled(event.bar,event.body,event.attitude,grip.angularMomentum,dt-lo,time+lo,Icontact));
 }
+
+// An optional arcade maneuver, not a claim of torque-free human dynamics.
+// Only attitude is assisted; COM remains on its original ballistic trajectory.
+// Quintic endpoints preserve angle/velocity and finish extended before contact.
+export function createSalto({angle,omega,targetAngle,remaining}) {
+  const duration=remaining-.055;if(duration<.32)return null;
+  const target=angle+wrapAngle(targetAngle-angle)-Math.PI*2,delta=target-angle,v=omega*duration;
+  const coefficients=[angle,v,0,10*delta-6*v,-15*delta+8*v,6*delta-3*v];
+  const plan={duration,coefficients};
+  for(let i=0;i<=30;i++)if(Math.abs(sampleSalto(plan,duration*i/30).omega)>36)return null;
+  return plan;
+}
+export function sampleSalto(plan,age) {
+  const u=bounded(age/plan.duration,0,1),c=plan.coefficients;
+  const angle=c[0]+c[1]*u+c[3]*u**3+c[4]*u**4+c[5]*u**5;
+  const omega=(c[1]+3*c[3]*u*u+4*c[4]*u**3+5*c[5]*u**4)/plan.duration;
+  const ease=x=>{const q=bounded(x,0,1);return q*q*(3-2*q);};
+  const tuck=ease(u/.18)*(1-ease((u-.30)/.38));
+  return {angle,omega,tuck,done:u>=1};
+}
+export const MIN_GRIP_TIME=.52;
+export const JUMP_LOAD_TIME=.14;

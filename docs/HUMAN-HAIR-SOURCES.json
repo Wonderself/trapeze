@@ -1,0 +1,60 @@
+{
+  "license": "CC0-1.0",
+  "assets": [
+    {
+      "file": "base.obj",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    {
+      "file": "male.target",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+      "sha256": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5"
+    },
+    {
+      "file": "female.target",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target",
+      "sha256": "118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820"
+    },
+    {
+      "file": "short02.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/short02.json",
+      "sha256": "74576594f0e749ec9bab654e01ceb8e7ba0c9070858978ee496bf790e473aa99"
+    },
+    {
+      "file": "short02.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/short02.bin.gz",
+      "sha256": "588cb1650dc37f5377ec8c2c8f0d45b6b4c812c84c4efe407ef6d487b6ba7a10"
+    },
+    {
+      "file": "short02.webp",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/short02.webp",
+      "sha256": "09bf24565a842e166a226946ce5f39dd25e49652e0e69cad3d8878f318997e62"
+    },
+    {
+      "file": "ponytail01.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/ponytail01.json",
+      "sha256": "1de04ff4b0a888c303e6da5dab3653a9676521f36ae9bc020845ac6f80d5fa88"
+    },
+    {
+      "file": "ponytail01.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/ponytail01.bin.gz",
+      "sha256": "3bd04306ed1e1977bedad688bd610fe7c8a74d71167e4467ab26e25e1c99a7df"
+    },
+    {
+      "file": "ponytail01.webp",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/ponytail01.webp",
+      "sha256": "40d7506d1ad369ee4d366960defb0c6e4a22069dbeda58563a266694c5264d19"
+    },
+    {
+      "file": "official-assets.md",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman-static-website/c80cd4e19a723cb0cbfa947db2f9e490efa06be8/content/Assets/AssetPacks/makehuman_system_assets.md",
+      "sha256": "f33900d0cd0c101b7a18b9c14569c3df93c62e8b0d23c9ed9a1bfba388538b8c"
+    },
+    {
+      "file": "derived-assets.md",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md",
+      "sha256": "bfa5a2b2f318500dfadbfe69d6154a7aad22ac1c04a6fdebb72e51f628dbe18a"
+    }
+  ]
+}

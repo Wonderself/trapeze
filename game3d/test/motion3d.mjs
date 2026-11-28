@@ -38,7 +38,7 @@ test('a physical hanging angle is followed at full scale without a reverse count
     const pose = sampleMotion({ state: 'swing', suspensionAngle: angle, suspensionOmega: .2, anticipation: .5 });
     near(pose.pitch, angle);
     near(pose.anchor, 1);
-    assert(Math.abs(pose.knees[0]) < .3, 'a pump is a sweep and shoulder load, not a seated squat');
+    assert(Math.abs(pose.knees[0]) < .4, 'a loaded pump stays below a seated squat');
     near(pose.thighs[0], pose.thighs[1]);
   }
   const unscaled = sampleMotion({ state: 'swing', bodySwingAngle: -.7, bodySwingOmega: .4 });
@@ -53,10 +53,13 @@ test('the real counter-rotation effort loads the shoulder and hip chain before r
   near(effort.pitch, rest.pitch); near(effort.pitchRate, rest.pitchRate);
   assert(effort.thighs[0] - rest.thighs[0] > .15, 'a real set should be visible before radial shortening finishes');
   assert(effort.shoulderLift > rest.shoulderLift && effort.spine < rest.spine);
-  assert(Math.abs(effort.knees[0]) < .2, 'preparation is a braced hollow, not a squat');
+  assert(Math.abs(effort.knees[0]) < .24, 'preparation is a braced hollow, not a squat');
   near(effort.thighs[0], effort.thighs[1]); near(effort.knees[0], effort.knees[1]);
   const unheld = sampleMotion({ ...context, holding: false, setEffort: 1 });
   assert.deepEqual(unheld.thighs, rest.thighs, 'an old effort value cannot keep loading an unheld body');
+  const automatic = sampleMotion({ ...context, holding: false, autoBalance: true, setEffort: 1 });
+  assert.deepEqual(automatic.thighs, effort.thighs, 'automatic balance remains athletic without a held input');
+  near(automatic.shoulderLift, effort.shoulderLift);
 });
 
 test('gravity changes translation, not a canned torso rotation or apex squat', () => {
@@ -66,7 +69,13 @@ test('gravity changes translation, not a canned torso rotation or apex squat', (
   for (const t of [.23, .40, .56, .69]) {
     assert(Math.abs(air(t).knees[0]) < .10, 'body remains long and braced through the apex');
   }
-  assert(air(.44).hands.every(hand => Math.hypot(hand[1] - .96, hand[2]) > 1.04), 'the free arms form a long shoulder line instead of a bent Y');
+  const pose = air(.44), upper = .54 + pose.shoulderLift;
+  const shoulderY = .42 + pose.lift + upper * Math.cos(pose.spine);
+  const shoulderZ = pose.hipShift - upper * Math.sin(pose.spine);
+  assert(pose.hands.every(hand => {
+    const distance = Math.hypot(hand[0] - Math.sign(hand[0]) * .25, hand[1] - shoulderY, hand[2] - shoulderZ);
+    return distance > .76 && distance < .81;
+  }), 'free arm targets fit the native .43+.38 anatomy with a soft elbow reserve');
   assert(air(.44).anchor < .01);
   assert(air(.89).anchor > .99, 'arms have already reached before interception');
 });

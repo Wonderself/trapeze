@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { anatomicalSurfaceStats } from './anatomical-surfaces.js';
+export { makeFaceMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, prepareCharacterSurfaces, characterSkinTone } from './anatomical-surfaces.js';
 
 // Fine material information stays in shared textures rather than extra meshes.
 // All patterns are seeded, generated locally and mipmapped to remain calm on a
@@ -7,8 +9,8 @@ const SIZE = 128;
 const cache = new Map();
 const settings = {
   skin: {roughness:.59,metalness:0,ior:1.43,specularIntensity:.27,envMapIntensity:.32,normalScale:new THREE.Vector2(.34,.34),sheen:.08,sheenRoughness:.88},
-  fabric: {roughness:.96,metalness:0,ior:1.46,specularIntensity:.12,envMapIntensity:.18,normalScale:new THREE.Vector2(.55,.55),sheen:.38,sheenRoughness:.88},
-  hair: {roughness:.54,metalness:0,ior:1.48,specularIntensity:.48,envMapIntensity:.48,normalScale:new THREE.Vector2(.62,.62),anisotropy:.58,anisotropyRotation:Math.PI/2},
+  fabric: {roughness:.82,metalness:0,ior:1.46,specularIntensity:.22,envMapIntensity:.34,normalScale:new THREE.Vector2(.32,.32),sheen:.30,sheenRoughness:.80},
+  hair: {roughness:.48,metalness:0,ior:1.48,specularIntensity:.44,envMapIntensity:.62,normalScale:new THREE.Vector2(.52,.52),anisotropy:.72,anisotropyRotation:Math.PI/2},
   leather: {roughness:.72,metalness:0,ior:1.47,specularIntensity:.25,envMapIntensity:.24,normalScale:new THREE.Vector2(.34,.34),sheen:.07,sheenRoughness:.9},
   metal: {roughness:.43,metalness:.92,envMapIntensity:.65,normalScale:new THREE.Vector2(.12,.12)},
 };
@@ -39,21 +41,23 @@ function mapsFor(kind) {
       const pore=Math.pow(Math.max(0,hash(x>>1,y>>1,seed+7)-.63)/.37,3);
       height=.5+n*.023-pore*.045;rough=.93+n*.06+pore*.035;tint=.99+coarse*.004+n*.004;
     }else if(kind==='fabric'){
-      const warp=Math.cos(x*Math.PI/3),weft=Math.cos(y*Math.PI/3);
-      const over=Math.sin((x+y)*Math.PI/6);
-      // A restrained weave at thread scale, not broad ribs across a limb.
-      height=.5+warp*.016+weft*.016+over*.004+n*.003;
+      // Integer periods close exactly at tile edges: no larger repeating grid.
+      const warp=Math.cos(x*Math.PI/2),weft=Math.cos(y*Math.PI/2);
+      const over=Math.sin((x+y)*Math.PI/4);
+      height=.5+warp*.012+weft*.012+over*.003+n*.003;
       rough=.94+Math.abs(over)*.018+n*.008;tint=.985+over*.002+n*.001;
     }else if(kind==='hair'){
       // UV v runs along each lock and from crown to hairline on the scalp.
       // Continuous fibres bend together rather than reading as random grain.
-      const u=x/size,v=y/(size-1),flow=u+.012*Math.sin(v*Math.PI)+.004*Math.sin(v*6.28);
-      const strand=Math.sin(flow*Math.PI*184+.35*Math.sin(v*7));
-      const lock=Math.sin(flow*Math.PI*26+.25*Math.sin(v*4));
+      const u=x/size,v=y/(size-1),flow=u+.008*Math.sin(v*Math.PI)+.003*Math.sin(v*6.28);
+      const a=flow*Math.PI*2;
+      const strand=Math.sin(a*86+.28*Math.sin(a*11)+.35*Math.sin(v*7));
+      const secondary=Math.sin(a*137-.23*Math.sin(a*7)+v*3);
+      const lock=Math.sin(a*13+.32*Math.sin(a*3)+.25*Math.sin(v*4));
       const roots=.84+.16*THREE.MathUtils.smoothstep(v,.015,.27);
-      height=.5+strand*.052+lock*.028+n*.008;
-      rough=.88+lock*.055+strand*.035+n*.012;
-      tint=(.945+lock*.032+strand*.016+n*.003)*roots;
+      height=.5+strand*.042+secondary*.009+lock*.014+n*.006;
+      rough=.88+lock*.05+strand*.025+n*.012;
+      tint=(.945+lock*.035+strand*.012+n*.003)*roots;
     }else if(kind==='leather'){
       const cell=hash(x>>2,y>>2,seed+13)-.5;
       height=.5+n*.045+cell*.055;rough=.88+n*.06+cell*.06;tint=.985+coarse*.006+n*.006;
@@ -77,8 +81,8 @@ function mapsFor(kind) {
   const result={map:dataTexture(albedo,true,size),normalMap:dataTexture(normal,false,size),roughnessMap:dataTexture(roughness,false,size)};
   // Scalp UVs can extend a little beyond the crown. Wrapping along a lock
   // would put its light tip back at the root and expose a pale pole seam.
-  if(kind==='hair')for(const map of Object.values(result))map.wrapT=THREE.ClampToEdgeWrapping;
-  if(kind==='fabric')for(const map of Object.values(result))map.repeat.set(8,8);
+  if(kind==='hair')for(const map of Object.values(result)){map.wrapT=THREE.ClampToEdgeWrapping;map.repeat.set(2,1);}
+  if(kind==='fabric')for(const map of Object.values(result))map.repeat.set(20,20);
   cache.set(kind,result);return result;
 }
 
@@ -95,4 +99,4 @@ export function makeCharacterMaterial(kind,color,overrides={}) {
   return material;
 }
 
-export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true};}
+export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true,anatomical:anatomicalSurfaceStats()};}

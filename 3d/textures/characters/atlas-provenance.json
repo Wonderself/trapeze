@@ -1,0 +1,54 @@
+{
+  "authoring": "Head-only native CC0 albedo; authored normal/roughness surface, no added baked light.",
+  "nativeSources": {
+    "marc": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
+      "sha256": "39bedb0ed14b1df21812992ee10f276702ef52d3bdc9dd851c717a9ed242f5d3"
+    },
+    "claire": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_female.jpg",
+      "sha256": "5166b8240a52b06dfb7665345978a70393195ef1a19b10abef9940505445534b"
+    }
+  },
+  "skinTones": {
+    "marc": [
+      221,
+      163,
+      130
+    ],
+    "claire": [
+      218,
+      179,
+      151
+    ]
+  },
+  "size": 1024,
+  "headsSHA256": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
+  "maps": {
+    "marc-face-color.webp": {
+      "bytes": 69944,
+      "sha256": "3f688a23c5fb2b60610760ce9c84e19c864329ec811773fd744d7d82cacbca15"
+    },
+    "marc-face-surface.webp": {
+      "bytes": 99698,
+      "sha256": "79d90027ca96aee07f44ba6c221d23ab8cc5a9e100d386896aa6ed366f33fd08"
+    },
+    "claire-face-color.webp": {
+      "bytes": 80082,
+      "sha256": "10fdb99d4c5a2e56f88a149dc5df22dd96a99887fab423459f52589be654c726"
+    },
+    "claire-face-surface.webp": {
+      "bytes": 99188,
+      "sha256": "39e4034ada8e8928877a2c3b13860101afd9e0bac5b2873ae1c2e130d368fdaa"
+    },
+    "marc-hair.webp": {
+      "bytes": 134502,
+      "sha256": "09bf24565a842e166a226946ce5f39dd25e49652e0e69cad3d8878f318997e62"
+    },
+    "claire-hair.webp": {
+      "bytes": 249098,
+      "sha256": "40d7506d1ad369ee4d366960defb0c6e4a22069dbeda58563a266694c5264d19"
+    }
+  },
+  "runtimeAssetCount": 6
+}

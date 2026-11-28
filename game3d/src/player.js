@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMotion } from './motion.js';
-import { createFaceGeometry, createNeckTransitionGeometry, createScalpGeometry } from './face-geometry.js';
-import { createTorsoGeometry, createPelvisGeometry, createLimbGeometry, createHandGeometry, createSleeveGeometry, createHairCapGeometry, createHairLockGeometry, createNeckGeometry, createHairCurtainGeometry } from './anatomy-geometry.js';
-import { makeCharacterMaterial } from './character-surfaces.js';
+import { createFaceGeometry } from './face-geometry.js';
+import { createTorsoGeometry, createPelvisGeometry, createLimbGeometry, createHandGeometry, createSleeveGeometry } from './anatomy-geometry.js';
+import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry } from './character-detail-geometry.js';
+import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
 // All body scaling happens about the hands, not about the feet.
@@ -12,19 +13,6 @@ export const COM_Y = 0.55;
 export const SCAPULA_MAX = 0.035;
 
 const sphere = new THREE.SphereGeometry(1, 20, 14);
-
-function starGeometry(radius = 1) {
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const angle = Math.PI / 2 + i * Math.PI / 5;
-    const r = radius * (i % 2 ? 0.44 : 1);
-    const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
-    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
-  }
-  shape.closePath();
-  return new THREE.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false });
-}
-const starGeo = starGeometry();
 
 // Static details are merged by material within each animated part. A face can
 // have eyebrows, eyes and a smile without making each detail a separate draw.
@@ -62,15 +50,15 @@ export function createHero(char) {
   const pelvisArt = new THREE.Group(); pelvisArt.position.y = -0.20; pelvis.add(pelvisArt);
   const headPivot = new THREE.Group(); headPivot.position.y = 0.70; torsoPivot.add(headPivot);
   const headArt = new THREE.Group(); headArt.position.y = -1.12; headPivot.add(headArt);
-  const skin = makeCharacterMaterial('skin', claire ? 0xd9b497 : 0xc99b79);
-  const faceSkin = makeCharacterMaterial('skin', claire ? 0xd9b497 : 0xc99b79, { vertexColors: true });
-  const suit = makeCharacterMaterial('fabric', claire ? 0xb95f62 : 0x24516b);
-  const darkSuit = makeCharacterMaterial('fabric', claire ? 0x683f50 : 0x172f43);
-  const gold = makeCharacterMaterial('metal', 0xb99b63);
-  const ivory = makeCharacterMaterial('fabric', 0xe4d9c5);
-  const hair = makeCharacterMaterial('hair', claire ? 0xcbb786 : 0xa58752);
-  const hairShade = makeCharacterMaterial('hair', claire ? 0xaa9464 : 0x7d663e);
-  const boot = makeCharacterMaterial('leather', claire ? 0x6c4149 : 0x233341);
+  const skin = makeCharacterMaterial('skin', characterSkinTone(char));
+  const faceSkin = makeFaceMaterial(char);
+  const suit = makeCharacterMaterial('fabric', claire ? 0xa35f59 : 0x283c4b);
+  const darkSuit = makeCharacterMaterial('fabric', claire ? 0x392d38 : 0x1a242d);
+  const panelSuit = makeCharacterMaterial('fabric', claire ? 0x7c4446 : 0x3b505c);
+  const gold = makeCharacterMaterial('metal', 0x8d999c, { roughness: .4 });
+  const ivory = makeCharacterMaterial('fabric', 0x9eaca9);
+  const hairShade = makeCharacterMaterial('hair', claire ? 0x715343 : 0x514139);
+  const boot = makeCharacterMaterial('leather', claire ? 0x42383a : 0x293036);
 
   const ellipsoid = (parent, material, x, y, z, sx, sy, sz) => {
     const mesh = new THREE.Mesh(sphere, material);
@@ -91,107 +79,79 @@ export function createHero(char) {
     return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
   };
   // A shoulder/ribcage/waist sculpt, not a cylinder or a pair of shoulder balls.
-  mesh(torsoArt, createTorsoGeometry(claire), suit, 0, 0, 0);
-  mesh(pelvisArt, createPelvisGeometry(), darkSuit, 0, 0, 0);
+  const torsoGeometry = createTorsoGeometry(claire);
+  mesh(torsoArt, torsoGeometry, suit, 0, 0, 0);
+  mesh(torsoArt, createGarmentPanelGeometry(torsoGeometry, (x,y,z) => Math.min(Math.abs(x)-.13,.84-y,.105-z)), darkSuit, 0, 0, 0);
+  mesh(torsoArt, createGarmentPanelGeometry(torsoGeometry, (x,y,z) => y-.90), panelSuit, 0, 0, 0);
+  if(!claire)mesh(pelvisArt,createPelvisGeometry(),darkSuit,0,0,0);
+  const shorts=claire?[-1,1].map(side=>mesh(pelvisArt,createShortsGeometry(side),suit,0,0,0)):[];
+  const torsoProbe=new THREE.Mesh(torsoGeometry,new THREE.MeshBasicMaterial());torsoProbe.updateMatrixWorld(true);
+  const torsoRay=new THREE.Raycaster();
+  const surfaceZ=(x,y,offset=.002)=>{
+    torsoRay.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));
+    return (torsoRay.intersectObject(torsoProbe,false)[0]?.point.z||0)+offset;
+  };
+  const frontCurve=(points,material,radius=.002,segments=18)=>{
+    const xy=new THREE.CatmullRomCurve3(points.map(([x,y])=>new THREE.Vector3(x,y,0)));
+    const projected=xy.getPoints(segments).map(p=>[p.x,p.y,surfaceZ(p.x,p.y,.003+radius*.9)]);
+    return curve(torsoArt,projected,material,radius,segments*2);
+  };
   // Native anatomical upper neck blends into this continuous collar raccord.
 
-  const belt = trim(torsoArt, 0.175, 0.34, gold, 0.006); belt.scale.z = 0.73;
-  const collar = trim(torsoArt, 0.091, 1.035, darkSuit, 0.011); collar.scale.z = 0.82;
-  const badge = mesh(torsoArt, starGeo, gold, 0, 0.82, 0.169); badge.scale.setScalar(0.051);
+  const belt = trim(torsoArt, 0.175, 0.34, darkSuit, 0.009); belt.scale.z = 0.73;
+  const collar=mesh(torsoArt,new THREE.CylinderGeometry(.082,.087,.024,48,1,true),panelSuit,0,1.055,-.003);collar.scale.z=.77;
+  const collarEdge=trim(torsoArt,.082,1.067,panelSuit,.002);collarEdge.scale.z=.77;collarEdge.position.z=-.003;
+  // Functional zip, placket and stitched panel lines replace superhero regalia.
+  frontCurve([[0,.355],[0,.43],[0,.53],[0,.63],[0,.73],[0,.82],[0,.90],[0,.97],[0,1.048]],darkSuit,.0035,40);
+  frontCurve([[.004,.365],[.004,.48],[.004,.57],[.004,.69],[.004,.80],[.004,.89],[.004,.96]],gold,.0008,34);
+  const pull = mesh(torsoArt, new THREE.BoxGeometry(.008,.021,.003), gold, .004,.881,surfaceZ(.004,.881,.008)); pull.rotation.z=.12;
+  const patch=mesh(torsoArt,new THREE.BoxGeometry(.037,.022,.003),darkSuit,-.118,.875,surfaceZ(-.118,.875,.002));patch.rotation.y=-.23;
+  // An original tiny woven emblem, readable as a clothing label at portrait size.
+  frontCurve([[-.130,.875],[-.124,.882],[-.117,.873],[-.110,.881]],ivory,.0012,6);
   for (const side of [-1, 1]) {
-    curve(torsoArt, [[side * 0.20, 0.955, 0.08], [side * 0.143, 0.78, 0.136], [side * 0.122, 0.53, 0.105], [side * 0.126, 0.35, 0.082]], ivory, 0.0031);
-    // Sewn shoulder panels overlap the deltoid instead of ornamental joint caps.
-
-  }
-
-  if (claire) {
-    // Faceted pleats give the tutu a fabric edge rather than a solid cone.
-    const skirtGeo = new THREE.CylinderGeometry(0.18, 0.39, 0.27, 32, 1, true);
-    const p = skirtGeo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) < 0) {
-        const angle = Math.atan2(p.getZ(i), p.getX(i));
-        const pleat = 1 + 0.08 * Math.cos(angle * 16);
-        p.setX(i, p.getX(i) * pleat); p.setZ(i, p.getZ(i) * pleat);
-      }
+    frontCurve([[side*.070,1.042],[side*.130,.978],[side*.190,.918],[side*.228,.855]],darkSuit,.0015,24);
+    frontCurve([[side*.218,.945],[side*.180,.845],[side*.148,.66],[side*.128,.46],[side*.136,.34]],panelSuit,.0020,24);
+    frontCurve([[side*.068,.60],[side*.105,.59],[side*.140,.615]],darkSuit,.0025,12);
+    for(let stitch=0;stitch<9;stitch++) {
+      const x=side*(.074+stitch*.0068), y=.595+Math.max(0,stitch-4)*.003;
+      frontCurve([[x,y],[x+side*.0025,y+.001]],ivory,.0006,1);
     }
-    skirtGeo.computeVertexNormals();
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0xeac3bc, roughness: 0.94, side: THREE.DoubleSide });
-    mesh(pelvisArt, skirtGeo, skirtMat, 0, 0.20, 0);
-    const hem = trim(pelvisArt, 0.387, 0.065, suit, 0.012); hem.scale.z = 1;
-  } else {
-    // A small folded fabric cape. Its pivot sits on the shoulders and reacts to
-    // flight, instead of intersecting the neck like a half-cone.
-    const cape = new THREE.Group(); cape.position.set(0, 1.00, -0.16);
-    const capeGeo = new THREE.BufferGeometry();
-    capeGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-      -0.20, 0, 0, -0.35, -0.94, -0.24, 0, -0.89, -0.35,
-      -0.20, 0, 0, 0, -0.89, -0.35, 0, 0, -0.07,
-      0, 0, -0.07, 0, -0.89, -0.35, 0.35, -0.94, -0.24,
-      0, 0, -0.07, 0.35, -0.94, -0.24, 0.20, 0, 0,
-    ], 3));
-    capeGeo.computeVertexNormals();
-    mesh(cape, capeGeo, new THREE.MeshStandardMaterial({ color: 0xa6474a, roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0);
-    torsoArt.add(cape); g.userData.cape = cape;
   }
+  torsoProbe.material.dispose();
 
   // Unified face with a real jaw, orbital recesses, brow planes, nose and lips.
   // Its 0.364-unit cranium sits on a ~2.45-unit body: adult athletic proportions.
   const HEAD_Y = 1.23, HEAD_SCALE = 0.62;
   const faceGeometry = createFaceGeometry({ female: claire });
   const landmarks = faceGeometry.userData.landmarks;
-  const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);
-  mesh(headArt, createNeckTransitionGeometry(faceGeometry.userData.neckBoundary,HEAD_SCALE,HEAD_Y,faceGeometry.userData.neckNormals),skin,0,0,0);
-  const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xcac7b7, roughness: .45 });
-  const iris = new THREE.MeshStandardMaterial({ color: claire ? 0x49645a : 0x47616a, roughness: .42 });
-  const pupil = new THREE.MeshStandardMaterial({ color: 0x101519, roughness: .36 });
-  const lidSkin = makeCharacterMaterial('skin', 0xb98a6e);
+  const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
+  const eyeWhite = makeEyeMaterial('sclera',char);
+  const iris = makeEyeMaterial('iris',char);
+  const cornea = makeEyeMaterial('cornea',char);
+  const eyes=[];
   for (const [index, side] of [-1, 1].entries()) {
     const eye = landmarks[index === 0 ? 'leftEyeCenter' : 'rightEyeCenter'];
     const x = eye[0] * HEAD_SCALE, y = HEAD_Y + eye[1] * HEAD_SCALE, z = eye[2] * HEAD_SCALE;
     // Full eyeballs sit behind the native eyelid aperture; the real head mesh
     // occludes them naturally. No procedural lid tubes or duplicate ears.
-    const eyeRadius = .025 * HEAD_SCALE;
-    ellipsoid(headArt, eyeWhite, x, y, z, eyeRadius, eyeRadius, eyeRadius);
-    ellipsoid(headArt, iris, x, y, z + .0243*HEAD_SCALE, .0115*HEAD_SCALE, .0115*HEAD_SCALE, .0013*HEAD_SCALE);
-    ellipsoid(headArt, pupil, x, y, z + .0253*HEAD_SCALE, .0050*HEAD_SCALE, .0050*HEAD_SCALE, .0013*HEAD_SCALE);
-    ellipsoid(headArt, eyeWhite, x - .002, y + .002, z + .0262*HEAD_SCALE, .0013, .0013, .0006);
+    const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE);headArt.add(eyeGroup);
+    const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,32,22),eyeWhite,0,0,0);eyeball.castShadow=false;
+    const gaze=new THREE.Group();eyeGroup.add(gaze);
+    const irisMesh=mesh(gaze,createIrisGeometry(),iris,0,0,0);irisMesh.castShadow=false;
+    const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,32),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
+    const corneal=mesh(gaze,new THREE.SphereGeometry(.0254,32,20,0,Math.PI*2,0,Math.PI),cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
+    eyes.push(gaze);
     const brow = landmarks[index === 0 ? 'leftBrow' : 'rightBrow'];
-    curve(headArt, [[x - .023, HEAD_Y + brow[1] * HEAD_SCALE - .001, brow[2] * HEAD_SCALE], [x, HEAD_Y + brow[1] * HEAD_SCALE + .005, brow[2] * HEAD_SCALE + .004], [x + .022, HEAD_Y + brow[1] * HEAD_SCALE - .002, brow[2] * HEAD_SCALE - .003]], hairShade, .0032, 16);
+    const eyebrow=mesh(headArt,createEyebrowGeometry(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
   }
+  g.userData.eyes=eyes;
   const portraitTarget = new THREE.Object3D(); portraitTarget.position.set(0, HEAD_Y - .035, .045); headArt.add(portraitTarget); g.userData.portraitTarget = portraitTarget;
   // No sphere nose, painted smile or cheek stickers: all facial relief belongs
   // to the continuous face surface, with subdued lip/crease vertex colour.
-  const hairGroup=new THREE.Group();hairGroup.position.y=HEAD_Y;hairGroup.scale.setScalar(HEAD_SCALE/.70);headArt.add(hairGroup);
-  const scalp=mesh(headArt,createScalpGeometry(faceGeometry),hair,0,HEAD_Y,0);scalp.scale.setScalar(HEAD_SCALE);
-  const mass=(points,width,depth,material=hair,parent=hairGroup)=>mesh(parent,createHairLockGeometry(parent===hairGroup?points.map(([x,y,z])=>[x,y-HEAD_Y,z]):points,width,depth),material,0,0,0);
-  // Broad swept masses establish the hairstyle. Fine grooves live in the
-  // material and sculpt, instead of a comb of independent round noodles.
-  // A continuous swept scalp carries the silhouette and fine material strands.
-  // No detached crown strips: the part and swept volume are sculpted in the cap.
-  if (claire) {
-    const loose = new THREE.Group(); loose.position.set(0, .12, -.093); hairGroup.add(loose);
-    mesh(loose, createHairCurtainGeometry(), hair, 0, 0, 0);
-    for (let i = 0; i < 9; i++) {
-      const x = -.11 + i * .0275;
-      mass([[x, .018, .005], [x * 1.12, -.16, -.032], [x * 1.08, -.34, -.025], [x * 1.03, -.48 + Math.abs(x) * .4, .007]], .015, .003, hair, loose);
-    }
-    mergeDetails(loose); g.userData.looseHair = loose;
-    const pin = mesh(hairGroup, starGeo, gold, -.112, .123, .076); pin.scale.setScalar(.026); pin.rotation.y = -.42;
-  } else {
-    const braid = new THREE.Group(); braid.position.set(0, .11, -.117);
-    for (let strand = 0; strand < 3; strand++) {
-      const points = [];
-      for (let i = 0; i <= 20; i++) {
-        const t = i / 20, angle = t * Math.PI * 8 + strand * Math.PI * 2 / 3;
-        const radius = .018 * (1 - t * .70);
-        points.push([Math.cos(angle) * radius, -.025 - t * .52, -.025 - t * .067 + Math.sin(angle) * radius]);
-      }
-      mass(points, .014, .011, strand === 0 ? hairShade : hair, braid);
-    }
-    const tie = mesh(braid, new THREE.TorusGeometry(.014, .005, 6, 12), darkSuit, 0, -.53, -.089); tie.rotation.x = Math.PI / 2;
-    mergeDetails(braid); hairGroup.add(braid); g.userData.braid = braid;
-  }
+  // Fitted CC0 hair cards use the same head-space as the native anatomy.
+  // Their pigment, gaps and fine fibre edges replace the former solid helmet.
+  const nativeHair=mesh(headArt,createNativeHairGeometry(char),makeNativeHairMaterial(char),0,HEAD_Y,0);
+  nativeHair.scale.setScalar(HEAD_SCALE);g.userData.nativeHair=nativeHair;
 
   // True two-segment limbs. Each articulated node owns a tapered anatomical
   // shell; elbows and knees overlap softly rather than looking like ball joints.
@@ -200,14 +160,17 @@ export function createHero(char) {
   const UPPER_ARM = 0.43, FOREARM = 0.38;
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.25, 0.54, 0);
-    fleshSegment(shoulder, skin, 'upperArm', UPPER_ARM);
-    ellipsoid(shoulder, suit, 0, 0.012, 0, 0.065, 0.063, 0.064);
-    mesh(shoulder, createSleeveGeometry(), suit, 0, 0, 0);
+    const upperArmSkin=createLimbGeometry('upperArm',UPPER_ARM);
+    mesh(shoulder,createGarmentPanelGeometry(upperArmSkin,(x,y,z)=>y-.168,0),skin,0,0,0);upperArmSkin.dispose();
+    mesh(shoulder, createSleeveGeometry(), panelSuit, 0, 0, 0);
+    curve(shoulder,[[side*.048,.007,.044],[side*.062,.06,.048],[side*.060,.16,.046]],suit,.0015,16);
+    const sleeveHem=mesh(shoulder,new THREE.TorusGeometry(.074,.002,5,32),suit,0,.169,0);sleeveHem.rotation.x=Math.PI/2;sleeveHem.scale.z=.91;
     const elbow = new THREE.Group(); elbow.position.y = UPPER_ARM; shoulder.add(elbow);
     fleshSegment(elbow, skin, 'forearm', FOREARM);
     ellipsoid(elbow, skin, 0, 0.010, 0, 0.048, 0.050, 0.044);
-    mesh(elbow, new THREE.CylinderGeometry(0.039, 0.039, 0.065, 12), darkSuit, 0, FOREARM - 0.072, 0);
-    mesh(elbow, new THREE.CylinderGeometry(0.041, 0.041, 0.013, 12), gold, 0, FOREARM - 0.035, 0);
+    mesh(elbow, new THREE.CylinderGeometry(.0355,.039,.050,28), darkSuit, 0, FOREARM - .055, 0);
+    mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
+    const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
     const wrist = new THREE.Group(); wrist.position.y = FOREARM; elbow.add(wrist);
     const hand = mesh(wrist, createHandGeometry(side), skin, 0, 0, 0);
     handMeshes.push(hand);
@@ -218,25 +181,32 @@ export function createHero(char) {
   const legs = [], knees = [], ankles = [];
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
-    fleshSegment(hip, suit, 'thigh', 0.46);
+    const thighGeometry=createLimbGeometry('thigh',.46);
+    mesh(hip,thighGeometry,darkSuit,0,0,0);
+    curve(hip,[[side*.075,-.03,.045],[side*.091,-.15,.041],[side*.071,-.32,.033],[side*.053,-.43,.027]],panelSuit,.0022,20);
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
-    fleshSegment(knee, claire ? suit : darkSuit, 'calf', 0.42);
+    fleshSegment(knee, darkSuit, 'calf', 0.42);
     ellipsoid(knee, darkSuit, 0, -0.015, 0, 0.057, 0.066, 0.054);
     const ankle = new THREE.Group(); ankle.position.y = -0.42; knee.add(ankle);
-    mesh(ankle, new THREE.CylinderGeometry(0.047, 0.052, 0.16, 12), boot, 0, -0.03, 0);
-    ellipsoid(ankle, boot, 0, -0.115, 0.045, 0.058, 0.042, 0.119);
-    ellipsoid(ankle, darkSuit, 0, -0.145, 0.048, 0.060, 0.015, 0.122);
-    curve(ankle, [[-0.022, -0.04, 0.046], [0, -0.07, 0.075], [0.028, -0.09, 0.045]], ivory, 0.005, 8);
-    mesh(ankle, new THREE.CylinderGeometry(0.052, 0.052, 0.017, 12), gold, 0, 0.045, 0);
+    mesh(ankle,new THREE.CylinderGeometry(.038,.049,.115,32),boot,0,-.033,0);
+    mesh(ankle,createShoeGeometry(),boot,0,0,0);
+    mesh(ankle,createShoeGeometry(true),darkSuit,0,0,0);
+    for(let lace=0;lace<4;lace++) {
+      const z=.016+lace*.020,y=-.068-lace*.005;
+      curve(ankle,[[-.022,y,z-.005],[0,y+.001,z],[.022,y,z+.008]],ivory,.0015,8);
+      curve(ankle,[[.022,y,z-.005],[0,y+.001,z],[-.022,y,z+.008]],ivory,.0015,8);
+    }
+    curve(ankle,[[-.044,-.123,-.029],[-.050,-.124,.040],[-.043,-.130,.119],[0,-.133,.155],[.043,-.130,.119],[.050,-.124,.040]],panelSuit,.0016,28);
+    mesh(ankle,new THREE.BoxGeometry(.016,.038,.006),panelSuit,0,-.016,-.042);
     mergeDetails(ankle); mergeDetails(knee); mergeDetails(hip);
     pelvis.add(hip); legs.push(hip); knees.push(knee); ankles.push(ankle);
   }
 
-  mergeDetails(torsoArt); mergeDetails(pelvisArt); mergeDetails(hairGroup); mergeDetails(headArt);
+  mergeDetails(torsoArt); mergeDetails(pelvisArt,new Set(shorts)); mergeDetails(headArt,new Set([face,nativeHair]));
   const size = claire ? 1.06 : 0.92;
   body.scale.setScalar(size); body.position.y = GRIP_Y * (1 - size); g.add(body);
   const skeleton = { body, pelvis, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,
-    hips: legs, knees, ankles, size, upperArm: UPPER_ARM, forearm: FOREARM };
+    hips: legs, knees, ankles, shorts, size, upperArm: UPPER_ARM, forearm: FOREARM };
   Object.assign(g.userData, { legs, arms, hands, char, skeleton, gripSpan: .34 * size,
     portraitFocus: [0, 1.16, .02], portraitHead: [0, HEAD_Y, .02], portraitScale: 1 });
   poseHero(g, 0, 'idle', 0);
@@ -364,6 +334,7 @@ export function poseHero(hero, t, state, spin, context = {}) {
     rig.hips[i].rotation.set(-pose.thighs[i], 0, 0);
     rig.knees[i].rotation.set(-pose.knees[i], 0, 0);
     rig.ankles[i].rotation.set(-pose.ankles[i], 0, 0);
+    if(rig.shorts[i])poseShortsGeometry(rig.shorts[i].geometry,rig.hips[i].rotation.x);
   }
   hero.updateMatrixWorld(true);
   const worldGrips = suppliedGrips(hero, context);
@@ -411,6 +382,10 @@ export function poseHero(hero, t, state, spin, context = {}) {
     rig.comError = 0;
   }
   for (const hand of rig.handMeshes) hand.morphTargetInfluences[0] = Math.max(0, Math.min(1, pose.handGrip ?? pose.anchor));
+  const blinkPhase=(Math.max(0,t)+(hero.userData.char==='claire'?2.8:1.3))%4.7;
+  if(hero.userData.face)hero.userData.face.morphTargetInfluences[0]=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0;
+  for(const eye of hero.userData.eyes||[])eye.rotation.set(state==='idle'?.012*Math.sin(t*.31):0,state==='idle'?.032*Math.sin(t*.23+.6):0,0);
+  if(hero.userData.nativeHair)hero.userData.nativeHair.morphTargetInfluences[0]=Math.max(0,Math.min(1,(state==='fly'?.6:.12)+.10*Math.sin(t*2.4)));
   if (hero.userData.looseHair) hero.userData.looseHair.rotation.x = (state === 'fly' ? -.16 : 0) + Math.sin(t * 2.4) * .018;
   if (cape) cape.rotation.x = -0.1 + Math.sin(t * 5) * 0.045 + (state === 'fly' ? 0.35 : 0);
   if (braid) {

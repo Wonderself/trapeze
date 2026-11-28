@@ -56,6 +56,15 @@ try{
   const actual=await page.evaluate(async font=>{const r=await fetch(`./fonts/${font}.woff2`);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return {ok:r.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},font);
   assert(actual.ok&&actual.hash===expected,`offline reload lost ${font} typography`);
  }
+ const texturePaths=JSON.parse(await readFile(path.join(source,'precache-assets.json'),'utf8')).assets.filter(asset=>asset.startsWith('./textures/'));
+ for(const character of ['marc','claire'])for(const kind of ['face-color','face-surface','hair']){
+  assert(texturePaths.includes(`./textures/characters/${character}-${kind}.webp`),`offline manifest is missing ${character} ${kind}`);
+ }
+ for(const asset of texturePaths){
+  const expected=createHash('sha256').update(await readFile(path.join(source,asset))).digest('hex');
+  const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
+  assert(actual.ok&&actual.hash===expected,`offline reload lost character detail ${asset}`);
+ }
 
  await context.setOffline(false);
  const finalCaches=await page.evaluate(()=>caches.keys());

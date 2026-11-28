@@ -58,11 +58,19 @@ button{transition:background .15s,transform .15s,opacity .15s}button:active{tran
 #score.pop{animation:score-pop .28s ease-out}@keyframes score-pop{40%{transform:scale(1.12)}}
 #lives{font-size:15px;letter-spacing:4px;color:#fff5ec;opacity:.92}
 #pauseBtn{position:fixed;right:max(30px,var(--ui-safe-right));top:max(22px,var(--ui-safe-top));z-index:7;background:#0c0e17c9}
-#tapBtn{position:fixed;right:max(30px,var(--ui-safe-right));bottom:max(30px,var(--ui-safe-bottom));z-index:6;width:86px;height:86px;display:none;align-items:center;justify-content:center;border:2px solid #fffaf3;border-radius:50%;background:#11131a88;backdrop-filter:blur(6px);box-shadow:inset 0 0 0 6px #11121999,0 3px 0 #111219;color:transparent;font-size:0;touch-action:none}
-#tapBtn::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--white);box-shadow:0 0 15px #fff5;transition:transform .12s,border-radius .12s}
-#tapBtn.holding::before{transform:scale(1.6)}#tapBtn.ready{border-color:var(--mint);background:#a6f1d92a;box-shadow:inset 0 0 0 6px #a6f1d91a,0 0 28px #a6f1d925}#tapBtn.ready::before{background:var(--mint)}#tapBtn.prepared::before{border-radius:2px;transform:rotate(45deg) scale(1.4);background:var(--pink)}
-#tapBtn.flying::before{transform:rotate(45deg);border-radius:2px;width:14px;height:14px}#tapBtn:active{transform:scale(.95)}
-@media (hover:none),(pointer:coarse){#tapBtn.on{display:flex}}
+body:has(#menu:not(.hidden),#pause:not(.hidden),#over:not(.hidden),#entry:not(.hidden)) #gameActions{display:none}
+#gameActions{position:fixed;right:max(24px,var(--ui-safe-right));bottom:max(24px,var(--ui-safe-bottom));z-index:6;display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+.action-button{position:relative;display:none;align-items:center;justify-content:center;gap:10px;flex-shrink:0;padding:12px 14px;font-family:'Trapeze Interface','Arial Narrow',sans-serif;font-size:20px;font-weight:700;letter-spacing:1.1px;border:2px solid #11141d;border-radius:12px;box-shadow:0 5px 0 #11141d,0 8px 24px #08131d33;touch-action:manipulation;pointer-events:auto;user-select:none;-webkit-user-select:none;transition:background .12s,box-shadow .1s,transform .1s}
+.action-button.on{display:flex}.action-button .action-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#tapBtn{width:112px;height:62px;background:#fff8e9;color:#111722;overflow:hidden}
+#tapBtn::after{content:'';position:absolute;left:12px;right:12px;bottom:6px;height:2px;border-radius:1px;background:linear-gradient(90deg,#eaa5b9,#96d9df);opacity:.7}
+#tapBtn .jump-wait{opacity:0}#tapBtn.queued .jump-arrow{opacity:0}#tapBtn.queued .jump-wait{opacity:1}
+#tapBtn.queued{background:#ffd4df;transform:translateY(2px);box-shadow:0 3px 0 #11141d,0 8px 24px #08131d33}#tapBtn.queued::after{animation:queued-pulse .65s ease-in-out infinite alternate;opacity:1}
+#tapBtn.ready:not(.queued){background:#f2ffed}#tapBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #11141d,0 5px 16px #08131d26}
+#flipBtn{width:94px;height:50px;margin-bottom:5px;background:#142a3ee8;color:#fff7f0;border-color:#fff5e68c;box-shadow:0 4px 0 #07101c,0 8px 20px #07101c2b;font-size:18px;gap:7px;padding:8px}
+#flipBtn .action-icon{width:20px;height:20px}#flipBtn .flip-closed{opacity:0}#flipBtn:disabled .flip-closed{opacity:1}#flipBtn.flip-active{background:#f5b5cf;color:#172033;border-color:#fbe2eb}#flipBtn.flip-active .action-icon{animation:flip-turn .55s ease-out}
+#flipBtn:disabled{color:#b7c1c9;background:#203044e8;border-color:#9aa8b580;cursor:default;box-shadow:0 2px 0 #07101c}#flipBtn.flip-active:disabled{color:#172033;background:#f5b5cf;border-color:#fbe2eb}#flipBtn.flip-active:disabled .flip-closed{opacity:0}#flipBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #07101c}
+@keyframes queued-pulse{from{transform:scaleX(.35);opacity:.65}to{transform:scaleX(1);opacity:1}}@keyframes flip-turn{to{transform:rotate(360deg)}}
 #combo{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:6;pointer-events:none;opacity:0;color:var(--white);font-size:18px;font-weight:700;text-shadow:0 2px 10px #16253766;transition:opacity .2s}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8}
 #timingCue,#journey,#worldTag,#windTag,#comboHold,#grade,#banner,#introLogo,#introBtn,#attractBar,#gpBadge{display:none!important}
@@ -97,7 +105,7 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
  .menuTop{--brand-size:clamp(39px,11.2vw,60px);top:max(58px,var(--ui-safe-top));left:max(24px,var(--ui-safe-left));width:calc(var(--brand-size) * 5.2 + 34px);height:170px}
  .sunset-crest{right:4px;top:0;width:112px;height:142px;border-width:4px}#title{margin-top:12px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}
  .menuBottom{left:max(22px,var(--ui-safe-left));right:max(22px,var(--ui-safe-right));bottom:max(26px,var(--ui-safe-bottom));width:auto}.pickRow{gap:12px;margin-bottom:16px}.pick{height:320px}.pick-name{padding:11px 13px;min-height:46px;font-size:17px}
- #settingsBtn{right:max(20px,var(--ui-safe-right));top:max(20px,var(--ui-safe-top));width:44px;height:44px}#hud{padding:24px 22px;gap:14px}#score{font-size:34px}#lives{font-size:13px;letter-spacing:3px}#pauseBtn{right:18px;top:18px}#tapBtn{right:24px;bottom:28px;width:82px;height:82px}
+ #settingsBtn{right:max(20px,var(--ui-safe-right));top:max(20px,var(--ui-safe-top));width:44px;height:44px}#hud{padding:24px 22px;gap:14px}#score{font-size:34px}#lives{font-size:13px;letter-spacing:3px}#pauseBtn{right:18px;top:18px}#gameActions{right:max(22px,var(--ui-safe-right));bottom:max(26px,var(--ui-safe-bottom))}
  #settingsDialog{inset:12px 12px auto auto;width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:20px}#settingsDialog .drawer-head{margin-bottom:10px}
 }
 @media (max-width:600px) and (max-height:700px) and (orientation:portrait){
@@ -107,7 +115,7 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 @media (max-height:500px) and (orientation:landscape){
  .menuTop{--brand-size:49px;top:max(28px,var(--ui-safe-top));left:max(34px,var(--ui-safe-left));width:256px;height:158px}.sunset-crest{width:110px;height:144px;right:0;top:0}#title{margin-top:11px}#title .logo-line{-webkit-text-stroke-width:6px;text-shadow:0 4px 0 #111219}
  .menuBottom{left:auto;right:max(30px,var(--ui-safe-right));bottom:max(24px,var(--ui-safe-bottom));width:332px}.pickRow{gap:12px;margin-bottom:12px}.pick{height:218px}.pick-name{min-height:42px;padding:9px 12px;font-size:16px}#playBtn{height:50px;min-height:50px}
- #settingsBtn{right:max(24px,var(--ui-safe-right));top:max(18px,var(--ui-safe-top))}#tapBtn{width:72px;height:72px;right:28px;bottom:24px}#hud{padding:24px 28px}#pauseBtn{right:24px;top:18px}.screen{padding:18px}#pauseTitle{margin-bottom:18px}#pauseSettingsBtn{margin-top:12px}
+ #settingsBtn{right:max(24px,var(--ui-safe-right));top:max(18px,var(--ui-safe-top))}#gameActions{right:max(26px,var(--ui-safe-right));bottom:max(22px,var(--ui-safe-bottom))}.action-button{border-radius:10px}#tapBtn{height:56px;width:108px}#flipBtn{height:48px;width:92px;margin-bottom:4px}#hud{padding:24px 28px}#pauseBtn{right:24px;top:18px}.screen{padding:18px}#pauseTitle{margin-bottom:18px}#pauseSettingsBtn{margin-top:12px}
  #settingsDialog{max-height:calc(100dvh - 24px);inset:12px 12px auto auto;padding:16px 20px}#settingsDialog .drawer-head{margin-bottom:4px}#settingsDialog .setting-row,#settingsDialog summary,#settingsDialog .drawer-action{min-height:50px}#over{padding:26px;gap:12px}
 }
 @media (min-width:601px) and (max-width:1000px) and (min-height:501px) and (orientation:landscape){
@@ -122,7 +130,10 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 <div id="app" tabindex="-1" aria-label="Trapeze game"></div>
 <div id="hud"><div id="score" aria-label="Score">0</div><div id="lives" role="img" aria-label="3 lives">❤❤❤</div></div>
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-<button id="tapBtn" aria-label="Hold to swing and release to fly. In normal flight, hold for the next swing. Swipe up while holding to prepare a flip; tap in a prepared jump to tuck or extend."></button>
+<div id="gameActions" role="group" aria-label="Game actions">
+  <button id="flipBtn" class="action-button" aria-label="Salto — somersault" aria-keyshortcuts="F ArrowUp" title="Salto — F / ↑"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 7a8 8 0 1 0 1 8M19 7V2m0 5h-5"/><path d="m10 9 4 3-4 3"/><path class="flip-closed" d="m4 4 16 16"/></svg><span class="action-label">SALTO</span></button>
+  <button id="tapBtn" class="action-button" aria-label="Jump" aria-keyshortcuts="Space Enter" title="Jump — Space / Enter"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><g class="jump-arrow"><path d="M5 18 18 5M8 5h10v10"/><path d="M5 22h14"/></g><g class="jump-wait"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></g></svg><span class="action-label">JUMP</span></button>
+</div>
 <div id="combo" aria-hidden="true"></div><div id="flash"></div>
 
 <main id="menu" class="screen">
@@ -146,13 +157,13 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <div class="setting-row"><span>Reduce flashes</span><button id="fxBtn" class="switch" aria-label="Reduce flashes" aria-pressed="false"></button></div>
   <button id="dailyBtn" class="drawer-action">Daily run<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
   <details id="recordsDetails"><summary>Scores<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div id="best" class="hidden"></div><div id="menuBoard" class="board"></div></details>
-  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Hold</b><span>Swing</span></p><p><b>Release</b><span>Fly</span></p><p><b>F · swipe up</b><span>Prepare flip</span></p><p><b>In flight</b><span>Hold for next swing</span></p><p><b>Prepared jump</b><span>Tap to tuck / extend</span></p><small>Space · Mouse · Touch · Controller A</small></div></details>
+  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Tap JUMP</b><span>Timing is automatic</span></p><p><b>In the air</b><span>SALTO for a flip</span></p><p><b>Tap JUMP again</b><span>Queue the next jump</span></p><small>Space / Enter · JUMP&nbsp; · &nbsp;F / ↑ · SALTO</small></div></details>
 </dialog>
 
 <div id="pause" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><button id="pauseMenuBtn" class="btn ghost">HOME</button>
   <button id="pauseSettingsBtn" class="icon-button" aria-label="Open settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
-  <div id="pauseHelp" class="support-only">Mouse or Space · Touch · Controller A: hold to swing, release to fly. In normal flight, hold for the next swing. F or swipe up while holding prepares a flip; only a prepared jump allows tapping to tuck or extend.</div>
+  <div id="pauseHelp" class="support-only">Mouse or Space / Enter · Touch: tap JUMP. The swing is automatic and an early tap waits for a good takeoff. During a jump, choose SALTO or F / Arrow Up for a flip. JUMP in the air queues the next jump.</div>
 </div>
 <div id="over" class="screen hidden">
   <h2 id="bigmsg">Nice flying!</h2><div id="bigsub">0</div><div id="newBest" class="hidden">NEW BEST</div>

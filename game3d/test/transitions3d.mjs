@@ -13,11 +13,11 @@ const element = () => ({ textContent: '', style: {}, classList: { add() {}, remo
 function disconnect(sources) {
   const context = vm.createContext({
     navigator: { getGamepads: () => [] },
-    G: { mode: 'playing', attract: false, state: 'swing', holding: true, armed: true },
-    heldInputs: new Set(sources), activePointerId: null, spaceControlHeld: false,
+    G: { mode: 'playing', attract: false, state: 'swing', holding: true, armed: true, jumpQueued: true },
+    heldInputs: new Set(sources), activePointerId: null, pointerOrigin: null, spaceControlHeld: false,
     gpPrevA: true, gpActive: true, updateGpBadge() {},
     ui: { pauseTitle: element(), pause: element(), pauseBtn: element(), timingCue: element() },
-    tapBtn: element(), $: () => element(),
+    tapBtn: element(), flipBtn: element(), $: () => element(),
   });
   vm.runInContext(section('function clearHeldInputs()', '/* ══════════════ MENU PODIUM') +
     section('function pauseGame(', 'function resumeGame(') +
@@ -30,6 +30,7 @@ assert.equal(context.G.mode, 'paused');
 assert.equal(context.G.state, 'swing');
 assert.equal(context.G.holding, false);
 assert.equal(context.G.armed, false);
+assert.equal(context.G.jumpQueued, false);
 assert.deepEqual([...context.heldInputs], []);
 console.log('PASS unplugging the sole grip device pauses without releasing the bar');
 for (const other of ['space', 'pointer']) {

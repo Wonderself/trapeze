@@ -17,7 +17,19 @@ const ASSETS = [
 
 async function precache() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(ASSETS);
+  // Face maps are real local image assets. Discover them from this exact build
+  // and fetch fresh bytes before retiring an existing installed game's cache.
+  const manifestUrl = new URL('./precache-assets.json', self.location.href).href;
+  const manifestResponse = await fetch(manifestUrl, {cache:'reload'});
+  if (!manifestResponse.ok) throw new Error('Unable to precache character asset manifest');
+  const manifest = await manifestResponse.clone().json();
+  if (manifest.version !== 1 || !Array.isArray(manifest.assets) || manifest.assets.some(asset =>
+    typeof asset !== 'string' || !asset.startsWith('./') || asset.includes('..') || asset.includes(':'))) {
+    throw new Error('Invalid offline asset manifest');
+  }
+  await cache.put(manifestUrl, manifestResponse);
+  const publicAssets = [...new Set([...ASSETS,...manifest.assets])];
+  await cache.addAll(publicAssets.map(asset => new Request(new URL(asset,self.location.href),{cache:'reload'})));
 
   // Vite gives the application bundle a content hash. Cache that exact file
   // before activating the new worker; otherwise activation could delete the

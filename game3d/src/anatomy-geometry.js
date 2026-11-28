@@ -51,12 +51,19 @@ export function createTorsoGeometry(female = false) {
     [0.305, 0.185, 0.135, 0.000], [0.33, 0.181, 0.132, 0.000],
     [0.36, 0.172, 0.126, 0.000], [0.49, 0.173, 0.128, -0.002],
     [0.64, 0.203, 0.147, -0.003], [0.80, 0.247, 0.160, -0.008],
-    [0.93, shoulders, 0.144, -0.008], [0.995, 0.213, 0.117, -0.004],
-    [1.055, 0.082, 0.077, 0.000],
+    [0.93, shoulders, 0.144, -0.008], [0.995, female ? .233 : .250, 0.117, -0.004],
+    [1.025, female ? .165 : .180, .094, -.002],
+    [1.055, 0.082, 0.064, -0.003],
   ], { rings: 64, segments: 48, relief: (x, y, front) => {
     const chest = gauss(x, y, -0.105, 0.80, 0.075, 0.09) + gauss(x, y, 0.105, 0.80, 0.075, 0.09);
     const collar = gauss(x, y, 0, 0.985, 0.08, 0.018);
-    return front > 0 ? (chest * (female ? 0.009 : 0.012) - collar * 0.006) * front ** 3 : -chest * 0.006 * (-front) ** 3;
+    let folds=0;
+    for(const side of [-1,1]) {
+      const band=Math.exp(-.5*(((x-side*.126)/.047)**2));
+      folds+=band*(.0024*Math.exp(-.5*(((y-(.424+side*x*.20))/.010)**2))-.0015*Math.exp(-.5*(((y-(.442+side*x*.20))/.013)**2)));
+      folds+=band*.0018*Math.exp(-.5*(((y-(.365-side*x*.12))/.011)**2));
+    }
+    return front > 0 ? (chest * (female ? 0.009 : 0.012) - collar * 0.006) * front ** 3+folds*front**2 : -chest * 0.006 * (-front) ** 3+folds*.65*front**2;
   } });
 }
 export function createPelvisGeometry() {
@@ -78,17 +85,20 @@ export function createLimbGeometry(kind, length) {
 function tube(points, radius, segments = 12, sides = 8, flatten = 1) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
   const geometry = new THREE.TubeGeometry(curve, segments, radius, sides, false);
-  if (flatten !== 1) {
-    const p = geometry.attributes.position;
-    for (let ring = 0; ring <= segments; ring++) {
-      const center = curve.getPointAt(ring / segments);
-      for (let side = 0; side <= sides; side++) {
-        const i = ring * (sides + 1) + side;
-        p.setZ(i, center.z + (p.getZ(i) - center.z) * flatten);
-      }
+  const p = geometry.attributes.position;
+  for (let ring = 0; ring <= segments; ring++) {
+    const t=ring/segments,center = curve.getPointAt(t);
+    // Three soft phalange pads and a rounded fingertip, rather than an open
+    // constant-diameter pipe. Open and curled states share the same topology.
+    const joints=.08*Math.exp(-(((t-.33)/.09)**2))+.055*Math.exp(-(((t-.65)/.08)**2));
+    const tip=t>.81?Math.sqrt(Math.max(.001,1-((t-.81)/.19)**2)):1;
+    const taper=(1-.30*t+joints)*tip;
+    for (let side = 0; side <= sides; side++) {
+      const i = ring * (sides + 1) + side;
+      p.setXYZ(i,center.x+(p.getX(i)-center.x)*taper,center.y+(p.getY(i)-center.y)*taper,center.z+(p.getZ(i)-center.z)*taper*flatten);
     }
-    geometry.computeVertexNormals();
   }
+  geometry.computeVertexNormals();
   return geometry;
 }
 function merge(list) {
@@ -98,6 +108,14 @@ function merge(list) {
 function handShape(side, closed) {
   const palm = new THREE.SphereGeometry(1, 20, 14);
   palm.scale(.048, .052, .022); palm.translate(0, -.005, 0);
+  const p=palm.attributes.position;
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),wrist=clamp((-y-.010)/.045,0,1);
+    // Narrow carpal end, flattened metacarpal back, broad thenar/thumb pad.
+    const thenar=Math.exp(-.5*(((x+side*.022)/.019)**2+((y+.014)/.032)**2));
+    p.setXYZ(i,x*(1-.26*wrist),y,z*(z<0?.80:1)+Math.max(0,z/.022)*thenar*.003);
+  }
+  palm.computeVertexNormals();
   const parts = [palm];
   const xs = [-.031, -.010, .011, .030], lengths = [.060, .081, .075, .057];
   for (let finger = 0; finger < 4; finger++) {
@@ -116,7 +134,10 @@ function handShape(side, closed) {
 export function createSleeveGeometry() {
   // Follows the first 17cm of the full upper-arm contour. Rescaling a whole
   // biceps to a short sleeve would pinch the cuff and expose a skin bulge.
-  return loft([[0,.064,.064,0],[.055,.081,.077,0],[.125,.079,.072,0],[.170,.076,.069,0]],{rings:18,segments:28});
+  return loft([[-.038,.015,.018,0],[-.020,.047,.044,0],[0,.064,.064,0],[.055,.077,.074,0],[.125,.076,.071,0],[.170,.074,.068,0]],{
+    rings:24,segments:32,
+    relief:(x,y,front)=>.0014*Math.exp(-.5*(((y-(.137+x*.35))/.009)**2))*Math.max(0,front)**2,
+  });
 }
 export function createHandGeometry(side = 1) {
   const open = handShape(side, false), closed = handShape(side, true);

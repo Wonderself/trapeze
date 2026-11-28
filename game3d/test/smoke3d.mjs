@@ -21,8 +21,9 @@ const origin = srv.origin;
 const errors = [];
 const results = {};
 let code = 0;
+let browser;
 try {
-  const browser = await launchChromium({
+  browser = await launchChromium({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required']
   });
   console.log('CHECK saved records and first load');
@@ -228,43 +229,28 @@ try {
     return {
       otherFingerHeld: afterOtherFinger.holding && afterOtherFinger.state === 'swing',
       spaceStillHeld: afterPointer.holding && afterPointer.state === 'swing',
-      releaseOnLastInput: !afterSpace.holding && afterSpace.state !== 'swing',
+      queueSurvivesUp: !afterSpace.holding && afterSpace.jumpQueued && afterSpace.state === 'swing',
     };
   });
 
-  // The highlighted cue must correspond to an actual catchable flight, not
-  // merely the right angle with too little pumped reach.
-  results.u_cueReach = await page.evaluate(() => new Promise((res) => {
-    window.__game.start('marc'); window.__game.down();
-    const deadline = performance.now() + 18000;
-    const phases = new Set();
-    let released = null, text = '', iconText = '', maxRootRoll = 0, maxPoseSpin = 0, maxPitch = 0, minPitch = Infinity, airMinPitch = Infinity, airMaxPitch = -Infinity, ballisticError = 0, momentumGap = 0, minKnee = Infinity, maxKnee = -Infinity;
-    const check = () => {
-      const state = window.__game.state(), motion = window.__game.motion();
-      phases.add(motion.phase);
-      maxRootRoll = Math.max(maxRootRoll, Math.abs(motion.rootRotation));
-      maxPoseSpin = Math.max(maxPoseSpin, Math.abs(motion.pose?.spin || 0));
-      maxPitch = Math.max(maxPitch, Math.abs(motion.pose?.pitch || 0));
-      if (state.state === 'fly') {
-        airMinPitch = Math.min(airMinPitch, motion.attitudeAngle); airMaxPitch = Math.max(airMaxPitch, motion.attitudeAngle);
-        const b = motion.ballistic, t = b.age;
-        ballisticError = Math.max(ballisticError, Math.hypot(motion.com.x-b.origin[0]-b.velocity[0]*t-.5*b.wind*t*t, motion.com.y-b.origin[1]-b.velocity[1]*t+.5*b.gravity*t*t));
+  // A completed tap accepts a queued jump immediately. The player never needs
+  // to inspect ready/angle or keep a finger held through a timing window.
+  results.u_cueReach=await page.evaluate(()=>new Promise(res=>{
+    __game.start('marc');__game.down();__game.up();const acknowledged=__game.state().jumpQueued;
+    const deadline=performance.now()+18000,phases=new Set();let released=null,maxRootRoll=0,maxPoseSpin=0,maxPitch=0,minKnee=Infinity,maxKnee=-Infinity,minAir=Infinity,maxAir=-Infinity,ballisticError=0;
+    const check=()=>{const state=__game.state(),motion=__game.motion();phases.add(motion.phase);
+      maxRootRoll=Math.max(maxRootRoll,Math.abs(motion.rootRotation));maxPoseSpin=Math.max(maxPoseSpin,Math.abs(motion.pose?.spin||0));maxPitch=Math.max(maxPitch,Math.abs(motion.pose?.pitch||0));
+      for(const k of motion.pose?.knees||[]){minKnee=Math.min(minKnee,k);maxKnee=Math.max(maxKnee,k);}
+      if(state.state==='fly'){
+        if(!released)released=state;minAir=Math.min(minAir,motion.attitudeAngle);maxAir=Math.max(maxAir,motion.attitudeAngle);
+        const b=motion.ballistic,t=b.age;ballisticError=Math.max(ballisticError,Math.hypot(motion.com.x-b.origin[0]-b.velocity[0]*t-.5*b.wind*t*t,motion.com.y-b.origin[1]-b.velocity[1]*t+.5*b.gravity*t*t));
       }
-      for (const knee of motion.pose?.knees || []) { minKnee = Math.min(minKnee, knee); maxKnee = Math.max(maxKnee, knee); }
-      const cue = document.getElementById('timingCue');
-      if (!released && cue.classList.contains('ready')) {
-        text = cue.textContent; iconText = document.getElementById('tapBtn').textContent;
-        const beforeMomentum = motion.angularMomentum; window.__game.up(); released = window.__game.state();
-        momentumGap = Math.abs(window.__game.motion().angularMomentum-beforeMomentum);
-      } else if (released && state.active > 0 && state.state === 'swing') {
-        const contact = window.__game.flight(), rig = window.__game.rig();
-        window.__game.toMenu();
-        return res({ text, iconText, grade: released.grade, state: released.state, flyMode: released.flyMode,
-          caught: true, contact, rig, motion, ballisticError, momentumGap, airExcursion:airMaxPitch-airMinPitch, phases: [...phases], maxRootRoll, maxPoseSpin, maxPitch, kneeTravel: maxKnee - minKnee, lives: state.lives });
+      if(released&&state.active===1&&state.state==='swing'){
+        const result={acknowledged,text:document.querySelector('#timingCue').textContent,iconText:document.querySelector('#tapBtn').textContent,grade:released.grade,state:released.state,flyMode:released.flyMode,caught:true,lives:state.lives,netSaves:state.netSaves,contact:__game.flight(),rig:__game.rig(),motion,phases:[...phases],maxRootRoll,maxPoseSpin,maxPitch,kneeTravel:maxKnee-minKnee,airExcursion:maxAir-minAir,ballisticError,singleJump:state.releaseCount===1&&!state.jumpQueued};
+        __game.toMenu();return res(result);
       }
-      if (performance.now() > deadline) { window.__game.toMenu(); return res({ timeout: true, state, phases: [...phases] }); }
-      requestAnimationFrame(check);
-    }; check();
+      if(performance.now()>deadline)return res({timeout:true,state});requestAnimationFrame(check);
+    };check();
   }));
 
   // Real pause controls freeze the game; idle play pauses instead of looping.
@@ -299,14 +285,14 @@ try {
   await capture(`${OUT}/3d-rig-angled.png`);
   await page.evaluate(() => window.__game.toMenu());
 
-  // A late apex with insufficient horizontal momentum is honestly unavailable.
-  // A cue must not promise a catch that would need braking/position attraction.
-  results.u_apex = await page.evaluate(() => new Promise(res => {
-    __game.start('marc'); __game.down(); let samples=0, invalidCueCorrect=true;
-    const deadline=performance.now()+11000;
+  // Even a tap on the returning swing is buffered and caught safely.
+  results.u_apex=await page.evaluate(()=>new Promise(res=>{
+    __game.start('marc');let requested=false,queued=false;const deadline=performance.now()+24000;
     const check=()=>{const s=__game.state();
-      if(s.state==='swing'&&s.theta>.5&&Math.abs(s.omega)<.30){samples++;invalidCueCorrect&&=!__game.flight().planned&&!document.querySelector('#timingCue').classList.contains('ready');}
-      if(samples>=3||performance.now()>deadline){__game.toMenu();return res({samples,invalidCueCorrect});}requestAnimationFrame(check);};check();
+      if(!requested&&s.state==='swing'&&s.theta>.2&&s.omega<-.2){__game.down();__game.up();requested=true;queued=__game.state().jumpQueued;}
+      if(requested&&s.active===1){const out={queued,caught:true,lives:s.lives,netSaves:s.netSaves,contact:__game.flight(),motion:__game.motion()};__game.toMenu();return res(out);}
+      if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);
+    };check();
   }));
 
   // Install the same manual animation clock used by the complete tour. The
@@ -320,75 +306,54 @@ try {
   });
   await page.goto(`${origin}/index.html?lowfx`,{waitUntil:'load'});
   await page.waitForFunction(()=>!!window.__game);
-  // Learning catches allow flexed arms. Progress through genuine catches until
-  // a full-extension PERFECT becomes available, without a one-minute CI wait.
+  // Progress using a tap after each actual catch, with no access to ready.
   results.a_perfect=await page.evaluate(()=>{
-    window.__manual=true;__game.setRender(false);__game.start('claire');__game.down();
+    window.__manual=true;__game.setRender(false);__game.start('claire');let requested=-1;
     for(let frame=0;frame<60*180;frame++){
       __tick();const s=__game.state();
-      if(s.state==='swing'){
-        if(!s.holding)__game.down();
-        const f=__game.flight();
-        if(s.holding&&document.querySelector('#timingCue').classList.contains('ready')&&f.planned){
-          __game.up();if(__game.state().grade==='perfect'){window.__manual=false;return'perfect';}
-        }
-      }
+      if(s.state==='swing'&&requested!==s.active){__game.action();requested=s.active;}
+      if(s.state==='fly'&&s.grade==='perfect'){window.__manual=false;return'perfect';}
       if(s.lives<3||s.netSaves>0||s.mode!=='playing')break;
     }
     window.__manual=false;return'timeout';
   });
   results.a_perfectAt=await page.evaluate(()=>__game.state().active);
 
-  // An unprepared air press holds the next grip. It cannot invent a flip.
-  results.c_flip = await page.evaluate(() => new Promise(res => {
-    let pressed=false,momentumGap=0,maxTuck=0;const deadline=performance.now()+7000;
+  // Primary JUMP in flight queues the NEXT transfer and never performs Salto.
+  results.c_flip=await page.evaluate(()=>new Promise(res=>{
+    let pressed=false,momentumGap=0,maxTuck=0;const initial=__game.state().active,deadline=performance.now()+7000;
     const check=()=>{const s=__game.state(),m=__game.motion();maxTuck=Math.max(maxTuck,s.tuck);
-      if(!pressed&&s.state==='fly'&&__game.flight().progress>.82){const before=m.angularMomentum;__game.down();momentumGap=Math.abs(__game.motion().angularMomentum-before);pressed=true;}
-      if(pressed&&s.state==='swing')return res({flips:s.flips,bonus:s.flipBonus,grade:s.grade,heldThroughCatch:s.holding,contact:__game.flight(),rig:__game.rig(),motion:__game.motion(),momentumGap,maxTuck});
-      if(performance.now()>deadline)return res({timeout:true,state:s.state});requestAnimationFrame(check);};check();
+      if(!pressed&&s.state==='fly'&&__game.flight().progress>.5){const before=m.angularMomentum;__game.action();momentumGap=Math.abs(__game.motion().angularMomentum-before);pressed=true;}
+      if(pressed&&s.active>initial&&s.state==='swing')return res({flips:s.flips,bonus:s.flipBonus,queuedNext:s.jumpQueued,contact:__game.flight(),rig:__game.rig(),motion:__game.motion(),momentumGap,maxTuck});
+      if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);
+    };check();
   }));
-  await capture(`${OUT}/3d4-catch.png`);
 
-  // A prepared somersault uses launch reaction and a real tuck/extension.
-  // The test chooses the extension instant from conserved H and the actual
-  // inertia curve; the game never changes angle to finish a revolution.
-  results.c_prepared=await page.evaluate(()=>new Promise(res=>{
-    __game.start('marc');__game.down();window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));
-    let released=false,tucked=false,extended=false,landingAngle=0,releaseMomentum=0,capture=null,caughtAt=0,maxPostHands=0,maxPostCOM=0;
-    const deadline=performance.now()+14000;
+  async function saltoCase(fraction){return page.evaluate(fraction=>new Promise(res=>{
+    __game.start('marc');__game.action();let pressed=false,available=false,capture=null,caughtAt=0,previous=null,turn=0,maxStep=0,maxPostHands=0,maxPostCOM=0,ballisticError=0;
+    const deadline=performance.now()+16000;
     const check=()=>{const s=__game.state(),m=__game.motion();
-      if(!released&&document.querySelector('#timingCue').classList.contains('ready')){
-        __game.up();const takeoff=__game.motion();releaseMomentum=takeoff.angularMomentum;
-        const origin=takeoff.attitudeAngle;landingAngle=origin+Math.atan2(Math.sin(takeoff.plannedCatchAngle-origin),Math.cos(takeoff.plannedCatchAngle-origin))-Math.PI*2;released=true;
-      }else if(released&&s.state==='fly'){
-        if(!tucked){__game.action();tucked=true;}
-        else if(!extended){
-          let angle=m.attitudeAngle,H=m.angularMomentum,q=m.tuckFraction,remaining=Math.max(0,m.duration-m.flightT);
-          while(remaining>1e-8){const dt=Math.min(1/120,remaining);q*=Math.exp(-10*dt);H*=Math.exp(-.012*dt);angle+=H/__game.inertia(q)*dt;remaining-=dt;}
-          if(angle<=landingAngle){__game.down();extended=true;}
-        }
+      const angle=m.rig?.bodyWorldAngle;
+      if(s.state==='fly'){
+        if(previous!==null){const d=Math.atan2(Math.sin(angle-previous),Math.cos(angle-previous));turn+=d;maxStep=Math.max(maxStep,Math.abs(d));}previous=angle;
+        const b=m.ballistic,t=b.age;ballisticError=Math.max(ballisticError,Math.hypot(m.com.x-b.origin[0]-b.velocity[0]*t-.5*b.wind*t*t,m.com.y-b.origin[1]-b.velocity[1]*t+.5*b.gravity*t*t));
+        if(!pressed&&__game.flight().progress>=fraction){available=s.flipAvailable;window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));pressed=true;}
       }
-      if(released&&s.active===1&&s.state==='swing'){
-        if(!capture){capture={caught:true,flips:s.flips,bonus:s.flipBonus,holding:s.holding,extended,releaseMomentum,motion:__game.motion(),contact:__game.flight(),rig:__game.rig()};caughtAt=s.t;}
+      if(s.active===1&&s.state==='swing'){
+        if(!capture){capture={caught:true,flips:s.flips,bonus:s.flipBonus,requested:s.flipRequested,completed:s.flipCompleted,available,turn,maxStep,ballisticError,motion:m,contact:__game.flight(),rig:__game.rig(),lives:s.lives,netSaves:s.netSaves};caughtAt=s.t;}
         maxPostHands=Math.max(maxPostHands,...(m.rig?.handErrors||[0]));maxPostCOM=Math.max(maxPostCOM,m.rig?.comError||0);
         if(s.t-caughtAt>5.2)return res({...capture,maxPostHands,maxPostCOM});
       }
-      if(performance.now()>deadline||s.netSaves>0||s.lives<3)return res({timeout:true,state:s,motion:m,extended});requestAnimationFrame(check);};check();
-  }));
+      if(performance.now()>deadline||s.netSaves||s.lives<3)return res({timeout:true,state:s,available,pressed,turn});requestAnimationFrame(check);
+    };check();
+  }),fraction);}
+  results.c_prepared=await saltoCase(.12);
+  results.c_mid=await saltoCase(.45);
+  results.c_late=await saltoCase(.88);
 
-  // ---- (b) release on the backward swing -> fumble... ----
-  results.b_early = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
-    const chk = () => {
-      const s = window.__game.state();
-      if (s.state === 'swing' && window.__game.motion().velocity.x < -0.75 && !window.__game.flight().planned) {
-        window.__game.action();
-        return res(window.__game.state().grade);
-      }
-      if (performance.now() - t0 > 9000) return res('timeout');
-      requestAnimationFrame(chk);
-    }; chk();
-  }));
+  // Releasing with no JUMP request is safe. The checkpoint/net tests use an
+  // explicit fault-injection hook; ordinary controls can no longer cause it.
+  results.b_early=await page.evaluate(()=>{__game.start('marc');__game.up();const s=__game.state();const safe=s.state==='swing'&&!s.jumpQueued&&s.releaseCount===0;__game.forceMissForTest();return safe?'safe-no-release':'unsafe';});
   // ---- (h1) ...but the FIRST fall of a world lands in the safety net: no life lost ----
   results.h_net1 = await page.evaluate(() => new Promise((res) => {
     const t0 = performance.now();
@@ -400,18 +365,10 @@ try {
       requestAnimationFrame(chk);
     }; chk();
   }));
-  // ---- (h2) second fall in the same world: net already used -> life lost ----
-  results.h_net2 = await page.evaluate(() => new Promise((res) => {
-    const t0 = performance.now();
-    let phase = 'arm';
-    const chk = () => {
-      const s = window.__game.state();
-      if (phase === 'arm' && s.state === 'swing' && window.__game.motion().velocity.x < -0.75 && !window.__game.flight().planned) { window.__game.action(); phase = 'fall'; }
-      else if (phase === 'fall' && s.state !== 'swing') phase = 'resolve';
-      else if (phase === 'resolve' && s.state === 'swing') return res({ lives: s.lives, netSaves: s.netSaves });
-      if (performance.now() - t0 > 30000) return res({ timeout: true, phase });
-      requestAnimationFrame(chk);
-    }; chk();
+  // A second forced fall uses the same physical recovery, with its net spent.
+  results.h_net2=await page.evaluate(()=>new Promise(res=>{
+    __game.forceMissForTest();const deadline=performance.now()+20000;
+    const check=()=>{const s=__game.state();if(s.state==='swing')return res({lives:s.lives,netSaves:s.netSaves});if(performance.now()>deadline)return res({timeout:true,state:s});requestAnimationFrame(check);};check();
   }));
 
   // ---- (i) world captures via warp: all 4 environments render, world index tracks ----
@@ -438,16 +395,20 @@ try {
   await page.waitForFunction(()=>!!window.__game);
   results.d_endless=await page.evaluate(()=>{
     window.__manual=true;__game.setRender(false);__game.wipe();__game.start('marc');
-    let maxWorld=0,maxComJump=0,maxRenderedComJump=0,maxPalmGap=0,maxAttachedHandGap=0,maxAttachedCOM=0,maxEnergyGain=-Infinity,catches=0,last=0,lastCatch=0,maxHold=0,held=false;
+    let maxWorld=0,maxComJump=0,maxRenderedComJump=0,maxPalmGap=0,maxAttachedHandGap=0,maxAttachedCOM=0,maxEnergyGain=-Infinity,catches=0,last=0,lastCatch=0,maxHold=0,requested=-1;
     for(let frame=0;frame<60*700;frame++){
       __tick();const s=__game.state();maxWorld=Math.max(maxWorld,s.world);
       if(s.state==='swing'){const m=__game.motion();maxAttachedHandGap=Math.max(maxAttachedHandGap,...(m.rig?.handErrors||[0]));maxAttachedCOM=Math.max(maxAttachedCOM,m.rig?.comError||0);}
-      if(s.active>last){const m=__game.motion();catches+=s.active-last;last=s.active;lastCatch=s.t;held=false;maxComJump=Math.max(maxComJump,m.catchDisplacement);maxRenderedComJump=Math.max(maxRenderedComJump,m.visualCatchCOMJump);maxPalmGap=Math.max(maxPalmGap,m.catchHandGapAfter);maxEnergyGain=Math.max(maxEnergyGain,m.catchEnergyAfter-m.catchEnergyBefore);}
-      if(s.lap>=1){window.__manual=false;return {ok:true,catches:catches+1,score:s.score,maxCombo:s.maxCombo,lives:s.lives,maxWorld,netSaves:s.netSaves,lap:s.lap,diffN:s.diffN,stars:s.starsGot,maxComJump,maxRenderedComJump,maxPalmGap,maxAttachedHandGap,maxAttachedCOM,maxEnergyGain,maxHold,simulationSeconds:s.t};}
-      if(s.mode!=='playing'||s.lives<3){window.__manual=false;return {ok:false,why:s.mode,active:s.active,lives:s.lives};}
-      if(s.state==='swing'){
-        if(!held){__game.down();held=true;}
-        else if(document.querySelector('#timingCue').classList.contains('ready')){maxHold=Math.max(maxHold,s.t-lastCatch);__game.up();held=false;}
+      if(s.active>last){const m=__game.motion();catches+=s.active-last;last=s.active;lastCatch=s.t;maxComJump=Math.max(maxComJump,m.catchDisplacement);maxRenderedComJump=Math.max(maxRenderedComJump,m.visualCatchCOMJump);maxPalmGap=Math.max(maxPalmGap,m.catchHandGapAfter);maxEnergyGain=Math.max(maxEnergyGain,m.catchEnergyAfter-m.catchEnergyBefore);}
+      if(s.lap>=1){
+        // The final catch loops active back to0; include its measured impact
+        // instead of losing it in the monotonically increasing-index check.
+        const m=__game.motion();maxComJump=Math.max(maxComJump,m.catchDisplacement);maxRenderedComJump=Math.max(maxRenderedComJump,m.visualCatchCOMJump);maxPalmGap=Math.max(maxPalmGap,m.catchHandGapAfter);maxEnergyGain=Math.max(maxEnergyGain,m.catchEnergyAfter-m.catchEnergyBefore);
+        window.__manual=false;return {ok:true,catches:catches+1,score:s.score,maxCombo:s.maxCombo,lives:s.lives,maxWorld,netSaves:s.netSaves,lap:s.lap,diffN:s.diffN,stars:s.starsGot,maxComJump,maxRenderedComJump,maxPalmGap,maxAttachedHandGap,maxAttachedCOM,maxEnergyGain,maxHold,simulationSeconds:s.t};
+      }
+      if(s.mode!=='playing'||s.lives<3||s.netSaves>0){window.__manual=false;return {ok:false,why:s.mode,active:s.active,lives:s.lives,netSaves:s.netSaves};}
+      if(s.state==='swing'&&requested!==s.active&&s.t-lastCatch>=.4){
+        __game.action();requested=s.active;maxHold=Math.max(maxHold,s.t-lastCatch);
       }
     }
     window.__manual=false;return {ok:false,why:'simulation timeout',state:__game.state()};
@@ -546,8 +507,7 @@ try {
   }));
   await capture(`${OUT}/3d8-world.png`);
   // short run: one good catch for a non-zero score, then end it -> initials -> POST
-  await page.evaluate(() => window.__game.start('marc'));
-  await page.waitForTimeout(300);
+  await page.evaluate(() => {window.__game.start('marc');window.__game.action();});
   results.s_run = await page.evaluate(() => new Promise((res) => {
     const t0 = performance.now();
     let phase = 'air';
@@ -556,10 +516,6 @@ try {
       if (s.score > 0 && s.state === 'swing') return res({ ok: true, score: s.score });
       if (s.mode !== 'playing') return res({ ok: false, why: s.mode });
       if (performance.now() - t0 > 90000) return res({ ok: false, why: 'timeout' });
-      if (s.state === 'swing') {
-        if (phase !== 'hold') { window.__game.down(); phase = 'hold'; }
-        else if (document.querySelector('#timingCue').classList.contains('ready')) { window.__game.up(); phase = 'fly'; }
-      } else phase = 'air';
       requestAnimationFrame(loop);
     }; loop();
   }));
@@ -601,9 +557,10 @@ try {
   if (results.webgl !== 'ok') code = 3;
   else if (!(m.visible && m.setting === 'coastal' && m.platformY === -3.5 && m.heroes === 0 && m.portraits && m.pooledActors <= 2 && m.switched === 'claire')) code = 9;
   else if (results.a_perfect !== 'perfect') code = 5;
-  else if (!results.c_flip || !(results.c_flip.flips === 0 && results.c_flip.bonus === 0 && results.c_flip.maxTuck === 0 && results.c_flip.momentumGap < 1e-10 && results.c_flip.heldThroughCatch && results.c_flip.contact.catchGap <= 0.035 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
-  else if (!(results.c_prepared && results.c_prepared.caught && results.c_prepared.flips === 1 && results.c_prepared.bonus >= 50 && results.c_prepared.extended && results.c_prepared.maxPostHands <= .001 && results.c_prepared.maxPostCOM <= .005 && results.c_prepared.holding && results.c_prepared.contact.catchGap <= .035 && results.c_prepared.motion.catchDisplacement < 1e-9 && results.c_prepared.motion.visualCatchCOMJump < .005 && results.c_prepared.motion.catchHandGapAfter < .001 && results.c_prepared.motion.catchEnergyAfter <= results.c_prepared.motion.catchEnergyBefore + 1e-8 && Math.abs(results.c_prepared.motion.rotationSinceRelease) > Math.PI*1.5 && Math.abs(results.c_prepared.motion.rotationSinceRelease) < Math.PI*2.5)) code = 42;
-  else if (results.b_early !== 'fumble') code = 7;
+  else if (!results.c_flip || !(results.c_flip.flips === 0 && results.c_flip.bonus === 0 && results.c_flip.maxTuck === 0 && results.c_flip.momentumGap < 1e-10 && results.c_flip.queuedNext && results.c_flip.contact.catchGap <= 0.035 && results.c_flip.contact.angleJump === 0 && results.c_flip.rig.gripGap < 0.02)) code = 6;
+  else if (![results.c_prepared,results.c_mid].every(r=>r&&r.caught&&r.available&&r.requested&&r.completed&&r.flips===1&&r.bonus>=50&&r.lives===3&&r.netSaves===0&&Math.abs(r.turn)>Math.PI*1.5&&Math.abs(r.turn)<Math.PI*2.5&&r.maxStep<1.3&&r.ballisticError<1e-8&&r.maxPostHands<=.001&&r.maxPostCOM<=.005&&r.contact.catchGap<=.035&&r.motion.catchDisplacement<1e-9&&r.motion.visualCatchCOMJump<.005&&r.motion.catchHandGapAfter<.001&&r.motion.catchEnergyAfter<=r.motion.catchEnergyBefore+1e-8)) code=42;
+  else if (!(results.c_late&&results.c_late.caught&&!results.c_late.available&&!results.c_late.requested&&results.c_late.flips===0&&results.c_late.lives===3&&results.c_late.netSaves===0&&results.c_late.contact.catchGap<=.035)) code=43;
+  else if (results.b_early !== 'safe-no-release') code = 7;
   else if (!(n1.lives === 3 && n1.netSaves === 1)) code = 10;      // net must save the first fall
   else if (!(n2.lives === 2 && n2.netSaves === 1)) code = 11;      // and only once per world
   else if (!worldsOk) code = 12;                                    // 4 worlds present & tracked
@@ -641,11 +598,11 @@ try {
   else if (!(results.u_idleMenu && results.u_idleMenu.mode === 'menu' && !results.u_idleMenu.attract)) code = 31;
   else if (results.u_menuSpace !== 'playing') code = 32;
   else if (!(results.u_gripOwnership && results.u_gripOwnership.otherFingerHeld
-             && results.u_gripOwnership.spaceStillHeld && results.u_gripOwnership.releaseOnLastInput)) code = 39;
-  else if (!(results.u_cueReach && results.u_cueReach.text === '' && results.u_cueReach.iconText === ''
+             && results.u_gripOwnership.spaceStillHeld && results.u_gripOwnership.queueSurvivesUp)) code = 39;
+  else if (!(results.u_cueReach && results.u_cueReach.text === '' && /JUMP/i.test(results.u_cueReach.iconText)&&results.u_cueReach.acknowledged&&results.u_cueReach.singleJump
              && ['perfect', 'good'].includes(results.u_cueReach.grade)
              && results.u_cueReach.state === 'fly' && results.u_cueReach.flyMode === 'catch'
-             && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.contact.catchGap <= 0.035 && results.u_cueReach.ballisticError < 1e-8 && results.u_cueReach.momentumGap < 1e-10 && results.u_cueReach.airExcursion > 0.20 && results.u_cueReach.motion.catchDisplacement < 1e-9 && results.u_cueReach.motion.visualCatchCOMJump < 0.005
+             && results.u_cueReach.caught && results.u_cueReach.lives === 3 && results.u_cueReach.netSaves === 0 && results.u_cueReach.motion.catchHandGapAfter < .001 && results.u_cueReach.contact.catchGap <= 0.035 && results.u_cueReach.ballisticError < 1e-8 && results.u_cueReach.airExcursion < Math.PI && results.u_cueReach.motion.catchDisplacement < 1e-9 && results.u_cueReach.motion.visualCatchCOMJump < 0.005
              && results.u_cueReach.maxRootRoll < 0.001 && results.u_cueReach.maxPoseSpin === 0 && results.u_cueReach.maxPitch < 1.1
              && results.u_cueReach.kneeTravel > 0.12 && ['launch', 'reach', 'catch'].every(phase => results.u_cueReach.phases.includes(phase)))) code = 40;
   else if (!(results.u_pause && results.u_pause.mode === 'paused' && results.u_pause.visible && results.u_pause.frozen && results.u_pause.actions)) code = 33;
@@ -656,7 +613,7 @@ try {
              && Math.abs(results.u_rig.theta) > 0.3 && results.u_rig.gripGap < 0.02 && results.u_rig.handSpan < 0.75
              && results.u_rig.wireGap < 0.02 && Math.abs(results.u_rig.ropeAngle - results.u_rig.theta) < 0.15
              && results.u_rig.environment === 'coastal' && results.u_rig.supportZ < 0)) code = 36;
-  else if (!(results.u_apex && results.u_apex.samples >= 3 && results.u_apex.invalidCueCorrect)) code = 38;
+  else if (!(results.u_apex && results.u_apex.queued&&results.u_apex.caught&&results.u_apex.lives===3&&results.u_apex.netSaves===0&&results.u_apex.contact.catchGap<=.035&&results.u_apex.motion.catchDisplacement<1e-9)) code = 38;
   else if (!(results.p_daily1 && results.p_daily2 && results.p_daily1.active && results.p_daily2.active
              && results.p_daily1.seed === results.p_daily2.seed
              && JSON.stringify(results.p_daily1.bars) === JSON.stringify(results.p_daily2.bars)
@@ -682,6 +639,6 @@ try {
   await browser.close();
 } catch (e) {
   console.log('HARNESS ERROR:', e.message); code = 4;
-} finally { await srv.close(); }
+} finally { await browser?.close().catch(() => {}); await srv.close(); }
 console.log('EXIT CODE', code);
 process.exit(code);

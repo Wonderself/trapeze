@@ -3,3 +3,4 @@ shots/
 _site/
 game3d/test/out/
 test/out/
+__pycache__/

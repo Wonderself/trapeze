@@ -1,19 +1,21 @@
 # Trapeze Stars
 
 Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule :
-lagon animé, palmiers, marina, hôtels Art déco et skyline. Maintenir pour prendre
-de l’élan, relâcher pour s’envoler. Une figure se prépare avant le lâcher avec
-F ou un glissement vers le haut ; toucher pendant cette figure modifie le groupé.
-Pendant un vol normal, maintenir prépare simplement le balancement suivant.
+lagon animé, palmiers, marina, hôtels Art déco et skyline. Le balancement est
+automatique : toucher **JUMP** ou appuyer sur **Espace** demande le prochain saut.
+Le jeu garde la demande jusqu'à un départ atteignable. Pendant le vol, **SALTO**
+ou **F** lance une figure si le temps restant permet sa réception.
 
 La trajectoire suit le centre de masse réel du personnage. Le balancement couple
 le corps et la barre ; une réception projette leurs vitesses sans déplacer le
-corps. Les deux paumes doivent atteindre la vraie barre. Le groupé conserve le
-moment angulaire au lieu de créer une rotation en plein vol.
+corps. Les deux paumes doivent atteindre la vraie barre. Le départ utilise une
+impulsion d'aide bornée, avec sa réaction sur la barre ; le salto est une
+manœuvre angulaire assistée. Ces aides de jeu ne déplacent pas le corps vers
+la cible et ne remplacent pas le contact articulé des mains.
 
 Le choix montre les visages du modèle 3D réel. Les têtes anatomiques dérivent
-de données MakeHuman CC0, avec coiffures, costumes et articulation propres au
-jeu : voir [sources des modèles](docs/HUMAN-ASSETS.md). Peau, tissu, cheveux,
+de données MakeHuman CC0, avec vrais cheveux texturés, peau native détaillée et
+tenues d'acrobates contemporaines : voir [sources des modèles](docs/HUMAN-ASSETS.md). Peau, tissu, cheveux,
 éclairage et reflets ont des traitements distincts.
 
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
@@ -77,6 +79,7 @@ npm run test:publication # contrat de vérification des octets publiés
 npm run test:site         # menu mobile/desktop, commandes et anciens liens
 npm run test:sw           # mise à jour, migration des anciennes PWA, hors ligne
 npm run test:input        # vraies entrées clavier/tactile, trois prises chacune
+npm run test:experience   # appuis naïfs hors fenêtre et choix de salto en vol
 npm run test:controls     # parcours complet des quatre mondes en WebGL
 npm run verify:deploy     # tous les contrôles ci-dessus
 ```
@@ -85,7 +88,7 @@ Les revues de mouvement utilisent le vrai moteur à temps de simulation contrôl
 
 ```sh
 node tools/motion_capture.mjs _site game3d/test/out/ordinary ordinary --fullfx
-node tools/motion_capture.mjs _site game3d/test/out/prepared prepared --fullfx --claire
+node tools/motion_capture.mjs _site game3d/test/out/salto salto --fullfx --claire --phone
 ```
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
