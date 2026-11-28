@@ -172,7 +172,9 @@ export function createWaterFall(stage){
       foamMat.uniforms.uBiteOffset.value.set(state.mouthPosition.x-impactPoint.x,impactPoint.z-state.mouthPosition.z);
       emit(48,1.02,state.mouthPosition);
     }
-    foam.position.copy(impactPoint);foam.position.y=seaY+.026;foamMat.uniforms.uAge.value=Math.max(0,t);foamMat.uniforms.uOpacity.value=state.impacted?(1-smooth(2.55,DONE_AT,t)):0;
+    // The opaque lagoon crests at SEA + .103. Keep the surface decal above
+    // that envelope so wave triangles cannot cut hard wedges through foam.
+    foam.position.copy(impactPoint);foam.position.y=seaY+.12;foamMat.uniforms.uAge.value=Math.max(0,t);foamMat.uniforms.uOpacity.value=state.impacted?(1-smooth(2.55,DONE_AT,t)):0;
     particles(delta);
     state.cameraTarget.copy(state.impacted?impactPoint:lastPosition);state.cameraTarget.y=state.impacted?seaY+.45:lastPosition.y;
     if(state.impacted)state.cameraTarget.lerp(state.headPosition,.16*(1-smooth(1.4,1.8,t)));

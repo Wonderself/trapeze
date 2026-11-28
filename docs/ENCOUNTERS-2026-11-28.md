@@ -67,11 +67,12 @@ Les séquences natives sur téléphone sont relues visuellement en complément d
 tests. Le statut de publication est établi par le workflow Pages et la comparaison
 des octets publics avec l'artefact exact ; une copie de revue locale ne suffit pas.
 
-La copie canonique de cette passe contient `assets/index-CDUo28Sp.js`
-(SHA-256 `9f0b6c3f9970961fc166531fef6599eac563f2bfc41b346e8a590dcfd8220691`).
+La copie canonique de cette passe contient `assets/index-DIHnraq0.js`
+(SHA-256 `7712be22e0ab8e56345d31246ae23bb564714a6bc43cfce97dde8f55fd5b96eb`).
 Les contrôles CPU passent : parcours de 47 prises aux deux tailles à 30/60/120 Hz,
-18 tests du rig, 18 tests de mouvement et 9 tests singe/eau. La première revue
-native de cette copie passe 28 transferts par vraies entrées, les envols assistés,
+18 tests du rig, 18 tests de mouvement et 9 tests singe/eau. La revue native
+de `CDUo28Sp`, avant le seul ajustement de hauteur de mousse, passe
+28 transferts par vraies entrées, les envols assistés,
 les bonus des anneaux et les excursions des receveurs mobiles. Le nouvel outil
 de chute distingue la fin de partie attendue d'une récupération gratuite ;
 la CI rejoue les cinq chutes, le Replay et tous les contrôles préexistants.
@@ -82,3 +83,8 @@ Au départ, le cadrage comparatif 390 × 844, DPR 2, effets complets passe de
 pas une mesure des FPS sur appareil réel. Les films et traces de revue sont
 conservés dans les artefacts de contrôle ; le décor a aussi été revu par séquence
 réelle, avec corrections de l'orientation du singe et du pli des ailes.
+
+La revue du film a révélé une intersection entre les crêtes de l'océan et le
+plan de mousse. La mousse est placée au-dessus de leur enveloppe maximale,
+avec test de profondeur conservé : les triangles d'eau ne découpent plus ses
+anneaux, et le requin ainsi que le corps continuent de l'occulter.
