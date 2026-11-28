@@ -41,6 +41,13 @@ try{
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  await page.waitForFunction(id=>caches.keys().then(keys=>keys.includes(`trapeze-stars-${id}`)),nextId,{timeout:30000});
+ // Opening a cache starts installation; it does not mean the new worker has
+ // finished downloading all six character maps or retired the old caches.
+ // Going offline here must follow the actual activated-controller handoff.
+ await page.waitForFunction(id=>{
+  const controller=navigator.serviceWorker.controller;
+  return controller?.state==='activated'&&new URL(controller.scriptURL).searchParams.get('v')===id;
+ },nextId,{timeout:60000});
  const online=await page.evaluate(()=>({marker:!!document.getElementById('redeploy-marker'),score:localStorage.getItem('ts3d_high'),asset:[...document.scripts].some(s=>s.src.endsWith('index-redeploy-test.js'))}));
  assert(online.marker&&online.asset,'online reload did not use newly built root HTML/bundle');
  assert.equal(online.score,'12345','update lost the player record');
