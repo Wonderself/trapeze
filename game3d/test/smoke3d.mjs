@@ -8,6 +8,8 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../dist');
 const out=process.env.DELIVER_DIR||path.join(here,'out');
 const suite=await createRoutineSuite(dist,out,'fullsmoke');
+const tailOnly=process.argv.includes('--tail-only');
+suite.report.scope=tailOnly?'Targeted risk, held-touch pause, persistence and Daily20; the168 show transfers are explicitly omitted.':'Complete168 show transfers, risk/pause, persistence and Daily20.';
 const results={shows:[],risk:null,storage:null,daily:null};let exitCode=0;
 function healthyCatch(before,after,label){
  assert.equal(after.state,'swing',`${label}: no real receiving grip`);assert.equal(after.active,before.active+1);
@@ -17,7 +19,7 @@ function healthyCatch(before,after,label){
  assert.equal(after.routine.pending.score,0,'a caught routine was not banked/cleared');assert.equal(after.routine.banked,after.score);
 }
 try{
- for(const character of['marc','claire']){
+ for(const character of tailOnly?[]:['marc','claire']){
   const game=await suite.open(character,true);
   try{
    const original=await game.legacy();assert.deepEqual(original,LEGACY_RECORDS);
@@ -64,7 +66,12 @@ try{
   assert.equal(missed.primaryLabel,'RETRY');await game.press();await game.advance(30,'recovered');const recovered=await game.read();
   assert.equal(recovered.state,'swing');assert.equal(recovered.lives,3);assert.equal(recovered.netSaves,1);assert.equal(recovered.active,missed.active);assert.equal(recovered.score,baseline);
   // Pause freezes physical time/charge. Resume cancels a held charge safely.
-  await game.down();await game.advance(10);await game.click('#pauseBtn');const paused=await game.read();
+  await game.down();await game.advance(10);const heldBeforePause=await game.read();
+  assert.equal(heldBeforePause.state,'swing');
+  // A second single-finger locator.tap ends the existing CDP JUMP contact.
+  // Escape is a real independent input and leaves that contact held until up().
+  await game.page.keyboard.press('Escape');const paused=await game.read();
+  assert.equal(paused.mode,'paused');assert.equal(paused.state,'swing');assert.equal(paused.releaseCount,heldBeforePause.releaseCount);
   // advance() deliberately stops at a non-playing mode. Drive thirty actual
   // queued animation frames here to verify a real half-second paused interval.
   const still=await game.page.evaluate(()=>{for(let i=0;i<30;i++)__routineTick();return __routineRead();});
