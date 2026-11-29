@@ -16,7 +16,7 @@ function checkRing(r){
 async function lineFlight(index){
   const before=await game.read(),boost=before.encounter?.current?.type==='monkey';
   const precision=before.show.id==='regatta'&&before.show.route.ringLaunches.includes(before.active),hold=precision?TAP_HOLD:boost?CHARGED_HOLD:TAP_HOLD;
-  const launch=await game.launch(hold),trace=[...launch.trace,launch.flight];
+  const launch=await game.launch(hold,{requireMonkeyContact:boost}),trace=[...launch.trace,launch.flight];
   const row={index,bar:before.active,show:before.show.id,variant:before.show.variant,hold,policy:precision?'tap and compact flip through advanced ring':boost?'charged flip on high monkey arc':'tap open line',launch:launch.flight};
   if(boost){
     const e=launch.flight.encounter,c=e.monkeyAtLaunch;

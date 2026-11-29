@@ -293,17 +293,19 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const readiness=await waitForNativePlay(page,{character});(report.actorReadiness??=[]).push(readiness.runtime);
       const sample=await read();assert.equal(sample.show.id,show,'native selected show ignored');assert.equal(sample.state,'swing');assert.equal(sample.show.status,'running');verifyShowProgramme(sample.show);return sample;
     }
-    const waitTiming=(grade='perfect',maxFrames=60*12)=>page.evaluate(({grade,maxFrames})=>{
+    const waitTiming=(grade='perfect',maxFrames=60*12,{requireMonkeyContact=false}={})=>page.evaluate(({grade,maxFrames,requireMonkeyContact})=>{
       const trace=[];
       for(let i=0;i<maxFrames;i++){
         const sample=__routineRead(),timing=sample.timing;if(!timing)throw new Error('The actual launch gauge API is unavailable');
         if(sample.mode!=='playing'||sample.state!=='swing')throw new Error('Waiting for launch timing left the attached bar');
         const matches=grade==='good'?timing.suitable:grade==='perfect'?timing.suitable&&timing.grade==='perfect':timing.grade===grade;
-        if(matches)return trace;
+        const encounter=sample.encounter,monkey=encounter?.monkey;
+        const contactReady=!requireMonkeyContact||encounter?.current?.type==='monkey'&&monkey?.visible&&monkey.contactGap<=.035&&encounter.physicalContactTime>=.16;
+        if(matches&&contactReady)return trace;
         __routineTick();trace.push(__routineRead());
       }
       throw new Error(`No public ${grade} launch window within ${maxFrames/60}s`);
-    },{grade,maxFrames});
+    },{grade,maxFrames,requireMonkeyContact});
     async function launchRaw(hold=TAP_HOLD){
       const before=await read();assert.equal(before.state,'swing');await down();
       const held=await advance(Math.max(1,Math.round(hold*60))),beforeRelease=await read();await up();const released=await read();
@@ -312,17 +314,18 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing?.grade,'release consumed a different timing verdict');
       return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,policy:'raw immediate release; no gauge assistance',trace:[...held,...waiting]};
     }
-    async function launch(hold=TAP_HOLD){
+    async function launch(hold=TAP_HOLD,{requireMonkeyContact=false}={}){
       const before=await read();assert.equal(before.state,'swing');
       // A tap waits BEFORE pressing, retaining its genuinely small charge.
       // A charged departure may hold at full power until the public green cue.
-      const preWait=hold<CHARGED_HOLD?await waitTiming('perfect'):[];await down();
-      const held=await advance(Math.max(1,Math.round(hold*60))),gaugeWait=hold>=CHARGED_HOLD?await waitTiming('perfect'):[],beforeRelease=await read();
+      const preWait=hold<CHARGED_HOLD?await waitTiming('perfect',60*12,{requireMonkeyContact}):[];await down();
+      const held=await advance(Math.max(1,Math.round(hold*60))),gaugeWait=hold>=CHARGED_HOLD?await waitTiming('perfect',60*12,{requireMonkeyContact}):[],beforeRelease=await read();
       assert(beforeRelease.timing?.suitable,'skilled release is outside the public green predicate');
       await up();const released=await read(),waiting=[],flight=released;
       assert.equal(flight.state,'fly','green release did not take off');assert.equal(flight.releaseCount,before.releaseCount+1);
       assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing.grade,'release consumed a different timing verdict');assert(flight.routine.lastReleaseTiming.suitable,'the public green cue did not describe the consumed release');
-      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,actualHold:beforeRelease.routine.holdAge,gaugeWaitSeconds:(preWait.length+gaugeWait.length)/60,policy:'skilled release using the same public gauge as the player',trace:[...preWait,...held,...gaugeWait,...waiting]};
+      if(requireMonkeyContact)assert(flight.routine.lastReleaseTiming.monkeyAssisted,'the requested real-contact boost did not occur');
+      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,actualHold:beforeRelease.routine.holdAge,gaugeWaitSeconds:(preWait.length+gaugeWait.length)/60,requireMonkeyContact,policy:'skilled release using the public gauge, plus real visible contact only when a monkey boost is explicitly requested',trace:[...preWait,...held,...gaugeWait,...waiting]};
     }
     const figure=type=>{assert(FIGURES[type],`unknown figure ${type}`);return press(FIGURES[type].selector,FIGURES[type].key);};
     const openBody=()=>press('#tapBtn','Space');
@@ -343,7 +346,8 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert.equal(await control.getAttribute('aria-pressed'),expected,'native FLOW/MANUAL selection did not update');
       await click('#settingsClose');if(mode==='playing')await click('#resumeBtn');
       const sample=await read();assert.equal(sample.routine.autoOpenPreference,!!enabled,'native FLOW/MANUAL preference was not stored');
-      assert.equal(sample.routine.autoOpen,began.state==='fly'?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
+      const activeFlight=['playing','paused'].includes(began.mode)&&began.state==='fly';
+      assert.equal(sample.routine.autoOpen,activeFlight?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
     }
     const reload=async()=>{loadedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
     return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
