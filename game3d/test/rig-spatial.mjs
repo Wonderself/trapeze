@@ -4,6 +4,7 @@ import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertiaAboutAxis,COM_Y} from '../src/player.js';
 import {BODY_REST_LENGTH,attachedAngleLimit} from '../src/flight.js';
 import chargedMonkeyGrip from './fixtures/charged-monkey-grip.json' with {type:'json'};
+import nativeWaistOcclusion from './fixtures/native-waist-occlusion.json' with {type:'json'};
 import {prepareCharacterSurfaces,makeGarmentMaterial,characterSurfaceStats} from '../src/character-surfaces.js';
 
 
@@ -271,5 +272,23 @@ test('the native clothing mask prevents the recorded armpit skin from appearing 
   for(const [x,y]of[[585,646],[576,660],[591,686],[582,761],[32,626],[33,721]]){
     ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
     assert.equal(ray.intersectObject(hero,true)[0]?.object.name,'Native top',`the actual cloth must cover the skin at portrait pixel ${x},${y}`);
+  }
+});
+
+test('the trousers hide the recorded covered hip while preserving the exposed waist in tuck and twist',()=>{
+  for(const frame of nativeWaistOcclusion){
+    const hero=createHero('claire');hero.position.fromArray(frame.root);hero.rotation.y=Math.PI/2;
+    // Freeze the actual articulated film pose; no game trajectory or camera
+    // approximation is needed to check which real surface owns these pixels.
+    poseHero(hero,frame.t,'fly',0,{phase:'apex',com:frame.com,figurePose:frame.pose,
+      figure:{type:frame.type,phase:'active',age:0,pitch:frame.pose.pitch,twist:frame.pose.twist,fold:frame.pose.tuck}});
+    const camera=new THREE.PerspectiveCamera(frame.camera.fov,390/844,.1,1000);
+    camera.position.fromArray(frame.camera.position);camera.quaternion.fromArray(frame.camera.quaternion);camera.updateMatrixWorld(true);
+    const ray=new THREE.Raycaster(),pixels=frame.frame===49?[[224,480]]:frame.frame===22?[[210,315],[220,318]]:[[220,430]];
+    for(const [x,y]of pixels){
+      ray.setFromCamera(new THREE.Vector2(x/390*2-1,1-y/844*2),camera);
+      assert.equal(ray.intersectObject(hero,true)[0]?.object.name,frame.frame===49?'Native bottom':'Native chest',
+        `film frame ${frame.frame}, pixel ${x},${y}: cloth covers the hip, while a real exposed waist remains skin`);
+    }
   }
 });

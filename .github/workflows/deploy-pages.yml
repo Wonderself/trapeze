@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       public_manifest: ${{ steps.public_manifest.outputs.manifest }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       pages: read
@@ -58,23 +58,11 @@ jobs:
         run: npm run test:startup
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
-      - name: Play tap, charged jumps, six figures and opening with real inputs
-        run: npm run test:input
-      - name: Check native Foley output, mute, pause and decoder fallback
-        run: npm run test:audio
-      - name: Check chosen aerial risks, safe opening and score banking
-        run: npm run test:risk
-      - name: Finish longer shows, objectives, medals and immediate replay
-        run: npm run test:experience
-      - name: Play varied encounters and water recovery without regressions
-        run: npm run test:encounters
-      - name: Check full Three.js game flow
-        run: node game3d/test/smoke3d.mjs
       - name: Preserve screenshots for independent visual review
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: trapeze-visual-audit
+          name: trapeze-visual-audit-site
           path: game3d/test/out/
           retention-days: 14
           if-no-files-found: warn
@@ -87,9 +75,93 @@ jobs:
         with:
           path: _site
 
+  input-risk:
+    runs-on: ubuntu-latest
+    outputs:
+      public_manifest: ${{ steps.public_manifest.outputs.manifest }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: |
+            game3d/package-lock.json
+            tools/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci --prefix game3d
+          npm ci --prefix tools
+          npx --prefix tools playwright-core install --with-deps chromium
+      - name: Build deployable site
+        run: npm run build:artifact
+      - name: Capture exact public artifact hashes
+        id: public_manifest
+        run: echo "manifest=$(node tools/public_manifest.mjs _site)" >> "$GITHUB_OUTPUT"
+      - name: Play tap, charged jumps, six figures and opening with real inputs
+        run: npm run test:input
+      - name: Check native Foley output, mute, pause and decoder fallback
+        run: npm run test:audio
+      - name: Check chosen aerial risks, safe opening and score banking
+        run: npm run test:risk
+      - name: Preserve input and risk evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trapeze-visual-audit-input-risk
+          path: game3d/test/out/
+          retention-days: 14
+          if-no-files-found: warn
+
+  shows:
+    runs-on: ubuntu-latest
+    outputs:
+      public_manifest: ${{ steps.public_manifest.outputs.manifest }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: |
+            game3d/package-lock.json
+            tools/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci --prefix game3d
+          npm ci --prefix tools
+          npx --prefix tools playwright-core install --with-deps chromium
+      - name: Build deployable site
+        run: npm run build:artifact
+      - name: Capture exact public artifact hashes
+        id: public_manifest
+        run: echo "manifest=$(node tools/public_manifest.mjs _site)" >> "$GITHUB_OUTPUT"
+      - name: Finish longer shows, objectives, medals and immediate replay
+        run: npm run test:experience
+      - name: Play varied encounters and water recovery without regressions
+        run: npm run test:encounters
+      - name: Check full Three.js game flow
+        run: node game3d/test/smoke3d.mjs
+      - name: Preserve show and full-game evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trapeze-visual-audit-shows
+          path: game3d/test/out/
+          retention-days: 14
+          if-no-files-found: warn
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, input-risk, shows]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -99,10 +171,32 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.0
+      - name: Require identical artifacts from every independent QA job
+        env:
+          VERIFY_MANIFEST: ${{ needs.verify.outputs.public_manifest }}
+          INPUT_RISK_MANIFEST: ${{ needs['input-risk'].outputs.public_manifest }}
+          SHOWS_MANIFEST: ${{ needs.shows.outputs.public_manifest }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { parsePublicManifest } from './tools/public_manifest.mjs';
+          const expected = process.env.VERIFY_MANIFEST;
+          assert.ok(expected, 'The primary artifact manifest is missing');
+          const manifest = parsePublicManifest(expected);
+          assert.equal(manifest.commit, process.env.GITHUB_SHA, 'The artifact belongs to another commit');
+          for (const [name, value] of [['input-risk', process.env.INPUT_RISK_MANIFEST], ['shows', process.env.SHOWS_MANIFEST]]) {
+            assert.ok(value, `${name} did not produce an artifact manifest`);
+            assert.equal(value, expected, `${name} tested different public bytes; deployment is blocked`);
+          }
+          console.log(`All three QA jobs verified the same ${manifest.files.length} public files for ${manifest.commit}`);
+          NODE
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-      - uses: actions/checkout@v7
       - name: Verify public site from GitHub runner
         env:
           EXPECTED_SITE_MANIFEST: ${{ needs.verify.outputs.public_manifest }}

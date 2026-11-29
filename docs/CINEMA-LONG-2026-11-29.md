@@ -213,15 +213,27 @@ anciens atlas lors de la première ouverture. Le témoin PWA empoisonne les
 anciennes clés de cache, retient la nouvelle activation, vérifie les dix
 réponses contre leurs empreintes actuelles puis recharge hors connexion.
 
+Le dernier gel, `assets/index-Bbrhh7Yo.js`, SHA-256
+`c4a2043f5cf12c55c4ac96ef9e2fe27e20dc80005bcffb24fcb831bf550d5493`,
+retire aussi les seules faces de peau entièrement couvertes par le pantalon,
+sous sa ceinture réelle. Le masque complet de l'ensemble d'origine n'est pas
+appliqué au haut du corps. Trois poses issues du film vérifient le débordement
+corrigé et la taille légitimement exposée ; le rig complet passe 44 tests.
+Les os, masses, mouvements et contacts restent identiques.
+Cette dernière copie passe les trois revues natives 390/1280. L'enchaînement
+de Claire est aussi rejoué depuis le vrai départ : trois figures qualifiées,
+réception à l'image 79/104, zéro erreur ; les images 22, 49 et 79 sont revues.
+
 Le film comparatif à 30 images par seconde utilise les mêmes entrées dans
 les deux versions. L'appui de 0,30 seconde produit 100 % de charge au lieu
 de 22,9 %, avec 2,325 secondes de vol. Le mouvement des avant-bras reste
 encore assez symétrique pendant une partie du vol libre ; aucune équivalence
 avec une animation capturée ou une production AAA n'est revendiquée.
 
-La CI contrôle le responsive complet, les mises à jour PWA, les commandes,
+La CI répartit sur trois machines le responsive complet, les mises à jour PWA, les commandes,
 le son, les risques, les médailles, les rencontres et les octets publics avant
-de valider la publication. Les rapports de cette CI documentent leur état pour
+de valider la publication. Les trois machines doivent produire le même manifeste
+d'empreintes avant le déploiement. Les rapports de cette CI documentent leur état pour
 le commit livré ; les preuves locales seules ne remplacent pas ces étapes.
 Les succès de la passe précédente ne sont pas des preuves de cette livraison.
 

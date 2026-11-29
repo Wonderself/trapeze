@@ -147,7 +147,7 @@ for character,sex in [('marc','male'),('claire','female')]:
             mapped[target_index[bone]]+=w/total
         influences=sorted(mapped.items(),key=lambda x:(-x[1],x[0]))[:4];norm=sum(w for _,w in influences)
         return point,[i for i,_ in influences]+[0]*(4-len(influences)),[w/norm for _,w in influences]+[0]*(4-len(influences))
-    parts={}
+    parts={};pants_waist=None;native_bottom=None
     for part,asset in [('top','namuhekam_male_polo_shirt'if character=='marc'else'toigo_basic_tucked_t-shirt'),('bottom','male_casualsuit04'if character=='marc'else'female_sportsuit01')]:
         meta,arrays=assets[asset];scale=[abs(values[a][axis]-values[b][axis])/distance for axis,(a,b,distance)in enumerate(meta['scale'][k]for k in ['x','y','z'])]
         fitted_source=[];raw_source=[];joints=[];weights=[]
@@ -178,6 +178,8 @@ for character,sex in [('marc','male'),('claire','female')]:
                 if part=='bottom'and(low<-.5 or high<pelvis[1]+.45):pants_vertices.update(component)
                 if asset=='namuhekam_male_polo_shirt'and len(component)==8:
                     button_vertices.update(component);buttons.append([sum(fitted_source[i][a]for i in component)/len(component)for a in range(3)])
+        if part=='bottom':
+            native_bottom=asset;pants_waist=max(raw_source[i][1]for i in pants_vertices)
         for f in range(0,len(arrays['indices']),3):
             triangle=arrays['indices'][f:f+3];source_ids=[arrays['source'][i]for i in triangle]
             if part=='bottom'and not all(i in pants_vertices for i in source_ids):continue
@@ -194,6 +196,9 @@ for character,sex in [('marc','male'),('claire','female')]:
     positions=[];uvs=[];joint_ids=[];skin_values=[];indices=[];visible_indices=[];lookup={};covered_faces=0
     native_top='namuhekam_male_polo_shirt'if character=='marc'else'toigo_basic_tucked_t-shirt'
     covered_skin=set(assets[native_top][1]['delete'])
+    # The trousers are extracted from full outfits. Their author's body mask
+    # also hides the original top, so only use its part BELOW this real waist.
+    pants_covered_skin={i for i in assets[native_bottom][1]['delete']if values[i][1]<=pants_waist}
     canonical_cut=1.23-.34*.62
     def skin_vertex(i,t):
         q,j,sw=fitted(values[i],dict(source_weights(i)))
@@ -220,7 +225,7 @@ for character,sex in [('marc','male'),('claire','female')]:
         # Respect the garment author's real body-occlusion mask, rather than
         # shrinking anatomy or inflating the cloth. Requiring all three source
         # vertices preserves the skin margin at open cuffs and necklines.
-        if not is_head and not any(i in native_head_ids for i,_ in face)and all(i in covered_skin for i,_ in face):
+        if not is_head and not any(i in native_head_ids for i,_ in face)and(all(i in covered_skin for i,_ in face)or all(i in pants_covered_skin for i,_ in face)):
             covered_faces+=1;continue
         polygon=[skin_vertex(i,t)for i,t in face]
         polygon=skin_clip(polygon,lambda v:v['p'][1]-(hip[1]-.30))
@@ -242,7 +247,7 @@ for character,sex in [('marc','male'),('claire','female')]:
                 # and waist. Covered torso pixels can remain neutral skin.
                 exposed=any(v['p'][1]>shoulder[1]-.65 or v['q'][1]<.36 or sum(w for bone,w in v['w'].items()if 3<=bone<=8)>.25 for v in triangle)
                 if exposed:visible_indices.extend(ids)
-    parts['chest']={'asset':'MakeHuman continuous native neck/upper body/arms','positions':positions,'uv':uvs,'index':indices,'visibleIndex':visible_indices,'skinIndex':joint_ids,'skinWeight':skin_values,'occlusionAsset':native_top,'coveredFaces':covered_faces}
+    parts['chest']={'asset':'MakeHuman continuous native neck/upper body/arms','positions':positions,'uv':uvs,'index':indices,'visibleIndex':visible_indices,'skinIndex':joint_ids,'skinWeight':skin_values,'occlusionAsset':native_top,'pantsOcclusionAsset':native_bottom,'coveredFaces':covered_faces}
     parts['bindArms']=bind_arms;result['characters'][character]=parts
     print(character,{part:{'vertices':len(data['positions'])//3,'triangles':len(data['index'])//3}for part,data in parts.items()if isinstance(data,dict)and'positions'in data})
 (repo/'game3d/src/data/human-wardrobe.json').write_text(json.dumps(result,separators=(',',':'))+'\n')

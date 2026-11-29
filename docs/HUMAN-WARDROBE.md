@@ -45,6 +45,10 @@ The original top's `delete_verts` mask hides skin only when all three source
 vertices of a face are marked as covered. Neck-boundary faces are protected.
 This removes body/cloth intersections without inflating the garment or cutting
 away a fixed length of upper arm beneath every sleeve.
+The trouser mask uses the same three-vertex rule below the actual waist of
+the extracted trousers. Its full source outfit also masks an upper garment,
+so those upper-body mask entries are excluded. This keeps the exposed waist
+while removing skin that crossed the trousers in a recorded twist pose.
 
 The two cuboid buttons in the source polo are replaced with small, shallow
 round buttons made for this game. Garment hems are tailored to meet the native
