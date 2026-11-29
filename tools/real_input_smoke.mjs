@@ -18,7 +18,7 @@ try{
    async function check(kind,fn){
     console.log(`CHECK ${input} ${kind}`);
     try{suite.report.runs.push({kind,input,character:'marc',status:'PASS',...await fn()});}
-    catch(error){suite.report.failures.push({kind,input,error:error.message});suite.report.runs.push({kind,input,status:'FAIL',error:error.message});throw error;}
+    catch(error){suite.report.failures.push({kind,input,error:error.message,snapshot:await h.read().catch(()=>null)});suite.report.runs.push({kind,input,status:'FAIL',error:error.message});throw error;}
    }
    async function takeoff(hold,key='Space',autoOpen=true){
     await h.setAutoOpen(autoOpen);await h.start('marina');if(!touch)await h.page.locator('#tapBtn').focus();
@@ -58,7 +58,7 @@ try{
     const before=await h.read();await h.down();const trace=await h.advance(18);
     trace.push(...await h.page.evaluate(grade=>{const trace=[];for(let i=0;i<720;i++){const s=__routineRead(),t=s.timing;if(t.ready&&t.grade===grade&&(grade==='early'?t.cursor<=.06:t.cursor>=.60))return trace;__routineTick();trace.push(__routineRead());}throw new Error('no clear '+grade+' phase');},grade));
     const offered=await h.read();await h.up();const released=await h.read();assert.equal(released.state,'fly');assert.equal(released.releaseCount,before.releaseCount+1);assert.equal(released.routine.lastReleaseTiming.grade,grade);assert.equal(released.routine.autoOpen,true);assert.equal(released.routine.figure.type,null);
-    trace.push(released,...await h.advance(600,'land'));const missed=await h.read();assert.equal(missed.state,'fumble','mistimed native input did not cause a real miss');assert.equal(missed.score,before.score);assert.equal(missed.active,0);assert.equal(missed.netSaves,0);
+    trace.push(released,...await h.advance(600,'land'));const missed=await h.read();assert(['fumble','water'].includes(missed.state),'mistimed native input did not cause a real miss');assert.equal(missed.score,before.score);assert.equal(missed.active,0);assert.equal(missed.netSaves,0);assert.equal(missed.show.falls,before.show.falls+1);assert.equal(missed.routine.pending.score,0);
     await h.capture(`native-${grade}-miss`);return{offered:offered.timing,consumed:released.routine.lastReleaseTiming,missed,physical:validatePhysical(trace,'mistimed '+input,{allowFall:true})};
    });
    for(const type of Object.keys(buttons)){

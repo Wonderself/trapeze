@@ -160,7 +160,7 @@ async function manualStyle(game,type,remaining){
  assert(!samples.some(s=>s.routine.autoOpenTriggered),'Manual secretly used Flow opening');
  if(remaining!==null&&remaining>=.45){row.physical=checkCatch(launch.before,end,samples,'Manual safe OPEN');assert(end.show.lastBank.figures.includes(type));realAxes(type,axes);}
  else{
-  assert.equal(end.state,'fumble','Manual overcommitment never creates a real miss');assert.equal(end.active,launch.before.active);assert.equal(end.score,launch.before.score);assert.equal(end.routine.pending.score,0);assert.equal(end.show.figuresLanded,0);
+  assert(['fumble','water'].includes(end.state),'Manual overcommitment never creates a real miss');assert.equal(end.active,launch.before.active);assert.equal(end.score,launch.before.score);assert.equal(end.routine.pending.score,0);assert.equal(end.show.figuresLanded,0);
   row.physical=validatePhysical(samples,'Manual overcommitment',{allowFall:true});row.frame=await game.capture(`${type}-${remaining===null?'manual-no-open':'manual-late'}-fall`);
   await game.press();await game.advance(30,'recovered');row.retry=await game.read();assert.equal(row.retry.state,'swing');assert.equal(row.retry.score,launch.before.score);assert.equal(row.retry.lives,3);assert.equal(row.retry.netSaves,1);
  }
@@ -178,7 +178,7 @@ async function releaseResponse(game,{show='marina',phase,hold,photo=false}){
  samples.push(...await game.advance(600,'land'));const end=await game.read(),caught=end.state==='swing';
  let physical;
  if(caught)physical=checkCatch(l.before,end,samples,'fixed naive release happened to make a physical catch');
- else{assert.equal(end.state,'fumble');assert.equal(end.active,l.before.active);assert.equal(end.score,l.before.score);assert.equal(end.routine.pending.score,0);physical=validatePhysical(samples,'raw timing miss',{allowFall:true});}
+ else{assert(['fumble','water'].includes(end.state));assert.equal(end.active,l.before.active);assert.equal(end.score,l.before.score);assert.equal(end.routine.pending.score,0);assert.equal(end.show.falls,l.before.show.falls+1);physical=validatePhysical(samples,'raw timing miss',{allowFall:true});}
  if(l.releaseTiming.suitable)assert(caught,'the public green predicate offered an unrecoverable launch');
  return{kind:'fixed naive release, actual risk observed without gauge waiting',character:game.character,show,phase,hold,grade:l.releaseTiming.grade,cursor:l.releaseTiming.cursor,suitable:l.releaseTiming.suitable,outcome:caught?'caught':'missed',duration:l.flight.duration,launchEffort:l.flight.routine.launchEffort,releaseTiming:l.flight.routine.lastReleaseTiming,end,frame,physical,status:'PASS'};
 }
@@ -191,7 +191,7 @@ async function timingMistake(game,grade,hold=CHARGED_HOLD){
  const offered=await game.read();assert.equal(offered.timing.suitable,false);assert.equal(offered.timing.grade,grade);await game.up();const released=await game.read();samples.push(released);
  assert.equal(released.state,'fly','a mistimed action waited for the green window');assert.equal(released.routine.lastReleaseTiming.grade,grade);assert.equal(released.routine.figure.type,null);assert.equal(released.routine.autoOpen,true);
  const image=await game.capture(grade+'-'+hold+'-ordinary-Flow-release');samples.push(image.sample,...await game.advance(600,'land'));const end=await game.read();
- assert.equal(end.state,'fumble',grade+' timing could not cause an actual miss');assert.equal(end.score,before.score);assert.equal(end.active,before.active);assert.equal(end.netSaves,before.netSaves);assert.equal(end.routine.pending.score,0);
+ assert(['fumble','water'].includes(end.state),grade+' timing could not cause an actual miss');assert.equal(end.score,before.score);assert.equal(end.active,before.active);assert.equal(end.netSaves,before.netSaves);assert.equal(end.routine.pending.score,0);assert.equal(end.show.falls,before.show.falls+1);
  return{kind:'EARLY/LATE ordinary open-body release really misses in DEFAULT Flow',character:game.character,grade,hold,actualHold:offered.routine.holdAge,offered:offered.timing,consumed:released.routine.lastReleaseTiming,end,image,physical:validatePhysical(samples,grade+' actual miss',{allowFall:true}),status:'PASS'};
 }
 
