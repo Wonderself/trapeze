@@ -128,7 +128,7 @@ export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=
    const r=BODY_REST_LENGTH*scale,p={x:bar.x+r*Math.sin(angle),y:bar.y-r*Math.cos(angle)};
    const vx=(p.x-com.x-.5*wind*t*t)/t,vy=(p.y-com.y+.5*gravity*t*t)/t;
    const impulseVector={x:vx-velocity.x,y:vy-velocity.y},impulse=Math.hypot(impulseVector.x,impulseVector.y);
-   if(impulse>profile.maxImpulse||Math.abs(impulseVector.x)>profile.maxSideImpulse||impulseVector.y<-3||vx<.2||vx>10||vy<1.2||vy>profile.maxVy)continue;
+   if(impulse>profile.maxImpulse||Math.abs(impulseVector.x)>profile.maxSideImpulse||impulseVector.y<-3||vx<(.2-.15*profile.effort)||vx>10||vy<1.2||vy>profile.maxVy)continue;
    const v={x:vx+wind*t,y:vy-gravity*t},reach=reachEnvelope(bar,p,v,skill,scale);if(!reach.reachable)continue;
    const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>3)continue;
    const ring=encounter?.ringCenter,planeTime=ring?(Math.abs(wind)<1e-8?(ring.x-com.x)/vx:(Math.sqrt(Math.max(0,vx*vx+2*wind*(ring.x-com.x)))-vx)/wind):0;

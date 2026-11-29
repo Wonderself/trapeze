@@ -3,7 +3,14 @@
 import assert from 'node:assert/strict';
 import {createRoutineSuite,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'routine-risk');
-const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.includes('--preselection-only');suite.report.scope=preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
+const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.includes('--preselection-only'),responseOnly=process.argv.includes('--response-only'),responseWitnessOnly=process.argv.includes('--response-witness-only');
+// Keep all14 pre-existing pure-flight phases AND the known native CI outlier.
+// A small8-sample population had accidentally turned the90th percentile into
+// its maximum. The failing phase must not disappear when sampling is restored.
+const RESPONSE_PHASES=[0,.2,.4,.6,.8,.9,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4];
+const responsePhases=responseWitnessOnly?[.9]:RESPONSE_PHASES;
+suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'native release response at the14 pre-existing pure-flight phases plus the known CI phase.9 witness, two hold lengths and both bodies':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
+suite.report.responseProtocol={phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[.02,.70],percentile:responseWitnessOnly?'not inferred from four targeted witnesses':'nearest-rank90th per body',limitSeconds:.25,absoluteStallLimitSeconds:.50};
 let currentGame=null,activeEvidence=null;
 const TYPES=Object.keys(FIGURES),mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
 const angle=(a,b,c)=>{const u=a.map((v,i)=>v-b[i]),v=c.map((w,i)=>w-b[i]);return Math.PI-Math.acos(Math.max(-1,Math.min(1,u.reduce((s,w,i)=>s+w*v[i],0)/(Math.hypot(...u)*Math.hypot(...v)))));};
@@ -145,20 +152,22 @@ try{
   try{
    assert.equal((await game.read()).routine.autoOpen,true,'a fresh install must default to accessible Flow');
    if(preselectionOnly){await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
-   if(!quick){
+   if(!quick||responseOnly||responseWitnessOnly){
    const response=[];
-   for(const phase of[0,.9,2.4,4.2])for(const hold of[.02,.70]){
+   for(const phase of responsePhases)for(const hold of[.02,.70]){
     const row=await record(`${character}/release/${phase}/${hold}`,async()=>{
      await game.start('marina');await game.advance(Math.round(phase*60));const l=await game.launch(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};assert(l.held[0].routine.holdAge>0||l.held[0].routine.charge>0);
-     const end=await finishFlight(game,samples);return{kind:'Flow response and longer airtime',character,phase,hold,wait:l.flight.routine.lastLaunchWait,duration:l.flight.duration,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
+     let frame=null;if(responseWitnessOnly&&hold>.6){frame=await game.capture('phase-0.9-charged-near-vertical');samples.push(frame.sample);}
+     const end=await finishFlight(game,samples);if(l.flight.routine.lastLaunchWait>.25)console.log(`RESPONSE retained outlier ${character} phase=${phase} hold=${hold} wait=${l.flight.routine.lastLaunchWait}s`);return{kind:'Flow response and longer airtime',character,phase,hold,wait:l.flight.routine.lastLaunchWait,duration:l.flight.duration,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],frame,physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
     });if(row)response.push(row);
    }
    await record(`${character}/control response`,async()=>{
-    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold<.1),charged=response.filter(r=>r.hold>.6);assert.equal(response.length,8);
-    const p90=delays[Math.ceil(delays.length*.9)-1];assert(p90<=.25,'responsive release exceeds250ms');assert(taps.every(r=>r.duration>=1.9),'ordinary airtime is too short for two expressive choices');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20);
-    return{kind:'measured control response',character,p90LaunchDelay:p90,tapAir:mean(taps.map(r=>r.duration)),chargedAir:mean(charged.map(r=>r.duration)),status:'PASS'};
+    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold<.1),charged=response.filter(r=>r.hold>.6);assert.equal(response.length,responsePhases.length*2);assert(delays.every(Number.isFinite),'release response is not finite');
+    const p90=responseWitnessOnly?null:delays[Math.ceil(delays.length*.9)-1],maximum=Math.max(...delays);console.log(`RESPONSE ${character} samples=${delays.length} p90=${p90} max=${maximum}`);if(!responseWitnessOnly)assert(p90<=.25,'responsive release exceeds250ms at the90th percentile');assert(maximum<=.50,'a release stalled for more than500ms');assert(taps.every(r=>r.duration>=1.9),'ordinary airtime is too short for two expressive choices');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20);
+    return{kind:'measured control response',character,samples:response.length,p90LaunchDelay:p90,maxLaunchDelay:maximum,sortedLaunchDelays:delays,tapAir:mean(taps.map(r=>r.duration)),chargedAir:mean(charged.map(r=>r.duration)),status:'PASS'};
    });
    }
+   if(responseOnly||responseWitnessOnly){assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
    const identities={};for(const type of TYPES){const row=await record(`${character}/Flow/${type}`,()=>flowStyle(game,type));if(row)identities[type]=row;}
    if(Object.keys(identities).length===6)console.log(`RISK ${character}: six Flow styles landed with bounded actual recovery motion`);
    if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}

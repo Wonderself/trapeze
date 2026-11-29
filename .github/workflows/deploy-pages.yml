@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       public_manifest: ${{ steps.public_manifest.outputs.manifest }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       pages: read

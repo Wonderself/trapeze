@@ -96,3 +96,28 @@ Le film d'enchaînement FLIP puis TWIST, sur le vol plus haut du singe,
 conserve la continuité du corps et valide les deux styles à la prise. Les
 rencontres, les chutes et les progrès ne sont pas remplacés par un mode de
 présentation : ils restent dans le jeu unique.
+
+## Départ chargé près du receveur
+
+La première CI a bloqué sur le délai d'un départ chargé de Claire. Le contrôle
+ne mesurait que huit essais par corps : son percentile 90 correspondait donc
+au maximum. La mesure native utilise désormais les quatorze instants déjà
+prévus par le test physique et conserve explicitement l'instant problématique
+à 0,9 seconde : soixante départs, avec le même seuil p90 de 250 ms et une borne
+absolue de 500 ms. Le cas lent reste dans les résultats.
+
+L'enquête a aussi trouvé une vraie amélioration de jeu : le filtre exigeait
+une vitesse horizontale minimale de 0,20 m/s, même lorsque le receveur était
+presque au-dessus du corps. Un vrai saut chargé à 0,13 m/s était alors refusé,
+alors que son impulsion de 10,3 m/s respectait la limite de 14. Le minimum
+diminue maintenant progressivement jusqu'à 0,05 m/s avec la charge. Le tap,
+la gravité, les limites d'impulsion, la portée et les conditions de prise
+restent identiques. Le cas ciblé passe de quelque 320–333 ms à 33 ms dans le
+pilote physique ; les 36 spectacles et les 60 départs physiques passent.
+
+Les quatre témoins natifs de l'instant problématique, tap et charge avec les
+deux personnages, passent ensuite : attente 33,3 ms, quatre vraies prises,
+erreur balistique inférieure à 10⁻¹³ m et aucune erreur JavaScript. Le départ
+chargé de Claire mesuré à 325 ms avant correction tombe à 33,3 ms. Ce contrôle
+ciblé complète la grille élargie ; il ne prétend pas que tous les instants du
+balancement donnent le même délai.

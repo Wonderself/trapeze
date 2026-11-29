@@ -48,8 +48,14 @@ for(const scale of[.92,1.06]){
   const manual=run({scale,hold:.70,stance,flow:false});assert.equal(manual.completed,6);assert.ok(manual.qualified>=6,'manual OPEN remains usable for all six shapes');
   assert.ok(run({scale,hold:.70,stance,flow:false,leaveClosed:true}).missed,'choosing manual mode and not opening is a real risk');assert.ok(run({scale,hold:.70,stance,flow:false,late:true}).missed,'a deliberately late manual opening can genuinely fail');
  }
- const waits=[];for(const phase of[0,.2,.4,.6,.8,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4])for(const hold of[.02,.70])waits.push(run({scale,phase,hold,onlyFirst:true}).maxWait);waits.sort((a,b)=>a-b);assert.ok(waits[Math.floor(waits.length*.9)]<=.25,'90% of releases should launch within250ms, not wait for another swing');
+ const waits=[];for(const phase of[0,.2,.4,.6,.8,.9,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4])for(const hold of[.02,.70])waits.push(run({scale,phase,hold,onlyFirst:true}).maxWait);waits.sort((a,b)=>a-b);assert.ok(waits[Math.ceil(waits.length*.9)-1]<=.25,'90% of releases should launch within250ms, not wait for another swing');assert.ok(waits.at(-1)<=.5,'a physical launch cannot silently stall beyond500ms');
 }
+// Actual Claire state from the charged phase.9 regression. The receiver is
+// already almost overhead: a true forward/vertical flight is available within
+// the original force/reach bounds, so an arbitrary vx>=.2 cannot delay release.
+const verticalTarget=createCourse()[1];for(let i=0;i<197;i++)stepFreeBar(verticalTarget,dt,i*dt);
+const vertical=planReachLaunch({com:{x:3.8771867115289442,y:3.5071890128438543},velocity:{x:.06811541257238252,y:.09961477273025694},target:verticalTarget,time:197*dt,scale:1.06,skill:0,attitudeAngle:0,effort:1});
+assert.ok(vertical&&vertical.vx>=.05-1e-8&&vertical.vx<.2,'a genuinely reachable charged vertical set must be accepted');assert.ok(vertical.impulse<=14&&Math.abs(vertical.impulseVector.x)<=12,'responsive vertical sets cannot add force or side assistance');
 const target=createCourse()[1],args={com:{x:-.6,y:1.7},velocity:{x:3,y:1},target,time:0,scale:.92,attitudeAngle:-.2};
 const tap=planReachLaunch({...args,effort:0}),charged=planReachLaunch({...args,effort:1});assert.ok(tap&&charged);assert.ok(tap.duration>=1.9&&charged.duration>=2.25,'the novice needs real time to compose figures');assert.ok(charged.duration-tap.duration>=.35-1e-8,'charge must buy real airtime from the same state');assert.ok(charged.vy**2/(2*g)-tap.vy**2/(2*g)>1.4,'charge must buy a real higher apex');
 console.log('PASS',runs.length,'complete short shows, both bodies/all variants/tap+charge; actual catches, continuous COM, chosen figure risk and responsive releases');
