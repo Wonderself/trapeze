@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 
 const source=path.resolve(process.argv[2]||'_site');
+const localFile=asset=>path.join(source,new URL(asset,'https://asset.test/').pathname.slice(1));
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const temporary=await mkdtemp(path.join(os.tmpdir(),'trapeze-single-sw-'));
 await cp(source,temporary,{recursive:true});
 const server=await startStaticServer(temporary);
@@ -28,10 +30,37 @@ try{
  const initialCaches=await page.evaluate(()=>caches.keys());
  const oldId=initialCaches.find(name=>name.startsWith('trapeze-stars-')&&name!=='trapeze-stars-v2')?.slice('trapeze-stars-'.length);
  assert(oldId,'initial single-game cache was not created');
+ // A previous installed worker can still hold unversioned atlases with old UVs.
+ // Poison those old keys only, leaving the server and versioned images intact.
+ await page.evaluate(async id=>{
+  const cache=await caches.open(`trapeze-stars-${id}`);
+  for(const character of ['marc','claire'])await cache.put(new URL(`./textures/characters/${character}-face-color.webp`,location.href),new Response('OLD_ATLAS',{headers:{'content-type':'image/webp'}}));
+  if(await(await fetch('./textures/characters/marc-face-color.webp')).text()!=='OLD_ATLAS')throw Error('stale atlas fixture is not active');
+ },oldId);
  const html=await readFile(path.join(temporary,'index.html'),'utf8');
  const oldAsset=html.match(/src="\.\/assets\/([^"\s/]+\.js)"/)?.[1];
  assert(oldAsset,'root game has no hashed JS bundle');
  const newAsset='index-redeploy-test.js'; const nextId='single-redeploy-test';
+ const offlineManifest=JSON.parse(await readFile(path.join(temporary,'precache-assets.json'),'utf8'));
+ const oldCharacterPaths=offlineManifest.assets.filter(asset=>/^\.\/textures\/characters\/[^/?]+\.webp/.test(asset));
+ assert.equal(oldCharacterPaths.length,10,'the build must precache all ten character images once');
+ for(const asset of oldCharacterPaths)assert.equal(new URL(asset,server.origin).searchParams.get('v'),oldId,'character precache and runtime build IDs disagree');
+ offlineManifest.assets=offlineManifest.assets.map(asset=>asset.replaceAll(`?v=${oldId}`,`?v=${nextId}`));
+ await writeFile(path.join(temporary,'precache-assets.json'),JSON.stringify(offlineManifest));
+ // Keep the real old controller active while the new game first requests its
+ // images. Only registration is deferred; image responses remain native.
+ await context.addInitScript(id=>{
+  if(sessionStorage.getItem('__redeployWorkerReleased'))return;
+  const register=navigator.serviceWorker.register.bind(navigator.serviceWorker),pending=[];
+  navigator.serviceWorker.register=(url,options)=>new URL(url,location.href).searchParams.get('v')===id
+   ?new Promise((resolve,reject)=>pending.push(()=>register(url,options).then(resolve,reject))):register(url,options);
+  window.__releaseRedeployWorker=()=>{sessionStorage.setItem('__redeployWorkerReleased','1');for(const start of pending)start();};
+ },nextId);
+ const firstTextures=new Map(),responseReads=[];let captureUpgradeTextures=true;
+ page.on('response',response=>{
+  const url=new URL(response.url());if(!captureUpgradeTextures||!/^\/textures\/characters\/[^/]+\.webp$/.test(url.pathname)||url.searchParams.get('v')!==nextId)return;
+  responseReads.push(response.body().then(bytes=>firstTextures.set(url.pathname,{version:url.searchParams.get('v'),hash:digest(bytes),ok:response.ok()})));
+ });
  const oldPath=path.join(temporary,'assets',oldAsset);
  const js=await readFile(oldPath,'utf8');assert(js.includes(oldId),'source fingerprint absent from bundle');
  await writeFile(path.join(temporary,'assets',newAsset),js.replaceAll(oldId,nextId));
@@ -40,9 +69,20 @@ try{
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await page.waitForFunction(()=>['ready','fallback'].includes(document.documentElement.dataset.characterTextures),null,{timeout:60000});
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextures),'ready','the first upgraded game fell back to an old/invalid character atlas');
+ await Promise.all(responseReads);
+ assert.equal(await page.evaluate(()=>new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v')),oldId,'first-upgrade atlas check ran after worker activation');
+ for(const asset of oldCharacterPaths){
+  const pathname=new URL(asset,server.origin).pathname,received=firstTextures.get(pathname);
+  assert(received?.ok&&received.version===nextId&&received.hash===digest(await readFile(localFile(asset))),`first upgraded game used an old/fallback atlas: ${pathname}`);
+ }
+ assert.equal(firstTextures.size,10,'the first upgraded page did not request all ten versioned character images');
+ captureUpgradeTextures=false;
+ await page.evaluate(()=>window.__releaseRedeployWorker());
  await page.waitForFunction(id=>caches.keys().then(keys=>keys.includes(`trapeze-stars-${id}`)),nextId,{timeout:30000});
  // Opening a cache starts installation; it does not mean the new worker has
- // finished downloading all six character maps or retired the old caches.
+ // finished downloading all ten character maps or retired the old caches.
  // Going offline here must follow the actual activated-controller handoff.
  await page.waitForFunction(id=>{
   const controller=navigator.serviceWorker.controller;
@@ -63,16 +103,16 @@ try{
   const actual=await page.evaluate(async font=>{const r=await fetch(`./fonts/${font}.woff2`);const hash=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());return {ok:r.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},font);
   assert(actual.ok&&actual.hash===expected,`offline reload lost ${font} typography`);
  }
- const texturePaths=JSON.parse(await readFile(path.join(source,'precache-assets.json'),'utf8')).assets.filter(asset=>asset.startsWith('./textures/'));
- for(const character of ['marc','claire'])for(const kind of ['face-color','face-surface','hair']){
-  assert(texturePaths.includes(`./textures/characters/${character}-${kind}.webp`),`offline manifest is missing ${character} ${kind}`);
+ const texturePaths=offlineManifest.assets.filter(asset=>asset.startsWith('./textures/'));
+ for(const character of ['marc','claire'])for(const kind of ['face-color','face-surface','hair','top','bottom']){
+  assert(texturePaths.some(asset=>new URL(asset,server.origin).pathname===`/textures/characters/${character}-${kind}.webp`),`offline manifest is missing ${character} ${kind}`);
  }
  for(const asset of texturePaths){
-  const expected=createHash('sha256').update(await readFile(path.join(source,asset))).digest('hex');
+  const expected=digest(await readFile(localFile(asset)));
   const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
   assert(actual.ok&&actual.hash===expected,`offline reload lost character detail ${asset}`);
  }
- const audioPaths=JSON.parse(await readFile(path.join(source,'precache-assets.json'),'utf8')).assets.filter(asset=>asset.startsWith('./audio/foley/')&&asset.endsWith('.wav'));
+ const audioPaths=offlineManifest.assets.filter(asset=>asset.startsWith('./audio/foley/')&&asset.endsWith('.wav'));
  assert.equal(audioPaths.length,6,'offline manifest must contain all six local Foley samples');
  for(const asset of audioPaths){
   const expected=createHash('sha256').update(await readFile(path.join(source,asset))).digest('hex');
@@ -119,5 +159,5 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

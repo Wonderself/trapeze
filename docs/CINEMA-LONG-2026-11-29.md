@@ -196,13 +196,22 @@ avec les deux corps et toutes les variantes. Les autres contrôles CPU du
 prototype couplé ont passé ; cela ne valide pas à lui seul l'assemblage
 artistique final.
 
-L'artefact final local utilise `assets/index-olyUcvMl.js`, SHA-256
+Le gel graphique revu localement utilise `assets/index-olyUcvMl.js`, SHA-256
 `d0cdc7e0387447122ad15b35cf14188c0d05e75468cefba3136a716b0f24a736`.
 Ses trois revues natives passent : Marc et Claire en 390×844, Marc en
 1280×800, vrai maintien de 0,30 seconde, prise réelle et tous les matériaux
 chargés. Le test qui retient le HDR jusqu'après Jouer passe sans erreur.
 Les 43 tests de rig, 21 tests de figures, tests de logique, d'événements et
 de contrat de publication passent également.
+
+La livraison ajoute ensuite uniquement le versionnement des adresses des dix
+textures de personnages et de leur précache : `assets/index-BOhjDu7P.js`,
+SHA-256 `0f600246c9335ec4b4168bc75097c245c264949b8ace14b9b1dadeb8ceee01f8`.
+Les images, modèles, matériaux, mouvements et parcours sont identiques au gel
+graphique. Cette correction évite qu'un ancien service worker fournisse les
+anciens atlas lors de la première ouverture. Le témoin PWA empoisonne les
+anciennes clés de cache, retient la nouvelle activation, vérifie les dix
+réponses contre leurs empreintes actuelles puis recharge hors connexion.
 
 Le film comparatif à 30 images par seconde utilise les mêmes entrées dans
 les deux versions. L'appui de 0,30 seconde produit 100 % de charge au lieu

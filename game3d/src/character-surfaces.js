@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {characterTextureUrl} from './asset-url.js';
 import { anatomicalSurfaceStats,prepareCharacterSurfaces as prepareHeadSurfaces } from './anatomical-surfaces.js';
 export { makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, characterSkinTone } from './anatomical-surfaces.js';
 
@@ -106,7 +107,7 @@ function garmentRecord(key){
   const record={key,ready:false,failed:[],users:new Set(),map:dataTexture(new Uint8Array([220,220,220,255]),true,1),promise:null};garments.set(key,record);
   if(typeof document==='undefined')record.promise=Promise.resolve(record);
   else{
-    const url=`./textures/characters/${key}.webp`;
+    const url=characterTextureUrl(`${key}.webp`);
     record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
       map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
       record.map.dispose();record.map=map;record.ready=true;

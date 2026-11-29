@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {characterTextureUrl} from './asset-url.js';
 
 // Local authoring output, sampled in the unmodified anatomical head UVs.
 // Normal RGB + roughness A share one upload. No light/shadow is painted in.
@@ -24,7 +25,7 @@ function faceRecord(character){
   faces.set(key,record);
   if(typeof document!=='undefined'){
     const loader=new THREE.TextureLoader();
-    const paths=[`./textures/characters/${key}-face-color.webp`,`./textures/characters/${key}-face-surface.webp`];
+    const paths=[characterTextureUrl(`${key}-face-color.webp`),characterTextureUrl(`${key}-face-surface.webp`)];
     record.promise=Promise.all(paths.map(url=>loader.loadAsync(url).catch(()=>{record.failed.push(url);return null;}))).then(([map,surface])=>{
       if(!map||!surface){map?.dispose();surface?.dispose();return record;}
       map.colorSpace=THREE.SRGBColorSpace;surface.colorSpace=THREE.NoColorSpace;
@@ -161,7 +162,7 @@ function nativeHairRecord(character){
     map:dataTexture(new Uint8Array([111,87,64,255]),1,1,true)};
   nativeHairs.set(key,record);
   if(typeof document!=='undefined'){
-    const url=`./textures/characters/${key}-hair.webp`;
+    const url=characterTextureUrl(`${key}-hair.webp`);
     record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
       map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
       record.map.dispose();record.map=map;record.ready=true;

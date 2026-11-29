@@ -43,7 +43,8 @@ export default defineConfig({
     name: 'trapeze-offline-assets',
     generateBundle() {
       const assets = walk('public').filter(file => file !== 'public/sw.js')
-        .map(file => './' + file.slice('public/'.length)).sort();
+        .map(file => './' + file.slice('public/'.length))
+        .map(file=>/^\.\/textures\/characters\/[^/]+\.webp$/.test(file)?`${file}?v=${encodeURIComponent(buildId)}`:file).sort();
       this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:1,assets},null,2)+'\n'});
     },
   }],

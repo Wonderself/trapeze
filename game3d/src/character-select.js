@@ -120,7 +120,9 @@ function portraitSources(hero) {
   const mapPath=map=>{
     const image=map?.image;
     const url=image?.currentSrc||image?.src;
-    return url ? new URL(url,document.baseURI).pathname : '';
+    if(!url)return '';
+    const source=new URL(url,document.baseURI);
+    return source.pathname+source.search;
   };
   hero.traverse(object=>{
     if(!object.isMesh)return;

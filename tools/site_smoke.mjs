@@ -142,13 +142,16 @@ try{
    assert.equal(portraits.length,2);assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'10');
    const headSources=[],garmentSources=[];
    for(const c of portraits){
-    assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='10'&&c.faceSource.endsWith(`/${c.character}-face-color.webp`)&&c.surfaceSource.endsWith(`/${c.character}-face-surface.webp`)&&c.hairSource.endsWith(`/${c.character}-hair.webp`),'portrait is not the fully textured game character');
+    const url=value=>new URL(value,page.url());
+    assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='10'&&url(c.faceSource).pathname.endsWith(`/${c.character}-face-color.webp`)&&url(c.surfaceSource).pathname.endsWith(`/${c.character}-face-surface.webp`)&&url(c.hairSource).pathname.endsWith(`/${c.character}-hair.webp`),'portrait is not the fully textured game character');
     headSources.push(c.faceSource,c.surfaceSource,c.hairSource);
     const garments=JSON.parse(c.garmentSources||'{}'),keys=[`${c.character}-bottom`,`${c.character}-top`];
     assert.deepEqual(Object.keys(garments).sort(),keys,'the photographed rig is missing its two native garments');
-    for(const key of keys){assert(garments[key].endsWith(`/textures/characters/${key}.webp`),`portrait garment ${key} has no matching real texture`);garmentSources.push(garments[key]);}
+    for(const key of keys){assert(url(garments[key]).pathname.endsWith(`/textures/characters/${key}.webp`),`portrait garment ${key} has no matching real texture`);garmentSources.push(garments[key]);}
    }
    assert.equal(new Set(headSources).size,6,'the two real faces/hair must use six distinct local maps');assert.equal(new Set(garmentSources).size,4,'the two real outfits must use four distinct local maps');
+   const characterVersions=new Set([...headSources,...garmentSources].map(source=>new URL(source,page.url()).searchParams.get('v')));
+   assert.equal(characterVersions.size,1,'all ten portrait textures must share their build version');assert(/^[a-f0-9]{12}$/.test([...characterVersions][0]||''),'portrait texture URLs must carry a real build fingerprint');
    if(quickMenu){
     const original=await page.evaluate(checksum),layouts=[];for(const size of quickProfiles){
      await profile(page,size);for(const show of SHOWS)layouts.push({show:show.id,size:suffix(size),...await menuLayout(game,show,size,{capture:true})});
