@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.'));
 const root = path.dirname(fileURLToPath(import.meta.url));
 function walk(relativeDir) {
   return readdirSync(path.join(root, relativeDir), {withFileTypes:true}).flatMap(entry => {
@@ -24,7 +25,7 @@ export default defineConfig({
   plugins:[{
     name:'trapeze-offline-assets',
     generateBundle(_options,bundle) {
-      const publicAssets = walk('public').filter(file => file !== 'public/sw.js').map(file => './' + file.slice(7))
+      const publicAssets = walk('public').filter(isPublicRuntimeAsset).map(file => './' + file.slice(7))
         .map(file => /^\.\/textures\/characters\/[^/]+\.webp$/.test(file) ? file + '?v=' + encodeURIComponent(buildId) : file);
       const emitted = Object.keys(bundle).filter(file => file !== 'precache-assets.json').map(file => './' + file);
       // Vite emits HTML after this hook; include it explicitly in both stages.

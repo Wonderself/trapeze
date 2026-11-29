@@ -75,3 +75,13 @@ rig/rendu, 25 de chorégraphie, 13 d'événements et cinq de publication passent
 Ces preuves ne certifient ni une beauté GTA VI ni une fluidité d'appareil
 physique. Une livraison exige la CI complète du build canonique puis la
 comparaison de ses octets publics ; le workflow indique leur résultat courant.
+
+## Inventaire hors ligne réellement servi
+
+Le contrôle public de `1e6d18e` a révélé un fichier `.nojekyll` renvoyé en 404
+par GitHub Pages : ce marqueur de déploiement bloquait la fin du précache.
+Les fichiers cachés sont exclus de l'inventaire runtime. Le contrat public v3
+conserve les 73 fichiers/64 assets et ajoute les empreintes des 69 URL hors ligne
+exactes, dont les queries des atlas et les icônes. La publication vérifie cette
+union complète ; un serveur local servant les métadonnées en HTTP 200 ne peut
+plus masquer ce défaut.

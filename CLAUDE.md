@@ -32,6 +32,9 @@ compiling, ready et error. Les tests doivent attendre l'accueil interactif et
 les vraies images décodées, puis l'acteur réel après la commande native.
 
 Le manifeste hors ligne distingue `welcome` et `assets` complets (version 2).
+Exclure les métadonnées cachées comme `.nojekyll` des URL à télécharger :
+GitHub Pages ne les sert pas. Le contrat public v3 vérifie aussi les empreintes
+de toutes les URL hors ligne exactes, queries des atlas et icônes comprises.
 L'installation du service worker ne met en cache que l'accueil. Après PLAY,
 `prepareOfflineGame()` lance sans bloquer le démarrage le téléchargement complet,
 dédupliqué, de la release ; un marker et un accusé confirment sa fin avec
