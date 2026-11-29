@@ -1151,7 +1151,7 @@ function releaseBar(plan=launchPlan()) {
   if(!plan)return false;
   const b=bars[G.active];
   poseHero(hero,G.t,'swing',0,motionContext());updateMonkeyGuide(0);
-  if(b.encounter?.type==='monkey'){const contact=monkeyGuide.debug();if(!contact.visible||contact.contactGap>.035||G.monkeyContactTime<.12)return false;}
+  if(b.encounter?.type==='monkey'){const contact=monkeyGuide.debug();if(!contact.visible||contact.contactGap>.035||G.monkeyContactTime<.16)return false;}
   G.lastJumpWait=G.simT-G.jumpQueuedAtSim;G.jumpQueued=false;G.releaseCount++;
   G.launchMonkeyContact=b.encounter?.type==='monkey'?{duration:G.monkeyContactTime,...monkeyGuide.debug()}:null;
   G.launchPower=plan.launchPower||0;G.launchEncounter={...bars[G.active].encounter};G.launchApex=G.com.y;G.launchTargetCOM={x:plan.target.x+plan.reach.radius*Math.sin(plan.reach.angle),y:plan.target.y-plan.reach.radius*Math.cos(plan.reach.angle)};

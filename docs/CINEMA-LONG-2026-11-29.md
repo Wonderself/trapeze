@@ -224,6 +224,13 @@ Cette dernière copie passe les trois revues natives 390/1280. L'enchaînement
 de Claire est aussi rejoué depuis le vrai départ : trois figures qualifiées,
 réception à l'image 79/104, zéro erreur ; les images 22, 49 et 79 sont revues.
 
+Le bundle livré `assets/index-CVboW_Xb.js`, SHA-256
+`f96fbe81e756a6da3ee89d6a8a57a249f7a7dde204b332553500da5069c8b8f6`,
+porte enfin le minimum de contact réel du singe de 120 à 160 ms avant son
+impulsion. Un départ enregistré avait les deux pattes correctement placées,
+mais seulement 150 ms de contact. L'exigence du contrôle reste à 160 ms ;
+les sauts ordinaires et leur charge de 0,28 seconde ne changent pas.
+
 Le film comparatif à 30 images par seconde utilise les mêmes entrées dans
 les deux versions. L'appui de 0,30 seconde produit 100 % de charge au lieu
 de 22,9 %, avec 2,325 secondes de vol. Le mouvement des avant-bras reste
