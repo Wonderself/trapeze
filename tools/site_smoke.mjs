@@ -55,10 +55,12 @@ async function menuLayout(game,show,p,{capture=false}={}){
 async function controlLayout(game,label,{all=true}={}){
  const data=await game.page.evaluate(selectors=>{
   const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
-  const boxes=selectors.map(selector=>{const e=document.querySelector(selector),s=getComputedStyle(e);return{selector,rect:rect(e),visible:s.display!=='none'&&s.visibility!=='hidden',name:e.getAttribute('aria-label'),keys:e.getAttribute('aria-keyshortcuts'),hint:e.title,label:rect(e.querySelector('.action-label'))}});
+  const boxes=selectors.map(selector=>{const e=document.querySelector(selector),s=getComputedStyle(e);return{selector,rect:rect(e),layout:{x:e.offsetLeft,y:e.offsetTop},transform:s.transform,visible:s.display!=='none'&&s.visibility!=='hidden',name:e.getAttribute('aria-label'),keys:e.getAttribute('aria-keyshortcuts'),hint:e.title,label:rect(e.querySelector('.action-label'))}});
   const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   const bank=document.querySelector('.trick-bank'),figures=boxes.filter(box=>box.selector!=='#tapBtn'),hud=rect(document.getElementById('hud'));
-  return{boxes,bank:rect(bank),columns:new Set(figures.map(box=>Math.round(box.rect.x))).size,rows:new Set(figures.map(box=>Math.round(box.rect.y))).size,
+  // Button press transforms animate the rendered hit target independently of
+  // CSS grid placement. Count the layout tracks, then check the real rects.
+  return{boxes,bank:rect(bank),columns:new Set(figures.map(box=>box.layout.x)).size,rows:new Set(figures.map(box=>box.layout.y)).size,
    overlap:boxes.some((a,i)=>boxes.slice(i+1).some(b=>overlap(a.rect,b.rect))),hudOverlap:boxes.some(box=>overlap(box.rect,hud)),width:innerWidth,height:innerHeight,progress:document.getElementById('runProgress').innerText};
  },all?actions:actions.slice(0,styles.length));
  for(const b of data.boxes){const r=b.rect;if(!b.visible||!b.name||!b.keys||!b.hint||r.w<44||r.h<44||r.x<-.5||r.y<-.5||r.x+r.w>data.width+.5||r.y+r.h>data.height+.5||b.label.x<r.x+1||b.label.x+b.label.w>r.x+r.w-1)fail(`flight control ${label}: ${JSON.stringify(b)}`);}
