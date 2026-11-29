@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import {createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,canCatchRoutine} from '../src/routine-controller.js';
 
 const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const section = (start, end) => {
@@ -17,7 +18,7 @@ function disconnect(sources) {
     heldInputs: new Set(sources), activePointerId: null, pointerOrigin: null, spaceControlHeld: false,
     gpPrevA: true, gpActive: true, updateGpBadge() {},
     ui: { pauseTitle: element(), pause: element(), pauseBtn: element(), timingCue: element() },
-    tapBtn: element(), flipBtn: element(), $: () => element(),
+    tapBtn: element(), flipBtn: element(),figureButtons:Array.from({length:6},()=>[element()]), $: () => element(),
   });
   vm.runInContext(section('function clearHeldInputs()', '/* ══════════════ MENU PODIUM') +
     section('function pauseGame(', 'function resumeGame(') +
@@ -42,6 +43,37 @@ for (const other of ['space', 'pointer']) {
   assert.deepEqual([...context.heldInputs], [other]);
 }
 console.log('PASS another held device retains grip when the gamepad disappears');
+
+// Browser Save/Print/Copy/Find shortcuts must not select a game figure. Keyup
+// still releases a control that was pressed before a modifier was held.
+{
+ const listeners={},actions=[];class Surface{}
+ const keys=vm.createContext({document:{activeElement:null},Element:Surface,G:{mode:'playing'},addEventListener:(type,fn)=>{listeners[type]=fn;},handleDown:source=>actions.push('down:'+source),handleUp:source=>actions.push('up:'+source),requestFigure:type=>actions.push('figure:'+type)});
+ vm.runInContext(section('const typingTarget=', 'function pointerDown('),keys);
+ for(const modifier of['ctrlKey','metaKey','altKey'])for(const code of['KeyS','KeyP','KeyC','KeyF','Digit4','Digit5','Digit6','Space','Enter']){
+  let prevented=false;const count=actions.length;listeners.keydown({code,[modifier]:true,target:{},repeat:false,preventDefault(){prevented=true;}});assert.equal(actions.length,count);assert.equal(prevented,false,'the game intercepted a browser shortcut');
+ }
+ listeners.keydown({code:'KeyP',target:{},repeat:false,preventDefault(){}});assert.equal(actions.pop(),'figure:pike');
+ listeners.keydown({code:'Space',target:{},repeat:false,preventDefault(){}});assert.equal(actions.pop(),'down:space');
+ listeners.keyup({code:'Space',ctrlKey:true,preventDefault(){}});assert.equal(actions.pop(),'up:space','a modified keyup cannot leave the jump button held');
+}
+console.log('PASS browser modifier shortcuts remain available while game keyup always releases');
+
+// Run the actual settings handler against real angular controllers. A pause
+// preference change takes effect at the next takeoff, not inside an existing
+// manual/Flow recovery plan, whose representation is intentionally different.
+for(const initialFlow of[true,false])for(const checkpoint of[.50,1.52]){
+ const AIR=createRoutineController({autoOpen:initialFlow}),REC={autoOpen:initialFlow},values=new Map();
+ beginRoutineFlight(AIR,{flightId:1,duration:1.95,pitch:-.2,pitchRate:.4,targetPitch:-.3,autoOpen:initialFlow});let chosen=false;
+ const tick=()=>{if(!chosen&&AIR.time>=.08){chooseStance(AIR,'star');chosen=true;}if(!initialFlow&&AIR.time>=1.5&&AIR.phase==='active')openRoutine(AIR);stepRoutine(AIR,1/120);};
+ while(AIR.time<checkpoint)tick();assert.equal(AIR.phase,checkpoint<1?'active':'opening');
+ const settingContext=vm.createContext({AIR,REC,G:{mode:'paused',state:'fly'},localStorage:{setItem:(key,value)=>values.set(key,value)},refreshAutoOpen(){},renderShowHUD(){},showUI:{menu(){}},PROGRAMME:{definitions(){return[];},progress(){return{};}}});
+ vm.runInContext(section('function setAutoOpen(', "$('autoOpenBtn')?.addEventListener"),settingContext);vm.runInContext(`setAutoOpen(${!initialFlow});`,settingContext);
+ assert.equal(REC.autoOpen,!initialFlow);assert.equal(AIR.autoOpen,initialFlow,'the setting cannot change the current flight engine');assert.equal(values.get('ts3d_autoopen'),initialFlow?'0':'1');
+ while(AIR.time<1.95)tick();assert(canCatchRoutine(AIR),'resuming either kind of opening after a setting change must remain safe');
+ beginRoutineFlight(AIR,{flightId:2,duration:1.95,pitch:-.2,targetPitch:-.3,autoOpen:REC.autoOpen});assert.equal(AIR.autoOpen,!initialFlow,'the changed preference applies at the next takeoff');
+}
+console.log('PASS paused Flow/manual rotation and opening retain their flight mode across both preference changes');
 
 const clock = { now: Date.parse('2026-11-02T23:59:59Z') };
 class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } }
@@ -88,4 +120,4 @@ storageBlocked=true;const blockedSnapshot=[...data];
 vm.runInContext('saveDaily(900);refreshDaily()',context);
 assert.equal(vm.runInContext('loadDaily()',context),null);assert.deepEqual([...data],blockedSnapshot);
 console.log('PASS malformed and unavailable Daily storage remains recoverable without touching legacy data');
-console.log('5 controller/daily regression checks passed');
+console.log('7 controller/daily regression checks passed');

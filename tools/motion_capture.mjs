@@ -7,11 +7,12 @@ import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
 const action=process.argv[4]||'ordinary',encounter=['encounter','chain'].includes(action),fall=action==='fall',dive=action==='dive',miss=['miss','no-open'].includes(action);
-const waterStory=fall||dive||miss,retry=process.argv.includes('--retry');
+const waterStory=fall||dive||miss,retry=process.argv.includes('--retry'),manual=process.argv.includes('--manual')||miss;
+const allFigures=['tuck','layout','twist','pike','star','corkscrew'];
 const missFigure=process.argv.find(arg=>arg.startsWith('--figure='))?.split('=')[1]||'tuck';
-if(!['tuck','layout','twist'].includes(missFigure))throw new Error('Use --figure=tuck|layout|twist');
-const figureSequence=miss?[missFigure]:action==='chain'?['tuck','twist']:action==='layout'?['layout']:action==='twist'?['twist']:['tuck','salto','trick','prepared','encounter','miss','no-open'].includes(action)?['tuck']:[];
-const figureButtons={tuck:'#flipBtn',layout:'#layoutBtn',twist:'#twistBtn'};
+if(!allFigures.includes(missFigure))throw new Error('Use --figure=tuck|layout|twist|pike|star|corkscrew');
+const figureSequence=miss?[missFigure]:action==='chain'?['tuck','twist']:allFigures.includes(action)?[action]:['tuck','salto','trick','prepared','encounter','miss','no-open'].includes(action)?['tuck']:[];
+const figureButtons={tuck:'#flipBtn',layout:'#layoutBtn',twist:'#twistBtn',pike:'#pikeBtn',star:'#starBtn',corkscrew:'#corkscrewBtn'};
 const fullfx=process.argv.includes('--fullfx'),phone=process.argv.includes('--phone'),landscape=process.argv.includes('--landscape');
 const viewportText=process.argv.find(arg=>arg.startsWith('--viewport='))?.split('=')[1];
 const dimensions=viewportText?.match(/^(\d+)x(\d+)$/);
@@ -38,7 +39,7 @@ page.on('pageerror',error=>errors.push(error.message));
 page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
 let caughtAt=null,released=false,requestedFor=0,assets=null;
 let loading=false,loadStartedAt=0,simSteps=0,figureFlight=-1,figureStep=0,openRequested=false,completedFigures=0;
-const selectedFigures=[];let retryRequested=false;
+const selectedFigures=[];let retryRequested=false,autoFlow=false,flowOpenedAt=null;
 let startingBar=0,targetBar=catches,faultInjected=false,waterComplete=false,diveRequested=false,waterSeen=false,recoveredAt=null;
 try{
  await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{waitUntil:'load',timeout:60000});
@@ -59,7 +60,22 @@ try{
  }while(Date.now()<deadline);
  if(assets.fonts!=='loaded'||assets.textures!=='ready'||assets.count!==6||assets.portraits!=='ready'||assets.canvases.length!==2||assets.canvases.some(c=>c.rendered!=='true'||!c.faceSource||!c.surfaceSource||!c.hairSource))throw new Error(`Capture assets were not ready before Play: ${JSON.stringify(assets)}`);
  await page.evaluate(()=>document.fonts.ready);
- await page.locator(`.pick[data-char="${character}"]`).click({force:true});await page.locator('#playBtn').click({force:true});
+ const flowControl=await page.locator('#autoOpenBtn').count();
+ if(flowControl){
+  await page.locator('#settingsBtn').click({force:true});
+  if(await page.locator('#autoOpenBtn').getAttribute('aria-pressed')!==String(!manual))await page.locator('#autoOpenBtn').click({force:true});
+  await page.locator('#settingsClose').click({force:true});
+  autoFlow=await page.evaluate(()=>__game.records().autoOpen===true);
+  if(autoFlow===manual)throw new Error('The visible Flow setting did not reach the actual controller');
+ }
+ await page.locator(`.pick[data-char="${character}"]`).click({force:true});
+ if(process.argv.includes('--portrait-evidence')){
+  const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({name:canvas.dataset.portrait,width:canvas.width,height:canvas.height,url:canvas.toDataURL('image/png')})));
+  for(const portrait of portraits)await writeFile(path.join(output,`portrait-${portrait.name}.png`),Buffer.from(portrait.url.split(',')[1],'base64'));
+  await page.evaluate(()=>{for(let i=0;i<16;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+  await page.screenshot({path:path.join(output,'menu.png')});
+ }
+ await page.locator('#playBtn').click({force:true});
  const cdp=await context.newCDPSession(page);
  const pointerDown=async(selector,label)=>{
   const box=await page.locator(selector).boundingBox();if(!box)throw new Error(`${label} button is not visible`);
@@ -81,6 +97,7 @@ try{
   for(let sub=0;sub<60/fps;sub++){
    const before=await page.evaluate(()=>({state:__game.state(),motion:__game.motion(),routine:__game.routine()}));
    completedFigures=Math.max(completedFigures,before.routine.figure.completed?.length||0);
+   if(before.routine.autoOpenTriggered&&flowOpenedAt===null)flowOpenedAt=before.motion.flightT;
    if(loading&&(simSteps-loadStartedAt)/60>=hold){await pointerUp();loading=false;await log('RELEASE');}
    if(before.state.state==='fly'&&before.routine.flightId!==figureFlight){figureFlight=before.routine.flightId;figureStep=0;openRequested=false;}
    if(dive&&!diveRequested&&frame>=Math.round(fps*.2)){
@@ -93,7 +110,7 @@ try{
     const type=figureSequence[figureStep++];await tap(figureButtons[type],type==='tuck'?'FLIP':type.toUpperCase());selectedFigures.push(type);
     if(await page.evaluate(()=>__game.routine().figure.type)!==type)throw new Error(`Native ${type} did not select its figure family`);
    }
-   if(!waterStory&&figureSequence.length&&!openRequested&&before.state.state==='fly'&&before.routine.figure.phase==='active'&&before.motion.duration-before.motion.flightT<=openRemaining){
+   if(!autoFlow&&!waterStory&&figureSequence.length&&!openRequested&&before.state.state==='fly'&&before.routine.figure.phase==='active'&&before.motion.duration-before.motion.flightT<=openRemaining){
     await tap('#tapBtn','OPEN');openRequested=true;
     if(await page.evaluate(()=>__game.routine().figure.phase)!=='opening')throw new Error('Native OPEN did not start a real extension');
    }
@@ -128,12 +145,12 @@ try{
   if(miss&&(inputs.some(input=>input.label==='OPEN')||!selectedFigures.length||frames.some(frame=>frame.state.active!==startingBar)))throw new Error('Miss capture must keep a real figure closed, without forced fall or automatic reception');
  }else if(!released||caughtAt===null)throw new Error('No actual release and catch within capture window');
  if(encounter&&!frames.some(frame=>frame.motion.launchPower>.5))throw new Error('The monkey did not provide a real higher launch');
- if(figureSequence.length&&!miss&&(!selectedFigures.length||!openRequested||!completedFigures))throw new Error('Figure buttons and manual OPEN did not complete an actual figure before reception');
+ if(figureSequence.length&&!miss&&(!selectedFigures.length||!(openRequested||flowOpenedAt!==null)||!completedFigures))throw new Error('Figure buttons and manual OPEN did not complete an actual figure before reception');
  if(errors.length)throw new Error('Animation capture reported JavaScript/renderer errors');
  const encode=spawnSync('ffmpeg',['-y','-loglevel','error','-framerate',String(fps),'-i',path.join(output,'frame-%04d.png'),'-frames:v',String(frames.length),'-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-movflags','+faststart',path.join(output,'jump.mp4')],{encoding:'utf8'});
  if(encode.status!==0)throw new Error(encode.stderr||'ffmpeg failed');
  console.log(JSON.stringify({source,sourceBundle,character,mode:action,viewport,startingBar,catches,selectedFigures,completedFigures,frames:frames.length,catch:caughtAt,waterComplete,recoveredAt,errors,video:path.join(output,'jump.mp4')}));
 }finally{
- await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,retryRequested,selectedFigures,completedFigures,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?'manual native OPEN':'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
+ await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,autoFlow,flowOpenedAt,retryRequested,selectedFigures,completedFigures,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?(autoFlow?'native figure with Flow recovery':'manual native OPEN'):'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
  await context.close();await browser.close();await server.close();
 }

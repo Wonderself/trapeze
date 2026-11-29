@@ -43,16 +43,27 @@ export function createFaceGeometry({ female = false } = {}) {
     }
     for(let corner=1;corner<polygon.length-1;corner++)indices.push(add(polygon[0]),add(polygon[corner]),add(polygon[corner+1]));
   }
-  const colors=new Float32Array(positions.length), mouth=source.landmarks.mouth;
+  const colors=new Float32Array(positions.length),regions=new Float32Array(positions.length/3*4), mouth=source.landmarks.mouth;
+  const gaussian=(value,radius)=>Math.exp(-.5*(value/radius)**2);
   for(let i=0;i<positions.length;i+=3){
     const [x,y,z]=positions.slice(i,i+3);
     const lip=Math.exp(-.5*((x/.049)**2+((y-mouth[1])/.013)**2))*(z>mouth[2]-.021?1:0);
     colors[i]=1;colors[i+1]=1-lip*(female?.12:.09);colors[i+2]=1-lip*.065;
+    const front=THREE.MathUtils.smoothstep(z,mouth[2]-.045,mouth[2]-.010);
+    const crease=gaussian(x,.043)*gaussian(y-mouth[1]-.0007,.0023)*front;
+    let lid=0,orbital=0;
+    for(const key of['leftEyeCenter','rightEyeCenter']){
+      const eye=source.landmarks[key],dx=(x-eye[0])/.034,dy=(y-eye[1])/.014;
+      const ring=gaussian(Math.hypot(dx,dy)-1,.20)*THREE.MathUtils.smoothstep(z,eye[2]+.006,eye[2]+.022);
+      lid=Math.max(lid,ring);orbital=Math.max(orbital,gaussian(x-eye[0],.038)*gaussian(y-eye[1]-.010,.022)*THREE.MathUtils.smoothstep(z,.09,.12));
+    }
+    regions.set([lip,crease,lid,orbital],i/3*4);
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geometry.setAttribute('faceRegion',new THREE.BufferAttribute(regions,4));
   geometry.setAttribute('normal',new THREE.Float32BufferAttribute(outNormals,3));
   geometry.setIndex(indices);
   // Smooth the native UV-split seams by position while preserving UV islands.
@@ -85,9 +96,22 @@ export function createFaceGeometry({ female = false } = {}) {
       blink.setZ(i,z+(Math.max(z,eye[2]+.026)-z)*weight);
     }
   }
-  const closed=geometry.clone();closed.setAttribute('position',blink);closed.computeVertexNormals();
-  geometry.morphAttributes.position=[blink];geometry.morphAttributes.normal=[closed.attributes.normal];
-  geometry.morphTargetsRelative=false;closed.dispose();
+  const expression=geometry.attributes.position.clone();
+  for(let i=0;i<expression.count;i++){
+    const x=expression.getX(i),y=expression.getY(i),z=expression.getZ(i),front=THREE.MathUtils.smoothstep(z,.10,.145);
+    const corners=gaussian(Math.abs(x)-.042,.016)*gaussian(y-mouth[1],.022)*front;
+    const cheek=gaussian(Math.abs(x)-.083,.030)*gaussian(y-mouth[1]-.035,.040)*front;
+    expression.setY(i,y+corners*.0030+cheek*.0011);
+    expression.setZ(i,z+corners*.0007+cheek*.0006);
+  }
+  const morphNormals=attribute=>{
+    const shaped=geometry.clone();shaped.setAttribute('position',attribute);shaped.computeVertexNormals();
+    const normal=shaped.attributes.normal;
+    for(const duplicates of groups.values())if(duplicates.length>1){const n=new THREE.Vector3();for(const i of duplicates)n.add(new THREE.Vector3().fromBufferAttribute(normal,i));n.normalize();for(const i of duplicates)normal.setXYZ(i,n.x,n.y,n.z);}
+    const result=normal.clone();shaped.dispose();return result;
+  };
+  geometry.morphAttributes.position=[blink,expression];geometry.morphAttributes.normal=[morphNormals(blink),morphNormals(expression)];
+  geometry.morphTargetsRelative=false;
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
   return geometry;
 }

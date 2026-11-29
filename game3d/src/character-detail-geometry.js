@@ -3,13 +3,27 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import nativeHair from './data/human-hair.json' with { type: 'json' };
 
 const clamp = THREE.MathUtils.clamp;
+const eyebrowCache=new Map();
+
+function softenCrownNormals(geometry){
+  // Cards retain their fitted silhouette and alpha. A soft outward normal
+  // near the crown removes the faceted paper-panel highlight without rounding
+  // the actual haircut or changing the articulated ponytail.
+  const normal=geometry.attributes.normal,position=geometry.attributes.position;
+  for(let i=0;i<normal.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i),blend=THREE.MathUtils.smoothstep(y,-.025,.12)*.28;
+    if(blend===0)continue;
+    const outward=new THREE.Vector3(x/.18**2,(y-.035)/.23**2,(z+.015)/.155**2).normalize();
+    const n=new THREE.Vector3().fromBufferAttribute(normal,i);if(n.dot(outward)<0)outward.negate();n.lerp(outward,blend).normalize();normal.setXYZ(i,n.x,n.y,n.z);
+  }
+}
 
 export function createNativeHairGeometry(character) {
   const source=nativeHair[character==='claire'?'claire':'marc'];
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(source.positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(source.uv,2));
-  geometry.setIndex(source.index);geometry.computeVertexNormals();
+  geometry.setIndex(source.index);geometry.computeVertexNormals();softenCrownNormals(geometry);
   // The ponytail has a small continuous secondary-motion shape. Its roots stay
   // fitted exactly; this is hair deformation, never a body/grip displacement.
   const wind=geometry.attributes.position.clone();
@@ -17,28 +31,52 @@ export function createNativeHairGeometry(character) {
     const y=wind.getY(i),u=THREE.MathUtils.clamp((-y-.10)/.38,0,1);
     wind.setZ(i,wind.getZ(i)-u*u*.052);wind.setX(i,wind.getX(i)+u*u*.012);
   }
-  const moved=geometry.clone();moved.setAttribute('position',wind);moved.computeVertexNormals();
+  const moved=geometry.clone();moved.setAttribute('position',wind);moved.computeVertexNormals();softenCrownNormals(moved);
   geometry.morphAttributes.position=[wind];geometry.morphAttributes.normal=[moved.attributes.normal];moved.dispose();
   geometry.userData.asset=source.asset;geometry.computeBoundingSphere();return geometry;
 }
 
 export function createEyebrowGeometry(landmark, side, female = false, head) {
+  const cacheKey=`${female}:${side}:${landmark.join(',')}`;
+  if(head&&eyebrowCache.has(cacheKey))return eyebrowCache.get(cacheKey).clone();
   const parts = [], [cx, cy, cz] = landmark;
   const probe=head?new THREE.Mesh(head,new THREE.MeshBasicMaterial()):null,ray=new THREE.Raycaster();probe?.updateMatrixWorld(true);
   const surface=(x,y)=>{
     if(!probe)return cz;
     ray.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));return ray.intersectObject(probe,false)[0]?.point.z??cz;
   };
-  // Small crossing tapered hairs sit on a shallow arched brow. No painted bar.
-  for (let i = 0; i < 44; i++) {
-    const t = i / 43, x = cx + (t - .5) * .070, arch = .0065 * Math.sin(t * Math.PI);
-    const outer=side<0?1-t:t;
-    const y = cy + arch - .003*outer, z = surface(x,y)+.0007;
-    const length = (female ? .007 : .009) * (.55 + .45 * Math.sin(t * Math.PI));
-    const path = new THREE.CatmullRomCurve3([new THREE.Vector3(x,y-.002,surface(x,y-.002)+.0004),new THREE.Vector3(x+side*.002,y+length*.45,z+.0008),new THREE.Vector3(x+side*.004,y+length,surface(x+side*.004,y+length)+.0005)]);
-    const geometry = new THREE.TubeGeometry(path, 3, (female ? .00058 : .00076)*(1-.45*outer), 3, false); parts.push(geometry.toNonIndexed()); geometry.dispose();
+  const random=i=>{const n=Math.sin(i*127.1+(female?47:13)+side*9)*43758.5453;return n-Math.floor(n);};
+  const root=t=>{const outer=side<0?1-t:t;return [cx+(t-.5)*.070,cy+.0065*Math.sin(t*Math.PI)-.003*outer-.0016];};
+  // A tapered root bed joins the hairs into one natural mass at
+  // phone size. It follows the native brow surface, not a floating tube/bar.
+  const baseP=[],baseUV=[],baseIndex=[];
+  for(let i=0;i<=36;i++){
+    const t=i/36,[x,y]=root(t),outer=side<0?1-t:t;
+    const width=Math.pow(Math.sin(Math.PI*t),.56)*(1-.30*outer)*(female?.00225:.0030);
+    for(const s of[-1,1]){const yy=y+.00035+s*width;baseP.push(x,yy,surface(x,yy)+.00016);baseUV.push(t,s<0?.04:.68);}
+    if(i){const a=i*2;baseIndex.push(a-2,a,a-1,a-1,a,a+1);}
   }
-  const merged = mergeGeometries(parts); for (const part of parts) part.dispose();probe?.material.dispose();return merged;
+  const base=new THREE.BufferGeometry();base.setAttribute('position',new THREE.Float32BufferAttribute(baseP,3));base.setIndex(baseIndex);base.computeVertexNormals();base.setAttribute('uv',new THREE.Float32BufferAttribute(baseUV,2));parts.push(base.toNonIndexed());base.dispose();
+  // Unequal lengths, spacing and directions replace the old regular chevrons.
+  // Inner hairs grow up; the tapered outer tail gradually fans sideways.
+  const count=female?96:120;
+  for (let i = 0; i < count; i++) {
+    const t=clamp((i+(random(i)-.5)*.62)/(count-1),.002,.998),[x,yy]=root(t),outer=side<0?1-t:t;
+    const layer=(i%3-1)*(female?.00115:.00150);
+    const y=yy+layer+(random(i+183)-.5)*.0020;
+    const length=(female?.0065:.0080)*(.45+.55*Math.sin(t*Math.PI))*(.67+random(i+71)*.58);
+    const dx=side*(.0013+outer*.0048)*( .75+random(i+331)*.5),dy=length*(1-.46*outer);
+    const path=new THREE.CatmullRomCurve3([new THREE.Vector3(x,y,surface(x,y)+.00030),new THREE.Vector3(x+dx*.48,y+dy*.60,surface(x+dx*.48,y+dy*.60)+.00056),new THREE.Vector3(x+dx,y+dy,surface(x+dx,y+dy)+.00018)]);
+    const radius=(female?.00024:.00029)*(.65+random(i+51)*.55)*(1-.42*outer);
+    const geometry=new THREE.TubeGeometry(path,3,radius,3,false),p=geometry.attributes.position;
+    for(let ring=2;ring<=3;ring++){
+      const center=path.getPointAt(ring/3),factor=ring===3?.12:.72;
+      for(let side=0;side<=3;side++){const j=ring*4+side;p.setXYZ(j,center.x+(p.getX(j)-center.x)*factor,center.y+(p.getY(j)-center.y)*factor,center.z+(p.getZ(j)-center.z)*factor);}
+    }
+    geometry.computeVertexNormals();parts.push(geometry.toNonIndexed());geometry.dispose();
+  }
+  const merged = mergeGeometries(parts); for (const part of parts) part.dispose();probe?.material.dispose();
+  if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,merged.clone());return merged;
 }
 
 export function createIrisGeometry(radius = .0115, eyeballRadius = .025) {

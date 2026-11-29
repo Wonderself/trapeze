@@ -39,9 +39,9 @@ jobs:
           npm ci --prefix game3d
           npm ci --prefix tools
           npx --prefix tools playwright-core install --with-deps chromium
-      - name: Check articulated hands, joints and landing continuity
+      - name: Check detailed characters, articulated joints and landing continuity
         run: npm run test:rig
-      - name: Check three distinct full body figures and continuous opening
+      - name: Check six distinct full body figures and continuous opening
         run: npm run test:choreography
       - name: Check flight sensations, monkey contact and water recovery
         run: npm run test:events
@@ -56,7 +56,7 @@ jobs:
         run: npm run test:site -- --screenshots game3d/test/out/pages
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
-      - name: Play tap, charged jumps, three figures and opening with real inputs
+      - name: Play tap, charged jumps, six figures and opening with real inputs
         run: npm run test:input
       - name: Check native Foley output, mute, pause and decoder fallback
         run: npm run test:audio

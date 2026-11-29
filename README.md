@@ -5,28 +5,37 @@ Trois spectacles courts — **MARINA**, **AIRSHOW**, **REGATTA** — proposent s
 huit puis dix traversées, des anneaux, des prises mobiles et des objectifs à
 terminer pour gagner jusqu'à trois étoiles. Chaque spectacle a trois variantes.
 
-**Maintenir JUMP puis relâcher** charge un envol plus haut et plus long ; un tap
-suffit pour un saut court. En vol, composer avec **FLIP**, **LAYOUT** et **TWIST**,
-puis **OPEN** pour se déployer avant la prise. Le vol ordinaire reste ouvert.
-Pour les anneaux serrés de REGATTA, passer groupé avec FLIP puis se déployer
-avec OPEN. Une figure prolongée ou une ouverture trop tardive peut faire rater ; les points
-du vol ne sont acquis qu'après la vraie réception. Enchaîner et varier les
-figures rapporte davantage que répéter la même. NEXT et REPLAY relancent
-immédiatement une partie, sans saisie de nom obligatoire.
+**Maintenir JUMP puis relâcher** dose un envol haut et long ; un tap suffit
+pour disposer de presque deux secondes en l'air. Composer avec six figures :
+**FLIP** (groupé), **LAYOUT** (tendu), **TWIST** (vrille), **PIKE** (carpé),
+**STAR** (écart) et **CORK** (salto avec vrille sur deux axes).
 
-Au clavier : **Espace** pour charger/relâcher ou ouvrir ; **1 / F** pour FLIP,
-**2 / L** pour LAYOUT, **3 / T** pour TWIST. Les mêmes quatre actions ont leurs
-boutons tactiles. Après une chute, **RETRY** permet de repartir rapidement ;
-laisser la scène se dérouler montre la nage et les requins. Le premier secours
-est gratuit, les suivants coûtent une vie. **Pause → DIVE** permet aussi de
-regarder cette séquence. Le singe, lorsqu'il aide, donne une vraie impulsion de
-contact plus haute.
+**FLOW / Auto-open est activé par défaut** : le jeu prépare le déploiement et
+la réception pendant que le joueur choisit ses figures. OPEN permet aussi de
+se déployer volontairement. Le réglage Auto-open peut être désactivé pour
+reprendre le contrôle manuel, avec sa vraie possibilité de manquer la prise.
+Une jauge sur la figure et le compteur de tours montrent ce qui est réellement
+réalisé. Les points ne sont acquis qu'à la réception ; varier et enchaîner les
+figures rapporte davantage. NEXT et REPLAY relancent immédiatement une partie.
+
+Au clavier : **Espace** pour charger/relâcher ou ouvrir, **1 / F** pour FLIP,
+**2 / L** pour LAYOUT, **3 / T** pour TWIST, **4 / P** pour PIKE, **5 / S** pour
+STAR et **6 / C** pour CORK. Les six figures ont leurs boutons tactiles en deux
+rangées, à côté de JUMP / OPEN. Pour les anneaux serrés de REGATTA, passer
+compact avec FLIP ; les anneaux d'introduction de MARINA sont plus généreux.
+
+Après une chute, **RETRY** permet de repartir rapidement ; laisser la scène se
+dérouler montre la nage et les requins. Le premier secours est gratuit, les
+suivants coûtent une vie. **Pause → DIVE** permet aussi de regarder cette
+séquence. Le singe donne une véritable impulsion de contact plus haute.
 
 La trajectoire suit le centre de masse du personnage. Le balancement couple le
 corps et la barre ; les deux paumes doivent atteindre le receveur. Le départ et
 les figures utilisent des aides bornées de jeu, avec rotation continue et
-vrille sur l'axe longitudinal du corps. Groupé, salto tendu et vrille ont des
-postures distinctes ; les bras s'ouvrent et les articulations absorbent la prise.
+vrille sur l'axe longitudinal du corps. Les six familles ont des postures distinctes.
+Les genoux et les coudes restent souples, les mains suivent des arcs continus
+et la réception est absorbée des épaules aux chevilles. Les surfaces des
+manches, des coudes, des genoux et de la taille suivent les vrais os.
 La caméra, la charge et les sons de corde, de tissu et de réception renforcent
 les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
 voir [provenance audio](docs/AUDIO-ASSETS.md).
@@ -92,7 +101,7 @@ puis prépare le site isolé `_site/`. Le workflow GitHub Pages publie uniquemen
 npm run test:logic        # sauvegardes, transitions, physique, routines et spectacles
 npm run build            # jeu + artefact public unique
 npm run test:rig          # contacts, portée et axes 3D du corps
-npm run test:choreography # silhouettes et continuité des trois figures
+npm run test:choreography # silhouettes et continuité des six figures
 npm run test:events       # contact du singe, eau et sensations de vol
 npm run test:publication # contrat de vérification des octets publiés
 npm run test:site         # menu, résultats et tailles téléphone/desktop
@@ -118,7 +127,8 @@ node tools/motion_capture.mjs _site game3d/test/out/no-open no-open --fullfx --p
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
 La stratégie, les sources gratuites et les critères de validation sont décrits
-dans [la refonte du gameplay](docs/GAMEPLAY-2026-11-29.md). Les rapports datés du
+dans [la passe de figures et personnages](docs/FREESTYLE-2026-11-29.md).
+La [refonte précédente](docs/GAMEPLAY-2026-11-29.md) décrit la base à trois figures. Les rapports datés du
 28 novembre décrivent les versions précédentes, remplacées par cette boucle.
 
 Le miroir Coolify historique est un hébergement distinct ; un push sur GitHub

@@ -8,16 +8,18 @@ import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 
 export const SHOWS=[{id:'marina',start:0,end:6},{id:'airshow',start:12,end:20},{id:'regatta',start:26,end:36}];
-export const FIGURES={tuck:{selector:'#flipBtn',key:'Digit1'},layout:{selector:'#layoutBtn',key:'Digit2'},twist:{selector:'#twistBtn',key:'Digit3'}};
+export const FIGURES={tuck:{selector:'#flipBtn',key:'Digit1',nominal:{pitch:-10.8}},layout:{selector:'#layoutBtn',key:'Digit2',nominal:{pitch:8.6}},twist:{selector:'#twistBtn',key:'Digit3',nominal:{twist:13.5}},pike:{selector:'#pikeBtn',key:'Digit4',nominal:{pitch:-8.8}},star:{selector:'#starBtn',key:'Digit5',nominal:{twist:5.8}},corkscrew:{selector:'#corkscrewBtn',key:'Digit6',nominal:{pitch:-8.6,twist:8.8}}};
 // Deliberately below a new show score: a regression that still writes legacy
 // personal-bests must be observable, not hidden by an unbeatable sentinel.
 export const LEGACY_RECORDS={ts3d_high:'17',ts3d_combo:'1',ts3d_medals:'[0,0,0,0]'};
 // Stop on the last displayed frame BEFORE the promised450ms safety boundary.
 // A ceil-to-frame advance targeting exactly.45 could otherwise press at.433s.
 export const SAFE_OPEN_REMAINING=.45+1/60+.0001;
+export const FLOW_OPEN_REMAINING=.55;
 export const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 export const compactTrace=samples=>samples.map(s=>({frame:s.frame,state:s.state,active:s.active,age:s.age,duration:s.duration,position:s.position,ballistic:s.ballistic,
-  bodyQuaternion:s.bodyQuaternion,joints:s.joints,figure:s.routine.figure.type,opening:s.routine.figure.opening,pending:s.routine.pending.score,banked:s.routine.banked,handError:s.handError,comError:s.comError}));
+  bodyQuaternion:s.bodyQuaternion,bodyLocalQuaternion:s.bodyLocalQuaternion,joints:s.joints,jointAngles:s.jointAngles,motionPhase:s.motionPhase,
+  figure:s.routine.figure.type,opening:s.routine.figure.opening,autoOpen:s.routine.autoOpen,autoOpenTriggered:s.routine.autoOpenTriggered,pending:s.routine.pending.score,banked:s.routine.banked,handError:s.handError,comError:s.comError}));
 export function qMultiply(a,b){return[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];}
 export function measuredTurns(samples){
   const signed=[0,0,0];let travel=0;
@@ -27,6 +29,22 @@ export function measuredTurns(samples){
     const half=Math.acos(Math.max(-1,Math.min(1,q[3]))),s=Math.sin(half);if(s<1e-8)continue;
     const angle=2*half;travel+=angle;for(let k=0;k<3;k++)signed[k]+=angle*q[k]/s;
   }return{signed,travel};
+}
+// The actual body node is Rx(pitch) * Ry(twist). Its local up vector is
+// independent of twist, and its matrix's first row is independent of pitch.
+// Read both continuous axes from the mesh quaternion, including a corkscrew;
+// summing a compound rotation's local angular vector would cancel its pitch.
+export function measuredBodyAxes(samples){
+  const angles=q=>{
+    const[x,y,z,w]=q;
+    return{pitch:-Math.atan2(2*(y*z+w*x),1-2*(x*x+z*z)),twist:Math.atan2(2*(x*z+w*y),1-2*(y*y+z*z))};
+  };
+  const result={pitch:0,twist:0,pitchTravel:0,twistTravel:0,maxStep:0};let prior;
+  for(const sample of samples){
+    if(!sample.bodyLocalQuaternion)continue;const next=angles(sample.bodyLocalQuaternion);
+    if(prior)for(const axis of['pitch','twist']){const d=Math.atan2(Math.sin(next[axis]-prior[axis]),Math.cos(next[axis]-prior[axis]));result[axis]+=d;result[`${axis}Travel`]+=Math.abs(d);result.maxStep=Math.max(result.maxStep,Math.abs(d));}
+    prior=next;
+  }return result;
 }
 export function validatePhysical(samples,label,{allowFall=false}={}){
   let ballisticError=0,palms=0,com=0;
@@ -66,10 +84,11 @@ export async function createRoutineSuite(siteArg,outArg,name){
       }
       let now=0,id=0;const callbacks=new Map();
       requestAnimationFrame=fn=>{callbacks.set(++id,fn);return id;};cancelAnimationFrame=key=>callbacks.delete(key);
-      window.__routineFrame=0;window.__routineInputs=[];
+      window.__routineFrame=0;window.__routineInputs=[];let lastCaptureToken='',lastCaptureGap=null;
       window.__routineTick=()=>{if(!now)now=performance.now();now+=1000/60;__routineFrame++;const list=[...callbacks.values()];callbacks.clear();for(const fn of list)fn(now);};
       window.__routineRead=()=>{
         const s=__game.state(),m=__game.motion(),r=__game.routine(),programme=__game.showProgramme(),frame=__game.inspectFrame(),rig=frame.hero.userData.skeleton;
+        if(s.state==='swing'&&s.releaseCount>0){const token=`${programme.snapshot.runId}:${s.releaseCount}:${s.active}`;if(token!==lastCaptureToken){lastCaptureGap=__game.flight().catchGap;lastCaptureToken=token;}}
         frame.hero.updateWorldMatrix(true,true);const p=frame.hero.position.clone(),q=frame.hero.quaternion.clone();
         const points=nodes=>(nodes||[]).map(node=>node.getWorldPosition(p.clone()).toArray());
         // Freeze each sampled frame now. Some debug APIs expose live metadata
@@ -77,26 +96,32 @@ export async function createRoutineSuite(siteArg,outArg,name){
         return structuredClone({frame:__routineFrame,mode:s.mode,state:s.state,active:s.active,score:s.score,lives:s.lives,netSaves:s.netSaves,releaseCount:s.releaseCount,
           position:[m.com.x,m.com.y,m.com.z||0],measuredCOM:m.measuredCOM,ballistic:m.ballistic,age:m.flightT,duration:m.duration,
           routine:r,show:programme.snapshot,result:programme.result,progress:programme.progress,
-          bodyQuaternion:rig.body.getWorldQuaternion(q).toArray(),joints:{hips:points(rig.hips),knees:points(rig.knees),ankles:points(rig.ankles),hands:points(frame.hero.userData.hands)},
+          bodyQuaternion:rig.body.getWorldQuaternion(q).toArray(),bodyLocalQuaternion:rig.body.quaternion.toArray(),
+          joints:{hips:points(rig.hips),knees:points(rig.knees),ankles:points(rig.ankles),shoulders:points(rig.shoulders),elbows:points(rig.elbows),hands:points(frame.hero.userData.hands)},
+          jointAngles:{knees:[...m.rig.kneeAngles],elbows:[...m.rig.elbowAngles]},motionPhase:m.pose?.phase,
           handError:Math.max(...m.rig.handErrors),comError:m.rig.comError,catchDisplacement:m.catchDisplacement,visualCatchCOMJump:m.visualCatchCOMJump,
+          catchGap:lastCaptureGap,capture:m.capture,
           catchEnergyBefore:m.catchEnergyBefore,catchEnergyAfter:m.catchEnergyAfter,primaryLabel:document.getElementById('tapBtn').innerText.trim(),
           receiver:frame.receiver.getWorldPosition(p.clone()).toArray(),encounter:__game.encounter?.(),water:__game.waterFall?.()});
       };
       for(const type of['pointerdown','pointerup','click','keydown','keyup'])addEventListener(type,event=>{
-        if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat});
+        if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat,ctrl:!!event.ctrlKey,meta:!!event.metaKey,alt:!!event.altKey,trusted:event.isTrusted});
       },true);
     },{...LEGACY_RECORDS,...initialStorage});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
-    await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await page.waitForFunction(()=>!!window.__game,null,{polling:20});
-    await page.evaluate(()=>{__game.skipIntro();__game.setRender(false);});
-    let ready;const deadline=Date.now()+60000;
-    do{
-      ready=await page.evaluate(()=>{__routineTick();__routineTick();return{fonts:document.fonts.status,textures:document.documentElement.dataset.characterTextures,portraits:document.documentElement.dataset.portraits};});
-      if(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready')break;
-      await page.waitForTimeout(20);
-    }while(Date.now()<deadline);
-    assert(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready','real fonts, native assets and portraits must be ready');
+    async function waitReady(){
+      await page.waitForFunction(()=>!!window.__game,null,{polling:20});
+      await page.evaluate(()=>{__game.skipIntro();__game.setRender(false);});
+      let ready;const deadline=Date.now()+60000;
+      do{
+        ready=await page.evaluate(()=>{__routineTick();__routineTick();return{fonts:document.fonts.status,textures:document.documentElement.dataset.characterTextures,portraits:document.documentElement.dataset.portraits};});
+        if(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready')break;
+        await page.waitForTimeout(20);
+      }while(Date.now()<deadline);
+      assert(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready','real fonts, native assets and portraits must be ready');
+    }
+    await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await waitReady();
     const cdp=touch?await context.newCDPSession(page):null,read=()=>page.evaluate(()=>__routineRead());
     const advance=(count,stop='',target=0)=>page.evaluate(({count,stop,target})=>{
       const trace=[];
@@ -148,7 +173,21 @@ export async function createRoutineSuite(siteArg,outArg,name){
       return{file,sample:await read(),resources:await page.evaluate(()=>__game.resourceStats?.()),perf:await page.evaluate(()=>__game.perf())};
     };
     const legacy=()=>page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(LEGACY_RECORDS));
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy};
+    async function setAutoOpen(enabled){
+      const began=await read(),mode=began.mode;
+      if(mode==='playing')await click('#pauseBtn');
+      const paused=(await read()).mode==='paused';
+      await click(paused?'#pauseSettingsBtn':'#settingsBtn');
+      const control=page.locator('#autoOpenBtn'),expected=String(!!enabled);
+      assert(await control.isVisible(),'FLOW/MANUAL must be a real visible setting');
+      if(await control.getAttribute('aria-pressed')!==expected)await click('#autoOpenBtn');
+      assert.equal(await control.getAttribute('aria-pressed'),expected,'native FLOW/MANUAL selection did not update');
+      await click('#settingsClose');if(mode==='playing')await click('#resumeBtn');
+      const sample=await read();assert.equal(sample.routine.autoOpenPreference,!!enabled,'native FLOW/MANUAL preference was not stored');
+      assert.equal(sample.routine.autoOpen,began.state==='fly'?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
+    }
+    const reload=async()=>{await page.reload({timeout:60000});await waitReady();return read();};
+    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy,setAutoOpen,reload};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

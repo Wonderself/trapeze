@@ -6,7 +6,8 @@ import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3]||'game3d/test/out/real-input','real-input');
 const modes=process.env.TRAPEZE_INPUT_ONLY==='touch'?[true]:process.env.TRAPEZE_INPUT_ONLY==='keyboard'?[false]:[false,true];
-const keys={tuck:'KeyF',layout:'Digit2',twist:'KeyT'};
+const keys={tuck:'KeyF',layout:'Digit2',twist:'KeyT',pike:'KeyP',star:'Digit5',corkscrew:'KeyC'};
+const buttons={tuck:'#flipBtn',layout:'#layoutBtn',twist:'#twistBtn',pike:'#pikeBtn',star:'#starBtn',corkscrew:'#corkscrewBtn'};
 try{
  for(const touch of modes){
   const h=await suite.open('marc',touch),input=touch?'native-touch':'keyboard';
@@ -21,8 +22,8 @@ try{
     try{suite.report.runs.push({kind,input,character:'marc',status:'PASS',...await fn()});}
     catch(error){suite.report.failures.push({kind,input,error:error.message});suite.report.runs.push({kind,input,status:'FAIL',error:error.message});throw error;}
    }
-   async function takeoff(hold,key='Space'){
-    await h.start('marina');if(!touch)await h.page.locator('#tapBtn').focus();
+   async function takeoff(hold,key='Space',autoOpen=true){
+    await h.setAutoOpen(autoOpen);await h.start('marina');if(!touch)await h.page.locator('#tapBtn').focus();
     const before=await h.read();await h.down('#tapBtn',key);
     const trace=await h.advance(Math.max(2,Math.round(hold*60)));
     const held=await h.read();assert.equal(held.state,'swing','a charge cannot leave the bar before the finger/key is released');
@@ -52,33 +53,43 @@ try{
      return{hold,duration:launched.flight.duration,key:touch?null:key,...result};
     });
    }
-   for(const type of ['tuck','layout','twist']){
-    await check(`${type}-OPEN`,async()=>{
+   for(const type of Object.keys(buttons)){
+    await check(`${type}-FLOW`,async()=>{
      const launched=await takeoff(.72);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));
-     const selected=await h.press(type==='tuck'?'#flipBtn':type==='layout'?'#layoutBtn':'#twistBtn',keys[type]);
-     assert.equal(selected.routine.figure.type,type,'the separate native figure control must select its own family');
+     const selected=await h.press(buttons[type],keys[type]);
+     assert.equal(selected.routine.figure.type,type,'each native figure button must choose its own family');
      assert.equal(selected.routine.figure.phase,'active');
-     trace.push(...await h.advance(180,'remaining',.55));
-     const active=await h.read();assert.equal(active.routine.figure.phase,'active','a figure cannot secretly OPEN itself');
-     const opened=await h.openBody();assert.equal(opened.routine.figure.phase,'opening','a fresh primary press must start OPEN');
-     const result=await catchFlight(trace);await h.capture(`${type}-catch`);
-     return{type,selectedAt:selected.age,openedAt:opened.age,remaining:opened.duration-opened.age,...result};
+     trace.push(...await h.advance(240,'remaining',.65));
+     assert.equal((await h.read()).routine.figure.phase,'active','the selected style remains active before the Flow boundary');
+     const result=await catchFlight(trace);
+     assert(result.caught.routine.autoOpenTriggered,'default Flow must recover the figure without an OPEN input');
+     assert(result.caught.routine.lastBank.figures.includes(type),'only a genuinely completed native figure may be banked');
+     await h.capture(`${type}-flow-catch`);
+     return{type,selectedAt:selected.age,...result};
     });
    }
+   await check('manual-FLIP-OPEN',async()=>{
+    const launched=await takeoff(.72,'Space',false),trace=launched.trace;
+    trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
+    trace.push(...await h.advance(240,'remaining',.55));
+    assert.equal((await h.read()).routine.figure.phase,'active','manual mode cannot recover without player input');
+    const opened=await h.openBody();assert.equal(opened.routine.figure.phase,'opening');
+    const result=await catchFlight(trace);assert.equal(result.caught.routine.autoOpenTriggered,false);
+    return result;
+   });
    if(touch){
-    await check('change-family-OPEN',async()=>{
+    await check('change-family-FLOW',async()=>{
      const launched=await takeoff(.72);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
-     trace.push(...await h.advance(120,'age',.48));const before=await h.read();
+     trace.push(...await h.advance(120,'age',.82));const before=await h.read();
      const changed=await h.figure('twist');assert.equal(changed.routine.figure.type,'twist');
      assert.equal(changed.routine.figure.pitch,before.routine.figure.pitch,'choosing another family cannot reset pitch');
      assert.equal(changed.routine.figure.twist,before.routine.figure.twist,'choosing another family cannot reset longitudinal twist');
-     trace.push(...await h.advance(180,'remaining',.55));await h.openBody();
-     return catchFlight(trace);
+     const result=await catchFlight(trace);assert(result.caught.routine.autoOpenTriggered);return result;
     });
-    await check('no-OPEN-water-RETRY',async()=>{
-     const launched=await takeoff(.72);const trace=launched.trace;
+    await check('manual-no-OPEN-water-RETRY',async()=>{
+     const launched=await takeoff(.72,'Space',false);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
      trace.push(...await h.advance(480,'impact'));const missed=await h.read();
      assert.equal(missed.state,'water','a figure kept compact must miss and fall naturally');
@@ -101,7 +112,7 @@ try{
    }finally{await h.context.close();}
   }
  }
- if(modes.length===2)assert.equal(suite.report.runs.length,12,'both input paths need normal/charge and all three families, plus phone chain and real failure/RETRY');
+ if(modes.length===2)assert.equal(suite.report.runs.length,20,'both input paths need normal/charge, six Flow buttons and manual OPEN, plus phone chain and failure/RETRY');
 }catch(error){
  if(!suite.report.failures.length)suite.report.failures.push({kind:'setup-or-global',error:error.message});
  throw error;

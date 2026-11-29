@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createShowProgramme,SHOW_DEFINITIONS,SHOW_PROGRESS_KEY} from '../src/show-programme.js';
+import {createShowProgramme,SHOW_DEFINITIONS,SHOW_PROGRESS_KEY,SHOW_STYLES} from '../src/show-programme.js';
 
 const memory=()=>{const values=new Map([['ts3d_high','12345'],['ts3d_medals','[2,1,0,0]']]);return{values,getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};};
 function play(id,{figures={},rings={},variant=0,storage=null}={}){
@@ -59,6 +59,30 @@ test('Regatta banks three styles and two distinct rings at real catches',()=>{
   const show=play('regatta',{figures:{27:['tuck'],28:['layout'],30:['twist']},rings:{28:['a'],34:['b']}});
   assert.equal(show.result().stars,3);assert.equal(show.result().ringsBanked,2);assert.deepEqual(show.result().styles,['tuck','layout','twist']);
   assert.equal(play('regatta',{figures:{27:['tuck','layout','twist']},rings:{28:['a'],34:['a']}}).result().stars,2);
+});
+
+test('any three of six landed styles satisfy Regatta without requiring the original set',()=>{
+  assert.deepEqual(SHOW_STYLES,['tuck','layout','twist','pike','star','corkscrew']);
+  assert(Object.isFrozen(SHOW_STYLES));
+  for(let a=0;a<4;a++)for(let b=a+1;b<5;b++)for(let c=b+1;c<6;c++){
+    const styles=[SHOW_STYLES[a],SHOW_STYLES[b],SHOW_STYLES[c]];
+    const show=play('regatta',{figures:{27:styles},rings:{28:['a'],34:['b']}});
+    assert.equal(show.result().stars,3,styles.join('+'));
+    assert.deepEqual(show.result().styles,styles);
+    assert.deepEqual(show.result().objectives[1],{id:'styles',label:'Land 3 styles',target:3,current:3,done:true});
+  }
+});
+
+test('new figures bank combos once, survive reload, and receive no credit after a fall',()=>{
+  const storage=memory(),show=createShowProgramme({storage});show.start('airshow');
+  show.event({type:'fall',flightId:1});show.event({type:'catch',flightId:1,bar:13,figures:['pike','star','corkscrew'],score:999});
+  assert.deepEqual(show.snapshot().styles,[]);assert.equal(show.snapshot().score,0);
+  show.event({type:'catch',flightId:2,bar:13,figures:['corkscrew','star','unknown','star'],score:100});
+  const bank=show.snapshot();show.event({type:'catch',flightId:2,bar:14,figures:['pike'],score:999});
+  assert.deepEqual(show.snapshot(),bank);assert.equal(bank.comboStyles,2);assert.deepEqual(bank.styles,['star','corkscrew']);
+  show.event({type:'catch',flightId:3,bar:20,score:200});assert.equal(show.result().stars,3);
+  const reloaded=createShowProgramme({storage});assert.equal(reloaded.progress().shows.find(s=>s.id==='airshow').stars,3);
+  assert.equal(storage.values.get('ts3d_high'),'12345');assert.equal(storage.values.get('ts3d_medals'),'[2,1,0,0]');
 });
 
 test('Retry preserves the exact route; Next cycles programmes then the variant',()=>{

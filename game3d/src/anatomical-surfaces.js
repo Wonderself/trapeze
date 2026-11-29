@@ -47,28 +47,42 @@ export function makeFaceMaterial(character,color=tones[character]||tones.marc,ov
   tint.setRGB(tint.r/reference.r,tint.g/reference.g,tint.b/reference.b);
   const {onBeforeCompile,...physical}=overrides;
   const material=new THREE.MeshPhysicalMaterial({color:tint,map:record.color,normalMap:record.surface,roughnessMap:record.surface,
-    roughness:1,metalness:0,ior:1.41,specularIntensity:.38,envMapIntensity:.52,
+    roughness:1,metalness:0,ior:1.41,specularIntensity:.40,envMapIntensity:.34,
     normalScale:new THREE.Vector2(.30,.30),sheen:.035,sheenColor:new THREE.Color('#dcb7a0'),sheenRoughness:.88,
     vertexColors:false,...physical});
   material.onBeforeCompile=(shader,renderer)=>{
+    shader.vertexShader='attribute vec4 faceRegion;varying vec4 vFaceRegion;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceRegion=faceRegion;');
+    shader.fragmentShader='varying vec4 vFaceRegion;\n'+shader.fragmentShader;
+    // These masks follow the real lip/orbital anatomy, not the screen or a
+    // painted portrait. Keep local pigment and a moist lid/lip response while
+    // the surrounding skin remains matte. No emissive or fake studio shadow.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lipZone=clamp(vFaceRegion.x,0.,1.),creaseZone=clamp(vFaceRegion.y,0.,1.);
+      diffuseColor.rgb*=mix(vec3(.955,.950,.945),vec3(.97,.85,.84),lipZone*.30);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.49,.46),creaseZone*.38);
+    `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-      THREE.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g','texelRoughness.a'));
+      THREE.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g','texelRoughness.a')+`
+      roughnessFactor=mix(roughnessFactor,.36,clamp(vFaceRegion.x,0.,1.)*.48);
+      roughnessFactor=mix(roughnessFactor,.27,clamp(vFaceRegion.z,0.,1.)*.52);
+    `);
     onBeforeCompile?.(shader,renderer);
   };
-  material.customProgramCacheKey=()=>'anatomical-roughness-alpha-v1';
+  material.customProgramCacheKey=()=>'anatomical-regional-skin-v3';
   material.name=`Anatomical skin ${record.key}`;material.userData={surfaceKind:'face',character:record.key,packing:'normalRGB-roughnessA'};
   record.users.add(material);return material;
 }
 
 function irisMap(character){
   const key=`iris-${character}`;if(eyeMaps.has(key))return eyeMaps.get(key);
-  const size=256,bytes=new Uint8Array(size*size*4),base=character==='claire'?[100,113,76]:[73,103,113];
+  const size=256,bytes=new Uint8Array(size*size*4),female=character==='claire',base=female?[74,87,70]:[73,103,113];
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const px=(x+.5)/size*2-1,py=(y+.5)/size*2-1,r=Math.hypot(px,py),a=Math.atan2(py,px);
     const ray=.23*Math.sin(a*67+r*18)+.15*Math.sin(a*113-r*31)+.10*Math.sin(a*179+r*14);
     const crypt=Math.max(0,Math.sin(a*37+Math.sin(r*23)*1.4))**9;
-    const limbus=1-smooth(.86,1,r)*.67,collarette=Math.exp(-(((r-.48)/.09)**2));
-    const pupil=smooth(.25,.34,r),brightness=(.87+ray+crypt*.14)*limbus*pupil;
+    const limbus=1-smooth(.84,1,r)*(female?.78:.67),collarette=Math.exp(-(((r-.48)/.09)**2));
+    const pupil=smooth(.25,.34,r),brightness=((female?.80:.87)+ray*(female?.72:1)+crypt*.14)*limbus*pupil;
     const i=(y*size+x)*4;
     bytes.set([Math.max(3,base[0]*brightness+collarette*17),Math.max(4,base[1]*brightness+collarette*9),Math.max(4,base[2]*brightness-collarette*10),255],i);
   }
@@ -95,11 +109,23 @@ export function makeEyeMaterial(kind,character='marc',overrides={}){
     iris:{color:0xffffff,map:irisMap(character),roughness:.44,metalness:0,ior:1.4,specularIntensity:.24,envMapIntensity:.35},
     pupil:{color:0x080b0c,roughness:.38,metalness:0,specularIntensity:.25,envMapIntensity:.3},
     // A single thin shell, no transmission pass or off-screen render target.
-    cornea:{color:0xffffff,roughness:.065,metalness:0,ior:1.38,specularIntensity:.9,envMapIntensity:.72,
-      clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.115,depthWrite:false},
+    cornea:{color:0xffffff,roughness:.055,metalness:0,ior:1.38,specularIntensity:.9,envMapIntensity:.72,
+      clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.065,depthWrite:false},
   };
   if(!presets[kind])throw new Error(`Unknown eye surface: ${kind}`);
   const material=new THREE.MeshPhysicalMaterial({...presets[kind],...overrides});
+  if(kind==='sclera'){
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 vEyeLocal;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEyeLocal=position;');
+      shader.fragmentShader='varying vec3 vEyeLocal;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float lidShade=smoothstep(.000,.015,vEyeLocal.y)*smoothstep(.010,.020,vEyeLocal.z);
+        diffuseColor.rgb*=1.-lidShade*.23;
+      `);
+    };
+    material.customProgramCacheKey=()=>'native-sclera-lid-occlusion-v1';
+  }
   material.name=`Anatomical eye ${kind}`;material.userData.surfaceKind=`eye-${kind}`;return material;
 }
 function hairStrands(){
@@ -143,10 +169,30 @@ function nativeHairRecord(character){
 }
 export function makeNativeHairMaterial(character,overrides={}){
   const record=nativeHairRecord(character);
+  const {onBeforeCompile,...physical}=overrides;
   const material=new THREE.MeshPhysicalMaterial({color:0xffffff,map:record.map,alphaTest:.33,
     side:THREE.DoubleSide,transparent:false,alphaToCoverage:true,depthWrite:true,
-    roughness:.70,metalness:0,ior:1.46,specularIntensity:.25,envMapIntensity:.4,
-    anisotropy:.12,anisotropyRotation:Math.PI/2,...overrides});
+    roughness:.64,metalness:0,ior:1.46,specularIntensity:.36,envMapIntensity:.55,
+    anisotropy:.58,anisotropyRotation:Math.PI/2,...physical});
+  material.onBeforeCompile=(shader,renderer)=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      float fibreTone=dot(texture2D(map,vMapUv).rgb,vec3(.2126,.7152,.0722));
+      roughnessFactor=clamp(roughnessFactor+(fibreTone-.20)*.19,.46,.76);
+    `);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      // Real native fibre pigment also supplies a very shallow, filtered
+      // surface relief. It follows each hair card's actual UV flow and needs
+      // no extra texture, transmission pass or offscreen render target.
+      float fibreHeight=dot(texture2D(map,vMapUv).rgb,vec3(.2126,.7152,.0722))*.00032;
+      vec3 fibreDx=dFdx(-vViewPosition),fibreDy=dFdy(-vViewPosition);
+      vec3 fibreR1=cross(fibreDy,normal),fibreR2=cross(normal,fibreDx);
+      float fibreDet=dot(fibreDx,fibreR1)*faceDirection;
+      vec3 fibreGradient=sign(fibreDet)*(dFdx(fibreHeight)*fibreR1+dFdy(fibreHeight)*fibreR2);
+      if(abs(fibreDet)>1.e-12)normal=normalize(abs(fibreDet)*normal-fibreGradient);
+    `);
+    onBeforeCompile?.(shader,renderer);
+  };
+  material.customProgramCacheKey=()=>'native-hair-fibre-relief-v2';
   material.name=`Native CC0 hair ${record.key}`;material.userData.surfaceKind='native-hair';
   record.users.add(material);return material;
 }

@@ -3,9 +3,10 @@ import { createStage } from './scene.js';
 import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, planReachLaunch, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed, createSalto, sampleSalto, MIN_GRIP_TIME, JUMP_LOAD_TIME, launchProfile, sampleWaterEntry, diveClearsPlatform, figureInertia } from './flight.js';
 import { prepareCharacterSurfaces } from './character-surfaces.js';
 import { createWorld } from './world.js';
-import { createCourse, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
+import { createCourse, RING_ARC_HEIGHT, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
-import {createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
+import { createSupportOcclusion } from './support-occlusion.js';
+import {STANCES,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,chooseStance,isStanceAvailable,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
 import {createShowProgramme} from './show-programme.js';
 import {createShowUI} from './show-ui.js';
 import { createMonkeyGuide } from './monkey-guide.js';
@@ -43,8 +44,9 @@ function loadRec() {
       medals: Array.from({ length: 4 }, (_, w) => savedMedal(Array.isArray(medals) ? medals[w] : 0)),
       mute: localStorage.getItem('ts3d_mute') === '1',
       reduceFx: localStorage.getItem('ts3d_reducefx') === '1',
+      autoOpen:localStorage.getItem('ts3d_autoopen')!=='0',
     };
-  } catch (e) { return { high: 0, combo: 0, medals: [0, 0, 0, 0], mute: false, reduceFx: false }; }
+  } catch (e) { return { high: 0, combo: 0, medals: [0, 0, 0, 0], mute: false, reduceFx: false,autoOpen:true }; }
 }
 let REC = loadRec();
 function saveRec() {
@@ -205,14 +207,22 @@ for (let i = 0; i < NBARS; i++) {
   footing.position.set(0, -8.7, -3.2); support.add(footing);
   bars.push({ x, bx: x, py, w, mv, mvSpd, mvPh, support, mast, boom, rail, theta: barDefs[i].theta, omega: 0, g, ropes, bar, anchors });
 }
+const supportOcclusion=createSupportOcclusion(camera,bars.flatMap((b,i)=>[
+  ...['rail','boom','mast'].map(part=>({mesh:b[part],label:`${i}:${part}`})),
+  ...[b.bar,...b.ropes,...b.anchors].map((mesh,part)=>({mesh,label:`${i}:passed:${part}`,eligible:()=>['fly','fumble','water'].includes(G.state)&&i<=G.active})),
+]));
 const bobPos = (b) => new THREE.Vector3(b.x + L * Math.sin(b.theta), b.py - L * Math.cos(b.theta), 0);
 const hangPos = (b) => bobPos(b).add(new THREE.Vector3(0, -HANG, 0));
+const supportUp=new THREE.Vector3(0,1,0),supportArmDirection=new THREE.Vector3();
 function layoutBar(b, dt = 1 / 60) {
   b.ropeImpulse = (b.ropeImpulse || 0) * Math.exp(-3.4 * dt);
   const p = bobPos(b);
   b.bar.position.copy(p);
   b.mast.scale.y = b.py + 8.7; b.mast.position.y = (b.py - 8.7) / 2;
-  b.boom.position.y = b.py + 0.13; b.rail.position.set(0, b.py + 0.13, 0);
+  const dx=b.x-b.bx;
+  b.rail.position.set(dx,b.py+.13,0);
+  b.boom.position.set(dx*.5,b.py+.13,-1.6);supportArmDirection.set(dx,0,3.2);
+  b.boom.scale.y=supportArmDirection.length()/3.2;b.boom.quaternion.setFromUnitVectors(supportUp,supportArmDirection.normalize());
   b.ropes.forEach((rope, i) => {
     const side = i === 0 ? -1 : 1;
     rope.position.set((b.x + p.x) / 2, (b.py + p.y) / 2, side * BAR_SUPPORT_Z);
@@ -265,11 +275,11 @@ const rings = [];
   for (const gi of slots) {
     if (gi + 1 >= NBARS) continue;
     const A = barDefs[gi], B = barDefs[gi + 1];
-    const radius=1.50,m = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.035, 8, 48), ringMat.clone());
-    const center=A.encounter.ringCenter||{x:(A.x+B.x)/2,y:(A.py+B.py)/2-L-BODY_REST_LENGTH+1.85};m.position.set(center.x,center.y,0);m.rotation.y=Math.PI/2;
+    const center=A.encounter.ringCenter||{x:(A.x+B.x)/2,y:(A.py+B.py)/2-L-BODY_REST_LENGTH+RING_ARC_HEIGHT,radius:gi<6?1.60:1.50};
+    const radius=center.radius,m = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.035, 8, 48), ringMat.clone());m.position.set(center.x,center.y,0);m.rotation.y=Math.PI/2;
     scene.add(m);
     // Space mechanic: rings bob up and down — thread them mid-flight
-    rings.push({ m,enabled:!!A.encounter.ring,got: false, attempted:false, radius, gi, baseX: m.position.x, baseY: m.position.y, mvY:false });
+    rings.push({ m,enabled:!!A.encounter.ring,got: false, attempted:false, radius,geometryRadius:radius, gi, baseX: m.position.x, baseY: m.position.y, mvY:false });
   }
 }
 
@@ -325,8 +335,8 @@ function applyLayout(daily, seed = dailySeed()) {
   }
   for (const r of rings) {
     const A = barDefs[r.gi], B = barDefs[r.gi + 1];
-    const center=A.encounter.ringCenter||{x:(A.x+B.x)/2,y:(A.py+B.py)/2-L-BODY_REST_LENGTH+1.85};r.enabled=!!A.encounter.ring;
-    r.baseY=center.y;r.m.position.set(center.x,r.baseY,0);
+    const center=A.encounter.ringCenter||{x:(A.x+B.x)/2,y:(A.py+B.py)/2-L-BODY_REST_LENGTH+RING_ARC_HEIGHT,radius:r.gi<6?1.60:1.50};r.enabled=!!A.encounter.ring;
+    r.radius=center.radius;r.baseY=center.y;r.m.position.set(center.x,r.baseY,0);r.m.scale.setScalar(r.radius/r.geometryRadius);
   }
 }
 
@@ -473,7 +483,7 @@ const IDLE_PAUSE_AFTER = 20;
 // the first finger, Space, or a gamepad. Keep ownership until its own release.
 const heldInputs = new Set();
 let activePointerId = null, pointerOrigin = null;
-function clearHeldInputs() { heldInputs.clear(); activePointerId = null; pointerOrigin = null; G.holding = false; G.armed = false; G.figureArmed = false; G.figureCharge = 0; G.jumpQueued = false; G.diveQueued=false; G.primaryCharging=false; tapBtn.classList.remove('queued'); flipBtn?.classList.remove('on'); }
+function clearHeldInputs() { heldInputs.clear(); activePointerId = null; pointerOrigin = null; G.holding = false; G.armed = false; G.figureArmed = false; G.figureCharge = 0; G.jumpQueued = false; G.diveQueued=false; G.primaryCharging=false; tapBtn.classList.remove('queued'); for(const [button]of figureButtons)button?.classList.remove('on'); }
 
 /* ══════════════ MENU PODIUM — legacy section marker; coastal pier staging ══════════════ */
 const PODX = -7, PODTOP = -3.5;
@@ -606,7 +616,7 @@ function refreshDaily() {
 function enterMenu() {
   G.mode = 'menu';document.getElementById('receiverCue')?.classList.remove('on');
   clearHeldInputs();
-  Object.assign(AIR,createRoutineController());
+  Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
   monkeyGuide.reset(); waterFall.reset();
   hero.visible = false;
   menuGroup.visible = false;
@@ -625,7 +635,7 @@ function enterMenu() {
   refreshBoard();
   if (netConfigured()) refreshWorldBoard();   // 3D-8: fetch only at the menu, never mid-game
   refreshDaily();
-  showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress()});
+  showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});
 }
 
 function rebuildHero() {
@@ -699,7 +709,8 @@ function showGrade() { ui.grade.textContent = ''; ui.grade.style.opacity = '0'; 
 let flashV = 0;
 function flash(v) { flashV = Math.max(flashV, Math.min(0.035, reduceFlashes() ? v * 0.04 : v * 0.08)); }
 
-const tapBtn=$('tapBtn'),flipBtn=$('flipBtn'),layoutBtn=$('layoutBtn'),twistBtn=$('twistBtn');
+const tapBtn=$('tapBtn'),flipBtn=$('flipBtn'),layoutBtn=$('layoutBtn'),twistBtn=$('twistBtn'),pikeBtn=$('pikeBtn'),starBtn=$('starBtn'),corkscrewBtn=$('corkscrewBtn');
+const figureButtons=[[flipBtn,'tuck','Flip'],[layoutBtn,'layout','Layout'],[twistBtn,'twist','Twist'],[pikeBtn,'pike','Pike'],[starBtn,'star','Star'],[corkscrewBtn,'corkscrew','Cork']];
 $('playBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(false); });
 $('diveBtn')?.addEventListener('click',startDive);
 $('dailyBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(true); });     // daily challenge (3D-7)
@@ -744,6 +755,10 @@ ui.fxBtn.addEventListener('click', (e) => {
   REC.reduceFx = !REC.reduceFx; saveRec(); refreshFx(); sfx.click();
 });
 refreshFx();
+function refreshAutoOpen(){const button=$('autoOpenBtn');button?.setAttribute('aria-pressed',String(REC.autoOpen));button?.setAttribute('aria-label','Auto-open');}
+function setAutoOpen(value){REC.autoOpen=!!value;try{localStorage.setItem('ts3d_autoopen',REC.autoOpen?'1':'0');}catch{}refreshAutoOpen();renderShowHUD();if(G.mode==='menu')showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});}
+$('autoOpenBtn')?.addEventListener('click',e=>{e.stopPropagation();initAudio();sfx.click();setAutoOpen(!REC.autoOpen);});
+refreshAutoOpen();
 function selectChar(c) {
   if (c !== 'marc' && c !== 'claire') return;
   document.querySelectorAll('.pick').forEach((p) => { p.classList.toggle('sel', p.dataset.char === c); p.setAttribute('aria-pressed', String(p.dataset.char === c)); });
@@ -769,7 +784,7 @@ addEventListener('keydown', (e) => {
 function selectShow(id,variant=0){
   if(!PROGRAMME.definitions().some(show=>show.id===id))return false;
   G.selectedShow=id;G.selectedVariant=Math.max(0,Math.floor(Number(variant)||0))%3;
-  showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress()});refreshDaily();return true;
+  refreshAutoOpen();showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});refreshDaily();return true;
 }
 function nextShow(){const next=PROGRAMME.result()?.next;if(next){selectShow(next.id,next.variant);startGame(false);}}
 function pendingRoutine(){
@@ -782,7 +797,8 @@ function pendingRoutine(){
 function routineState(){
  const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(G.state!=='fly'){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
  return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,flightId:G.releaseCount,
-  figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank};
+  figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
+  autoOpen:G.state==='fly'?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.state==='swing'||G.state==='fly'&&figure.figureAvailable,braking:G.state==='fly'&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
 }
 const showUI=createShowUI({onSelectShow:(selection,variant)=>selectShow(typeof selection==='string'?selection:selection.id,typeof selection==='string'?variant:selection.variant),onNextShow:nextShow});
 function renderShowHUD(){showUI.hud({show:PROGRAMME.snapshot(),routine:routineState()});}
@@ -791,7 +807,7 @@ function finishShow(success=false){
  if(!success)PROGRAMME.event({type:'end',score:G.score,elapsed:G.t-G.runStartedAt});
  if(G.daily){const selection=PROGRAMME.snapshot();saveDaily(G.score,G.dailyRunSeed,selection.id,selection.variant);refreshDaily();}
  G.mode='over';G.runFinished=success;clearHeldInputs();ui.hud.style.display='none';ui.pause.classList.add('hidden');ui.pauseBtn.classList.add('hidden');ui.entry.classList.add('hidden');tapBtn.classList.remove('on');
- for(const b of[flipBtn,layoutBtn,twistBtn])b?.classList.remove('on');
+ for(const [b]of figureButtons)b?.classList.remove('on');
  trail.visible=false;trajectory.visible=false;landingHalo.visible=false;document.getElementById('receiverCue')?.classList.remove('on');ui.over.classList.remove('hidden');
  ui.big.textContent=success?'SHOW COMPLETE':'ONE MORE TRY';ui.bigsub.textContent=G.score.toLocaleString('en');ui.newBest.classList.add('hidden');ui.overBoard.classList.add('hidden');
  ui.overStats.innerHTML='';ui.overMedals.textContent='';renderResultPhoto();showUI.result(PROGRAMME.result(),PROGRAMME.progress());world.setProgramme?.(PROGRAMME.snapshot());
@@ -808,7 +824,7 @@ function startGame(daily) {
   G.score = 0; lastScore = -1; G.combo = 0; G.comboT = 0; G.lives = 3;
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
   G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = .85;
-  Object.assign(AIR,createRoutineController());
+  Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
   G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
   G.flipRequested = G.flipCompleted = false; G.flipPlan = null; G.flipReserve = 1;
   monkeyGuide.reset(); waterFall.reset(); G.waterEntry = null; G.launchPower = 0; G.launchEncounter = null; G.lastWaterFall = null; G.ringPasses = G.ringAttempts = 0; G.lastRing = null;
@@ -918,13 +934,14 @@ function requestOpen(){
   const accepted=openRoutine(AIR,G.openingPose);if(accepted){sfx.grabArm();vibrate(8);}return accepted;
 }
 function requestFigure(type){
-  if(G.mode!=='playing'||!['swing','fly'].includes(G.state))return false;
+  if(!STANCES[type]||G.mode!=='playing'||!['swing','fly'].includes(G.state))return false;
+  if(G.state==='fly'&&!isStanceAvailable(AIR,type))return false;
   initAudio();lastInputT=G.t;
   if(G.state==='swing'){G.queuedFigure=G.queuedFigure===type?null:type;updateControlCue();return true;}
   poseHero(hero,G.t,'fly',0,motionContext());G.figurePose=clonePose(hero.userData.motionState);
   const accepted=chooseStance(AIR,type,G.figurePose);if(accepted){G.flipRequested=true;G.trick=true;sfx.flip({figureType:type});vibrate(8);}return accepted;
 }
-function availableSalto(){return G.mode==='playing'&&['swing','fly'].includes(G.state);}
+function availableSalto(){return G.mode==='playing'&&(G.state==='swing'||G.state==='fly'&&isStanceAvailable(AIR,'tuck'));}
 function requestFlip(){return requestFigure('tuck');}
 function handleDown(source='script'){
   if(G.mode!=='playing'||heldInputs.has(source))return;
@@ -944,8 +961,9 @@ const typingTarget=()=>{const t=document.activeElement;return t&&(t.tagName==='I
 let spaceControlHeld=false;
 const gameSpace=e=>G.mode==='playing'&&!typingTarget()&&!(e.target instanceof Element&&e.target.closest('button,a,input,textarea,select,[role="button"]'));
 addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&gameSpace(e)){e.preventDefault();spaceControlHeld=true;handleDown(e.code==='Space'?'space':'enter');}
-  const figureKey={Digit1:'tuck',KeyF:'tuck',ArrowUp:'tuck',Digit2:'layout',KeyL:'layout',Digit3:'twist',KeyT:'twist'}[e.code];
+  const figureKey={Digit1:'tuck',KeyF:'tuck',ArrowUp:'tuck',Digit2:'layout',KeyL:'layout',Digit3:'twist',KeyT:'twist',Digit4:'pike',KeyP:'pike',Digit5:'star',KeyS:'star',Digit6:'corkscrew',KeyC:'corkscrew'}[e.code];
   if(figureKey&&!typingTarget()&&G.mode==='playing'){e.preventDefault();if(!e.repeat)requestFigure(figureKey);}
 });
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){if(spaceControlHeld)e.preventDefault();spaceControlHeld=false;handleUp(e.code==='Space'?'space':'enter');}});
@@ -962,7 +980,7 @@ addEventListener('pointerup',pointerUp);addEventListener('pointercancel',pointer
 tapBtn.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)handleDown('tap-keyboard');}});
 tapBtn.addEventListener('keyup',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();handleUp('tap-keyboard');}});
 tapBtn.addEventListener('click',e=>{if(e.detail===0)primaryAction();});
-for(const [button,type]of[[flipBtn,'tuck'],[layoutBtn,'layout'],[twistBtn,'twist']]){
+for(const [button,type]of figureButtons){
   button?.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();requestFigure(type);});
   button?.addEventListener('click',e=>{if(e.detail===0)requestFigure(type);});
   button?.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)requestFigure(type);}});
@@ -1022,7 +1040,7 @@ function pollGamepad() {
   if (a !== gpPrevA) { gpA(a); gpPrevA = a; }
   const edge = (i) => { const now = !!(pad.buttons[i] && pad.buttons[i].pressed); const was = gpPrev[i]; gpPrev[i] = now; return now && !was; };
   if (edge(9)) { if (G.mode === 'playing') pauseGame(); else if (G.mode === 'paused') resumeGame(); }
-  if(G.mode==='playing'){if(edge(2))requestFigure('tuck');if(edge(3))requestFigure('layout');if(edge(1))requestFigure('twist');}
+  if(G.mode==='playing'){if(edge(2))requestFigure('tuck');if(edge(3))requestFigure('layout');if(edge(1))requestFigure('twist');if(edge(4))requestFigure('pike');if(edge(5))requestFigure('star');if(edge(6))requestFigure('corkscrew');}
   if (edge(12)) gpNav('up'); if (edge(13)) gpNav('down');
   if (edge(14)) gpNav('left'); if (edge(15)) gpNav('right');
   const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;      // left stick as a debounced d-pad
@@ -1137,7 +1155,7 @@ function releaseBar(plan=launchPlan()) {
   G.launchImpulse = plan?.impulseVector || { x: 0, y: 0 }; G.releaseImpulse = plan?.impulse || 0;
   const inertia = bodyInertia(0, heroScale()), oldMomentum = G.angularMomentum;
   G.angularMomentum = inertia * plan.angularVelocity;
-  beginRoutineFlight(AIR,{flightId:G.releaseCount,duration:G.flyDur,pitch:G.attitude,pitchRate:plan.angularVelocity,twist:G.twistAngle,targetPitch:G.plannedCatchAngle});
+  beginRoutineFlight(AIR,{flightId:G.releaseCount,duration:G.flyDur,pitch:G.attitude,pitchRate:plan.angularVelocity,twist:G.twistAngle,targetPitch:G.plannedCatchAngle,autoOpen:REC.autoOpen});
   G.flightItems=[];G.pendingCollectible=0;G.launchQueuedFigure=G.queuedFigure;G.queuedFigure=null;G.figurePose=G.openingPose=null;
   G.launchSpinImpulse = G.angularMomentum - oldMomentum;
   G.releaseReaction = applyReleaseReaction(b, G.body, G.launchImpulse, G.launchSpinImpulse, L);
@@ -1305,7 +1323,12 @@ function physics(dt) {
     G.comVelocity.x += G.flightWindAccel * dt; G.comVelocity.y -= GF * dt;
     G.launchApex=Math.max(G.launchApex,G.com.y);
     if(G.launchQueuedFigure&&G.flyT>=.10){const type=G.launchQueuedFigure;G.launchQueuedFigure=null;requestFigure(type);}
-    stepRoutine(AIR,dt);G.attitude=AIR.pitch;G.twistAngle=AIR.twist;G.tuckFraction=AIR.fold;G.angularMomentum=figureInertia(routineSnapshot(AIR),heroScale())*AIR.rates.pitch;G.flipCompleted=AIR.events.length>0;
+    const flowOpening=AIR.autoOpen&&AIR.phase==='active'&&AIR.duration-AIR.time-dt<=FLOW_OPEN_REMAINING+1e-8;
+    let openingPose=null;
+    if(flowOpening){openingPose=clonePose(hero.userData.motionState);if(openingPose)openingPose.figureType=AIR.type;G.openingPose=openingPose;}
+    stepRoutine(AIR,dt,{openingPose});
+    if(flowOpening&&AIR.autoOpenTriggered){sfx.grabArm();}
+    G.attitude=AIR.pitch;G.twistAngle=AIR.twist;G.tuckFraction=AIR.fold;G.angularMomentum=figureInertia(routineSnapshot(AIR),heroScale())*AIR.rates.pitch;G.flipCompleted=AIR.events.length>0;
     G.flipRot = Math.abs(G.attitude - G.releaseAttitude); G.trickAngle = G.attitude - G.releaseAttitude;
     syncHeroToCOM(); trailPush(hero.position, G.trick, G.t);
     for (const r of rings) {
@@ -1376,7 +1399,7 @@ function physics(dt) {
   for (const r of rings) {
     if (r.got) continue;
     r.m.rotation.y=Math.PI/2; // Aperture is perpendicular to the actual flight direction.
-    r.m.scale.setScalar(1); // Score uses the same fixed aperture that is drawn.
+    r.m.scale.setScalar(r.radius/r.geometryRadius); // Score uses the same fixed aperture that is drawn.
     if (r.mvY) r.m.position.y = r.baseY + Math.sin(G.t * 1.3 + r.baseX) * 1.2;
   }
 }
@@ -1392,15 +1415,21 @@ const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 32), 
 landingHalo.visible = false; scene.add(landingHalo);
 let previewTimer = 0, previewPlan = null;
 function updateControlCue(){
- const playing=G.mode==='playing',fly=playing&&G.state==='fly',ground=playing&&G.state==='swing',retry=playing&&['fumble','water'].includes(G.state),figure=routineSnapshot(AIR);
+ const playing=G.mode==='playing',fly=playing&&G.state==='fly',ground=playing&&G.state==='swing',retry=playing&&['fumble','water'].includes(G.state),figure=routineSnapshot(AIR),autoOpen=G.state==='fly'?AIR.autoOpen:REC.autoOpen;
  tapBtn.classList.toggle('on',ground||(fly&&(figure.phase!=='open'||G.launchQueuedFigure))||retry);tapBtn.classList.toggle('charging',ground&&G.primaryCharging);tapBtn.classList.toggle('air',fly);tapBtn.classList.toggle('opening',fly&&figure.phase==='opening');tapBtn.classList.toggle('open-safe',fly&&figure.canOpenSafely);tapBtn.classList.toggle('open-risk',fly&&!figure.canOpenSafely);tapBtn.classList.toggle('retry',retry);
  for(const name of['catch-mode','catch-ready','catch-armed','catch-late','queued','ready'])tapBtn.classList.remove(name);
  if(!ground&&!fly)document.getElementById('receiverCue')?.classList.remove('on');
- const label=retry?'RETRY':fly?'OPEN':G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text)text.textContent=label;
+ const label=retry?'RETRY':fly?(figure.phase==='opening'?'OPENING':'OPEN'):G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text)text.textContent=label;
  tapBtn.style.setProperty('--charge',String(ground&&G.primaryCharging?Math.min(1,(G.simT-G.holdAt)/.70):G.launchEffort));tapBtn.style.setProperty('--opening',String(figure.opening));
  tapBtn.setAttribute('aria-label',retry?'Retry this jump':fly?'Open and prepare to land':G.primaryCharging?'Release to jump':'Jump — hold for more airtime');tapBtn.setAttribute('aria-disabled','false');tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
  tapBtn.title=retry?'Retry — Space / Enter':fly?'Open — Space / Enter':'Hold, then release — Space / Enter';
- for(const[button,type,labelText]of[[flipBtn,'tuck','Flip'],[layoutBtn,'layout','Layout'],[twistBtn,'twist','Twist']])if(button){button.classList.toggle('on',ground||fly);button.classList.toggle('figure-active',fly&&figure.type===type&&figure.phase==='active');button.classList.toggle('selected',ground&&G.queuedFigure===type);const need={tuck:Math.PI*2/10.8+.12+.40,layout:Math.PI*2/8.6+.15+.40,twist:Math.PI*2/13.5+.12+.40}[type],airtime=fly?G.flyDur-G.flyT:launchProfile(bars[G.active].encounter,G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort).preferredAir;button.classList.toggle('danger',airtime<need);button.disabled=!(ground||fly);button.setAttribute('aria-label',labelText+(airtime<need?' — risky, little airtime':''));}
+ for(const[button,type,labelText]of figureButtons)if(button){
+  const stance=STANCES[type],rate=stance.axis==='both'?Math.min(Math.abs(stance.pitchRate),Math.abs(stance.twistRate)):Math.abs(stance.axis==='twist'?stance.twistRate:stance.pitchRate);
+  const need=Math.PI*2/rate+.18+(autoOpen?FLOW_OPEN_REMAINING:.40),airtime=fly?G.flyDur-G.flyT:launchProfile(bars[G.active].encounter,G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort).preferredAir;
+  const available=ground||fly&&isStanceAvailable(AIR,type);
+  button.classList.toggle('on',ground||fly);button.classList.toggle('figure-active',fly&&figure.type===type&&figure.phase==='active');button.classList.toggle('selected',ground&&G.queuedFigure===type);
+  button.classList.toggle('danger',!autoOpen&&airtime<need);button.disabled=!available;button.setAttribute('aria-label',labelText+(!available?' — preparing to land':!autoOpen&&airtime<need?' — risky, little airtime':''));
+ }
  trajectory.visible=false;landingHalo.visible=false;ui.timingCue.style.display='none';ui.timingCue.textContent='';
  if(fly&&G.flyDur-G.flyT<.6&&canCatchRoutine(AIR)){landingHalo.position.copy(bobPos(bars[G.flyNext]));landingHalo.rotation.y=Math.PI/2;landingHalo.visible=true;}
 }
@@ -1522,6 +1551,7 @@ let renderEnabled = true;
 function measuredBodyWorldAngle(){hero.updateMatrixWorld(true);const up=new THREE.Vector3(0,1,0).transformDirection(hero.userData.skeleton.body.matrixWorld);return Math.atan2(-up.x,up.y);}
 /* ══════════════ TEST HARNESS ══════════════ */
 window.__game = {
+  supportOcclusion:()=>supportOcclusion.inspect(),
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
   inspectFrame: () => ({hero,camera,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
@@ -1556,10 +1586,11 @@ window.__game = {
     diveQueued:G.diveQueued,encounter:bars[G.active]?.encounter?.type,launchPower:G.launchPower,ringPasses:G.ringPasses,waterPhase:waterFall.state?.phase,
     lap: G.lap, diffN: G.diffN, starsGot: G.starsGot, flipsTot: G.flipsTot, maxCombo: G.maxCombo,
   }),
-  records: () => ({ high: REC.high, bestCombo: REC.combo, medals: [...REC.medals], mute: REC.mute, reduceFx: REC.reduceFx }),
+  records: () => ({ high: REC.high, bestCombo: REC.combo, medals: [...REC.medals], mute: REC.mute, reduceFx: REC.reduceFx,autoOpen:REC.autoOpen }),
   // accessibility (3D-6): OS prefers-reduced-motion + the persisted "reduce flashes" menu option
   a11y: () => ({ osReducedMotion, reduceFx: REC.reduceFx, effective: reduceMotion() }),
   setReduceFx: (v) => { REC.reduceFx = !!v; saveRec(); refreshFx(); },
+  setAutoOpen,
   // photo finish (3D-6): the best (highest-combo) PERFECT catch of the run, captured via canvas.toBlob()
   photo: () => ({ hasPhoto: !!lastPhotoBlob, size: lastPhotoBlob ? lastPhotoBlob.size : 0, type: lastPhotoBlob ? lastPhotoBlob.type : null, url: !!lastPhotoURL }),
   sharePhoto: () => sharePhoto(),
@@ -1630,7 +1661,7 @@ window.__game = {
   warp: (i) => {  // test helper: jump to bar i (camera snaps along)
     if (G.mode !== 'playing') return;
     i = Math.max(0, Math.min(NBARS - 1, i));
-    clearHeldInputs(); Object.assign(AIR,createRoutineController()); G.grabCueFlightId=-1; monkeyGuide.reset(); waterFall.reset(); hero.visible=true; G.waterEntry=null; previewTimer = 0; previewPlan = null;
+    clearHeldInputs(); Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen})); G.grabCueFlightId=-1; monkeyGuide.reset(); waterFall.reset(); hero.visible=true; G.waterEntry=null; previewTimer = 0; previewPlan = null;
     G.active = i; G.state = 'swing'; G.armed = false; G.holding = false;
     G.netBounce = false; G.windOff = 0; G.world = bars[i].w; G.catchAt = G.releaseAt = -1e6; G.trickAngle = 0; G.trickVelocity = 0;
     trail.visible = false;
@@ -1747,6 +1778,7 @@ function frame(now) {
   if (gradeTimer > 0) { gradeTimer -= dt; if (gradeTimer <= 0) ui.grade.style.opacity = '0'; }
   if (flashV > 0) { flashV = Math.max(0, flashV - dt * 1.4); ui.flash.style.opacity = String(flashV); }
 
+  supportOcclusion.update(hero,dt,{enabled:G.mode==='playing'});
   if (renderEnabled || pendingPhoto) stage.render();
   if (pendingPhoto) { pendingPhoto = false; grabPhotoFrame(); }
   requestAnimationFrame(frame);

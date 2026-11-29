@@ -3,6 +3,10 @@ export const COURSE_SEED = 20260718;
 export const BARS_PER_WORLD = 12;
 export const WORLD_COUNT = 4;
 export const BAR_COUNT = BARS_PER_WORLD * WORLD_COUNT;
+export const RING_ARC_HEIGHT=4.55;
+// Fixed apertures authored on the longer tap arcs. The final Regatta gate is
+// lower because that transfer descends from an elevated moving receiver.
+const RING_HEIGHTS={2:4.445,3:4.54,4:4.48,15:4.62,16:4.20,19:4.53,27:4.56,28:4.68,32:4.56,33:4.31,34:4.28};
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 function random(seed) {
   let value = seed >>> 0;
@@ -46,6 +50,6 @@ export function createCourse(seed = COURSE_SEED,route=null) {
     if(Array.isArray(route.ringLaunches))for(const b of bars)b.encounter.ring=route.ringLaunches.includes(b.encounter.index);
     if(Array.isArray(route.movingTargets))for(const i of route.movingTargets)if(bars[i]){bars[i].mv=Math.max(.35,bars[i].mv)*(route.movingScale||1);bars[i].mvSpd=Math.max(.65,bars[i].mvSpd);}
   }
-  for(let i=0;i<bars.length-1;i++)if(bars[i].encounter.ring)bars[i].encounter.ringCenter={x:(bars[i].x+bars[i+1].x)/2,y:(bars[i].py+bars[i+1].py)/2-3.3-1.3402+1.85,z:0,radius:1.50};
+  for(let i=0;i<bars.length-1;i++)if(bars[i].encounter.ring)bars[i].encounter.ringCenter={x:(bars[i].x+bars[i+1].x)/2+(i===4?.35:0),y:(bars[i].py+bars[i+1].py)/2-3.3-1.3402+(RING_HEIGHTS[i]??RING_ARC_HEIGHT),z:0,radius:i<6?1.60:1.50};
   return bars;
 }

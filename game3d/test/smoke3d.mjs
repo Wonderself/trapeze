@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
+import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../dist');
 const out=process.env.DELIVER_DIR||path.join(here,'out');
@@ -23,25 +23,16 @@ try{
    const original=await game.legacy();assert.deepEqual(original,LEGACY_RECORDS);
    for(const show of SHOWS){
     await game.start(show.id);const run={character,show:show.id,catches:0,figureBanks:0,physical:[],launchWait:[],result:null};
-    console.log('CHECK',character,show.id,'complete short show');
+    console.log('CHECK',character,show.id,'complete six-style Flow show');
     for(let index=0;index<show.end-show.start;index++){
      const launch=await game.launch(.02),samples=[...launch.trace,launch.flight];run.launchWait.push(launch.flight.routine.lastLaunchWait);
-     assert(launch.flight.duration>=1.19,'a quick tap did not grant readable airtime');
-     // One introductory real figure, followed by an explicit, generously timed
-     // OPEN. Other flights prove the beginner path needs no aerial QTE.
-     if(index===0){
-      samples.push(...await game.advance(180,'age',.08));samples.push(await game.figure('tuck'));
-      samples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
-      const before=await game.read();assert(before.duration-before.age>=.45,'test crossed the promised opening boundary');
-      const opened=await game.openBody();assert.equal(opened.routine.figure.pitch,before.routine.figure.pitch);assert.equal(opened.routine.figure.twist,before.routine.figure.twist);assert(distance(opened.position,before.position)<1e-10,'OPEN teleported COM');samples.push(opened);
-     }else{
-      assert.equal(launch.flight.routine.figure.type,null,'plain takeoff silently chose a trick');
-      const buttons=await game.page.evaluate(()=>({primary:document.getElementById('tapBtn').classList.contains('on'),figures:['flipBtn','layoutBtn','twistBtn'].every(id=>document.getElementById(id).classList.contains('on'))}));
-      assert(!buttons.primary&&buttons.figures,'plain open flight still displays a compulsory-looking OPEN/GRAB');
-     }
+     assert(launch.flight.duration>=1.9,'a quick tap did not grant time to compose a figure');assert.equal(launch.flight.routine.autoOpen,true,'Flow is the beginner default');
+     const style=Object.keys(FIGURES)[index%6];
+     samples.push(...await game.advance(180,'age',.08));samples.push(await game.figure(style));
+     // No OPEN action: each actual style must complete and recover in Flow.
      samples.push(...await game.advance(360,'land'));const caught=await game.read();healthyCatch(launch.before,caught,`${character}/${show.id}/${index}`);
      run.physical.push(validatePhysical(samples,'short show'));run.catches++;
-     if(index===0){assert(caught.show.lastBank.figures.includes('tuck'),'the introductory full Flip never banked');run.figureBanks+=caught.show.lastBank.figures.length;}
+     assert(caught.routine.autoOpenTriggered,'Flow did not recover the selected figure');assert(caught.show.lastBank.figures.includes(style),`the real ${style} never qualified/banked`);run.figureBanks+=caught.show.lastBank.figures.length;
     }
     const final=await game.read();assert.equal(final.mode,'over');assert.equal(final.active,show.end);assert(final.result.finished&&final.result.stars>=1&&final.result.objectives.length===3);
     assert(final.result.objectives[0].done);assert.equal(final.result.score,final.score);assert.equal(final.show.progress.current,show.end-show.start);
@@ -63,7 +54,9 @@ try{
  console.log('CHECK chosen risk, pending loss, quick retry and pause');
  const game=await suite.open('marc',true);
  try{
+  await game.click('#settingsBtn');await game.click('#autoOpenBtn');assert.equal(await game.page.locator('#autoOpenBtn').getAttribute('aria-pressed'),'false');await game.click('#settingsClose');
   await game.start('marina');const safe=await game.launch(.02);await game.advance(300,'land');const banked=await game.read();healthyCatch(safe.before,banked,'bank before risk');
+  assert.equal(banked.routine.autoOpen,false,'manual risk setting was ignored');
   const baseline=banked.score,launch=await game.launch(.70),trace=[...launch.trace,launch.flight];
   trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('twist'));trace.push(...await game.advance(360,'land'));
   const missed=await game.read();assert.equal(missed.state,'fumble','a closed, spinning routine could not miss');assert(trace.some(s=>s.routine.pending.trickScore>0),'risk case never earned provisional figure points');
@@ -79,6 +72,10 @@ try{
   assert.equal(still.mode,'paused');assert.deepEqual(still.position,paused.position);assert.equal(still.releaseCount,paused.releaseCount);await game.up();await game.click('#resumeBtn');await game.advance(4);assert.equal((await game.read()).state,'swing');
   const second=await game.launch(.70);await game.advance(180,'age',.08);await game.figure('layout');await game.advance(360,'land');assert.equal((await game.read()).state,'fumble');await game.press();await game.advance(30,'recovered');const paid=await game.read();
   assert.equal(paid.lives,2,'only the first rescue of the RUN is free');assert.equal(paid.netSaves,1);assert.equal(paid.score,baseline);
+  const manual=await game.launch(.02),manualSamples=[...manual.trace,manual.flight,...await game.advance(180,'age',.08)];manualSamples.push(await game.figure('tuck'));manualSamples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
+  const beforeOpen=await game.read();assert(beforeOpen.duration-beforeOpen.age>=.45);const opened=await game.openBody();assert.equal(opened.routine.figure.pitch,beforeOpen.routine.figure.pitch);assert.equal(opened.routine.figure.twist,beforeOpen.routine.figure.twist);assert(distance(opened.position,beforeOpen.position)<1e-10,'manual OPEN moved COM');manualSamples.push(opened,...await game.advance(360,'land'));
+  const manualCatch=await game.read();healthyCatch(manual.before,manualCatch,'manual safe OPEN');validatePhysical(manualSamples,'manual safe OPEN');assert(manualCatch.show.lastBank.figures.includes('tuck'));
+  await game.menu();await game.page.reload({waitUntil:'load'});await game.page.waitForFunction(()=>!!window.__game,null,{polling:20});assert.equal(await game.page.evaluate(()=>__game.routine().autoOpen),false,'manual setting failed to survive reload');assert.deepEqual(await game.legacy(),LEGACY_RECORDS);
   results.risk={status:'PASS',pendingLost:true,scorePreserved:baseline,firstRescueFree:true,secondCostsLife:true,pausedChargeCancelled:true};suite.report.runs.push(results.risk);
   assert.equal(game.errors.length,0,game.errors.join('\n'));
  }finally{await game.context.close();}

@@ -1,7 +1,7 @@
 // Finished shows and expressive native play. This intentionally replaces the
 // former JUMP/WAIT/GRAB contract; a simple open flight needs no aerial QTE.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
 
 const focusedShow=process.argv.find(arg=>arg.startsWith('--show='))?.slice(7)||null;
 assert(!focusedShow||SHOWS.some(show=>show.id===focusedShow),'unknown focused show');
@@ -12,6 +12,7 @@ function checkBank(before,after,label){
   assert.equal(after.active,before.active+1);assert.equal(after.lives,before.lives);assert.equal(after.netSaves,before.netSaves);
   assert(after.catchDisplacement<1e-9&&after.visualCatchCOMJump<.005,`${label}: capture moved COM`);
   assert(after.catchEnergyAfter<=after.catchEnergyBefore+1e-8,`${label}: catch injected energy`);
+  assert(Number.isFinite(after.catchGap)&&after.catchGap<=.035+1e-9,`${label}: actual pre-admission palms were not at the receiving bar`);
   assert.equal(after.routine.banked,after.score);assert.equal(after.routine.pending.score,0,'pending points were not banked/cleared at contact');
 }
 async function transfer(game,index,{expressive=false}={}){
@@ -19,30 +20,30 @@ async function transfer(game,index,{expressive=false}={}){
   const chooseFigure=expressive&&(!ringDeparture||compactRing);
   // The advanced hoop rewards a real compact shape on the low arc. Marina
   // introduces its ring with a plain open tap. Both bodies use the same inputs.
-  const hold=ringDeparture?.02:chooseFigure?.70:.02;
+  const boosted=before.encounter.current.type==='monkey';
+  const easyChain=expressive&&before.show.id==='airshow'&&before.active===12;
+  const hold=ringDeparture||easyChain?.02:chooseFigure&&(boosted||index%3===1)?.70:.02;
   const launch=await game.launch(hold),samples=[...launch.trace,launch.flight];
-  const record={index,from:launch.before.active,hold,policy:compactRing?'tap and compact flip through advanced ring':ringDeparture?'tap open arc for introductory ring':chooseFigure?'charged aerial figure':'simple open flight',release:launch.released,launch:launch.flight,figures:[]};
+  const record={index,from:launch.before.active,hold,policy:compactRing?'Flow compact flip through advanced ring':ringDeparture?'Flow open arc for introductory ring':chooseFigure?'Flow aerial routine without OPEN input':'simple open Flow flight',release:launch.released,launch:launch.flight,figures:[]};
   assert.equal(launch.flight.routine.figure.type,null,'an ordinary release started an unrequested figure');
   if(chooseFigure){
     samples.push(...await game.advance(240,'age',.08));
-    const isAirshowBoost=launch.flight.show.id==='airshow'&&launch.before.active===17;
-    const type=isAirshowBoost||compactRing?'tuck':['tuck','layout','twist'][index%3];record.figures.push(type);samples.push(await game.figure(type));
-    if(isAirshowBoost){samples.push(...await game.advance(240,'age',.75));record.figures.push('layout');samples.push(await game.figure('layout'));}
-    samples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
-    const beforeOpen=await game.read();assert.equal(beforeOpen.state,'fly');record.pendingBeforeOpen=beforeOpen.routine.pending;
+    const type=compactRing||easyChain?'tuck':boosted?'pike':Object.keys(FIGURES)[index%6];record.figures.push(type);samples.push(await game.figure(type));
+    if(boosted||easyChain){const second=easyChain?'twist':'corkscrew';samples.push(...await game.advance(240,'age',easyChain?.75:.95));record.figures.push(second);samples.push(await game.figure(second));}
+    samples.push(...await game.advance(240,'remaining',.58));
+    const beforeOpen=await game.read();assert.equal(beforeOpen.state,'fly');record.pendingBeforeAutoOpen=beforeOpen.routine.pending;
     assert(beforeOpen.routine.pending.trickScore>0,'visible sustained figures never earned provisional points');
-    record.openRequestedAt=beforeOpen.age;record.openRemaining=beforeOpen.duration-beforeOpen.age;
-    assert(record.openRemaining>=.45,'the skilled protocol crossed the promised safety boundary');
-    samples.push(await game.openBody());
   }
   samples.push(...await game.advance(300,'land'));const caught=await game.read();
   // A final grip may already have entered the result screen. Its geometry and
   // bar index must still identify an actual contact rather than a warp.
   checkBank(launch.before,caught,`${game.character}/${launch.flight.show.id}/${index}`);
   record.physical=validatePhysical(samples,'successful show transfer');record.measuredRotation=measuredTurns(samples.filter(s=>s.state==='fly'));
+  record.actualBodyAxes=measuredBodyAxes(samples.filter(s=>s.state==='fly'));
   record.compactness=samples.filter(s=>s.state==='fly').map(s=>(distance(s.joints.hips[0],s.joints.ankles[0])+distance(s.joints.hips[1],s.joints.ankles[1]))/2);
   record.bank=caught.show.lastBank;record.after=caught;
-  if(record.figures.length){for(const type of new Set(record.figures))assert(record.bank.figures.includes(type),`the real ${type} was not qualified/banked`);}
+  assert.equal(caught.routine.autoOpen,true,'the main experience silently switched to harder Manual');
+  if(record.figures.length){assert(samples.some(s=>s.routine.autoOpenTriggered),'Flow never opened the chosen routine');for(const type of new Set(record.figures))assert(record.bank.figures.includes(type),`the real ${type} was not qualified/banked`);}
   else assert.equal(record.bank.figures.length,0,'a simple open flight received an unrequested figure');
   return record;
 }
@@ -51,6 +52,7 @@ try{
   for(const character of['marc','claire']){
     const game=await suite.open(character,true);
     try{
+      assert.equal((await game.read()).routine.autoOpen,true,'a fresh player does not start in accessible Flow');
       if(!focusedShow){
       const basic={kind:'first show without mandatory aerial QTE',character,flights:[]};suite.report.runs.push(basic);
       await game.start('marina');basic.start=await game.capture('basic-start');
@@ -85,6 +87,7 @@ try{
           suite.report.failures.push(`${character}/${show.id}: ${error.message}`);console.error(`EXPERIENCE ${character}/${show.id}: ${error.message}`);
         }
       }
+      if(!focusedShow){const banked=new Set(suite.report.runs.filter(r=>r.character===character&&r.kind==='expressive finished show').flatMap(r=>r.flights.flatMap(f=>f.bank.figures)));for(const type of Object.keys(FIGURES))assert(banked.has(type),`${character} never physically landed the new ${type}`);}
       assert.deepEqual(await game.legacy(),LEGACY_RECORDS,'new show statistics overwrote historical records');assert.deepEqual(game.errors,[]);
     }catch(error){suite.report.failures.push(`${character}: ${error.message}`);suite.report.runs.push({kind:'failure',character,status:'FAIL',error:error.message,last:await game.read(),frame:await game.capture('FAIL').catch(()=>null)});}
     finally{await game.context.close();}

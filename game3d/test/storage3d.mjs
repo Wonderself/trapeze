@@ -17,25 +17,28 @@ const rendering = section('const NAME_MAX = 20;', '/* ── world leaderboard s
   section('function refreshBest()', 'function refreshMute()') +
   section('function renderBoard(', 'function refreshBoard()') +
   section('function refreshDaily()', 'function enterMenu()');
+const flowSetting=section('function refreshAutoOpen()', "$('autoOpenBtn')?.addEventListener");
 const element = () => ({ innerHTML: '', textContent: '', attributes: {}, firstChild: { nodeType: 3, textContent: 'Daily' },
   setAttribute(name,value) { this.attributes[name]=value; }, classList: { add() {}, remove() {} }, querySelectorAll: () => [] });
 const seed=20261129,now=Date.parse('2026-11-29T12:00:00Z'),dailyKey='ts3d_show_daily_v1';
 class FixtureDate extends Date { constructor(...args) { super(...(args.length?args:[now])); } }
 const daily=(scores={'marina:0':700},day=seed)=>JSON.stringify({version:1,d:day,scores});
-function read(data = {}, blocked = false, selection={selectedShow:'marina',selectedVariant:0}) {
-  const values={...data},button=element();
+function read(data = {}, blocked = false, selection={selectedShow:'marina',selectedVariant:0},setFlow=undefined) {
+  const values={...data},button=element(),flowButton=element();
   const context = vm.createContext({
-    Date:FixtureDate,G:selection,Node:{TEXT_NODE:3},$:id=>{assert.equal(id,'dailyBtn');return button;},
+    Date:FixtureDate,G:{mode:'menu',...selection},AIR:{},Node:{TEXT_NODE:3},$:id=>{if(id==='autoOpenBtn')return flowButton;assert.equal(id,'dailyBtn');return button;},
     localStorage: { getItem(key) { if (blocked) throw new Error('blocked'); return values[key] ?? null; },
       setItem(key,value) { if(blocked)throw new Error('blocked');values[key]=String(value); } },
     ui: { best: element(), dailyBest: element() },
     WORLD_ICON: ['C', 'J', 'B', 'S'], MEDAL_ICON: ['.', 'B', 'S', 'G', 'D'],
     netConfigured: () => false,
+    renderShowHUD(){},showUI:{menu(){}},PROGRAMME:{definitions:()=>[],progress:()=>({})},
   });
-  vm.runInContext(readers + '\nlet REC = loadRec(); let BOARD = loadBoard();\n' + rendering, context);
+  vm.runInContext(readers + '\nlet REC = loadRec(); let BOARD = loadBoard();\n' + rendering+flowSetting, context);
+  vm.runInContext(setFlow===undefined?'refreshAutoOpen();':`setAutoOpen(${!!setFlow});`,context);
   vm.runInContext('refreshBest(); renderBoard(ui.best, -1); refreshDaily();', context);
   return {...JSON.parse(vm.runInContext('JSON.stringify({ rec: REC, board: BOARD, daily: loadDaily(), html: ui.best.innerHTML })', context)),
-    storage:values,dailyLabel:button.firstChild.textContent,dailyAria:button.attributes['aria-label']};
+    storage:values,dailyLabel:button.firstChild.textContent,dailyAria:button.attributes['aria-label'],flowPressed:flowButton.attributes['aria-pressed']};
 }
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log(`PASS ${name}`); };
@@ -43,7 +46,7 @@ check('valid records and legacy initials survive unchanged', () => {
   const board = [{ i: 'ACE', s: 1250, m: 3, l: 1 }, { i: 'SUPER CHAMPION', s: 500, m: 1, l: 0 }];
   const legacy=JSON.stringify({d:seed,s:9900});
   const result = read({ ts3d_high: '1250', ts3d_combo: '12', ts3d_medals: '[1,2,3,4]', ts3d_mute: '1', ts3d_reducefx: '1', ts3d_board: JSON.stringify(board), ts3d_daily:legacy,[dailyKey]:daily() });
-  assert.deepEqual(result.rec, { high: 1250, combo: 12, medals: [1,2,3,4], mute: true, reduceFx: true });
+  assert.deepEqual(result.rec, { high: 1250, combo: 12, medals: [1,2,3,4], mute: true, reduceFx: true,autoOpen:true });
   assert.deepEqual(result.board, board);
   assert.deepEqual(result.daily, { d: seed, s: 700 });
   assert.equal(result.storage.ts3d_daily,legacy,'the old global Daily record must remain byte-for-byte intact');
@@ -101,5 +104,14 @@ check('malformed Daily containers use a safe empty record',()=>{
   for(const value of [null,[],true,1,'bad',{d:seed,scores:null},{d:seed,scores:[]},{d:String(seed),scores:{'marina:0':700}}]){
     assert.equal(read({[dailyKey]:JSON.stringify(value)}).daily,null);
   }
+});
+check('Flow defaults on, manual setting reloads and only its own key is written',()=>{
+  assert.equal(read().rec.autoOpen,true);assert.equal(read().flowPressed,'true');
+  const original={ts3d_high:'12345',ts3d_combo:'12',ts3d_medals:'[3,2,1,0]',ts3d_board:'[]',ts3d_daily:'legacy bytes',ts3d_show_daily_v1:daily(),ts3d_show_progress_v1:'progress bytes'};
+  const off=read(original,false,undefined,false);assert.equal(off.rec.autoOpen,false);assert.equal(off.flowPressed,'false');
+  assert.deepEqual(off.storage,{...original,ts3d_autoopen:'0'},'the setting cannot rewrite records or show progress');
+  assert.equal(read(off.storage).rec.autoOpen,false);
+  const on=read(off.storage,false,undefined,true);assert.equal(on.flowPressed,'true');assert.deepEqual(on.storage,{...original,ts3d_autoopen:'1'});
+  assert.equal(read(original,true).rec.autoOpen,true,'blocked storage keeps the easy default');
 });
 console.log(`${passed} storage/menu checks passed`);

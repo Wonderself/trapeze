@@ -1,5 +1,6 @@
 export const SHOW_PROGRESS_KEY='ts3d_show_progress_v1';
-const STYLES=['tuck','layout','twist'],MAX_SCORE=1_000_000_000;
+export const SHOW_STYLES=Object.freeze(['tuck','layout','twist','pike','star','corkscrew']);
+const STYLES=SHOW_STYLES,MAX_SCORE=1_000_000_000;
 const copy=value=>JSON.parse(JSON.stringify(value));
 const count=value=>Number.isFinite(Number(value))?Math.max(0,Math.min(MAX_SCORE,Math.floor(Number(value)))):0;
 const variantIndex=value=>((count(value)%3)+3)%3;
@@ -15,7 +16,7 @@ export const SHOW_DEFINITIONS=freeze([
     objectives:[{id:'finish',label:'Finish the show',target:8},{id:'styles',label:'Land 2 styles',target:2},{id:'combo',label:'Link 2 styles in one flight',target:2}],
     variants:[variant([15],[18,20],{},.45),variant([16],[16,19],{14:.16,15:-.12,16:.08,19:-.18},.55),variant([19],[15,20],{13:-.10,14:.14,16:-.12,19:.15},.65)]},
   {id:'regatta',name:'REGATTA',startIndex:26,endIndex:36,transfers:10,environment:'regatta',
-    objectives:[{id:'finish',label:'Finish the show',target:10},{id:'styles',label:'Land all 3 styles',target:3},{id:'rings',label:'Bank 2 rings',target:2}],
+    objectives:[{id:'finish',label:'Finish the show',target:10},{id:'styles',label:'Land 3 styles',target:3},{id:'rings',label:'Bank 2 rings',target:2}],
     variants:[variant([27,33],[30,35,36],{29:.12,31:-.18},.65),variant([28,32],[29,34,36],{27:-.12,31:.14,34:-.12},.70),variant([28,34],[28,32,36],{27:.10,31:-.18,33:.14},.80)]},
 ]);
 

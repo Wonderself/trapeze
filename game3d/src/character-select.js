@@ -30,7 +30,7 @@ function renderPortraits(canvases) {
     renderer.setPixelRatio(1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = .98;
     renderer.setClearColor(0x000000,0);
     // Broad studio reflections support the same PBR skin/cloth used in play.
     // Direct cast shadows would exaggerate small nose/lip relief in a close-up.
@@ -58,7 +58,7 @@ function renderPortraits(canvases) {
         ? hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*size,0))
         : rig?.body ? rig.body.localToWorld(rawFocus) : rawFocus;
       const scale = hero.userData.portraitScale || 1;
-      const frameHeight = .74 * size * scale;
+      const frameHeight = .68 * size * scale;
       const width = 640, height = 800;
       const camera = new THREE.PerspectiveCamera(24,width/height,.1,10);
       const distance = frameHeight/(2*Math.tan(THREE.MathUtils.degToRad(12)));
@@ -67,11 +67,11 @@ function renderPortraits(canvases) {
       const scene = new THREE.Scene();
       scene.environment = environment.texture;
       scene.add(hero);
-      scene.add(new THREE.HemisphereLight(0xfff4e9,0x293c61,.3));
-      const key = new THREE.RectAreaLight(0xffe7d2,3.2,2.0,2.5);
+      scene.add(new THREE.HemisphereLight(0xfff4e9,0x293c61,.16));
+      const key = new THREE.RectAreaLight(0xffece0,3.8,2.0,2.5);
       key.position.copy(focus).add(new THREE.Vector3(-2.4,1.1,2.0));
       key.lookAt(focus);scene.add(key);
-      const fill = new THREE.RectAreaLight(0xc6d7e4,.4,3,3);
+      const fill = new THREE.RectAreaLight(0xc6d7e4,.48,3,3);
       fill.position.copy(focus).add(new THREE.Vector3(2,.4,2.2));
       fill.lookAt(focus);scene.add(fill);
       const rim = new THREE.DirectionalLight(char==='claire'?0xffb39b:0x91d5ef,.8);

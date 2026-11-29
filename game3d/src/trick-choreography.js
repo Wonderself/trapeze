@@ -9,7 +9,7 @@ const scalarFields=['lift','hipShift','spine','shoulderLift','elbowBias','yaw','
   'pelvisTwist','spineTwist','anchor','handGrip','reachIntent'];
 const pairFields=['thighs','knees','ankles','hipAbduction','hipTurnout'];
 
-export const FIGURE_TYPES=Object.freeze(['tuck','layout','twist']);
+export const FIGURE_TYPES=Object.freeze(['tuck','layout','twist','pike','star','corkscrew']);
 const figureType=context=>context.figure?.type||(['open','opening'].includes(context.figure?.phase)
   ?(context.openingPose||context.figure?.openingPose)?.figureType:null);
 export const hasFigure=context=>FIGURE_TYPES.includes(figureType(context))&&context.figure?.phase!=='none';
@@ -49,7 +49,7 @@ function shoulder(pose,index){
     finite(pose.hipShift)-tx*Math.sin(p)+zz*Math.cos(p)];
 }
 
-function openingHands(pose,source,target,u){
+export function interpolateHandsAroundShoulders(pose,source,target,u){
   const from=source.actualHands||source.hands||target.hands;
   if(u<=0)return from.map(hand=>[...hand]);
   if(u>=1)return target.hands.map(hand=>[...hand]);
@@ -70,47 +70,90 @@ function openingHands(pose,source,target,u){
   });
 }
 
+function rayHand(pose,index,direction,radius=.76){
+  const origin=shoulder(pose,index),length=Math.max(.001,Math.hypot(...direction));
+  return origin.map((v,i)=>v+radius*direction[i]/length);
+}
+
+function towardFeet(pose,index,radius=.77){
+  const h=pose.thighs[index],k=pose.knees[index],side=index?1:-1;
+  const foot=[side*.16,.17+pose.lift-.46*Math.cos(h)-.42*Math.cos(h+k)-.07,
+    pose.hipShift+.46*Math.sin(h)+.42*Math.sin(h+k)+.07];
+  const origin=shoulder(pose,index);
+  return rayHand(pose,index,foot.map((v,i)=>v-origin[i]),radius);
+}
+
 function workingPose(base,figure){
   let pose=copy(base);const type=figure.type;
   const direction=Math.sign(finite(figure.rates?.twist,finite(figure.twistRate,1)))||1;
+  // This is muscular follow-through tied to actual turn progress, not another
+  // rotation and not a timer that silently finishes the player's figure.
+  const cycle=type==='twist'||type==='star'||type==='corkscrew'
+    ?finite(figure.twist,finite(figure.progress)*Math.PI*2)
+    :finite(figure.pitch,finite(figure.progress)*Math.PI*2);
+  const wave=Math.sin(cycle),echo=Math.sin(cycle-.35);
+  const fold=clamp(finite(figure.fold,type==='tuck'?1:0));
   pose.anchor=0;pose.handGrip=0;pose.reachIntent=0;
   pose.hipAbduction=pair(.035);pose.hipTurnout=pair(.025);
   pose.pelvisTwist=0;pose.spineTwist=0;
   if(type==='layout'){
-    // A long arch is shared between the hip and ribcage. Knees stay supple;
-    // the arms sweep beside the trunk rather than impersonating a loose tuck.
-    pose.lift=-.015;pose.hipShift=-.034;pose.spine=.115;
-    pose.thighs=pair(-.15);pose.knees=pair(-.075);pose.ankles=pair(.22);
-    pose.shoulderLift=-.018;pose.elbowBias=-.12;
-    pose.hands=[hand(pose,-1,2.75,.775,.34),hand(pose,1,2.75,.775,.34)];
-    pose.headPitch=-.075;pose.headYaw=.10;
+    pose.lift=-.015;pose.hipShift=-.030-.008*wave;pose.spine=.105+.025*wave;
+    pose.thighs=pair(-.12+.045*echo);pose.knees=pair(-.145-.04*wave);pose.ankles=pair(.19-.035*echo);
+    pose.shoulderLift=-.018+.007*wave;pose.elbowBias=-.12;
+    pose.hands=[hand(pose,-1,2.70+.045*wave,.765,.34),hand(pose,1,2.76+.045*echo,.765,.34)];
+    pose.headPitch=-.075;pose.headYaw=.08;
   }else if(type==='twist'){
-    // Shoulders initiate the screw, pelvis follows; the primary full rotation
-    // is supplied separately by figure.twist. These small offsets are local.
-    pose.lift=-.012;pose.hipShift=-.012;pose.spine=-.035;
-    pose.thighs=pair(.035);pose.knees=pair(-.13);pose.ankles=pair(.18);
-    pose.pelvisTwist=-.055*direction;pose.spineTwist=.145*direction;
-    pose.hipAbduction=pair(.022);pose.hipTurnout=pair(.035);
-    pose.shoulderLift=.008;pose.elbowBias=.20;
-    pose.hands=direction>0?[[-.16,.77,.27],[.23,1.27,.20]]:[[-.23,1.27,.20],[.16,.77,.27]];
+    pose.lift=-.012;pose.hipShift=-.012;pose.spine=-.055-.02*wave;
+    pose.thighs=pair(.08+.035*echo);pose.knees=pair(-.22-.045*wave);pose.ankles=pair(.14+.03*echo);
+    pose.pelvisTwist=(-.055-.018*wave)*direction;pose.spineTwist=(.145+.035*echo)*direction;
+    pose.hipAbduction=pair(.025);pose.hipTurnout=pair(.035);
+    pose.shoulderLift=.008+.008*wave;pose.elbowBias=.20;
+    pose.hands=direction>0?[[-.16,.77+.055*wave,.27],[.23,1.27-.045*echo,.20]]:[[-.23,1.27-.045*echo,.20],[.16,.77+.055*wave,.27]];
     pose.headPitch=-.035;pose.headYaw=-.12*direction;
+  }else if(type==='pike'){
+    // A pike folds the hip; it must not inherit tuck's folded knees merely
+    // because the controller reports a contraction of .65.
+    pose.lift=.008;pose.hipShift=.045;pose.spine=-.28-.035*wave;
+    pose.thighs=pair(1.20+.50*fold+.055*wave);pose.knees=pair(-.22-.06*echo);pose.ankles=pair(.17+.025*wave);
+    pose.hipAbduction=pair(.045);pose.hipTurnout=pair(.015);
+    pose.shoulderLift=.012;pose.elbowBias=.06;
+    pose.hands=[towardFeet(pose,0),towardFeet(pose,1)];
+    pose.headPitch=.065;pose.headYaw=.015;
+  }else if(type==='star'){
+    pose.lift=-.008;pose.hipShift=-.012;pose.spine=.01-.025*wave;
+    pose.thighs=pair(.12+.04*echo);pose.knees=pair(-.24-.045*wave);pose.ankles=pair(.12+.025*echo);
+    pose.hipAbduction=pair(1.08+.055*wave);pose.hipTurnout=pair(.14);
+    pose.shoulderLift=.012;pose.elbowBias=-.08;
+    pose.hands=[rayHand(pose,0,[-1,.13+.06*wave,.055],.76),rayHand(pose,1,[1,.13+.06*echo,.055],.76)];
+    pose.headPitch=-.035;pose.headYaw=.035;
+  }else if(type==='corkscrew'){
+    pose.lift=.008;pose.hipShift=.04;pose.spine=-.14-.035*wave;
+    pose.thighs=[.45+.85*fold+.09*wave,.45+.85*fold+.09*wave+.025*echo];
+    pose.knees=[-.65-1.18*fold-.10*echo,-.65-1.18*fold-.10*echo-.045*wave];
+    pose.ankles=[.09+.035*echo,.12+.025*wave];
+    pose.hipAbduction=pair(.055);pose.hipTurnout=pair(.045);
+    pose.pelvisTwist=(-.075-.02*echo)*direction;pose.spineTwist=(.20+.04*wave)*direction;
+    pose.shoulderLift=.018;pose.elbowBias=.28;
+    pose.hands=direction>0?[[-.14,.78+.04*wave,.31],[.20,1.13-.05*echo,.23]]:[[-.20,1.13-.05*echo,.23],[.14,.78+.04*wave,.31]];
+    pose.headPitch=.035;pose.headYaw=-.10*direction;
   }else{
     pose.lift=-.012;pose.hipShift=.012;pose.spine=-.055;
-    pose.thighs=pair(.06);pose.knees=pair(-.12);pose.ankles=pair(.14);
-    pose.hands=[hand(pose,-1,.8,.73,.30),hand(pose,1,.8,.73,.30)];
+    pose.thighs=pair(.20);pose.knees=pair(-.48);pose.ankles=pair(.10);
+    pose.hands=[hand(pose,-1,.8,.70,.30),hand(pose,1,.8,.70,.30)];
   }
-  // fold is the controller's continuous physical contraction, including the
-  // interval when a compact flyer changes to another family. Knees come toward
-  // the chest; hands meet the outside of the knees instead of hovering above.
-  const compact=copy(pose);
-  compact.lift=.015;compact.hipShift=.045;compact.spine=-.25;
-  compact.thighs=pair(1.92);compact.knees=pair(-2.31);compact.ankles=pair(.035);
-  compact.hipAbduction=pair(.075);compact.hipTurnout=pair(.025);
-  compact.pelvisTwist=0;compact.spineTwist=0;
-  compact.shoulderLift=.018;compact.elbowBias=.30;
-  compact.hands=[[-.18,.33,.48],[.18,.33,.48]];
-  compact.headPitch=.075;compact.headYaw=.015;
-  pose=blend(compact,pose,clamp(finite(figure.fold,type==='tuck'?1:0)));
+  // Only TUCK's fold means a compact ball. Other types keep their own native
+  // silhouette; snapshots carry a real previous contraction through a change.
+  if(type==='tuck'){
+    const compact=copy(pose);
+    compact.lift=.015;compact.hipShift=.045;compact.spine=-.25-.025*wave;
+    compact.thighs=pair(1.92+.065*wave);compact.knees=pair(-2.27-.075*echo);compact.ankles=pair(.055+.025*wave);
+    compact.hipAbduction=pair(.075);compact.hipTurnout=pair(.025);
+    compact.shoulderLift=.018+.005*echo;compact.elbowBias=.30;
+    const kneeY=.17+compact.lift-.46*Math.cos(compact.thighs[0]),kneeZ=compact.hipShift+.46*Math.sin(compact.thighs[0]);
+    compact.hands=[[-.18,kneeY+.015,kneeZ+.055],[.18,kneeY+.015,kneeZ+.055]];
+    compact.headPitch=.075;compact.headYaw=.015;
+    pose=blend(compact,pose,fold);
+  }
   return pose;
 }
 
@@ -130,13 +173,13 @@ export function applyFigureChoreography(base,context){
   const target=workingPose(base,figure);
   // Starting another figure carries the actual current arms and waist, even
   // halfway through a previous rotation. No limb resets to the launch pose.
-  const entryDuration=figure.type==='layout'?.26:figure.type==='tuck'?.24:.22;
+  const entryDuration=figure.type==='layout'?.30:figure.type==='star'?.32:figure.type==='pike'?.30:figure.type==='tuck'?.28:.26;
   let pose=blend(target,source,smooth(0,entryDuration,age));
   const openingPose=context.openingPose||figure.openingPose;
   if(figure.phase==='opening'||figure.phase==='open'){
     const exit=copy(base);
     exit.spine=-.055;exit.hipShift=.012;exit.shoulderLift=.015;
-    exit.thighs=pair(.06);exit.knees=pair(-.11);exit.ankles=pair(.11);
+    exit.thighs=[...base.thighs];exit.knees=[...base.knees];exit.ankles=[...base.ankles];
     exit.pelvisTwist=0;exit.spineTwist=0;
     exit.hipAbduction=pair(.025);exit.hipTurnout=pair(.015);
     exit.handGrip=0;exit.anchor=base.anchor;
@@ -144,7 +187,7 @@ export function applyFigureChoreography(base,context){
     exit.hands=[hand(exit,-1,.13,.78,.29),hand(exit,1,.13,.78,.29)];
     const from=openingPose||pose,arms=smooth(.12,1,opening);
     pose=blend(exit,from,smooth(0,1,opening),arms,smooth(0,.88,opening),smooth(.045,.96,opening));
-    pose.hands=openingHands(pose,from,exit,arms);
+    pose.hands=interpolateHandsAroundShoulders(pose,from,exit,arms);
     pose.anchor=exit.anchor*smooth(.35,1,opening);
     pose.handGrip=0;
   }

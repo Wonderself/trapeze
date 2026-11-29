@@ -116,7 +116,7 @@ export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=f
 // receiving bar/COM into place; the visible loading phase precedes this set.
 export function launchProfile(encounter=null,effort=0){
  const type=encounter?.type||'swing',power=bounded(effort,0,1),monkey=type==='monkey';
- const minAir=monkey?1.90+.20*power:1.20+.40*power;
+ const minAir=monkey?2.60+.15*power:1.95+.35*power;
  return {type,minAir,maxAir:minAir+.18,preferredAir:minAir+.025,maxImpulse:monkey?17:14,maxSideImpulse:monkey?14:12,maxVy:monkey?15:13,minGrip:monkey?.28:.20,loadTime:.025,effort:power};
 }
 export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0,encounter=null,effort=0}) {
@@ -157,12 +157,18 @@ export function bodyInertia(tuck = 0, scale = 1) {
 
 // Measured native forms. The aerial motors are powered game assists, but their
 // momentum passed into physical capture uses each shape's actual pitch inertia.
+const TUCK_INERTIA=[.3326656118,.2842938051,.2396667845,.1907317739,.1399817644];
+const FIGURE_INERTIA={layout:.2653323585,twist:.3065070996,pike:.1807409705,corkscrew:.2549538670};
+const AIR_BODY_INERTIA=[[0,.35363352],[.25/2.3,.29920],[.5/2.3,.29150],[.85/2.3,.29426],[1.2/2.3,.30090],[1.7/2.3,.30916],[2.05/2.3,.34883],[1,.35363352]];
 export function figureInertia(figure,scale=1){
  const opening=bounded(figure?.opening??1,0,1),q=bounded(figure?.fold||0,0,1),type=figure?.type;
- const values=[.3326656118,.2842938051,.2396667845,.1907317739,.1373120409];
  const index=Math.min(3,Math.floor(q*4)),t=q*4-index;
- const folded=type==='tuck'?values[index]+(values[index+1]-values[index])*t:type==='layout'?.2670252531:type==='twist'?.3023882250:.35363352;
- return (folded*(1-opening)+.35363352*opening)*scale*scale;
+ const folded=type==='tuck'?TUCK_INERTIA[index]+(TUCK_INERTIA[index+1]-TUCK_INERTIA[index])*t:type==='star'?.19718848+(.34040514-.19718848)*Math.sin(figure.twist||0)**2:(FIGURE_INERTIA[type]??.35363352);
+ // Measured loose knees/arms soften the ordinary aerial shape; reaching
+ // lengthens it again. These fractions scale with the real flight duration.
+ const u=bounded((figure?.flightT||0)/Math.max(.01,figure?.duration||1),0,1);let normal=AIR_BODY_INERTIA[AIR_BODY_INERTIA.length-1][1];
+ for(let i=1;i<AIR_BODY_INERTIA.length;i++)if(u<=AIR_BODY_INERTIA[i][0]){const a=AIR_BODY_INERTIA[i-1],b=AIR_BODY_INERTIA[i],v=bounded((u-a[0])/(b[0]-a[0]),0,1),smooth=v*v*(3-2*v);normal=a[1]+(b[1]-a[1])*smooth;break;}
+ return (folded*(1-opening)+normal*opening)*scale*scale;
 }
 
 // Athlete-controlled posture preparation. The reaction torque acts on the

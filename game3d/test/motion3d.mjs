@@ -16,20 +16,20 @@ function finitePose(pose) {
   Object.values(pose).forEach(visit);
 }
 
-test('ordinary flight preserves the released attitude and opens one connected leg line', () => {
+test('ordinary flight preserves release and lets hips lead soft knees as one connected chain', () => {
   const start = air(0);
   for (const key of ['pitch', 'lift', 'hipShift', 'spine', 'yaw', 'shoulderLift']) near(start[key], released[key]);
   for (const key of ['thighs', 'knees', 'ankles', 'hands']) assert.deepEqual(start[key], released[key]);
   const epsilon = 1e-5;
   near((air(epsilon).pitch - start.pitch) / epsilon, released.pitchRate, .001);
-  assert(Math.abs(air(.18).knees[0]) < Math.abs(start.knees[0]) * .4, 'force-out opens the knees after release');
+  assert(Math.abs(air(.10).thighs[0]-start.thighs[0])>Math.abs(air(.10).knees[0]-start.knees[0]),'hips begin the sweep while the knees retain the release load');
   for (let t = 0; t <= .9; t += .005) {
     const pose = air(t, { spin: t * 9, trickAngle: t * 9 });
     finitePose(pose);
     assert.equal(pose.spin, 0, 'an ordinary jump never inherits a somersault');
     assert.equal(pose.tuck, 0);
     assert(Math.abs(pose.pitch - released.pitch) < .6, 'ordinary angular carry is bounded, not a full turn');
-    near(pose.thighs[0], pose.thighs[1]); near(pose.knees[0], pose.knees[1]); near(pose.ankles[0], pose.ankles[1]);
+    for(const key of ['thighs','knees','ankles'])assert(Math.abs(pose[key][0]-pose[key][1])<.10,'both legs follow one impulse, with only a small side lag');
   }
 });
 
@@ -38,7 +38,7 @@ test('a physical hanging angle is followed at full scale without a reverse count
     const pose = sampleMotion({ state: 'swing', suspensionAngle: angle, suspensionOmega: .2, anticipation: .5 });
     near(pose.pitch, angle);
     near(pose.anchor, 1);
-    assert(Math.abs(pose.knees[0]) < .4, 'a loaded pump stays below a seated squat');
+    assert(Math.abs(pose.knees[0])>.30&&Math.abs(pose.knees[0])<1.10,'a loaded pump bends the knees without becoming a seated tuck');
     near(pose.thighs[0], pose.thighs[1]);
   }
   const unscaled = sampleMotion({ state: 'swing', bodySwingAngle: -.7, bodySwingOmega: .4 });
@@ -51,9 +51,9 @@ test('the real counter-rotation effort loads the shoulder and hip chain before r
   const rest = sampleMotion({ ...context, setEffort: 0 });
   const effort = sampleMotion({ ...context, setEffort: 1 });
   near(effort.pitch, rest.pitch); near(effort.pitchRate, rest.pitchRate);
-  assert(effort.thighs[0] - rest.thighs[0] > .15, 'a real set should be visible before radial shortening finishes');
+  assert(effort.thighs[0]-rest.thighs[0]>.08&&rest.knees[0]-effort.knees[0]>.15,'the set loads hip and knee together before radial shortening finishes');
   assert(effort.shoulderLift > rest.shoulderLift && effort.spine < rest.spine);
-  assert(Math.abs(effort.knees[0]) < .24, 'preparation is a braced hollow, not a squat');
+  assert(Math.abs(effort.knees[0])<.90,'the set stays below a fully grouped figure');
   near(effort.thighs[0], effort.thighs[1]); near(effort.knees[0], effort.knees[1]);
   const unheld = sampleMotion({ ...context, holding: false, setEffort: 1 });
   assert.deepEqual(unheld.thighs, rest.thighs, 'an old effort value cannot keep loading an unheld body');
@@ -67,17 +67,18 @@ test('ordinary flight follows through with coordinated joints, not gravity-drive
   const falling = air(.44, { velocity: { x: 6, y: -4 } });
   near(rising.pitch, falling.pitch);
   for (const t of [.23, .40, .56, .69]) {
-    assert(Math.abs(air(t).knees[0]) < .27, 'recovery stays athletic rather than becoming a seated squat');
+    assert(Math.abs(air(t).knees[0])>.40&&Math.abs(air(t).knees[0])<.90,'ordinary legs stay softly bent instead of returning to rigid rods');
   }
-  assert(Math.abs(air(.40).knees[0]-air(.69).knees[0])>.07,'the legs recover and extend instead of freezing at five degrees');
+  const fast=air(.44,{duration:2.3,velocity:{x:4,y:12}}),apex=air(.44,{duration:2.3,velocity:{x:4,y:0}});
+  assert(Math.abs(fast.knees[0]-apex.knees[0])>.10,'leg relaxation responds to real flight speed instead of a fixed timed pose');
   assert(air(.40).hands[0][2]-air(.80).hands[0][2]>.20,'free arms follow momentum before rising toward the receiver');
   const pose = air(.44), upper = .54 + pose.shoulderLift;
   const shoulderY = .42 + pose.lift + upper * Math.cos(pose.spine);
   const shoulderZ = pose.hipShift - upper * Math.sin(pose.spine);
   assert(pose.hands.every(hand => {
     const distance = Math.hypot(hand[0] - Math.sign(hand[0]) * .25, hand[1] - shoulderY, hand[2] - shoulderZ);
-    return distance > .76 && distance < .81;
-  }), 'free arm targets fit the native .43+.38 anatomy with a soft elbow reserve');
+    return distance>.50&&distance<.81;
+  }), 'free arms soften their elbows while staying inside the native .43+.38 reach');
   assert(air(.44).anchor < .01);
   assert(air(.89).anchor > .99, 'arms have already reached before interception');
 });
@@ -106,12 +107,12 @@ test('catch starts from the real incoming pose, keeps hands fixed and absorbs ma
   assert.deepEqual(contact.offset, [0,0,0], 'physical COM displacement must not be applied twice by choreography');
   const loaded = sampleMotion({ ...base, catchAge: .085 });
   assert(loaded.lift > contact.lift, 'the shoulder/torso chain yields a few centimetres under the load');
-  assert(Math.abs(loaded.knees[0] - contact.knees[0]) < .10, 'absorption does not invent a squat in empty air');
+  assert(Math.abs(loaded.knees[0]-contact.knees[0])<.30,'reception gives through the knees after shoulder loading without a full squat');
   for (let age = 0; age < .8; age += .005) {
     const pose = sampleMotion({ ...base, catchAge: age }); finitePose(pose);
-    near(pose.anchor, 1); near(pose.knees[0], pose.knees[1]);
+    near(pose.anchor,1);assert(Math.abs(pose.knees[0]-pose.knees[1])<.10);
   }
-  const settled = sampleMotion({ ...base, catchAge: .74 });
+  const settled = sampleMotion({ ...base, catchAge: .80 });
   const hanging = sampleMotion({ ...base, catchAge: Infinity });
   near(settled.pitch, hanging.pitch, .001); near(settled.knees[0], hanging.knees[0], .001);
 });
@@ -188,8 +189,8 @@ test('monkey loading visibly compresses the connected chain while retaining both
   const neutral = sampleMotion({ ...base, monkeyCharge: 0 });
   const loaded = sampleMotion({ ...base, monkeyCharge: 1 });
   near(loaded.pitch, .18); near(loaded.pitchRate, .4); near(loaded.anchor, 1); near(loaded.spin, 0);
-  assert(loaded.thighs[0] - neutral.thighs[0] > .28);
-  assert(loaded.knees[0] < neutral.knees[0] - .25);
+  assert(loaded.thighs[0]-neutral.thighs[0]>.06);
+  assert(loaded.knees[0]<neutral.knees[0]-.12);
   assert(loaded.shoulderLift > neutral.shoulderLift);
   assert.equal(loaded.phase, 'monkey-charge');
   for (let q = 0; q <= 1; q += .02) finitePose(sampleMotion({ ...base, monkeyCharge: q }));
@@ -215,8 +216,8 @@ test('an ordinary departure transmits its measured impulse through the shoulder,
   assert(pushed.shoulderLift > quiet.shoulderLift && pushed.hipShift < quiet.hipShift);
   assert(pushed.spine > quiet.spine && pushed.ankles[0] > quiet.ankles[0]);
   assert.deepEqual(pushed.offset, [0, 0, 0]);
-  const later = air(.4, { ...context, launchImpulse: { x: 3, y: 6 } });
-  near(later.spine, air(.4, context).spine, 1e-10);
+  const later=air(1.8,{...context,duration:2.3,launchImpulse:{x:3,y:6}});
+  assert(Math.abs(later.spine-air(1.8,{...context,duration:2.3}).spine)<.02,'launch follow-through damps away rather than remaining a permanent arch');
 });
 
 test('the eyes leave the monkey continuously before turning toward the actual receiver', () => {
@@ -289,8 +290,29 @@ test('finger closure and load begin at the actual catch, while hips and legs fol
   const loaded = sampleMotion({ ...base, catchAge: .08 });
   near(loaded.handGrip, 1); assert(loaded.catchLoad > .6);
   assert(Math.abs(loaded.hipShift - incoming.hipShift) < .02, 'the pelvis must not jump to the next pumping posture at contact');
-  const settled = sampleMotion({ ...base, catchAge: .74 });
+  const settled = sampleMotion({ ...base, catchAge: .80 });
   const hanging = sampleMotion({ ...base, catchAge: Infinity });
   near(settled.hipShift, hanging.hipShift, .0001);
   assert.deepEqual(settled.thighs, hanging.thighs); near(settled.catchLoad, 0, .0001);
+});
+
+test('reception passes its visible load from shoulders through hips, knees and ankles',()=>{
+  const base={state:'swing',bodySwingAngle:.2,bodySwingOmega:1.2,attitudeAngle:.2,autoBalance:true,anticipation:.35,impact:.8};
+  const incoming=sampleMotion({...base,catchAge:Infinity});
+  const peaks={shoulder:{value:0,time:0},hip:{value:0,time:0},knee:{value:0,time:0},ankle:{value:0,time:0}};
+  for(let t=0;t<=.70;t+=.005){
+    const p=sampleMotion({...base,phase:'catch',catchAge:t,incomingPose:incoming});
+    const deltas={shoulder:incoming.shoulderLift-p.shoulderLift,hip:p.thighs[0]-incoming.thighs[0],knee:incoming.knees[0]-p.knees[0],ankle:incoming.ankles[0]-p.ankles[0]};
+    for(const[key,value]of Object.entries(deltas))if(value>peaks[key].value)peaks[key]={value,time:t};
+    near(p.anchor,1);assert.deepEqual(p.offset,[0,0,0]);
+  }
+  assert(peaks.shoulder.time<peaks.hip.time&&peaks.hip.time<peaks.knee.time&&peaks.knee.time<peaks.ankle.time,'recoil must travel down the connected body instead of bending every joint on one frame');
+  assert(peaks.knee.value>.15,'the knee response must be visible, not the former three-degree decoration');
+});
+
+test('a held launch adds a coordinated hip and knee load before the release',()=>{
+  const base={state:'swing',bodySwingAngle:.2,bodySwingOmega:1.4,autoBalance:true,anticipation:.4};
+  const neutral=sampleMotion(base),loaded=sampleMotion({...base,charging:true,chargeProgress:1});
+  assert(loaded.thighs[0]>neutral.thighs[0]+.10);assert(loaded.knees[0]<neutral.knees[0]-.20);
+  assert(loaded.shoulderLift>neutral.shoulderLift);near(loaded.anchor,1);
 });

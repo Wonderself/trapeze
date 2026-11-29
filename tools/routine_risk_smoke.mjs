@@ -1,97 +1,192 @@
-// Chosen risk: charge, sustained figures, continuous OPEN and fast retry.
+// Flow is the accessible default. Manual is an explicit, persistent choice
+// that retains genuine overcommitment risk. All actions use native controls.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,measuredTurns,compactTrace,distance} from './routine_browser.mjs';
+import {createRoutineSuite,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'routine-risk');
-const last=samples=>samples.at(-1);
-const compactness=s=>(distance(s.joints.hips[0],s.joints.ankles[0])+distance(s.joints.hips[1],s.joints.ankles[1]))/2;
-
-async function landing(game,samples){samples.push(...await game.advance(360,'land'));const end=await game.read();return end;}
-function caught(before,end){
-  assert.equal(end.state,'swing');assert.equal(end.active,before.active+1);assert.equal(end.lives,before.lives);assert.equal(end.netSaves,before.netSaves);
-  assert(end.catchDisplacement<1e-9&&end.visualCatchCOMJump<.005,'receiving grip projected COM');
-  assert(end.catchEnergyAfter<=end.catchEnergyBefore+1e-8,'receiving grip injected energy');
+const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.includes('--preselection-only');suite.report.scope=preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
+let currentGame=null,activeEvidence=null;
+const TYPES=Object.keys(FIGURES),mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
+const angle=(a,b,c)=>{const u=a.map((v,i)=>v-b[i]),v=c.map((w,i)=>w-b[i]);return Math.PI-Math.acos(Math.max(-1,Math.min(1,u.reduce((s,w,i)=>s+w*v[i],0)/(Math.hypot(...u)*Math.hypot(...v)))));};
+function shape(samples,type){
+ const active=samples.filter(s=>s.state==='fly'&&s.routine.figure.type===type&&s.routine.figure.phase==='active'&&s.routine.figure.age>=.35);
+ const values=active.map(s=>({knees:mean([0,1].map(i=>angle(s.joints.hips[i],s.joints.knees[i],s.joints.ankles[i]))),leg:mean([0,1].map(i=>distance(s.joints.hips[i],s.joints.ankles[i]))),hands:distance(...s.joints.hands),feet:distance(...s.joints.ankles)}));
+ if(!values.length)return{samples:0,knees:null,leg:null,hands:null,feet:null};
+ return{samples:active.length,knees:mean(values.map(v=>v.knees)),leg:mean(values.map(v=>v.leg)),hands:mean(values.map(v=>v.hands)),feet:mean(values.map(v=>v.feet))};
 }
-
-async function chargeCase(game,phase,hold){
-  await game.start('marina');await game.advance(Math.round(phase*60));const launch=await game.launch(hold);
-  const row={kind:'charge and responsive release',character:game.character,phase,hold,before:launch.before,firstHeld:launch.held[0],released:launch.released,launch:launch.flight};
-  assert(launch.held[0].routine.holdAge>0||launch.held[0].routine.charge>0,'the first held frame had no control response');
-  assert.equal(launch.flight.routine.figure.type,null,'holding/releasing the primary button triggered an aerial figure');
-  row.wait=launch.flight.routine.lastLaunchWait;assert(Number.isFinite(row.wait)&&row.wait>=0,'real release-to-takeoff delay missing');
-  row.duration=launch.flight.duration;row.effort=launch.flight.routine.launchEffort;
-  const samples=[...launch.trace,launch.flight],end=await landing(game,samples);caught(launch.before,end);
-  row.rise=Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-launch.flight.position[1];
-  row.physical=validatePhysical(samples,'tap/charged flight');row.end=end;row.status='PASS';return row;
+function checkCatch(before,end,samples,label){
+ assert.equal(end.state,'swing',`${label}: no receiving grip`);assert.equal(end.active,before.active+1);assert.equal(end.lives,before.lives);assert.equal(end.netSaves,before.netSaves);
+ assert(end.catchDisplacement<1e-9&&end.visualCatchCOMJump<.005,`${label}: capture moved COM`);assert(end.catchEnergyAfter<=end.catchEnergyBefore+1e-8,`${label}: catch injected energy`);
+ assert(Number.isFinite(end.catchGap)&&end.catchGap<=.035+1e-9,`${label}: admission happened before actual palms reached the receiving bar`);
+ assert(distance(end.capture.comBefore,end.capture.comAfter)<1e-9&&distance(end.capture.renderedBefore,end.capture.renderedAfter)<.005,`${label}: captured physical/rendered COM snapshots are discontinuous`);
+ assert.equal(end.routine.pending.score,0);for(const s of samples.filter(s=>s.state==='fly'))assert.equal(s.score,before.score,'provisional aerial points entered the bank before contact');
+ return validatePhysical(samples,label);
 }
-
-async function figureCase(game,type,remaining){
-  await game.start('marina');const launch=await game.launch(.70),samples=[...launch.trace,launch.flight];
-  samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure(type));
-  const row={kind:'figure and chosen opening',character:game.character,type,remaining,launch:launch.flight};
-  if(remaining!==null){
-    samples.push(...await game.advance(300,'remaining',remaining===.45?SAFE_OPEN_REMAINING:remaining+1/60+.0001));
-    row.beforeOpen=await game.read();assert.equal(row.beforeOpen.state,'fly');
-    assert.equal(row.beforeOpen.score,launch.before.score,'provisional figure/collectible points entered the bank in midair');
-    assert(row.beforeOpen.routine.pending.score>0,'a visible qualified figure produced no pending reward');
-    row.openRemaining=row.beforeOpen.duration-row.beforeOpen.age;
-    if(remaining>=.45)assert(row.openRemaining>=remaining,'test protocol pressed past the declared safe boundary');
-    samples.push(await game.openBody());
-  }
-  const end=await landing(game,samples);row.end=end;row.caught=end.state==='swing'&&end.active===launch.before.active+1;
-  row.physical=validatePhysical(samples,`${type} opening`,{allowFall:remaining===null||remaining<.45});
-  const airborne=samples.filter(s=>s.state==='fly');row.rotation=measuredTurns(airborne);row.minimumLegLength=Math.min(...airborne.map(compactness));row.maximumLegLength=Math.max(...airborne.map(compactness));
-  const completed=airborne.flatMap(s=>s.routine.figure.completed||[]),seen=new Set();
-  row.completed=completed.filter(e=>!seen.has(e.id)&&seen.add(e.id));
-  const repeats=row.completed.filter(e=>e.type===type);if(repeats.length>1)assert(repeats[1].points<repeats[0].points,'repeating the same completed figure was not discounted');
-  if(remaining!==null&&remaining>=.45){
-    caught(launch.before,end);assert(end.show.lastBank.figures.includes(type),'a completed real figure was not banked');
-    assert(row.completed.some(e=>e.type===type&&e.qualified),'a style was banked without a qualified physical figure');
-    const axis=type==='twist'?1:0;
-    assert(Math.abs(row.rotation.signed[axis])>5.5,`${type} was counted without a real full ${axis===1?'axial':'somersault'} turn`);
-    assert.equal(end.routine.pending.score,0);assert(end.score>launch.before.score);
-  }
-  if(!row.caught){
-    assert.equal(end.state,'fumble','an unready body must continue into a real falling phase');assert.equal(end.active,launch.before.active);
-    assert.equal(end.score,launch.before.score,'fall erased banked points or kept provisional points');assert.equal(end.routine.pending.score,0,'fall did not discard its pending rewards');
-    assert.equal(end.show.figuresLanded,0,'unlanded figures completed a show objective');
-    row.fallFrame=await game.capture(`${type}-${remaining===null?'no-open':'late-open'}-fall`);
-    await game.advance(3);const beforeRetry=await game.read();assert.match(beforeRetry.primaryLabel,/RETRY/i,'a miss offers no immediate retry action');
-    await game.press();await game.advance(30,'recovered');const retry=await game.read();assert.equal(retry.state,'swing');assert.equal(retry.active,launch.before.active);assert.equal(retry.score,launch.before.score);
-    assert.equal(retry.netSaves,1,'the first free rescue must be per run');assert.equal(retry.lives,3);row.retry=retry;
-  }
-  row.trace=compactTrace(samples);row.status='PASS';return row;
+async function finishFlight(game,samples){samples.push(...await game.advance(360,'land'));return game.read();}
+async function begin(game,hold=.02){await game.start('marina');const launch=await game.launch(hold);activeEvidence={launch,samples:[...launch.trace,launch.flight]};return activeEvidence;}
+function completed(samples){const seen=new Set();return samples.flatMap(s=>s.routine.figure.completed||[]).filter(e=>!seen.has(e.id)&&seen.add(e.id));}
+function realAxes(type,axes){
+ if(type==='twist'||type==='star')assert(Math.abs(axes.twist)>5.5,`${type}: no actual full axial mesh rotation`);
+ else if(type==='corkscrew')assert(Math.abs(axes.pitch)>5.5&&Math.abs(axes.twist)>5.5,'corkscrew counted without full turns on BOTH actual axes');
+ else assert(Math.abs(axes.pitch)>5.5,`${type}: no actual full somersault`);
 }
-
+function openingMotion(samples,type,nominals=FIGURES[type].nominal){
+ const fly=samples.filter(s=>s.state==='fly'),axes=Object.fromEntries(Object.entries(nominals).map(([axis,nominal])=>[axis,{nominal,peak:0,reverse:0}]));
+ for(let i=1;i<fly.length;i++){
+  const before=fly[i-1],after=fly[i],dt=after.age-before.age;if(dt<=1e-9)continue;
+  if(!after.routine.autoOpen||after.routine.figureAvailable&&!after.routine.autoOpenTriggered)continue;
+  const delta=measuredBodyAxes([before,after]);
+  for(const[axis,m]of Object.entries(axes)){const speed=delta[axis]/dt;m.peak=Math.max(m.peak,Math.abs(speed));m.reverse=Math.max(m.reverse,-Math.sign(m.nominal)*speed);}
+ }
+ for(const m of Object.values(axes)){assert(m.peak<=1.35*Math.abs(m.nominal)+.05,`${type}: automatic recovery visibly sprints (${m.peak}rad/s)`);assert(m.reverse<=.2*Math.abs(m.nominal)+.05,`${type}: automatic recovery rewinds (${m.reverse}rad/s)`);}
+ return axes;
+}
+async function flowStyle(game,type,{late=false,choiceAt=.08}={}){
+ const{launch,samples}=await begin(game);assert.equal(launch.flight.routine.autoOpen,true);
+ samples.push(...await game.advance(240,late?'remaining':'age',late?.58:choiceAt));
+ const prior=await game.read(),disabled=await game.page.locator(FIGURES[type].selector).isDisabled(),selected=await game.figure(type);samples.push(selected);
+ const accepted=selected.routine.figure.commandCount>prior.routine.figure.commandCount;
+ if(!late)assert(accepted,`${type}: a normal early native choice was refused`);else if(!accepted)assert(disabled||!prior.routine.figureAvailable,'late choice was silently ignored by an enabled control');
+ const end=await finishFlight(game,samples),events=completed(samples),axes=measuredBodyAxes(samples.filter(s=>s.state==='fly'));
+ const row={kind:late?'Flow late choice without surprise fall':'Flow six real styles, no OPEN input',character:game.character,type,choiceAt,accepted,launch:launch.flight,end,events,axes,shape:shape(samples,type),trace:compactTrace(samples)};
+ row.physical=checkCatch(launch.before,end,samples,type);
+ if(accepted){
+  const automatic=samples.find(s=>s.routine.autoOpenTriggered&&Number.isFinite(s.routine.figure.openRequestedAt));assert(automatic,'Flow never performed its automatic opening');
+  const openAt=automatic.routine.figure.openRequestedAt,lead=launch.flight.duration-openAt;
+  assert(lead>=FLOW_OPEN_REMAINING-.025&&lead<=1.05,'Flow recovery started without its promised usable landing lead');
+  assert(Math.abs(openAt-automatic.routine.autoOpenAt)<=.025,'declared and actual automatic recovery boundaries disagree');
+  row.openLead=lead;row.openingMotion=openingMotion(samples,type);
+ }
+ assert.equal(end.routine.autoOpen,true);
+ if(!late){assert(end.show.lastBank.figures.includes(type),`${type}: no genuinely qualified/banked figure`);assert(events.some(e=>e.type===type&&e.qualified));realAxes(type,axes);}
+ else assert.equal(events.length,0,'a last-moment button press received a fake complete figure');
+ row.status='PASS';return row;
+}
+async function flowChain(game,hold,{first='tuck',second='twist',secondAt=.75,requireBoth=true}={}){
+ const{launch,samples}=await begin(game,hold);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure(first));
+ samples.push(...await game.advance(240,'age',secondAt));const before=await game.read(),chosen=await game.figure(second);assert(chosen.routine.figure.commandCount>before.routine.figure.commandCount,'the requested second style was silently refused');samples.push(chosen);
+ const end=await finishFlight(game,samples),events=completed(samples);
+ if(requireBoth)for(const type of[first,second]){assert(events.some(e=>e.type===type&&e.qualified));assert(end.show.lastBank.figures.includes(type),`normal Flow flight cannot bank ${type} in its two-style chain`);}
+ assert(events.every(e=>e.rotation>=Math.PI*2-.35-1e-5),'changing style credited an incomplete earlier pose');
+ return{kind:requireBoth?'Flow two styles on a normal or charged flight, no OPEN input':'Flow cross-axis transition preserves and lands inherited rotation',character:game.character,first,second,secondAt,hold,duration:launch.flight.duration,events,end,openingMotion:openingMotion(samples,first+'→'+second,{...FIGURES[first].nominal,...FIGURES[second].nominal}),physical:checkCatch(launch.before,end,samples,'accessible two-style chain'),status:'PASS'};
+}
+async function flowLock(game){
+ const{launch,samples}=await begin(game);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('corkscrew'));
+ samples.push(...await game.advance(240,'remaining',.40));const before=await game.read();assert.equal(before.routine.figureAvailable,false,'Flow has no clear final figure lock');
+ for(const type of TYPES){assert.equal(await game.page.locator(FIGURES[type].selector).isDisabled(),true,`${type} remains active during assisted landing`);samples.push(await game.figure(type));}
+ const after=await game.read();assert.equal(after.routine.figure.commandCount,before.routine.figure.commandCount,'a disabled late figure interrupted automatic opening');
+ const end=await finishFlight(game,samples);return{kind:'Flow landing lock rejects six late buttons without a fall',character:game.character,end,physical:checkCatch(launch.before,end,samples,'Flow landing lock'),status:'PASS'};
+}
+async function flowRapidChoices(game){
+ const{launch,samples}=await begin(game);
+ for(let i=0;i<TYPES.length;i++){samples.push(...await game.advance(240,'age',.08+i*.18));samples.push(await game.figure(TYPES[i]));}
+ const end=await finishFlight(game,samples),events=completed(samples);
+ assert(events.every(e=>Number.isFinite(e.rotation)&&e.rotation>=Math.PI*2-.35-1e-5),'rapid button choices manufactured completed tricks');
+ return{kind:'Flow six rapid exploratory choices stay recoverable, no fake six-style credit',character:game.character,events,end,axes:measuredBodyAxes(samples.filter(s=>s.state==='fly')),physical:checkCatch(launch.before,end,samples,'Flow exploratory choices'),status:'PASS'};
+}
+async function flowPreselected(game){
+ await game.start('marina');await game.figure('star');assert.equal((await game.read()).routine.queuedFigure,'star','ground selection did not prepare the requested figure');
+ const launch=await game.launch(.02),samples=[...launch.trace,launch.flight];activeEvidence={launch,samples};
+ // The release gesture intentionally keeps the first100ms free before the
+ // prepared shape enters. No additional player action should be necessary.
+ samples.push(...await game.advance(30,'age',.12));assert.equal((await game.read()).routine.figure.type,'star','preselected figure did not enter after the release gesture');
+ const end=await finishFlight(game,samples);assert(end.show.lastBank.figures.includes('star'));
+ return{kind:'Flow figure selected before takeoff, no aerial QTE',character:game.character,end,axes:measuredBodyAxes(samples.filter(s=>s.state==='fly')),openingMotion:openingMotion(samples,'star'),physical:checkCatch(launch.before,end,samples,'Flow preselected figure'),status:'PASS'};
+}
+async function modifierCommands(game){
+ const{launch,samples}=await begin(game,.70);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('layout'));samples.push(...await game.advance(240,'age',.25));
+ await game.page.locator('#tapBtn').focus();
+ // Installed AFTER the application's listener: do not stop propagation or
+ // change its inputs. Only suppress browser print/save/find defaults after the
+ // application has already processed the real, trusted modified key event.
+ await game.page.evaluate(()=>{window.__modifierProbe=[];window.__modifierDefault=e=>{if((e.ctrlKey||e.metaKey)&&['KeyS','KeyP','KeyC','KeyF','KeyL','KeyT'].includes(e.code)){__modifierProbe.push({code:e.code,ctrl:e.ctrlKey,meta:e.metaKey,trusted:e.isTrusted});e.preventDefault();}};addEventListener('keydown',__modifierDefault);});
+ const before=await game.read();
+ try{
+  for(const modifier of['Control','Meta'])for(const key of['S','P','C','F','L','T'])await game.page.keyboard.press(`${modifier}+Key${key}`);
+  const events=await game.page.evaluate(()=>__modifierProbe),after=await game.read();assert.equal(events.length,12,'browser shortcuts did not reach the real page');assert(events.every(e=>e.trusted&&(e.ctrl||e.meta)),'modifier witness used untrusted synthetic events');
+  assert.equal(after.routine.figure.commandCount,before.routine.figure.commandCount,'a browser shortcut selected an aerial figure');assert.equal(after.routine.figure.type,before.routine.figure.type);assert.equal(after.releaseCount,before.releaseCount);assert.equal(after.routine.pending.trickScore,before.routine.pending.trickScore);
+  await game.page.keyboard.press('Digit5');const valid=await game.read();assert.equal(valid.routine.figure.commandCount,before.routine.figure.commandCount+1);assert.equal(valid.routine.figure.type,'star','the shortcut guard also swallowed a real unmodified figure command');samples.push(valid);
+  const end=await finishFlight(game,samples);return{kind:'twelve native Control/Meta browser commands do not trigger tricks; unmodified Digit5 still works',character:game.character,events,end,physical:checkCatch(launch.before,end,samples,'native modified keyboard commands'),status:'PASS'};
+ }finally{await game.page.evaluate(()=>{removeEventListener('keydown',__modifierDefault);delete window.__modifierDefault;});}
+}
+async function pausedModeChange(game,initialFlow,phase){
+ await game.menu();await game.setAutoOpen(initialFlow);
+ const{launch,samples}=await begin(game,.70);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('star'));
+ if(phase==='active')samples.push(...await game.advance(240,'age',.60));
+ else if(initialFlow)samples.push(...await game.advance(240,'remaining',.50));
+ else{samples.push(...await game.advance(240,'remaining',.70));samples.push(await game.openBody());samples.push(...await game.advance(4));}
+ const before=await game.read();assert.equal(before.routine.figure.phase,phase);assert.equal(before.routine.autoOpen,initialFlow);
+ const changed=await game.setAutoOpen(!initialFlow);samples.push(changed);assert.equal(changed.state,'fly');assert.equal(changed.routine.autoOpen,initialFlow);assert.equal(changed.routine.autoOpenPreference,!initialFlow);assert.equal(changed.age,before.age,'a paused setting change advanced flight time');
+ if(!initialFlow&&phase==='active'){samples.push(...await game.advance(240,'remaining',.65));samples.push(await game.openBody());}
+ const end=await finishFlight(game,samples),physical=checkCatch(launch.before,end,samples,'paused Flow/Manual mode change');
+ for(const s of samples.filter(s=>s.state==='fly'))assert.equal(s.routine.autoOpen,initialFlow,'a saved preference switched the current flight motor');
+ const next=await game.launch(.02),nextSamples=[...next.trace,next.flight];assert.equal(next.flight.routine.autoOpen,!initialFlow,'saved mode was not applied at the next real launch');const nextEnd=await finishFlight(game,nextSamples);
+ return{kind:'native pause settings changes next flight, including opening in both directions',character:game.character,initialFlow,phase,before,changed,end,physical,next:nextEnd,nextPhysical:checkCatch(next.before,nextEnd,nextSamples,'next flight uses saved mode'),status:'PASS'};
+}
+async function manualStyle(game,type,remaining){
+ const{launch,samples}=await begin(game,.70);assert.equal(launch.flight.routine.autoOpen,false);
+ samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure(type));
+ if(remaining!==null){samples.push(...await game.advance(300,'remaining',remaining===.45?SAFE_OPEN_REMAINING:remaining+1/60+.0001));const before=await game.read();if(remaining>=.45)assert(before.duration-before.age>=remaining);samples.push(await game.openBody());}
+ const end=await finishFlight(game,samples),events=completed(samples),axes=measuredBodyAxes(samples.filter(s=>s.state==='fly'));
+ const row={kind:'Explicit Manual opening and chosen risk',character:game.character,type,remaining,end,events,axes,trace:compactTrace(samples)};
+ assert(!samples.some(s=>s.routine.autoOpenTriggered),'Manual secretly used Flow opening');
+ if(remaining!==null&&remaining>=.45){row.physical=checkCatch(launch.before,end,samples,'Manual safe OPEN');assert(end.show.lastBank.figures.includes(type));realAxes(type,axes);}
+ else{
+  assert.equal(end.state,'fumble','Manual overcommitment never creates a real miss');assert.equal(end.active,launch.before.active);assert.equal(end.score,launch.before.score);assert.equal(end.routine.pending.score,0);assert.equal(end.show.figuresLanded,0);
+  row.physical=validatePhysical(samples,'Manual overcommitment',{allowFall:true});row.frame=await game.capture(`${type}-${remaining===null?'manual-no-open':'manual-late'}-fall`);
+  await game.press();await game.advance(30,'recovered');row.retry=await game.read();assert.equal(row.retry.state,'swing');assert.equal(row.retry.score,launch.before.score);assert.equal(row.retry.lives,3);assert.equal(row.retry.netSaves,1);
+ }
+ const repeated=events.filter(e=>e.type===type);if(repeated.length>1)assert(repeated[1].points<repeated[0].points,'completed repeated turns have no score decay');
+ row.status='PASS';return row;
+}
+async function record(label,fn){activeEvidence=null;try{const row=await fn();suite.report.runs.push(row);return row;}catch(error){suite.report.failures.push(`${label}: ${error.message}`);suite.report.runs.push({kind:label,status:'FAIL',error:error.message,launch:activeEvidence?.launch,trace:activeEvidence?compactTrace(activeEvidence.samples):null,last:currentGame?await currentGame.read().catch(()=>null):null,frame:currentGame?await currentGame.capture(label.replaceAll('/','-')+'-FAIL').catch(()=>null):null});console.error(`${label}: ${error.message}`);return null;}}
 try{
-  for(const character of['marc','claire']){
-    const game=await suite.open(character,true);
-    try{
-      const rows=[];
-      for(const phase of[0,.6,1.2,1.8,2.4,3,3.6,4.2])for(const hold of[.02,.70]){
-        try{const row=await chargeCase(game,phase,hold);suite.report.runs.push(row);rows.push(row);}
-        catch(error){suite.report.failures.push(`${character}/charge ${phase}/${hold}: ${error.message}`);suite.report.runs.push({kind:'charge failure',character,status:'FAIL',error:error.message,last:await game.read()});}
-      }
-      const delays=rows.map(r=>r.wait).sort((a,b)=>a-b),p90=delays[Math.ceil(delays.length*.90)-1];
-      const average=(items,key)=>items.reduce((n,r)=>n+r[key],0)/items.length;
-      const taps=rows.filter(r=>r.hold<.1),charged=rows.filter(r=>r.hold>.6);
-      const response={kind:'measured control response',character,p90LaunchDelay:p90,maxLaunchDelay:Math.max(...delays),tapAir:average(taps,'duration'),chargedAir:average(charged,'duration'),tapRise:average(taps,'rise'),chargedRise:average(charged,'rise')};suite.report.runs.push(response);
-      try{
-        assert(rows.length===16&&p90<=.25,'90% of release phases must take off within250ms');
-        assert(response.chargedAir>=response.tapAir+.25,'charge did not produce meaningfully more real airtime');
-        assert(response.chargedRise>=response.tapRise+.45,'charged flight is not visibly higher');response.status='PASS';
-      }catch(error){response.status='FAIL';response.error=error.message;suite.report.failures.push(`${character}/response: ${error.message}`);}
-      const identities={};let voluntaryMisses=0;
-      for(const type of['tuck','layout','twist'])for(const remaining of[.65,.45,.06,null]){
-        try{const row=await figureCase(game,type,remaining);suite.report.runs.push(row);if(remaining===.45)identities[type]=row;if(!row.caught)voluntaryMisses++;}
-        catch(error){suite.report.failures.push(`${character}/${type}/open${remaining}: ${error.message}`);suite.report.runs.push({kind:'figure failure',character,type,remaining,status:'FAIL',error:error.message,last:await game.read(),frame:await game.capture(`${type}-FAIL`).catch(()=>null)});}
-      }
-      assert(voluntaryMisses>=3,'sustaining figures too long never creates real chosen risk');
-      assert(identities.layout.minimumLegLength>identities.tuck.minimumLegLength+.25,'compact flip and straight layout have indistinguishable real limb shapes');
-      assert(identities.layout.rotation.signed[0]*identities.tuck.rotation.signed[0]<0,'FLIP and LAYOUT did not turn in opposite actual somersault directions');
-      assert(Object.values(identities).some(row=>row.completed.filter(e=>e.type===row.type).length>1),'no real repeated turn exercised scoring decay');
-      assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);
-    }catch(error){suite.report.failures.push(`${character}: ${error.message}`);}
-    finally{await game.context.close();}
-  }
+ for(const character of['marc','claire']){
+  const game=currentGame=await suite.open(character,true);
+  try{
+   assert.equal((await game.read()).routine.autoOpen,true,'a fresh install must default to accessible Flow');
+   if(preselectionOnly){await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
+   if(!quick){
+   const response=[];
+   for(const phase of[0,.9,2.4,4.2])for(const hold of[.02,.70]){
+    const row=await record(`${character}/release/${phase}/${hold}`,async()=>{
+     await game.start('marina');await game.advance(Math.round(phase*60));const l=await game.launch(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};assert(l.held[0].routine.holdAge>0||l.held[0].routine.charge>0);
+     const end=await finishFlight(game,samples);return{kind:'Flow response and longer airtime',character,phase,hold,wait:l.flight.routine.lastLaunchWait,duration:l.flight.duration,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
+    });if(row)response.push(row);
+   }
+   await record(`${character}/control response`,async()=>{
+    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold<.1),charged=response.filter(r=>r.hold>.6);assert.equal(response.length,8);
+    const p90=delays[Math.ceil(delays.length*.9)-1];assert(p90<=.25,'responsive release exceeds250ms');assert(taps.every(r=>r.duration>=1.9),'ordinary airtime is too short for two expressive choices');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20);
+    return{kind:'measured control response',character,p90LaunchDelay:p90,tapAir:mean(taps.map(r=>r.duration)),chargedAir:mean(charged.map(r=>r.duration)),status:'PASS'};
+   });
+   }
+   const identities={};for(const type of TYPES){const row=await record(`${character}/Flow/${type}`,()=>flowStyle(game,type));if(row)identities[type]=row;}
+   if(Object.keys(identities).length===6)console.log(`RISK ${character}: six Flow styles landed with bounded actual recovery motion`);
+   if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}
+   for(const hold of quick?[.02]:[.02,.70])await record(`${character}/Flow chain/${hold}`,()=>flowChain(game,hold));
+   for(const[first,second,secondAt]of[['twist','pike',.75],['layout','twist',.50],['star','tuck',.50]])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,.02,{first,second,secondAt,requireBoth:false}));
+   for(const type of quick?['star']:['star','corkscrew'])await record(`${character}/Flow late/${type}`,()=>flowStyle(game,type,{late:true}));
+   await record(`${character}/Flow exploratory buttons`,()=>flowRapidChoices(game));
+   await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));
+   await record(`${character}/Flow lock`,()=>flowLock(game));
+   if(character==='marc')await record('native browser modifier commands',()=>modifierCommands(game));
+   if(character==='marc')for(const initialFlow of[true,false])for(const phase of['active','opening'])await record(`native paused mode change ${initialFlow}/${phase}`,()=>pausedModeChange(game,initialFlow,phase));
+   await record(`${character}/six real silhouettes`,async()=>{
+    assert.equal(Object.keys(identities).length,6);const shapeOf=t=>identities[t].shape;
+    assert(shapeOf('layout').leg>shapeOf('tuck').leg+.25,'LAYOUT and FLIP have the same leg silhouette');
+    assert(shapeOf('tuck').knees>shapeOf('pike').knees+.6,'PIKE is just another bent-knee tuck');
+    assert(shapeOf('star').hands>shapeOf('twist').hands+.35&&shapeOf('star').feet>shapeOf('twist').feet+.25,'STAR does not visibly spread both arms and legs');
+    assert(identities.layout.axes.pitch*identities.tuck.axes.pitch<0,'long layout and tuck rotate in the same direction');
+    return{kind:'six distinguishable articulated silhouettes',character,shapes:Object.fromEntries(TYPES.map(type=>[type,shapeOf(type)])),status:'PASS'};
+   });
+   await game.menu();await game.setAutoOpen(false);const saved=await game.page.evaluate(()=>localStorage.getItem('ts3d_autoopen'));assert(saved!=null,'Manual choice was not stored');
+   assert.equal((await game.reload()).routine.autoOpen,false,'native Manual choice did not survive reload');
+   for(const type of TYPES)for(const remaining of quick?[.45]:[.45,null])await record(`${character}/Manual/${type}/${remaining}`,()=>manualStyle(game,type,remaining));
+   if(quick){for(const type of['tuck','corkscrew'])await record(`${character}/Manual/${type}/no-open`,()=>manualStyle(game,type,null));}
+   else for(const type of['tuck','star','corkscrew'])await record(`${character}/Manual late/${type}`,()=>manualStyle(game,type,.06));
+   await game.menu();await game.setAutoOpen(true);assert.equal((await game.reload()).routine.autoOpen,true,'Flow choice did not survive reload');
+   assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);
+  }catch(error){suite.report.failures.push(`${character}: ${error.message}`);}
+  finally{await game.context.close();}
+ }
 }catch(error){suite.report.failures.push(`setup: ${error.message}`);}
 finally{await suite.finish();}

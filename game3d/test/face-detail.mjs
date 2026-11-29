@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import heads from '../src/data/human-heads.json' with {type:'json'};
+import hair from '../src/data/human-hair.json' with {type:'json'};
+import {createFaceGeometry} from '../src/face-geometry.js';
+import {createNativeHairGeometry} from '../src/character-detail-geometry.js';
+
+for(const character of['marc','claire'])test(`${character}: facial detail preserves anatomical positions/UVs and coherent morph normals`,()=>{
+ const geometry=createFaceGeometry({female:character==='claire'}),position=geometry.attributes.position;
+ const key=(x,y,z)=>[x,y,z].map(v=>Math.round(v*1e6)).join(',');
+ const originals=new Map(),source=heads.heads[character].positions;
+ for(let i=0;i<source.length;i+=3)if(source[i+1]>=-.205){const k=key(...source.slice(i,i+3));if(!originals.has(k))originals.set(k,[]);originals.get(k).push(heads.uv.slice(i/3*2,i/3*2+2));}
+ const groups=new Map();let maximum=0;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i),k=key(x,y,z);
+  if(y>=-.205){assert(originals.has(k),'native cranium/jaw coordinates changed');const uv=[geometry.attributes.uv.getX(i),geometry.attributes.uv.getY(i)];assert(originals.get(k).some(pair=>Math.hypot(pair[0]-uv[0],pair[1]-uv[1])<1e-6),'native skin UV changed');}
+  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
+  const expression=geometry.morphAttributes.position[1];maximum=Math.max(maximum,Math.hypot(x-expression.getX(i),y-expression.getY(i),z-expression.getZ(i)));
+ }
+ assert(maximum>.002&&maximum<.0035,'expression must remain a tiny local motion');
+ for(const attribute of[geometry.attributes.faceRegion,...geometry.morphAttributes.position,...geometry.morphAttributes.normal])assert([...attribute.array].every(Number.isFinite));
+ for(const normal of geometry.morphAttributes.normal)for(const duplicates of groups.values())for(const i of duplicates){const j=duplicates[0];assert(Math.hypot(normal.getX(i)-normal.getX(j),normal.getY(i)-normal.getY(j),normal.getZ(i)-normal.getZ(j))<1e-5,'blink/expression reopened a UV seam in the normals');}
+ geometry.dispose();
+});
+test('hair shading retains native fitted geometry and UVs for both hairstyles',()=>{
+ for(const character of['marc','claire']){
+  const geometry=createNativeHairGeometry(character),source=hair[character];
+  for(const [name,values]of[['position',source.positions],['uv',source.uv]]){assert.equal(geometry.attributes[name].array.length,values.length);for(let i=0;i<values.length;i++)assert(Math.abs(geometry.attributes[name].array[i]-values[i])<1e-6);}
+  assert([...geometry.attributes.normal.array].every(Number.isFinite));assert([...geometry.morphAttributes.normal[0].array].every(Number.isFinite));geometry.dispose();
+ }
+});

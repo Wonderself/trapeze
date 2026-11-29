@@ -5,31 +5,43 @@ import {FIGURE_TYPES} from '../src/trick-choreography.js';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,COM_Y} from '../src/player.js';
 import {BODY_REST_LENGTH} from '../src/flight.js';
+import {STANCES} from '../src/routine-controller.js';
 
 const near=(a,b,tolerance=1e-8)=>assert(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
 const source=sampleMotion({state:'fly',phase:'rise',flightT:.2,duration:1.6,
   attitudeAngle:-.2,attitudeOmega:.8,velocity:{x:6,y:4},reachAlpha:0});
-const figure=(type,overrides={})=>({type,phase:'active',age:.35,openAge:0,fold:type==='tuck'?1:0,
+const figure=(type,overrides={})=>({type,phase:'active',age:.35,openAge:0,fold:STANCES[type]?.fold||0,
   opening:0,progress:.3,pitch:1.1,twist:type==='twist'?2.3:0,rates:{pitch:5,twist:type==='twist'?7:0},...overrides});
 const pose=(f,extra={})=>sampleMotion({state:'fly',phase:'rise',duration:1.6,flightT:.55,
   velocity:{x:6,y:2},figure:f,figurePose:source,reachAlpha:.8,...extra});
 const shapeKeys=['lift','hipShift','spine','pelvisTwist','spineTwist','shoulderLift','elbowBias','yaw','headPitch','headYaw'];
 const pairs=['thighs','knees','ankles','hipAbduction','hipTurnout'];
 
-test('three figure buttons produce compact, long and genuinely twisting body shapes',()=>{
-  const [tuck,layout,twist]=FIGURE_TYPES.map(type=>pose(figure(type)));
+test('six figure buttons produce distinct compact, long, pike, spread and combined shapes',()=>{
+  const [tuck,layout,twist,pike,star,cork]=FIGURE_TYPES.map(type=>pose(figure(type)));
   assert(tuck.knees[0]<-2&&tuck.thighs[0]>1.4,'tuck folds hips and knees together');
-  assert(layout.knees[0]>-.1&&layout.thighs[0]<-.1&&layout.spine>.1,'layout has a long distributed arch');
+  assert(Math.abs(layout.knees[0])<.23&&Math.abs(layout.thighs[0])<.2&&layout.spine>.08,'layout keeps a long distributed arch');
   assert(twist.spineTwist>.1&&twist.pelvisTwist<-.04,'shoulders and pelvis transfer the twist through the waist');
   assert(Math.abs(twist.hands[0][1]-twist.hands[1][1])>.4,'twist has a visible asymmetric arm set');
-  for(const p of [tuck,layout,twist]){near(p.anchor,0);near(p.handGrip,0);assert.deepEqual(p.offset,[0,0,0]);}
+  assert(pike.thighs[0]>1.4&&Math.abs(pike.knees[0])<.35,'pike folds the hip while keeping the legs long');
+  assert(star.hipAbduction.every(v=>v>1)&&Math.abs(star.hands[0][0]-star.hands[1][0])>1.8,'star really spreads arms and legs');
+  assert(cork.thighs[0]>.65&&Math.abs(cork.knees[0])>.95&&cork.spineTwist>.15,'corkscrew holds a soft compact turn with a shoulder lead');
+  for(const p of [tuck,layout,twist,pike,star,cork]){near(p.anchor,0);near(p.handGrip,0);assert.deepEqual(p.offset,[0,0,0]);}
 });
 
-test('figure stances remain active until the player opens instead of auto-finishing a clip',()=>{
+test('active styles retain their family while the joints respond to actual rotation progress',()=>{
   for(const type of FIGURE_TYPES){
-    const early=pose(figure(type)),held=pose(figure(type,{age:12}));
-    for(const key of pairs)assert.deepEqual(held[key],early[key]);
-    assert.deepEqual(held.hands,early.hands);near(held.anchor,0);
+    const early=pose(figure(type,{progress:.15,pitch:.6,twist:.6})),held=pose(figure(type,{age:12,progress:.65,pitch:3.7,twist:3.7}));
+    near(held.anchor,0);assert.equal(held.figureType,type);
+    assert(Math.abs(held.knees[0]-early.knees[0])>.025||Math.abs(held.spineTwist-early.spineTwist)>.025,'joint follow-through must change during a real turn');
+  }
+});
+
+test('banking a completed turn cannot restart the internal joint cycle',()=>{
+  for(const type of FIGURE_TYPES){
+    const a=pose(figure(type,{progress:.94,pitch:5.94,twist:5.94}));
+    const b=pose(figure(type,{progress:0,pitch:5.94,twist:5.94}));
+    for(const key of [...shapeKeys,...pairs,'hands'])assert.deepEqual(a[key],b[key],'only physical angles drive muscular follow-through');
   }
 });
 
@@ -57,7 +69,7 @@ test('OPEN starts from the real current shape, unfolds legs then arms, and only 
       }
       if(type==='tuck')assert(opened.knees[0]>=lastKnee-1e-8,'tuck cannot fold again while opening');
       lastKnee=opened.knees[0];near(opened.handGrip,0);assert(opened.anchor<=.8);
-      if(opening===1){near(opened.anchor,.8);assert(Math.abs(opened.knees[0])<.15);near(opened.spineTwist,0);near(opened.pelvisTwist,0);}
+      if(opening===1){near(opened.anchor,.8);assert(Math.abs(opened.knees[0])>.40&&Math.abs(opened.knees[0])<.90);near(opened.spineTwist,0);near(opened.pelvisTwist,0);}
     }
   }
 });
@@ -132,7 +144,7 @@ for(const character of ['marc','claire']){
     assert(worstPalm<1e-6,`free hand target exceeds native reach by ${worstPalm}`);
   });
 
-  test(`${character}: all three figure exits reach the real receiver with both unchanged native arms`,()=>{
+  test(`${character}: all six figure exits reach the real receiver with both unchanged native arms`,()=>{
     const hero=createHero(character),scale=hero.userData.skeleton.size;hero.rotation.y=Math.PI/2;
     const pitch=.2,r=BODY_REST_LENGTH*scale,bar={x:4,y:3,z:0};
     const com={x:bar.x+r*Math.sin(pitch),y:bar.y-r*Math.cos(pitch),z:0};

@@ -1,7 +1,7 @@
 // Authored low/high lines, real apertures and water/fast-retry recovery.
 // Show completion/Gold and figure identities have separate acceptance runners.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,LEGACY_RECORDS,validatePhysical,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'encounters');
 let game;
 
@@ -22,15 +22,15 @@ async function lineFlight(index){
     const e=launch.flight.encounter,c=e.monkeyAtLaunch;
     assert(c?.visible&&c.duration>=.16,'boost had no sustained visible monkey contact');
     assert(distance(c.paws[0],c.contactTarget)<=.035&&distance(c.paws[1],c.supportTarget)<=.002,'boost did not begin at actual hand/shoulder and support contacts');
-    assert(launch.flight.duration>=1.80,'the high encounter grants no longer real airtime');
+    assert(launch.flight.duration>=2.60,'the high encounter grants no longer real airtime');
+    row.monkeyFrame=await game.capture(`${before.show.id}-real-monkey-launch`);trace.push(row.monkeyFrame.sample);
   }
   if(boost||precision){
     trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));
-    if(precision){trace.push(...await game.advance(180,'age',.60));row.precisionFrame=await game.capture(`${before.show.id}-compact-ring-${before.active}`);trace.push(row.precisionFrame.sample);}
-    trace.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));trace.push(await game.openBody());
-    if(boost)row.monkeyFrame=await game.capture(`${before.show.id}-monkey`);
+    if(precision){trace.push(...await game.advance(180,'age',launch.flight.duration*.5));row.precisionFrame=await game.capture(`${before.show.id}-compact-ring-${before.active}`);trace.push(row.precisionFrame.sample);}
   }
   trace.push(...await game.advance(360,'land'));const end=await game.read();assert.equal(end.active,before.active+1);assert.equal(end.state,'swing');
+  assert.equal(end.routine.autoOpen,true,'the main encounter route must use accessible Flow');if(boost||precision)assert(trace.some(s=>s.routine.autoOpenTriggered));
   assert.equal(end.lives,3);assert.equal(end.netSaves,0);row.physical=validatePhysical(trace,'authored line');
   const ring=trace.map(s=>s.encounter?.lastRing).find(r=>r?.bar===before.active);
   if(ring){row.ring=checkRing(ring);if(ring.passed){assert(end.routine.lastBank.rings.includes(`ring:${ring.id}`),'geometric ring passage was not banked at the real receiving grip');assert.equal(end.show.ringsBanked,before.show.ringsBanked+1);}}
@@ -59,7 +59,8 @@ async function authoredRoutes(){
 
 async function recovery(){
   const run={kind:'chosen misses, watchable shark sequence and fast retry',character:'marc',cycles:[]};suite.report.runs.push(run);
-  await game.start('marina');await lineFlight(0);const banked=(await game.read()).score;assert(banked>0,'recovery fixture needs already banked points');
+  await game.menu();await game.setAutoOpen(false);await game.start('marina');
+  const opening=await game.launch(.02);await game.advance(360,'land');const banked=(await game.read()).score;assert(banked>opening.before.score,'recovery fixture needs already banked points');
   for(let index=0;index<5;index++){
     const before=await game.read(),launch=await game.launch(.70),trace=[...launch.trace,launch.flight];
     trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));trace.push(...await game.advance(360,'land'));
@@ -88,7 +89,7 @@ async function recovery(){
   }
   const warm=run.cycles[1].resources;for(const cycle of run.cycles.slice(2))for(const key of['sceneObjects','meshes'])assert.equal(cycle.resources[key],warm[key],`recovery allocated new ${key}`);
   for(const key of['geometries','textures'])assert.equal(run.cycles[4].resources[key],run.cycles[3].resources[key],`${key} did not plateau after first completed recovery/game-over/replay branches`);
-  run.status='PASS';
+  await game.menu();await game.setAutoOpen(true);run.status='PASS';
 }
 
 try{

@@ -2,20 +2,32 @@
 
 ## Direction actuelle
 
-La demande du **29 novembre 2026** rejette la boucle précédente et autorise une
-refonte complète. La boucle courante est **maintenir JUMP → relâcher → choisir
-une figure → OPEN → réception**. Un simple tap lance un vol plus court ; une
-charge donne plus de hauteur et de temps. Le départ reste assisté et borné,
-sans attente silencieuse de plusieurs secondes. Le vol ordinaire reste ouvert
-et peut réceptionner sans action supplémentaire : il n'y a plus de QTE GRAB.
+La nouvelle demande du **29 novembre 2026 à 11 h 54 UTC** veut avant tout un
+jeu de figures aériennes accessible, des mouvements nettement plus naturels et
+des personnages 3D beaucoup plus soignés. Elle remplace la priorité précédente
+au risque manuel. **FLOW / Auto-open est activé par défaut** : le joueur dose
+JUMP, relâche et compose ses figures ; le corps se déploie automatiquement avant
+la réception. OPEN reste disponible volontairement. Désactiver Auto-open dans
+les réglages conserve le contrôle manuel et ses vrais risques. Le réglage est
+persisté séparément, sans effacer les records historiques ou les étoiles.
 
-Trois commandes composables sont disponibles : **FLIP** (groupé), **LAYOUT**
-(salto tendu), **TWIST** (vrille longitudinale 3D). La posture se maintient tant
-que le joueur ne change pas de figure ou ne demande pas OPEN. OPEN freine et
-réoriente progressivement, sans remettre l'angle à zéro ; trop tard ou absent,
-il peut réellement faire rater. Les figures doivent être distinguables dans
-une vidéo, avec préparation, impulsion, déploiement et absorption articulés.
-Les aides angulaires sont assumées comme aides de jeu, pas comme de la mocap.
+Six commandes composables : **FLIP** (groupé), **LAYOUT** (tendu), **TWIST**
+(vrille axiale), **PIKE** (carpé), **STAR** (écart en rotation axiale) et **CORK**
+(salto avec vrille sur les deux axes). Seules les vraies figures réalisées
+rapportent des points ; une pression rapide sans mouvement qualifié ne suffit
+pas. Le corps reste balistique et les deux paumes doivent réellement atteindre
+la barre. Les vols plus longs donnent de la place aux enchaînements.
+
+La priorité visuelle est la continuité du corps : genoux et coudes souples,
+transmission épaules → bassin → genoux → chevilles, vraie préparation puis
+absorption à la prise, six silhouettes reconnaissables et transitions sans
+reset de pose. Ne pas faire tourner une posture figée comme un mannequin.
+Les surfaces des articulations et des vêtements suivent leurs vrais os ; les
+visages et cheveux restent ceux des modèles 3D jouables. Vérifier les gros plans
+et surtout des vidéos continues, pas seulement les chiffres d'un test.
+L'ouverture doit freiner naturellement, sans accélération brutale pour forcer
+un tour supplémentaire. Les éléments de support qui cachent le personnage
+peuvent s'effacer en rendu, sans déplacer la physique ou la barre de réception.
 
 Un seul jeu propose trois spectacles courts : MARINA (6 traversées), AIRSHOW
 (8) et REGATTA (10), trois variantes chacun. Terminer et réussir les deux
@@ -84,7 +96,7 @@ réglages secondaires restent accessibles uniquement sur demande.
 
 - Source du jeu : `game3d/src/` et `game3d/index.html`. Interface anglaise.
 - Cadeau pour Marc & Claire : échec généreux, récupération après la scène d'eau, commandes lisibles.
-- Boucle centrale : charger → lâcher → composer → ouvrir → rattraper. Une action principale et trois figures.
+- Boucle centrale : charger → lâcher → composer → ouvrir → rattraper. Une action principale et six figures.
 - Cible mobile, avec un décor lisible, une caméra adaptée et peu de draw calls.
 - Conserver `window.__game`, l’architecture modulaire et les sauvegardes `ts3d_*`.
 - Les anciennes variantes restent récupérables dans Git ; elles ne sont plus

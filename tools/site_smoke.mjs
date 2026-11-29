@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
 
 const site=path.resolve(process.argv[2]||'_site'),screenshotIndex=process.argv.indexOf('--screenshots');
 const screenshots=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
@@ -10,7 +10,7 @@ const viewports=[{width:320,height:568,touch:true},{width:390,height:844,touch:t
 const viewportCases=quickMenu?[{width:1280,height:600,touch:false}]:viewports;
 const additional=[{width:1280,height:600},{width:1024,height:600},{width:960,height:540},{width:800,height:600},{width:768,height:1024},{width:568,height:320},{width:1280,height:800},
  {width:390,height:844,safe:{top:47,right:0,bottom:34,left:0}},{width:844,height:390,safe:{top:0,right:44,bottom:21,left:44}}];
-const profiles=[...viewports,...additional],actions=['#flipBtn','#layoutBtn','#twistBtn','#tapBtn'];
+const profiles=[...viewports,...additional],styles=Object.keys(FIGURES),actions=[...Object.values(FIGURES).map(value=>value.selector),'#tapBtn'];
 const quickProfiles=profiles;
 const aliases=['2d/','2d/index.html','3d/','3d/index.html','3d/showcase.html','showcase.html','trapeze-stars-v1.html','trapeze-stars-v2.html','trapeze-city-v3.html'];
 const board=JSON.stringify(Array.from({length:10},(_,i)=>({i:`PLAYER ${i+1}`,s:10000-i*500,m:2,l:0})));
@@ -45,7 +45,8 @@ async function menuLayout(game,show,p,{capture=false}={}){
    brief:document.getElementById('showGoalBrief').innerText,selected:[...document.querySelectorAll('#showChoices [aria-pressed="true"]')].map(b=>b.dataset.show),hint:document.querySelector('.control-brief').innerText,words:document.getElementById('menu').innerText.trim().split(/\s+/).length,sheetOpen:document.getElementById('settingsDialog').open};
  });
  assert.deepEqual(data.selected,[show.id],'show selection is not reflected in its pressed state');assert(data.brief.startsWith(`${show.end-show.start} catches`),`${show.id} preview has the wrong length`);
- assert(/HOLD.*RELEASE/.test(data.hint)&&data.hint.includes('OPEN'),'the routine has no concise visible introduction');
+ assert(/HOLD.*RELEASE/.test(data.hint)&&data.hint.includes('FLOW')&&data.hint.includes('OPEN'),'the default Flow routine has no concise visible introduction');
+ if(show.id==='regatta')assert(data.brief.includes('Land 3 styles')&&!data.brief.includes('all 3'),'Regatta must accept any three of six styles');
  if(data.clipped.length||data.collisions)fail(`menu ${show.id}/${suffix(p)} clipped or overlapping: ${JSON.stringify(data)}`);
  if(data.words>48||data.sheetOpen)fail(`menu ${show.id} contains clutter or an open drawer`);
  for(const c of data.controls)if(!c.name?.trim()||c.rect.w<44||c.rect.h<44)fail(`menu target too small/unnamed ${show.id}/${suffix(p)}: ${JSON.stringify(c)}`);
@@ -56,10 +57,15 @@ async function controlLayout(game,label,{all=true}={}){
   const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
   const boxes=selectors.map(selector=>{const e=document.querySelector(selector),s=getComputedStyle(e);return{selector,rect:rect(e),visible:s.display!=='none'&&s.visibility!=='hidden',name:e.getAttribute('aria-label'),keys:e.getAttribute('aria-keyshortcuts'),hint:e.title,label:rect(e.querySelector('.action-label'))}});
   const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-  return{boxes,overlap:boxes.some((a,i)=>boxes.slice(i+1).some(b=>overlap(a.rect,b.rect))),width:innerWidth,height:innerHeight,progress:document.getElementById('runProgress').innerText};
- },all?actions:actions.slice(0,3));
+  const bank=document.querySelector('.trick-bank'),figures=boxes.filter(box=>box.selector!=='#tapBtn'),hud=rect(document.getElementById('hud'));
+  return{boxes,bank:rect(bank),columns:new Set(figures.map(box=>Math.round(box.rect.x))).size,rows:new Set(figures.map(box=>Math.round(box.rect.y))).size,
+   overlap:boxes.some((a,i)=>boxes.slice(i+1).some(b=>overlap(a.rect,b.rect))),hudOverlap:boxes.some(box=>overlap(box.rect,hud)),width:innerWidth,height:innerHeight,progress:document.getElementById('runProgress').innerText};
+ },all?actions:actions.slice(0,styles.length));
  for(const b of data.boxes){const r=b.rect;if(!b.visible||!b.name||!b.keys||!b.hint||r.w<44||r.h<44||r.x<-.5||r.y<-.5||r.x+r.w>data.width+.5||r.y+r.h>data.height+.5||b.label.x<r.x+1||b.label.x+b.label.w>r.x+r.w-1)fail(`flight control ${label}: ${JSON.stringify(b)}`);}
- if(data.overlap)fail(`flight controls overlap ${label}`);assert(/\d+\s*\/\s*\d+/.test(data.progress),'HUD has no numeric finite-show progress');return data;
+ if(data.overlap||data.hudOverlap)fail(`flight controls overlap each other or the score ${label}`);
+ assert.equal(data.columns,3,'the six styles must stay in three columns');assert.equal(data.rows,2,'the six styles must stay in two rows');
+ if(data.width===320)assert(data.bank.w>=174&&data.bank.w<=180,'the six-style dock must leave a separate reachable primary at 320px');
+ assert(/\d+\s*\/\s*\d+/.test(data.progress),'HUD has no numeric finite-show progress');return data;
 }
 async function resultLayout(game,id,p,{capture=false}={}){
  const actual=await game.read();assert(actual.result?.finished&&actual.result.id===id,'results must follow the real final grip');
@@ -77,30 +83,43 @@ async function resultLayout(game,id,p,{capture=false}={}){
  for(let i=0;i<3;i++){const goal=actual.result.objectives[i];assert.equal(rows[i].label,goal.label);assert.equal(rows[i].done,goal.done);assert.equal(rows[i].progress,`${goal.current} / ${goal.target}`);}
  await game.page.locator('#over').evaluate(e=>{e.scrollTop=0});return rows;
 }
-async function transfer(game,{figure=false}={}){
+async function transfer(game,{style=null,manual=false}={}){
  if(!game.touch)await game.page.locator('#tapBtn').focus();
- const launched=await game.launch(.02),trace=[...launched.trace,launched.flight];
+ const launched=await game.launch(style ? .70 : .02),trace=[...launched.trace,launched.flight];
  assert.equal(launched.flight.releaseCount,launched.before.releaseCount+1);assert.equal(launched.flight.routine.figure.type,null,'a tap started an unrequested figure');
  await controlLayout(game,'open-body flight',{all:false});
- if(figure){
-  trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));trace.push(...await game.advance(1));
+ if(style){
+  trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure(style));trace.push(...await game.advance(1));
+  assert.equal((await game.read()).routine.figure.type,style,'native figure selection did not change the actual body style');
   await controlLayout(game,'active figure');assert.equal((await game.page.locator('#tapBtn .action-label').innerText()).trim(),'OPEN','a figure has no visible OPEN action');
-  trace.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
+  if(style==='tuck')await image(game,`figures-active-${suffix(game.page.viewportSize())}${manual?'-manual':''}`);
+  trace.push(...await game.advance(240,'remaining',manual?SAFE_OPEN_REMAINING:FLOW_OPEN_REMAINING+.03));
   const pending=await game.read();assert(pending.routine.pending.trickScore>0,'a real figure earned no provisional points');assert(/AIR/.test(await game.page.locator('#pendingScore').innerText()),'provisional air score is not visible');
-  const opened=await game.openBody();trace.push(opened);assert.equal(opened.routine.figure.phase,'opening','a fresh OPEN did not extend the athlete');
+  const feedback=await game.page.locator(FIGURES[style].selector).evaluate(button=>({bar:Number(button.style.getPropertyValue('--figure-progress')),count:button.querySelector('.figure-count')?.textContent}));
+  assert(feedback.bar>0||pending.routine.figure.completed.some(event=>event.type===style),'the active figure has no visible rotation feedback');
+  if(manual){
+   const opened=await game.openBody();trace.push(opened);assert.equal(opened.routine.figure.phase,'opening','a fresh OPEN did not extend the athlete');assert(!opened.routine.autoOpenTriggered,'manual OPEN was credited to Flow');
+  }else{
+   trace.push(...await game.advance(20,'remaining',FLOW_OPEN_REMAINING-.02));const opened=await game.read();
+   assert(opened.routine.autoOpen&&opened.routine.autoOpenTriggered,'default Flow did not extend the athlete');
+   assert.equal(opened.routine.figure.phase,'opening');assert.equal((await game.page.locator('#tapBtn .action-label').innerText()).trim(),'OPENING');
+   assert.equal(await game.page.locator('.figure-button:disabled').count(),6,'styles remained active during final landing preparation');
+   await controlLayout(game,'automatic opening');
+   if(style==='tuck')await image(game,`figures-opening-${suffix(game.page.viewportSize())}`);
+  }
  }
  trace.push(...await game.advance(300,'land'));const landed=await game.read();
  assert.equal(landed.state,'swing');assert.equal(landed.active,launched.before.active+1);assert.equal(landed.lives,launched.before.lives);assert.equal(landed.netSaves,launched.before.netSaves);assert.equal(landed.routine.pending.score,0,'catch did not bank/clear air points');
  const physical=validatePhysical(trace,'site native transfer'),rotation=measuredTurns(trace.filter(s=>s.state==='fly'));
- if(figure){
-  assert(landed.show.lastBank.figures.includes('tuck'),'landed figure was not banked');assert(rotation.travel>=Math.PI*1.8,'figure counter advanced without a near-full body rotation');
+ if(style){
+  assert(landed.show.lastBank.figures.includes(style),'landed figure was not banked');assert(rotation.travel>=Math.PI*1.8,'figure counter advanced without a near-full body rotation');
   const compact=s=>s.joints.hips.reduce((sum,hip,i)=>sum+distance(hip,s.joints.ankles[i]),0)/2;
-  assert(compact(launched.flight)-Math.min(...trace.filter(s=>s.state==='fly').map(compact))>.08,'FLIP did not fold the actual articulated legs');
+  if(style==='tuck')assert(compact(launched.flight)-Math.min(...trace.filter(s=>s.state==='fly').map(compact))>.08,'FLIP did not fold the actual articulated legs');
  }
- return{from:launched.before.active,to:landed.active,physical,rotation:rotation.travel,figure,bank:landed.show.lastBank};
+ return{from:launched.before.active,to:landed.active,physical,rotation:rotation.travel,style,manual,bank:landed.show.lastBank};
 }
-async function finish(game,show,{firstFigure=false}={}){
- const flights=[];for(let i=0;i<show.end-show.start;i++)flights.push(await transfer(game,{figure:firstFigure&&i===0}));
+async function finish(game,show,{sixStyles=false}={}){
+ const flights=[];for(let i=0;i<show.end-show.start;i++)flights.push(await transfer(game,{style:sixStyles?styles[i%styles.length]:null}));
  const last=await game.read();assert(last.result?.finished);assert.equal(last.show.id,show.id);assert.equal(last.active,show.end);assert.equal(last.show.progress.current,show.end-show.start);assert(last.result.stars>=1);return{flights,result:last.result};
 }
 
@@ -129,7 +148,15 @@ try{
     assert.deepEqual(game.errors,[]);suite.report.runs.push({kind:'responsive programme menus',character:'claire',status:suite.report.failures.length?'FAIL':'PASS',layouts});continue;
    }
    await game.click('#settingsBtn');assert(await page.locator('#settingsDialog').evaluate(e=>e.open));const sound=await page.locator('#muteBtn').getAttribute('aria-pressed');await game.click('#muteBtn');assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),sound);await game.click('#muteBtn');
+   assert.equal(await page.locator('#autoOpenBtn').getAttribute('aria-pressed'),'true','Auto-open must default ON');
+   const autoTarget=await page.locator('#autoOpenBtn').boundingBox();assert(autoTarget?.width>=44&&autoTarget?.height>=44,'Auto-open needs an accessible touch target');
+   await game.click('#controlsDetails summary');assert(/Flow/.test(await page.locator('.controls-guide').innerText()));for(const label of['FLIP','LAYOUT','TWIST','PIKE','STAR','CORK'])assert((await page.locator('.controls-guide').innerText()).includes(label),`optional help omitted ${label}`);await game.click('#controlsDetails summary');
    await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);await game.click('#settingsClose');
+   if(index===viewports.length-1){
+    await game.setAutoOpen(false);assert.equal(await page.locator('#flowBrief').innerText(),'MANUAL OPEN');assert.equal(await page.evaluate(()=>localStorage.getItem('ts3d_autoopen')),'0');
+    assert.equal((await game.reload()).routine.autoOpen,false,'manual preference did not survive a real reload');
+    await game.setAutoOpen(true);assert.equal((await game.reload()).routine.autoOpen,true,'Flow preference did not survive a real reload');
+   }
    await page.keyboard.press('Tab');const focus=await page.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outlineStyle}));assert(focus.tag==='BUTTON'&&focus.outline!=='none','keyboard focus has no visible cue');
    for(const show of SHOWS)await menuLayout(game,show,p,{capture:true});
    if(index===viewports.length-1){
@@ -137,7 +164,7 @@ try{
     const original=await page.evaluate(checksum);for(const extra of additional){await profile(page,extra);for(const show of SHOWS)await menuLayout(game,show,extra,{capture:!extra.safe&&show.id==='marina'});assert.deepEqual(await page.evaluate(checksum),original,'resize recreated the portraits');}await profile(page,p);
    }
    await game.start('marina');await game.advance(1);assert.equal(await page.locator('.pick.claire').getAttribute('aria-pressed'),'true');await controlLayout(game,'initial swing');
-   const completed=await finish(game,SHOWS[0],{firstFigure:true});await resultLayout(game,'marina',p,{capture:true});
+   const completed=await finish(game,SHOWS[0],{sixStyles:true});await resultLayout(game,'marina',p,{capture:true});
    const run={kind:`UI ${suffix(p)}`,character:'claire',status:'PASS',firstShow:completed,programmes:[]};suite.report.runs.push(run);
    if(index===viewports.length-1){
     for(const resultShow of SHOWS){
@@ -145,10 +172,11 @@ try{
      for(const size of profiles){await profile(page,size);await resultLayout(game,resultShow.id,size,{capture:!size.safe&&[320,390,844,1280].includes(size.width)&&[568,844,390,720].includes(size.height)});}
     }
     await profile(page,p);const retryRoute=(await game.read()).show.routeKey;await game.click('#replayBtn');await game.advance(1);assert.equal((await game.read()).show.routeKey,retryRoute,'REPLAY changed the authored route');
-    for(const size of profiles){await profile(page,size);await controlLayout(game,suffix(size));}await profile(page,p);
-    await game.launch(.02);await game.advance(120,'age',.08);await game.figure('tuck');await game.advance(300,'land');const missed=await game.read();assert(['fumble','water'].includes(missed.state),'an unopened figure never exposed RETRY');
+    for(const size of profiles){await profile(page,size);await controlLayout(game,suffix(size));await image(game,`figures-dock-${suffix(size)}`);}await profile(page,p);
+    await game.setAutoOpen(false);run.manualOpen=await transfer(game,{style:'tuck',manual:true});
+    await game.launch(.02);await game.advance(120,'age',.08);await game.figure('tuck');await game.advance(300,'land');const missed=await game.read();assert(['fumble','water'].includes(missed.state),'manual mode without OPEN never exposed RETRY');
     assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'RETRY');const retryBox=await page.locator('#tapBtn').boundingBox();assert(retryBox&&retryBox.width>=44&&retryBox.height>=44);
-    await game.press();await game.advance(30);const retried=await game.read();assert.equal(retried.state,'swing');assert.equal(retried.active,missed.active);assert.equal(retried.routine.pending.score,0,'RETRY retained provisional air points');
+    await game.press();await game.advance(30);const retried=await game.read();assert.equal(retried.state,'swing');assert.equal(retried.active,missed.active);assert.equal(retried.routine.pending.score,0,'RETRY retained provisional air points');await game.setAutoOpen(true);
    }else{await game.click('#replayBtn');await game.advance(1);}
    await game.click('#pauseBtn');assert.equal((await game.read()).mode,'paused');assert(!(await page.locator('#tapBtn').isVisible()));await game.click('#pauseSettingsBtn');await page.keyboard.press('Escape');assert.equal((await game.read()).mode,'paused');await game.click('#resumeBtn');assert.equal((await game.read()).mode,'playing');
    await game.menu();await game.click('#settingsBtn');await game.click('#dailyBtn');await game.advance(1);assert(await page.evaluate(()=>__game.state().mode==='playing'&&__game.daily().active&&!document.getElementById('settingsDialog').open));await game.menu();
@@ -160,6 +188,6 @@ try{
  const sitemap=await readFile(path.join(site,'sitemap.xml'),'utf8');assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]),['https://wonderself.github.io/trapeze/']);
  const manifest=JSON.parse(await readFile(path.join(site,'manifest.json'),'utf8'));assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
  for(const scope of['2d','3d']){const legacy=JSON.parse(await readFile(path.join(site,scope,'manifest.json'),'utf8'));assert.deepEqual([legacy.id,legacy.start_url,legacy.scope],['./','../','../']);}
- suite.report.layoutProfiles=quickMenu?quickProfiles.length:profiles.length;suite.report.programmes=SHOWS.map(s=>s.id);suite.report.aliases=quickMenu?0:aliases.length;
+ suite.report.layoutProfiles=quickMenu?quickProfiles.length:profiles.length;suite.report.programmes=SHOWS.map(s=>s.id);suite.report.styles=styles;suite.report.autoOpenDefault=true;suite.report.aliases=quickMenu?0:aliases.length;
 }catch(error){fail(error.stack||error.message);}
 finally{if(currentGame)await currentGame.context.close().catch(()=>{});await suite.finish();}

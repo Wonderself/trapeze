@@ -58,6 +58,11 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   const spontaneous=(blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0)*(1-.85*(state==='fly'?reach:0));
   const blink=clamp(Math.max(spontaneous,.13*load),0,1);
   if(hero.userData.face)hero.userData.face.morphTargetInfluences[0]=blink;
+  // A tiny corner/cheek motion on the same native face; no fixed mannequin
+  // smile and no change to skull, jaw, landmarks, contacts or mass markers.
+  const facialEffort=clamp(number(context.setEffort)+.45*number(context.anticipation)+.18*load,0,1);
+  const expression=clamp((idle?.26:.10)+.055*Math.sin(t*1.25+personal)-facialEffort*.10,0,.34);
+  if(hero.userData.face?.morphTargetInfluences.length>1)hero.userData.face.morphTargetInfluences[1]=expression;
 
   const attached=.12+.035*Math.sin(t*2.4+personal)+.045*clamp(Math.abs(number(context.bodySwingOmega))/3,0,1);
   const speed=clamp(Math.hypot(number(context.velocity?.x),number(context.velocity?.y))/12,0,1);
@@ -70,5 +75,5 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   hair=clamp(hair,0,.85);if(hero.userData.nativeHair)hero.userData.nativeHair.morphTargetInfluences[0]=hair;
   const shoeFlex=clamp(.65*load+.12*reach,0,.85);
   for(const shoe of rig.shoeMeshes||[])shoe.morphTargetInfluences[0]=shoeFlex;
-  Object.assign(pose,{handRotations,eyeAngles:angles,eyeBlink:blink,hairWind:hair,shoeFlex});
+  Object.assign(pose,{handRotations,eyeAngles:angles,eyeBlink:blink,faceExpression:expression,hairWind:hair,shoeFlex});
 }

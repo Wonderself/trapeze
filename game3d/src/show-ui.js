@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id);
 const number = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
 const display = value => number(value).toLocaleString('en');
-const names = {tuck:'FLIP',layout:'LAYOUT',twist:'TWIST'};
+const names = {tuck:'FLIP',layout:'LAYOUT',twist:'TWIST',pike:'PIKE',star:'STAR',corkscrew:'CORK'};
 const briefs = {
   marina:'Land a figure · Thread a ring',
   airshow:'Land 2 styles · Link an aerial combo',
-  regatta:'Land all 3 styles · Thread 2 rings',
+  regatta:'Land 3 styles · Thread 2 rings',
 };
 const setText = (element, value) => { if(element && element.textContent !== String(value)) element.textContent = String(value); };
 
@@ -14,6 +14,11 @@ const setText = (element, value) => { if(element && element.textContent !== Stri
 export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
   const choices=$('showChoices'),brief=$('showGoalBrief'),progressLabel=$('runProgress');
   const pendingLabel=$('pendingScore'),feed=$('trickFeed'),stars=$('resultStars'),goals=$('resultObjectives');
+  const figures=Object.entries({tuck:'flipBtn',layout:'layoutBtn',twist:'twistBtn',pike:'pikeBtn',star:'starBtn',corkscrew:'corkscrewBtn'}).map(([type,id])=>{
+    const button=$(id);let count=button?.querySelector('.figure-count');
+    if(button&&!count){count=document.createElement('span');count.className='figure-count';count.setAttribute('aria-hidden','true');button.appendChild(count);}
+    return{type,button,count};
+  });
   let menuKey='';
   // Moving focus to a result action must not turn a held Enter into Next.
   document.addEventListener('keydown',event=>{
@@ -25,9 +30,14 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
   });
   $('nextShowBtn')?.addEventListener('click',()=>onNextShow());
 
-  function menu({definitions=[],selected={id:'marina',variant:0},progress={shows:[]}}={}) {
+  function modeBrief(autoOpen){
+    setText($('flowBrief'),autoOpen?'FLOW / OPEN':'MANUAL OPEN');
+    if(choices)choices.dataset.autoOpen=String(autoOpen);
+  }
+  function menu({definitions=[],selected={id:'marina',variant:0},progress={shows:[]},autoOpen=true}={}) {
     if(typeof selected==='string') selected={id:selected,variant:0};
-    const key=JSON.stringify([selected,progress]);if(key===menuKey)return;menuKey=key;
+    const key=JSON.stringify([selected,progress,autoOpen]);if(key===menuKey)return;menuKey=key;
+    modeBrief(autoOpen);
     for(const button of choices?.querySelectorAll('[data-show]')||[]) {
       const chosen=button.dataset.show===selected.id;
       button.classList.toggle('selected',chosen);button.setAttribute('aria-pressed',String(chosen));
@@ -41,6 +51,15 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
     if(choices)choices.dataset.variant=String(number(selected.variant));
   }
   function hud({show={},routine={}}={}) {
+    if(typeof routine.autoOpen==='boolean')modeBrief(routine.autoOpen);
+    const figure=routine.figure||{},completed=Array.isArray(figure.completed)?figure.completed:[];
+    for(const item of figures){
+      const turns=figure.type?completed.filter(event=>event.type===item.type).length:0;
+      const active=figure.type===item.type&&figure.phase==='active';
+      item.button?.style.setProperty('--figure-progress',String(active?Math.max(0,Math.min(1,Number(figure.progress)||0)):turns?1:0));
+      item.button?.classList.toggle('figure-earned',turns>0);
+      setText(item.count,turns>1?`×${turns}`:'');
+    }
     const current=number(show.progress?.current),total=number(show.progress?.total||show.transfers);
     setText(progressLabel,`${current} / ${total}`);
     progressLabel?.setAttribute('aria-label',`${current} of ${total} catches`);

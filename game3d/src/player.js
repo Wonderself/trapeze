@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMotion } from './motion.js';
 import { createFaceGeometry } from './face-geometry.js';
-import { createTorsoGeometry, createPelvisGeometry, createLimbGeometry, createHandGeometry, createHandNailsGeometry, createSleeveGeometry } from './anatomy-geometry.js';
+import { createTorsoGeometry, createPelvisGeometry, createHandGeometry, createHandNailsGeometry } from './anatomy-geometry.js';
 import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
 import { poseCharacterDetails } from './character-articulation.js';
+import {createLimbSurface,poseLimbSurface,createTailoredTorsoGeometry,createRaglanSleeve,poseRaglanSleeve,bindWaistSurfaces,poseWaistSurfaces} from './body-surfaces.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
@@ -13,7 +14,6 @@ export const GRIP_Y = 1.92;
 export const COM_Y = 0.55;
 export const SCAPULA_MAX = 0.035;
 
-const sphere = new THREE.SphereGeometry(1, 20, 14);
 const LOCAL_X=new THREE.Vector3(1,0,0),LOCAL_Y=new THREE.Vector3(0,1,0),LOCAL_Z=new THREE.Vector3(0,0,1);
 const angle=(value)=>Number.isFinite(value)?value:0;
 
@@ -60,16 +60,12 @@ export function createHero(char) {
   const suit = makeCharacterMaterial('fabric', claire ? 0xa35f59 : 0x283c4b);
   const darkSuit = makeCharacterMaterial('fabric', claire ? 0x392d38 : 0x1a242d);
   const panelSuit = makeCharacterMaterial('fabric', claire ? 0x7c4446 : 0x3b505c);
+  const tonalSuit=suit.clone();tonalSuit.color.lerp(darkSuit.color,.22);
   const gold = makeCharacterMaterial('metal', 0x8d999c, { roughness: .4 });
   const ivory = makeCharacterMaterial('fabric', 0x9eaca9);
-  const hairShade = makeCharacterMaterial('hair', claire ? 0x715343 : 0x514139);
+  const hairShade = makeCharacterMaterial('hair', claire ? 0x493229 : 0x392d25,{roughness:.84,specularIntensity:.14,envMapIntensity:.20,anisotropy:0,normalScale:new THREE.Vector2(.10,.10)});
   const boot = makeCharacterMaterial('leather', claire ? 0x42383a : 0x293036);
 
-  const ellipsoid = (parent, material, x, y, z, sx, sy, sz) => {
-    const mesh = new THREE.Mesh(sphere, material);
-    mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz);
-    mesh.castShadow = true; parent.add(mesh); return mesh;
-  };
   const mesh = (parent, geometry, material, x, y, z) => {
     const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z);
     m.castShadow = true; parent.add(m); return m;
@@ -85,9 +81,9 @@ export function createHero(char) {
   };
   // A shoulder/ribcage/waist sculpt, not a cylinder or a pair of shoulder balls.
   const torsoGeometry = createTorsoGeometry(claire);
-  mesh(torsoArt, torsoGeometry, suit, 0, 0, 0);
-  mesh(torsoArt, createGarmentPanelGeometry(torsoGeometry, (x,y,z) => Math.min(Math.abs(x)-.13,.84-y,.105-z)), darkSuit, 0, 0, 0);
-  mesh(torsoArt, createGarmentPanelGeometry(torsoGeometry, (x,y,z) => y-.90), panelSuit, 0, 0, 0);
+  const shirtGeometry=createTailoredTorsoGeometry(torsoGeometry);
+  mesh(torsoArt, shirtGeometry, suit, 0, 0, 0);
+  mesh(torsoArt, createGarmentPanelGeometry(shirtGeometry, (x,y,z) => Math.min(Math.abs(x)-(.118+.055*Math.exp(-(((y-.84)/.20)**2))),.94-y,y-.33,.10-z)), tonalSuit, 0, 0, 0);
   if(!claire)mesh(pelvisArt,createPelvisGeometry(),darkSuit,0,0,0);
   const shorts=claire?[-1,1].map(side=>mesh(pelvisArt,createShortsGeometry(side),suit,0,0,0)):[];
   const torsoProbe=new THREE.Mesh(torsoGeometry,new THREE.MeshBasicMaterial());torsoProbe.updateMatrixWorld(true);
@@ -114,8 +110,8 @@ export function createHero(char) {
   // An original tiny woven emblem, readable as a clothing label at portrait size.
   frontCurve([[-.130,.875],[-.124,.882],[-.117,.873],[-.110,.881]],ivory,.0012,6);
   for (const side of [-1, 1]) {
-    frontCurve([[side*.070,1.042],[side*.130,.978],[side*.190,.918],[side*.228,.855]],darkSuit,.0015,24);
-    frontCurve([[side*.218,.945],[side*.180,.845],[side*.148,.66],[side*.128,.46],[side*.136,.34]],panelSuit,.0020,24);
+    frontCurve([[side*.070,1.042],[side*.130,.978],[side*.175,.946]],tonalSuit,.0012,24);
+    frontCurve([[side*.180,.845],[side*.148,.66],[side*.128,.46],[side*.136,.34]],panelSuit,.0020,24);
     frontCurve([[side*.068,.60],[side*.105,.59],[side*.140,.615]],darkSuit,.0025,12);
     for(let stitch=0;stitch<9;stitch++) {
       const x=side*(.074+stitch*.0068), y=.595+Math.max(0,stitch-4)*.003;
@@ -158,21 +154,16 @@ export function createHero(char) {
   const nativeHair=mesh(headArt,createNativeHairGeometry(char),makeNativeHairMaterial(char),0,HEAD_Y,0);
   nativeHair.scale.setScalar(HEAD_SCALE);g.userData.nativeHair=nativeHair;
 
-  // True two-segment limbs. Each articulated node owns a tapered anatomical
-  // shell; elbows and knees overlap softly rather than looking like ball joints.
-  const fleshSegment = (parent, material, kind, length) => mesh(parent, createLimbGeometry(kind, length), material, 0, 0, 0);
+  // The exact two-bone skeleton drives continuous skin/cloth surfaces.
   const arms = [], elbows = [], hands = [], wrists = [], handMeshes = [], handNails=[];
+  const limbSurfaces=[],raglanSleeves=[];
   const UPPER_ARM = 0.43, FOREARM = 0.38;
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.25, 0.54, 0);
-    const upperArmSkin=createLimbGeometry('upperArm',UPPER_ARM);
-    mesh(shoulder,createGarmentPanelGeometry(upperArmSkin,(x,y,z)=>y-.168,0),skin,0,0,0);upperArmSkin.dispose();
-    mesh(shoulder, createSleeveGeometry(), panelSuit, 0, 0, 0);
-    curve(shoulder,[[side*.048,.007,.044],[side*.062,.06,.048],[side*.060,.16,.046]],suit,.0015,16);
-    const sleeveHem=mesh(shoulder,new THREE.TorusGeometry(.074,.002,5,32),suit,0,.169,0);sleeveHem.rotation.x=Math.PI/2;sleeveHem.scale.z=.91;
+    const armSurface=mesh(shoulder,createLimbSurface('arm'),skin,0,0,0);
+    const raglan=mesh(torsoPivot,createRaglanSleeve(side,shirtGeometry),suit,0,0,0);raglanSleeves.push({mesh:raglan,shoulder});
     const elbow = new THREE.Group(); elbow.position.y = UPPER_ARM; shoulder.add(elbow);
-    fleshSegment(elbow, skin, 'forearm', FOREARM);
-    ellipsoid(elbow, skin, 0, 0.010, 0, 0.048, 0.050, 0.044);
+    limbSurfaces.push({mesh:armSurface,joint:elbow});
     mesh(elbow, new THREE.CylinderGeometry(.0355,.039,.050,28), darkSuit, 0, FOREARM - .055, 0);
     mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
     const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
@@ -180,25 +171,17 @@ export function createHero(char) {
     const hand = mesh(wrist, createHandGeometry(side), skin, 0, 0, 0);
     const nails=mesh(hand,createHandNailsGeometry(side),nailMaterial,0,0,0);nails.castShadow=false;handNails.push(nails);
     handMeshes.push(hand);
-    mergeDetails(elbow); mergeDetails(shoulder);
+    mergeDetails(elbow); mergeDetails(shoulder,new Set([armSurface]));
     torsoPivot.add(shoulder); arms.push(shoulder); elbows.push(elbow); hands.push(wrist); wrists.push(wrist);
   }
 
   const legs = [], knees = [], ankles = [],shoeMeshes=[];
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
-    const thighGeometry=createLimbGeometry('thigh',.46);
-    // Claire's coral short already covers this upper leg. Keeping a second
-    // full leg shell underneath let its wider thigh penetrate the short.
-    // End the hidden underlay 11 mm above the hem; the visible leg, its joints
-    // and mass markers stay unchanged, including during three-axis hip poses.
-    const visibleThigh=claire?createGarmentPanelGeometry(thighGeometry,(x,y,z)=>-.168-y,0):thighGeometry;
-    if(claire)thighGeometry.dispose();
-    mesh(hip,visibleThigh,darkSuit,0,0,0);
+    const legSurface=mesh(hip,createLimbSurface('leg',{covered:claire}),darkSuit,0,0,0);
     curve(hip,[[side*.075,-.03,.045],[side*.091,-.15,.041],[side*.071,-.32,.033],[side*.053,-.43,.027]],panelSuit,.0022,20);
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
-    fleshSegment(knee, darkSuit, 'calf', 0.42);
-    ellipsoid(knee, darkSuit, 0, -0.015, 0, 0.057, 0.066, 0.054);
+    limbSurfaces.push({mesh:legSurface,joint:knee});
     const ankle = new THREE.Group(); ankle.position.y = -0.42; knee.add(ankle);
     mesh(ankle,new THREE.CylinderGeometry(.038,.049,.115,32),boot,0,-.033,0);
     mesh(ankle,createShoeGeometry(),boot,0,0,0);
@@ -212,15 +195,17 @@ export function createHero(char) {
     mesh(ankle,new THREE.BoxGeometry(.016,.038,.006),panelSuit,0,-.016,-.042);
     mergeDetails(ankle);
     for(const part of ankle.children)if(part.isMesh){addShoeFlexMorph(part.geometry);part.updateMorphTargets();shoeMeshes.push(part);}
-    mergeDetails(knee); mergeDetails(hip);
+    mergeDetails(knee); mergeDetails(hip,new Set([legSurface]));
     pelvis.add(hip); legs.push(hip); knees.push(knee); ankles.push(ankle);
   }
 
   mergeDetails(torsoArt); mergeDetails(pelvisArt,new Set(shorts)); mergeDetails(headArt,new Set([face,nativeHair]));
+  const shirtSurface=torsoArt.children.find(child=>child.isMesh&&child.material===suit);
+  const waistSurfaces=bindWaistSurfaces(torsoArt);
   const size = claire ? 1.06 : 0.92;
   body.scale.setScalar(size); body.position.y = GRIP_Y * (1 - size); g.add(body);
-  const skeleton = { body, pelvis, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,handNails,
-    hips: legs, knees, ankles, shorts,shoeMeshes, size, upperArm: UPPER_ARM, forearm: FOREARM };
+  const skeleton = { body, pelvis,pelvisArt, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,handNails,
+    hips: legs, knees, ankles, shorts,shoeMeshes,limbSurfaces,raglanSleeves,waistSurfaces,shirtSurface, size, upperArm: UPPER_ARM, forearm: FOREARM };
   Object.assign(g.userData, { legs, arms, hands, char, skeleton, gripSpan: .34 * size,
     portraitFocus: [0, 1.16, .02], portraitHead: [0, HEAD_Y, .02], portraitScale: 1 });
   body.name='Body';pelvis.name='Hips';torsoPivot.name='Chest';headPivot.name='Head';
@@ -441,6 +426,9 @@ export function poseHero(hero, t, state, spin, context = {}) {
     solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0),false,pose.elbowHints?.[1]);
     rig.comError = 0;
   }
+  for(const surface of rig.limbSurfaces)poseLimbSurface(surface.mesh.geometry,surface.joint.quaternion);
+  for(const sleeve of rig.raglanSleeves)poseRaglanSleeve(sleeve.mesh.geometry,sleeve.shoulder,rig.torsoArt);
+  poseWaistSurfaces(rig.waistSurfaces,rig.torsoArt,rig.pelvisArt);
   poseCharacterDetails(hero,t,state,pose,context,gripTargets());
   if (hero.userData.looseHair) hero.userData.looseHair.rotation.x = (state === 'fly' ? -.16 : 0) + Math.sin(t * 2.4) * .018;
   if (cape) cape.rotation.x = -0.1 + Math.sin(t * 5) * 0.045 + (state === 'fly' ? 0.35 : 0);
