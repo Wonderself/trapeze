@@ -21,11 +21,11 @@ function copy(pose){
   return result;
 }
 
-function blend(target,source,u,handU=u,hipU=u,kneeU=u){
+function blend(target,source,u,handU=u,hipU=u,kneeU=u,ankleU=kneeU){
   const result=copy(target);
   for(const key of scalarFields)result[key]=mix(finite(source[key],finite(target[key])),finite(target[key]),u);
   for(const key of pairFields){
-    const alpha=key==='knees'||key==='ankles'?kneeU:hipU;
+    const alpha=key==='ankles'?ankleU:key==='knees'?kneeU:hipU;
     result[key]=target[key].map((value,i)=>mix(finite(source[key]?.[i],value),value,alpha));
   }
   const hands=source.actualHands||source.hands||target.hands;
@@ -174,7 +174,16 @@ export function applyFigureChoreography(base,context){
   // Starting another figure carries the actual current arms and waist, even
   // halfway through a previous rotation. No limb resets to the launch pose.
   const entryDuration=figure.type==='layout'?.30:figure.type==='star'?.32:figure.type==='pike'?.30:figure.type==='tuck'?.28:.26;
-  let pose=blend(target,source,smooth(0,entryDuration,age));
+  // A choice initiates a connected action, not one linear morph of the whole
+  // mannequin. The waist leads the gathering/extension, knees and feet follow,
+  // and the hands travel around their shoulders to the new working position.
+  const bodyIn=smooth(0,entryDuration*.88,age);
+  const hipIn=smooth(0,entryDuration,age);
+  const kneeIn=smooth(.025,entryDuration+.025,age);
+  const ankleIn=smooth(.050,entryDuration+.045,age);
+  const handIn=smooth(.020,entryDuration+.025,age);
+  let pose=blend(target,source,bodyIn,handIn,hipIn,kneeIn,ankleIn);
+  pose.hands=interpolateHandsAroundShoulders(pose,source,target,handIn);
   const openingPose=context.openingPose||figure.openingPose;
   if(figure.phase==='opening'||figure.phase==='open'){
     const exit=copy(base);

@@ -54,6 +54,8 @@ jobs:
         run: node --test tools/public_manifest.test.mjs
       - name: Check the single game, responsive layout and compatibility redirects
         run: npm run test:site -- --screenshots game3d/test/out/pages
+      - name: Start playing while decorative HDR lighting is still loading
+        run: npm run test:startup
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
       - name: Play tap, charged jumps, six figures and opening with real inputs
@@ -62,7 +64,7 @@ jobs:
         run: npm run test:audio
       - name: Check chosen aerial risks, safe opening and score banking
         run: npm run test:risk
-      - name: Finish short shows, objectives, medals and immediate replay
+      - name: Finish longer shows, objectives, medals and immediate replay
         run: npm run test:experience
       - name: Play varied encounters and water recovery without regressions
         run: npm run test:encounters

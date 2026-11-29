@@ -1,0 +1,234 @@
+{
+  "license": "https://polyhaven.com/license",
+  "files": [
+    {
+      "file": "stucco-albedo.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_04/plastered_wall_04_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/plastered_wall_04",
+      "license": "CC0-1.0",
+      "originalMD5": "3a45e9e3ff0c6aa179371dff02bded1f",
+      "originalSHA256": "52d789111bbe93d311c22e49d28b56256593c8f84c75742642403da857a36503",
+      "sha256": "f522706f2f30a6b713562f47d83a943bdd2eb82b2fae2cab8a020a0e65cdb579",
+      "bytes": 3114,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "sRGB",
+      "channels": "albedo",
+      "processing": "Lanczos resize; RGB WebP quality86"
+    },
+    {
+      "file": "stucco-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/plastered_wall_04/plastered_wall_04_nor_gl_1k.png",
+      "asset": "https://polyhaven.com/a/plastered_wall_04",
+      "license": "CC0-1.0",
+      "originalMD5": "5f33be027d8410c023e22e84d27cd7b4",
+      "originalSHA256": "1e20605dd01e0be550a9283773fe86aa3812f80bddc0819e90e28baf998ea163",
+      "sha256": "fd92b4d099c58cbf7feb60cf7f51a0a1c7a952d8224122393eb50c5507f14d1c",
+      "bytes": 9220,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "normal",
+      "processing": "Lanczos resize; RGB WebP quality95 method6, bounded-error compression from the previous lossless derivative",
+      "encoding": {
+        "format": "WebP",
+        "quality": 95,
+        "method": 6,
+        "lossless": false
+      },
+      "compressionValidation": {
+        "referenceSHA256": "8877eb4c76cc00b3b3605607541feb1d2cb0e1b87c4b341a14cd3bb8d2009d98",
+        "rgbRMSEu8": 1.212903729632641,
+        "absErrorP99u8": 4.0,
+        "sizeRatio": 0.05739398919349618,
+        "normalAngleP99Deg": 2.2544065591444165
+      }
+    },
+    {
+      "file": "stucco-arm.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/plastered_wall_04/plastered_wall_04_arm_1k.png",
+      "asset": "https://polyhaven.com/a/plastered_wall_04",
+      "license": "CC0-1.0",
+      "originalMD5": "11655356f904dde97deaf0d96f61dee1",
+      "originalSHA256": "73f6b7c327695c64ce05ba74af4fbc9dae14ee2016c9a0d10b4e348116786c3e",
+      "sha256": "0c90aa3d0f8fd04b0034807b1763187f6db136f8fa404eb9ab8b26bbf319c949",
+      "bytes": 5790,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "R: ambient occlusion, G: roughness, B: metallic",
+      "processing": "Lanczos resize; RGB WebP quality95 method6, bounded-error compression from the previous lossless derivative",
+      "encoding": {
+        "format": "WebP",
+        "quality": 95,
+        "method": 6,
+        "lossless": false
+      },
+      "compressionValidation": {
+        "referenceSHA256": "22ee0ad2d769d24d5d08da6c2ab994020a8465aa8cf8ed9492c66e3031c6ff89",
+        "rgbRMSEu8": 0.8615303522992923,
+        "absErrorP99u8": 2.0,
+        "sizeRatio": 0.0962753574991686,
+        "armWeightedRMSEu8": 0.9028456311932004,
+        "channelRMSEu8": {
+          "R": 0.8579289147155946,
+          "G": 0.9436646277611024,
+          "B": 0.7746990973315059
+        }
+      }
+    },
+    {
+      "file": "timber-albedo.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks/wood_planks_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/wood_planks",
+      "license": "CC0-1.0",
+      "originalMD5": "922505c35c2d0dc6a44da7ac77757134",
+      "originalSHA256": "3b0669f683e4bf10f5a55a381cfa9669a7b8dfd921901829daa3b35acc2bbdec",
+      "sha256": "21f2272a9f01f93b0e32262d6b223b51b71dee174aac19371528bd401cb1936d",
+      "bytes": 88864,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "colorSpace": "sRGB",
+      "channels": "albedo",
+      "processing": "Lanczos resize; RGB WebP quality86"
+    },
+    {
+      "file": "timber-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_planks/wood_planks_nor_gl_1k.png",
+      "asset": "https://polyhaven.com/a/wood_planks",
+      "license": "CC0-1.0",
+      "originalMD5": "5e1006892b116203e732984d0c0a09a4",
+      "originalSHA256": "f0b8c0e78a28f0e4aa962921f508a232b42a1f787a9b10cdb37aa1050e6e845d",
+      "sha256": "ea1475f2277a02394f75da5e88464fb57b371cc9f8ec7e402026fb8950953449",
+      "bytes": 275616,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "normal",
+      "processing": "Lanczos resize; RGB WebP lossless"
+    },
+    {
+      "file": "timber-arm.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_planks/wood_planks_arm_1k.png",
+      "asset": "https://polyhaven.com/a/wood_planks",
+      "license": "CC0-1.0",
+      "originalMD5": "7f770d8eca51bedfd723de8209c13fa4",
+      "originalSHA256": "a072b83b21c3979c25c9e9eac11a0e846003f735b80c59b01c682b9a5c6d704c",
+      "sha256": "41b137cda78e0b78cc5de3917231f8acabd3bd96b5f9b9eeefae24da53333213",
+      "bytes": 140904,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "R: ambient occlusion, G: roughness, B: metallic",
+      "processing": "Lanczos resize; RGB WebP lossless"
+    },
+    {
+      "file": "stone-albedo.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_diff_1k.jpg",
+      "asset": "https://polyhaven.com/a/concrete_wall_006",
+      "license": "CC0-1.0",
+      "originalMD5": "62ac61307a3321ecec26e1abd045f2ab",
+      "originalSHA256": "fea247dd085cd05d8deb335234c834764d622029da351f8bcc8913935316bacd",
+      "sha256": "762138821c3862c781b819d09a64bfa3be3c646e43f72b86c0b34ae39bfb7bd2",
+      "bytes": 35060,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "sRGB",
+      "channels": "albedo",
+      "processing": "Lanczos resize; RGB WebP quality86"
+    },
+    {
+      "file": "stone-normal.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_006/concrete_wall_006_nor_gl_1k.png",
+      "asset": "https://polyhaven.com/a/concrete_wall_006",
+      "license": "CC0-1.0",
+      "originalMD5": "51e23227755f95a1cab177e68c218643",
+      "originalSHA256": "3d8ff20f71bfdf9f1559cd607001f504e2eae041d5207554e4d499f91ecc6e01",
+      "sha256": "0f00089b0b3d21d38d7ff739216193d9fe539d5ac961aedab992704fc3b7d35e",
+      "bytes": 497304,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "normal",
+      "processing": "Lanczos resize; RGB WebP lossless"
+    },
+    {
+      "file": "stone-arm.webp",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_006/concrete_wall_006_arm_1k.png",
+      "asset": "https://polyhaven.com/a/concrete_wall_006",
+      "license": "CC0-1.0",
+      "originalMD5": "25c567da81d2051a56195e21025ab628",
+      "originalSHA256": "15a37b6952154079b59dfa52abbc58f0a06e1cc350c8758475666d9515958a85",
+      "sha256": "2468f4d2bee8c3c211e5b56dfbc7c58d5d9ba7e645e251a82ee67b4ef8e6404c",
+      "bytes": 254400,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "linear data",
+      "channels": "R: ambient occlusion, G: roughness, B: metallic",
+      "processing": "Lanczos resize; RGB WebP lossless"
+    },
+    {
+      "file": "dusk-light.hdr",
+      "asset": "https://polyhaven.com/a/qwantani_dusk_2",
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_dusk_2_1k.hdr",
+      "originalMD5": "320a49e6646f632d8b5e3fc3876e1812",
+      "sha256": "9230f752e6d588790dd4b48abc68ffebb1f19d9b16efee63698455651c39208f",
+      "license": "CC0-1.0",
+      "bytes": 388999,
+      "authors": [
+        "Greg Zaal",
+        "Jarod Guest"
+      ],
+      "usage": "HDR illumination and reflections only; original coastal panorama remains background",
+      "originalSHA256": "67f51d0f158de3d32649379d0988d0663283392e763e4b74971b4ac746a12a63",
+      "originalBytes": 1578108,
+      "originalDimensions": [
+        1024,
+        512
+      ],
+      "dimensions": [
+        512,
+        256
+      ],
+      "colorSpace": "linear HDR radiance",
+      "encoding": "Radiance RGBE, scanline RLE",
+      "processing": "Decode source Radiance RGBE to linear float64; exact 2x2 area mean per RGB channel; re-encode standard RGBE with scanline RLE. No gamma, exposure or tone mapping.",
+      "compressionValidation": {
+        "evidence": "/workspace/trapeze-evidence/cinema-hdr-512-validation.json",
+        "rgbMeanDriftPercent": [
+          -0.29769960364093295,
+          -0.34851685583638936,
+          -0.25257670720274517
+        ],
+        "solidAngleWeightedDriftPercent": [
+          -0.27006961515417816,
+          -0.33649256994642274,
+          -0.25885660042679337
+        ],
+        "meanLuminanceDriftPercent": -0.3272807834081459,
+        "sourcePeakLuminance": 19.711025,
+        "derivedPeakLuminance": 7.8543125,
+        "finite": true,
+        "productionParser": "Three.js RGBELoader.parse FloatType passed; native PMREM/reflection review remains a separate P4 gate"
+      }
+    }
+  ]
+}

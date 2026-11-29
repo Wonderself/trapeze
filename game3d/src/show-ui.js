@@ -2,11 +2,6 @@ const $ = id => document.getElementById(id);
 const number = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
 const display = value => number(value).toLocaleString('en');
 const names = {tuck:'FLIP',layout:'LAYOUT',twist:'TWIST',pike:'PIKE',star:'STAR',corkscrew:'CORK'};
-const briefs = {
-  marina:'Land a figure · Thread a ring',
-  airshow:'Land 2 styles · Link an aerial combo',
-  regatta:'Land 3 styles · Thread 2 rings',
-};
 const setText = (element, value) => { if(element && element.textContent !== String(value)) element.textContent = String(value); };
 
 // This renderer reads programme/routine snapshots. Gameplay, input ownership,
@@ -34,10 +29,28 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
     setText($('flowBrief'),autoOpen?'FLOW / OPEN':'MANUAL OPEN');
     if(choices)choices.dataset.autoOpen=String(autoOpen);
   }
+  function previousScores(previous={}){
+    const section=$('previousShows'),list=section?.querySelector('.previous-records');if(!section||!list)return;
+    const records=(previous.shows||[]).filter(show=>show.stars||show.bestScore);
+    section.classList.toggle('hidden',!records.length);
+    while(list.children.length<records.length){
+      const row=document.createElement('div');row.className='previous-record';
+      const name=document.createElement('span');name.append(document.createElement('b'),document.createElement('small'));
+      row.append(name,document.createElement('span'));list.appendChild(row);
+    }
+    while(list.children.length>records.length)list.lastElementChild.remove();
+    records.forEach((show,index)=>{
+      const row=list.children[index];row.dataset.show=show.id;
+      setText(row.children[0].children[0],show.name);setText(row.children[0].children[1],`${number(show.transfers)} catches`);
+      setText(row.children[1],`${'★'.repeat(Math.min(3,number(show.stars)))} · ${display(show.bestScore)}`);
+      row.setAttribute('aria-label',`${show.name}, ${number(show.transfers)} catches, ${number(show.stars)} of 3 stars, best score ${display(show.bestScore)}`);
+    });
+  }
   function menu({definitions=[],selected={id:'marina',variant:0},progress={shows:[]},autoOpen=true}={}) {
     if(typeof selected==='string') selected={id:selected,variant:0};
     const key=JSON.stringify([selected,progress,autoOpen]);if(key===menuKey)return;menuKey=key;
     modeBrief(autoOpen);
+    previousScores(progress.previous);
     for(const button of choices?.querySelectorAll('[data-show]')||[]) {
       const chosen=button.dataset.show===selected.id;
       button.classList.toggle('selected',chosen);button.setAttribute('aria-pressed',String(chosen));
@@ -47,7 +60,7 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
       button.setAttribute('aria-label',`${button.dataset.show}, ${count} of 3 stars`);
     }
     const show=definitions.find(item=>item.id===selected.id)||definitions[0];
-    if(show)setText(brief,`${show.transfers} catches · ${briefs[show.id]||show.objectives?.slice(1).map(goal=>goal.label).join(' · ')||''}`);
+    if(show)setText(brief,`${show.transfers} catches · ${show.objectives?.slice(1).map(goal=>goal.label).join(' · ')||''}`);
     if(choices)choices.dataset.variant=String(number(selected.variant));
   }
   function hud({show={},routine={}}={}) {

@@ -6,7 +6,9 @@ export const BAR_COUNT = BARS_PER_WORLD * WORLD_COUNT;
 export const RING_ARC_HEIGHT=4.55;
 // Fixed apertures authored on the longer tap arcs. The final Regatta gate is
 // lower because that transfer descends from an elevated moving receiver.
-const RING_HEIGHTS={2:4.445,3:4.54,4:4.48,15:4.62,16:4.20,19:4.53,27:4.56,28:4.68,32:4.56,33:4.31,34:4.28};
+// Gate29 sits above the monkey arc: its fixed aperture rewards a compact
+// shape on either a tap or a charged launch, rather than a hidden dose.
+const RING_HEIGHTS={2:4.445,3:4.54,4:4.48,15:4.62,16:4.20,19:4.53,27:4.56,28:4.68,29:8.78,32:4.56,33:4.31,34:4.28};
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 function random(seed) {
   let value = seed >>> 0;
@@ -17,13 +19,17 @@ export function encounterAt(index) {
   const type = local < 3 ? 'learning' : local === 5 ? 'monkey' : local === 3 || local === 9 ? 'precision' : local === 7 || local === 8 ? 'traverse' : local >= 10 ? 'moving' : 'swing';
   return { type, kind: type, index, district, ring: type === 'precision', assisted: type === 'monkey' };
 }
+// Longer authored transfers grow from +20% at the first gap to +30% at
+// the last. The relative spacing is shared by the game and course checks.
+export const GAP_SCALE_START=1.20, GAP_SCALE_END=1.30;
+export function courseGapScale(receiver){return GAP_SCALE_START+(GAP_SCALE_END-GAP_SCALE_START)*clamp((receiver-1)/(BAR_COUNT-2),0,1);}
 const gapRandom = random(COURSE_SEED);
 const anchorX = [0];
 for (let i = 1; i < BAR_COUNT; i++) {
   const world = Math.floor(i / BARS_PER_WORLD), from = encounterAt(i - 1);
   const [lo, hi] = i < 4 ? [4.2, 4.6] : [[4.0, 4.7], [4.1, 4.9], [4.2, 5.0], [4.3, 5.2]][world];
   const gap = (lo + gapRandom() * (hi - lo)) * .85;
-  anchorX.push(anchorX[i - 1] + gap + (from.type === 'traverse' ? .65 : from.type === 'monkey' ? .30 : 0));
+  anchorX.push(anchorX[i - 1] + (gap + (from.type === 'traverse' ? .65 : from.type === 'monkey' ? .30 : 0))*courseGapScale(i));
 }
 export function createCourse(seed = COURSE_SEED,route=null) {
   const rnd = random(seed), bars = [];
@@ -32,7 +38,9 @@ export function createCourse(seed = COURSE_SEED,route=null) {
     const world = Math.floor(i / BARS_PER_WORLD), local = i % BARS_PER_WORLD, gap = i ? anchorX[i] - anchorX[i - 1] : 0;
     if (i) {
       let rise = (rnd() - .5) * (i < 4 ? .18 : .28) + (6.2 - baseHeight) * .16;
-      if (gap > 4.15) rise = -.08 - rnd() * .12;
+      // Compare the authored gap before its new spacing scale. Otherwise every
+      // wider gap would force a descent and flatten the entire coast at5.7m.
+      if (gap / courseGapScale(i) > 4.15) rise = -.08 - rnd() * .12;
       baseHeight = clamp(baseHeight + rise, 5.7, 6.65);
     }
     // A monkey's upward set reaches a real elevated receiver; the following

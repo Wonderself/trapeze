@@ -15,7 +15,7 @@ try{
   try{
    assets=await h.page.evaluate(()=>({count:Number(document.documentElement.dataset.characterTextureCount),
     canvases:[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({...canvas.dataset}))}));
-   assert.equal(assets.count,6,'all six native character maps must be loaded');
+   assert.equal(assets.count,10,'all ten native face, hair and clothing maps must be loaded');
    assert.equal(assets.canvases.length,2);assert(assets.canvases.every(c=>c.rendered==='true'&&c.faceSource&&c.surfaceSource&&c.hairSource),'both portraits must use the real native maps');
    async function check(kind,fn){
     console.log(`CHECK ${input} ${kind}`);
@@ -28,6 +28,8 @@ try{
     const trace=await h.advance(Math.max(2,Math.round(hold*60)));
     const held=await h.read();assert.equal(held.state,'swing','a charge cannot leave the bar before the finger/key is released');
     assert.equal(held.releaseCount,before.releaseCount,'holding LOAD cannot launch repeatedly');
+    if(hold>=.28)assert.equal(held.routine.charge,1,'a brief .28–.30 second hold must already deliver full charge');
+    if(hold<=.04)assert(held.routine.charge<.05,'a quick tap must remain a distinct light departure');
     if(!touch){for(let repeat=0;repeat<3;repeat++)await h.page.keyboard.down(key);}
     assert.equal((await h.read()).releaseCount,before.releaseCount,'native repeated keydown cannot release a charge');
     await h.up(key);trace.push(...await h.advance(240,'fly'));
@@ -45,17 +47,17 @@ try{
     await h.advance(30);assert.equal((await h.read()).releaseCount,1,'OPEN and keyup cannot queue a phantom second launch');
     return{caught,physical};
    }
-   for(const[hold,key,label]of[[.04,'Space','tap'],[.72,'Enter','charge']]){
+   for(const[hold,key,label]of[[.04,'Space','tap'],[.30,'Enter','quick-charge']]){
     await check(`normal-${label}`,async()=>{
      const launched=await takeoff(hold,key);const result=await catchFlight(launched.trace);
      assert.equal(result.caught.routine.pending.score,0,'ordinary flying cannot award an unchosen figure');
-     if(label==='charge')await h.capture('charged-catch');
+     if(label==='quick-charge')await h.capture('charged-catch');
      return{hold,duration:launched.flight.duration,key:touch?null:key,...result};
     });
    }
    for(const type of Object.keys(buttons)){
     await check(`${type}-FLOW`,async()=>{
-     const launched=await takeoff(.72);const trace=launched.trace;
+     const launched=await takeoff(.30);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));
      const selected=await h.press(buttons[type],keys[type]);
      assert.equal(selected.routine.figure.type,type,'each native figure button must choose its own family');
@@ -70,7 +72,7 @@ try{
     });
    }
    await check('manual-FLIP-OPEN',async()=>{
-    const launched=await takeoff(.72,'Space',false),trace=launched.trace;
+    const launched=await takeoff(.30,'Space',false),trace=launched.trace;
     trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
     trace.push(...await h.advance(240,'remaining',.55));
     assert.equal((await h.read()).routine.figure.phase,'active','manual mode cannot recover without player input');
@@ -80,7 +82,7 @@ try{
    });
    if(touch){
     await check('change-family-FLOW',async()=>{
-     const launched=await takeoff(.72);const trace=launched.trace;
+     const launched=await takeoff(.30);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
      trace.push(...await h.advance(120,'age',.82));const before=await h.read();
      const changed=await h.figure('twist');assert.equal(changed.routine.figure.type,'twist');
@@ -89,7 +91,7 @@ try{
      const result=await catchFlight(trace);assert(result.caught.routine.autoOpenTriggered);return result;
     });
     await check('manual-no-OPEN-water-RETRY',async()=>{
-     const launched=await takeoff(.72,'Space',false);const trace=launched.trace;
+     const launched=await takeoff(.30,'Space',false);const trace=launched.trace;
      trace.push(...await h.advance(120,'age',.12));await h.figure('tuck');
      trace.push(...await h.advance(480,'impact'));const missed=await h.read();
      assert.equal(missed.state,'water','a figure kept compact must miss and fall naturally');

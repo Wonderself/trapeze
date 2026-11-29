@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createCoastalFinish } from './coastal-surfaces.js';
+import {coastalSurface,physicalSurfaceUV,interiorGlass} from './cinematic-materials.js';
+import {createPalmLeafMaterial,createPalmFronds} from './coastal-palms.js';
+import {createCoastalFacades} from './coastal-facades.js';
 
 // An original, hand-built coastal city. Every architectural detail is batched
 // by material; hundreds of balconies/windows do not become
 // hundreds of submissions. Nothing crosses the acrobat's z=0 flight lane.
 export function createCoastalCity(scene, segs) {
-  const group = new THREE.Group(); group.name = 'CoastalCity'; scene.add(group);
+  const group = new THREE.Group(); group.name = 'CoastalCity';group.position.z=-6; scene.add(group);
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const unitCylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
   const disk = new THREE.CylinderGeometry(1, 1, 1, 20);
@@ -18,18 +20,21 @@ export function createCoastalCity(scene, segs) {
   const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.76, ...options });
   const M = {
     ivory: material('#f3debf'), blush: material('#cd8291'), mint: material('#8abfb0'), peach: material('#da9e7b'),
-    white: material('#eee5d5'), dark: material('#263e46'), glass: new THREE.MeshPhysicalMaterial({ color: '#72979a', metalness: .68, roughness: .14, clearcoat: 1, clearcoatRoughness: .08, envMapIntensity: 1.25 }),
+    white: material('#ddd9cc'), dark: material('#25383d'), glass: interiorGlass(new THREE.MeshPhysicalMaterial({ color: '#66868a', metalness: .08, roughness: .18, clearcoat: .65, clearcoatRoughness: .14, envMapIntensity: 1.05 })),
+    facade: interiorGlass(new THREE.MeshPhysicalMaterial({color:'#55777b',metalness:.08,roughness:.19,clearcoat:.65,envMapIntensity:1.05}),{worldCells:true}),
     gold: material('#bdaa78', { metalness: .5, roughness: .4 }),
-    window: material('#f1ce91', { emissive: '#ffbd73', emissiveIntensity: .65, roughness: .44 }),
+    window: interiorGlass(material('#bdad8b', { emissive: '#ffbd73', emissiveIntensity: .10, roughness: .34 }),{warm:true}),
     neonPink: material('#ffa0bd', { emissive: '#f35598', emissiveIntensity: 1.25 }),
     neonCyan: material('#8de2dc', { emissive: '#4cbcaf', emissiveIntensity: .85 }),
-    trunk: material('#8b7458'), trunkLight: material('#af8c65'), leaf: material('#315d48', { side: THREE.DoubleSide }),
+    trunk: material('#8b7458'), trunkLight: material('#af8c65'), leaf: material('#315d48', { side: THREE.DoubleSide }),frond:createPalmLeafMaterial(),
     leafLight: material('#5c8250', { side: THREE.DoubleSide }), asphalt: material('#323d49'), curb: material('#cebd9e'),
     roadMark: material('#e7cda0'), tire: material('#18262c'), metal: material('#b4bfc0', { metalness: .7, roughness: .3 }),
     carGlass: material('#1c4351', { metalness: .5, roughness: .17 }), headlight: material('#fff1be', { emissive: '#ffdda4', emissiveIntensity: 1.1 }),
   };
-  const mineralFinish = createCoastalFinish();
-  for (const mat of [M.ivory, M.blush, M.mint, M.peach, M.white, M.curb]) Object.assign(mat, mineralFinish);
+  for (const mat of [M.ivory, M.blush, M.mint, M.peach, M.white]) {
+    Object.assign(mat,coastalSurface('stucco'));mat.userData.coastMetres=3.2;
+  }
+  Object.assign(M.curb,coastalSurface('stone'));M.curb.userData.coastMetres=2.5;
   // Soft contact shadows are baked into geometry rather than paying for a
   // second shadow-map render of the entire coast. They ground the buildings
   // and cars even beyond the moving gameplay light's short shadow range.
@@ -52,6 +57,7 @@ export function createCoastalCity(scene, segs) {
     _quaternion.setFromEuler(rotation || new THREE.Euler());
     _matrix.compose(_position, _quaternion, _scale);
     const transformed = geometry.clone().applyMatrix4(_matrix);
+    if(mat.userData.coastMetres)physicalSurfaceUV(transformed,mat.userData.coastMetres);
     if (!district.batches.has(mat)) district.batches.set(mat, []);
     district.batches.get(mat).push(transformed);
   }
@@ -62,7 +68,7 @@ export function createCoastalCity(scene, segs) {
     piece(d,geometry,mat,x,y,z); geometry.dispose();
   };
   const BASE = -7.95;
-  const shadowVolumes=[];
+  const shadowVolumes=[],nativeAddresses=[];
   const shadow=(d,x,z,w,depth)=>piece(d,shadowPlane,M.contact,x,BASE+.06,z,w*1.65,depth*1.65,1,new THREE.Euler(-Math.PI/2,0,0));
   function windows(d, x, z, width, height, depth, rows, cols, balconies = false) {
     const spacing = width / cols, floor = height / rows;
@@ -133,7 +139,7 @@ export function createCoastalCity(scene, segs) {
     shadow(d,x,z,width+2,depth+2);
     shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
     box(d,M.ivory,x,BASE+1.8,z,width+3,3.6,depth+3);
-    box(d,index%2?M.glass:M.dark,x,BASE+height/2+2,z,width,height,depth);
+    box(d,M.facade,x,BASE+height/2+2,z,width,height,depth);
     const floors=Math.floor(height/2.55);
     for(let row=1;row<floors;row++) {
       const y=BASE+2+row*height/floors;
@@ -188,30 +194,53 @@ export function createCoastalCity(scene, segs) {
     for(let i=0;i<9;i++)box(d,M.gold,x-width/2+i*width/8,BASE+4.4,z+5.0,.07,.12,4);
   }
 
+  function nativeWaterfront(d,x,z,cols,rows,color,index){
+    const width=cols*3,height=rows*3,depth=7.5,balconies=index%2===1;
+    shadow(d,x,z,width,depth);shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
+    masonry(d,color,x,BASE+height/2,z,width+.12,height,depth);
+    nativeAddresses.push({x,z,cols,rows,depth,index,colour:color.color.clone().lerp(new THREE.Color(1,1,1),.30)});
+    sideWindows(d,x,z,width,height-2,depth,rows);
+    for(const side of[-1,1])box(d,M.ivory,x+side*(width/2+.13),BASE+height/2,z+depth/2+.13,.22,height,.28);
+    box(d,M.ivory,x,BASE+height+.16,z,width+.65,.32,depth+.6);
+    if(balconies){
+      for(let floor=1;floor<rows;floor++){
+        const y=BASE+floor*3;
+        box(d,M.ivory,x,y-.08,z+depth/2+.68,width+.35,.16,1.55);
+        box(d,M.dark,x,y+.82,z+depth/2+1.40,width+.15,.055,.055);
+        for(let n=0;n<=cols*3;n++)box(d,M.metal,x-width/2+n*width/(cols*3),y+.42,z+depth/2+1.40,.025,.81,.025);
+      }
+      for(let n=0;n<5;n++)box(d,M.gold,x-width*.36+n*width*.18,BASE+height+1.52,z+.7,.065,.085,3.6);
+      for(const side of[-1,1])box(d,M.gold,x+side*width*.36,BASE+height+.82,z+2.2,.065,1.4,.065);
+    }else{
+      cylinder(d,color,x-width*.42,BASE+height/2,z-1.7,1.2,height,1.08);
+      box(d,color,x,BASE+height+.85,z-1,width*.62,1.4,depth*.62);
+      box(d,M.ivory,x,BASE+height+1.60,z-1,width*.66,.16,depth*.67);
+      for(const side of[-1,1])box(d,M.neonCyan,x+side*(width/2+.15),BASE+height*.55,z+depth/2+.29,.035,height*.70,.045);
+    }
+  }
+
   // A district has two architectural depths: close hotels with proper balconies
   // and a quieter distant skyline. Unique silhouettes beat a wall of boxes.
   const colors=[M.ivory,M.blush,M.mint,M.peach];
   segs.forEach((seg, districtIndex)=>{
     const d=districts[districtIndex], span=seg.x1-seg.x0;
-    const positions=[seg.x0-12,seg.x0+span*.34,seg.x0+span*.79];
+    const positions=[...(districtIndex===0?[-104,-78,-52,-28].map(offset=>seg.x0+offset):[]),seg.x0-12,seg.x0+span*.34,seg.x0+span*.79];
     positions.forEach((x,i)=>{
-      const z=-54-(i%2)*15;
-      if(districtIndex===2 && i%2===0) villa(d,x,z,9+random()*3,colors[(i+districtIndex)%4]);
-      else if(i===1 && districtIndex%2===0) terraceHotel(d,x,z,9+random()*3,9+random()*5,colors[(i+districtIndex)%4]);
-      else if(i%2===0) artDeco(d,x,z,8+random()*3,8+random()*4,colors[(i+districtIndex)%4],i);
-      else terraceHotel(d,x,z,9+random()*3,9+random()*5,colors[(i+districtIndex)%4]);
+      const z=-39-(i%2)*13;
+      nativeWaterfront(d,x,z,i%3===1?4:3,districtIndex===2&&i%2===0?2:3+(i%2),colors[(i+districtIndex)%4],i+districtIndex);
     });
     for(let i=0;i<2;i++){
       const x=seg.x0+span*(i+.25)/2;
       glassTower(d,x,-112-random()*46,6+random()*4,26+random()*22,i+districtIndex);
     }
     // Ground the skyline on a continuous planted waterfront boulevard.
-    box(d,M.curb,(seg.x0+seg.x1)/2,BASE-.17,-26,span+2,.35,17);
-    box(d,M.asphalt,(seg.x0+seg.x1)/2,BASE+.025,-26,span+2,.035,8.2);
-    for(const z of [-30.1,-21.9])box(d,M.white,(seg.x0+seg.x1)/2,BASE+.055,z,span,.035,.09);
-    for(let x=seg.x0;x<seg.x1;x+=5.6)box(d,M.roadMark,x+1.25,BASE+.06,-26,2.5,.035,.1);
+    const streetStart=seg.x0-(districtIndex===0?130:0),streetSpan=seg.x1-streetStart,streetCenter=(streetStart+seg.x1)/2;
+    box(d,M.curb,streetCenter,BASE-.17,-26,streetSpan+2,.35,17);
+    box(d,M.asphalt,streetCenter,BASE+.025,-26,streetSpan+2,.035,8.2);
+    for(const z of [-30.1,-21.9])box(d,M.white,streetCenter,BASE+.055,z,streetSpan,.035,.09);
+    for(let x=streetStart;x<seg.x1;x+=5.6)box(d,M.roadMark,x+1.25,BASE+.06,-26,2.5,.035,.1);
     // Broad paving joints add scale to the promenade without noisy textures.
-    for(let x=seg.x0;x<seg.x1;x+=3.8)box(d,M.white,x,BASE+.018,-19.3,.025,.025,3.3);
+    for(let x=streetStart;x<seg.x1;x+=3.8)box(d,M.white,x,BASE+.018,-19.3,.025,.025,3.3);
   });
 
   // Feathered crowns: each leaf is a curved rachis carrying paired tapering
@@ -228,43 +257,20 @@ export function createCoastalCity(scene, segs) {
       cylinder(d,M.trunkLight,p.x,p.y,p.z,.18,.055);
     }
     const crown=curve.getPoint(1);
-    const vertices=[];
-    const triangle=(a,b,c)=>{vertices.push(...a,...b,...c);};
-    for(let f=0;f<16;f++){
-      const angle=f*2.39996+.25*random(), len=3.4+random()*1.8;
-      const young=f<4, mature=f>=4&&f<10;
-      const dir=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
-      const side=new THREE.Vector3(-dir.z,0,dir.x);
-      const point=t=>crown.clone().addScaledVector(dir,len*t*(young?.55:1)).add(new THREE.Vector3(0,young?3.2*t-1.1*t*t:Math.sin(t*Math.PI*.88)*(mature?1.9:1.3)-t*t*(mature?1.25:2.4),0));
-      const stemPoints=Array.from({length:7},(_,i)=>point(i/6));
-      const stem=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stemPoints),6,.025,4,false);
-      piece(d,stem,M.leafLight,0,0,0);stem.dispose();
-      for(let j=1;j<25;j++){
-        const t=j/25, p=point(t), q=point(Math.min(1,t+.024));
-        const width=Math.sin(t*Math.PI)*.87;
-        for(const sign of [-1,1]){
-          const end=p.clone().addScaledVector(side,width*sign).addScaledVector(dir,-.38).add(new THREE.Vector3(0,-.18-t*.2,0));
-          const lower=p.clone().addScaledVector(dir,.045);
-          triangle(p.toArray(),end.toArray(),q.toArray());
-          triangle(lower.toArray(),end.clone().add(new THREE.Vector3(0,-.045,0)).toArray(),p.toArray());
-        }
-      }
-    }
-    const leaves=new THREE.BufferGeometry();leaves.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    leaves.computeVertexNormals();leaves.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));
-    piece(d,leaves,M.leaf,0,0,0);leaves.dispose();
+    const leaves=createPalmFronds(crown,random);
+    piece(d,leaves,M.frond,0,0,0);leaves.dispose();
     cylinder(d,M.trunkLight,crown.x,crown.y-.24,crown.z,.37,.8);
     cylinder(d,M.ivory,x,BASE+.10,z,.72,.20);
     cylinder(d,M.leafLight,x,BASE+.23,z,.62,.15);
   }
   segs.forEach((seg,i)=>{
     const d=districts[i];
-    for(let x=seg.x0-6;x<seg.x1+4;x+=22.5){
+    for(let x=seg.x0-(i===0?116:6);x<seg.x1+4;x+=22.5){
       palm(d,x,-20.5,9.2+random()*2.9,(random()-.5)*2.6);
       if((Math.round(x)%3)!==0)palm(d,x+8.5,-40,10+random()*3.5,(random()-.5)*3);
     }
     // Promenade benches and slender bronze street lamps, behind the flight.
-    for(let x=seg.x0+7;x<seg.x1;x+=18){
+    for(let x=seg.x0+(i===0?-105:7);x<seg.x1;x+=18){
       box(d,M.trunk,x,BASE+.7,-18.8,2.9,.16,.65);
       box(d,M.trunk,x,BASE+1.05,-19.15,2.9,.65,.12);
       for(const sign of[-1,1])box(d,M.dark,x+sign*1.05,BASE+.32,-18.8,.12,.6,.55);
@@ -452,7 +458,7 @@ export function createCoastalCity(scene, segs) {
   const proxyDummy=new THREE.Object3D();
   shadowVolumes.forEach((v,i)=>{proxyDummy.position.set(v.x,v.y,v.z);proxyDummy.scale.set(v.w,v.h,v.d);proxyDummy.updateMatrix();shadowProxy.setMatrixAt(i,proxyDummy.matrix);});
   group.add(shadowProxy);
-  const count=10;
+  const count=14;
   const trafficBody=new THREE.InstancedMesh(carBody,paints[0],count);
   const trafficRoof=new THREE.InstancedMesh(carRoof,M.carGlass,count);
   const trafficWheel=new THREE.InstancedMesh(wheelGeo,M.tire,count*4);
@@ -461,7 +467,7 @@ export function createCoastalCity(scene, segs) {
   const trafficTail=new THREE.InstancedMesh(unitBox,tailMaterial,count*2);
   for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights,trafficTail]){m.frustumCulled=false;group.add(m);}
   for(let i=0;i<count;i++)trafficBody.setColorAt(i,new THREE.Color(['#b8d5cf','#db8a88','#c1c6d5','#dfc69b'][i%4]));
-  const first=segs[0].x0-25,last=segs[segs.length-1].x1+25,range=last-first;
+  const first=segs[0].x0-130,last=segs[segs.length-1].x1+25,range=last-first;
   // Fully articulated pedestrians: a torso, hips, two jointed legs and arms,
   // hands, hair and shoes. Instancing keeps thirty-two people to eight draws including soft foot shadows.
   const people=[];
@@ -570,6 +576,7 @@ export function createCoastalCity(scene, segs) {
   }
 
   function update(t,context={},events=[]){
+    M.frond.userData.palmTime.value=t;
     const dt=THREE.MathUtils.clamp(t-lastTime,0,.05);lastTime=t;windClock.value=t;
     for(const event of events)if(event.type==='catch'){
       const nearby=people.filter(p=>Math.abs(p.x-event.position.x)<20).sort((a,b)=>Math.abs(a.x-event.position.x)-Math.abs(b.x-event.position.x)).slice(0,4);
@@ -601,8 +608,9 @@ export function createCoastalCity(scene, segs) {
     }
     for(const m of[trafficBody,trafficRoof,trafficWheel,trafficLights,trafficTail])m.instanceMatrix.needsUpdate=true;
   }
+  const nativeFacades=createCoastalFacades(group,nativeAddresses);
   function setFocus(x){focus=x;}
   update(0);
   const lifeState=()=>({time:lastTime,wind:Math.sin(lastTime*.63)*.22,pedestrians:people.slice(0,8).map(p=>({x:p.x,z:p.z,gait:p.gait,standing:p.still})),reactions:people.filter(p=>p.cheerBlend>.1).map(p=>({id:p.id,eventId:p.cheerEvent,x:+p.x.toFixed(3),applause:+p.cheerBlend.toFixed(3)})),traffic:lastTraffic});
-  return {group,update,setFocus,lifeState,stats:{districts:districts.length,staticMeshes,trafficVehicles:count,pedestrians:P}};
+  return {group,update,setFocus,lifeState,ready:nativeFacades.ready,stats:{districts:districts.length,staticMeshes,trafficVehicles:count,pedestrians:P}};
 }

@@ -6,6 +6,7 @@ import { createTorsoGeometry, createPelvisGeometry, createHandGeometry, createHa
 import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
 import { poseCharacterDetails } from './character-articulation.js';
 import {createLimbSurface,poseLimbSurface,createTailoredTorsoGeometry,createRaglanSleeve,poseRaglanSleeve,bindWaistSurfaces,poseWaistSurfaces} from './body-surfaces.js';
+import {createNativeWardrobe,updateNativeWardrobe} from './native-wardrobe.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
@@ -214,6 +215,17 @@ export function createHero(char) {
     arms[i].name=`${side}UpperArm`;elbows[i].name=`${side}ForeArm`;wrists[i].name=`${side}Hand`;
     legs[i].name=`${side}Thigh`;knees[i].name=`${side}Shin`;ankles[i].name=`${side}Foot`;
   }
+  // The original zip suit was a collection of independent procedural shells.
+  // Replace those surfaces with a continuous, authored CC0 wardrobe bound to
+  // this exact skeleton. Keep all analytical links; native body skin now also
+  // fills the deltoids and forearms continuously beneath the garment openings.
+  const removeSurface=part=>{part.removeFromParent();part.geometry.dispose();};
+  for(const group of[torsoArt,pelvisArt,...legs])for(const part of[...group.children])if(part.isMesh)removeSurface(part);
+  for(const sleeve of raglanSleeves)removeSurface(sleeve.mesh);
+  for(const surface of limbSurfaces)if(surface.mesh.parent)removeSurface(surface.mesh);
+  skeleton.limbSurfaces=[];
+  skeleton.raglanSleeves=[];skeleton.waistSurfaces=[];skeleton.shorts=[];skeleton.shirtSurface=null;
+  g.userData.wardrobe=createNativeWardrobe(g);
   poseHero(g, 0, 'idle', 0);
   return g;
 }
@@ -430,6 +442,7 @@ export function poseHero(hero, t, state, spin, context = {}) {
   for(const sleeve of rig.raglanSleeves)poseRaglanSleeve(sleeve.mesh.geometry,sleeve.shoulder,rig.torsoArt);
   poseWaistSurfaces(rig.waistSurfaces,rig.torsoArt,rig.pelvisArt);
   poseCharacterDetails(hero,t,state,pose,context,gripTargets());
+  if(hero.userData.wardrobe)updateNativeWardrobe(hero.userData.wardrobe);
   if (hero.userData.looseHair) hero.userData.looseHair.rotation.x = (state === 'fly' ? -.16 : 0) + Math.sin(t * 2.4) * .018;
   if (cape) cape.rotation.x = -0.1 + Math.sin(t * 5) * 0.045 + (state === 'fly' ? 0.35 : 0);
   if (braid) {

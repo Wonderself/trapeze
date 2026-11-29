@@ -3,6 +3,7 @@
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
@@ -21,10 +22,14 @@ const viewport=dimensions?{width:Number(dimensions[1]),height:Number(dimensions[
 if(viewport.width<1||viewport.height<1)throw new Error('Viewport dimensions must be positive');
 const character=process.argv.includes('--claire')?'claire':'marc';
 const option=(name,fallback)=>Number(process.argv.find(arg=>arg.startsWith(name+'='))?.split('=')[1]||fallback);
-const fps=option('--fps',30),catches=option('--catches',1),hold=option('--hold',figureSequence.length ? .72 : .04),openRemaining=option('--open',.55);
+const fps=option('--fps',30),catches=option('--catches',1),hold=option('--hold',figureSequence.length ? .30 : .04),openRemaining=option('--open',.55);
 if(!Number.isFinite(hold)||!Number.isFinite(openRemaining)||hold<0||hold>2||openRemaining<0)throw new Error('Use --hold=0..2 and a nonnegative --open=remainingSeconds');
 if(![15,30,60].includes(fps)||!Number.isInteger(catches)||catches<1||catches>47)throw new Error('Use --fps=15|30|60 and --catches=1..47');
 const sourceBundle=(await readFile(path.join(source,'index.html'),'utf8')).match(/src="\.\/assets\/([^"\s]+\.js)"/)?.[1]||null;
+const sourceSHA=sourceBundle?createHash('sha256').update(await readFile(path.join(source,'assets',sourceBundle))).digest('hex'):null;
+const legacyAssets=sourceSHA==='ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea';
+const expectedCharacterMaps=legacyAssets?6:10;
+const sceneAssetsReady=assets=>legacyAssets&&assets.gameAssets==null||assets.gameAssets==='ready'&&assets.coastalTextures==='ready'&&assets.coastalLighting==='ready'&&assets.coastalFacade==='ready';
 await mkdir(output,{recursive:true});
 const server=await startStaticServer(source);
 const browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -52,13 +57,14 @@ try{
    __game.setRender(false);__captureClock.tick(1/60);__captureClock.tick(1/60);
    const d=document.documentElement.dataset;
    return {fonts:document.fonts.status,textures:d.characterTextures,count:Number(d.characterTextureCount),portraits:d.portraits,
+    gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,
     canvases:[...document.querySelectorAll('canvas[data-portrait]')].map(c=>({...c.dataset}))};
   });
-  if(assets.textures==='fallback'||assets.portraits==='unavailable')throw new Error(`Capture assets failed: ${JSON.stringify(assets)}`);
-  if(assets.fonts==='loaded'&&assets.textures==='ready'&&assets.count===6&&assets.portraits==='ready'&&assets.canvases.length===2&&assets.canvases.every(c=>c.rendered==='true'&&c.faceSource&&c.surfaceSource&&c.hairSource))break;
+  if([assets.textures,assets.gameAssets,assets.coastalTextures,assets.coastalLighting,assets.coastalFacade].includes('fallback')||assets.portraits==='unavailable')throw new Error(`Capture assets failed: ${JSON.stringify(assets)}`);
+  if(assets.fonts==='loaded'&&assets.textures==='ready'&&assets.count===expectedCharacterMaps&&sceneAssetsReady(assets)&&assets.portraits==='ready'&&assets.canvases.length===2&&assets.canvases.every(c=>c.rendered==='true'&&c.faceSource&&c.surfaceSource&&c.hairSource))break;
   await new Promise(resolve=>setTimeout(resolve,20));
  }while(Date.now()<deadline);
- if(assets.fonts!=='loaded'||assets.textures!=='ready'||assets.count!==6||assets.portraits!=='ready'||assets.canvases.length!==2||assets.canvases.some(c=>c.rendered!=='true'||!c.faceSource||!c.surfaceSource||!c.hairSource))throw new Error(`Capture assets were not ready before Play: ${JSON.stringify(assets)}`);
+ if(assets.fonts!=='loaded'||assets.textures!=='ready'||assets.count!==expectedCharacterMaps||!sceneAssetsReady(assets)||assets.portraits!=='ready'||assets.canvases.length!==2||assets.canvases.some(c=>c.rendered!=='true'||!c.faceSource||!c.surfaceSource||!c.hairSource))throw new Error(`Capture assets were not ready before Play: ${JSON.stringify(assets)}`);
  await page.evaluate(()=>document.fonts.ready);
  const flowControl=await page.locator('#autoOpenBtn').count();
  if(flowControl){
@@ -74,6 +80,15 @@ try{
   for(const portrait of portraits)await writeFile(path.join(output,`portrait-${portrait.name}.png`),Buffer.from(portrait.url.split(',')[1],'base64'));
   await page.evaluate(()=>{for(let i=0;i<16;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
   await page.screenshot({path:path.join(output,'menu.png')});
+  if(process.argv.includes('--desktop-menu-evidence')){
+   await page.setViewportSize({width:1280,height:800});
+   await page.waitForTimeout(100);
+   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+   await page.screenshot({path:path.join(output,'menu-1280x800.png')});
+   await page.setViewportSize(viewport);
+   await page.waitForTimeout(100);
+   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+  }
  }
  await page.locator('#playBtn').click({force:true});
  const cdp=await context.newCDPSession(page);
@@ -149,8 +164,8 @@ try{
  if(errors.length)throw new Error('Animation capture reported JavaScript/renderer errors');
  const encode=spawnSync('ffmpeg',['-y','-loglevel','error','-framerate',String(fps),'-i',path.join(output,'frame-%04d.png'),'-frames:v',String(frames.length),'-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-movflags','+faststart',path.join(output,'jump.mp4')],{encoding:'utf8'});
  if(encode.status!==0)throw new Error(encode.stderr||'ffmpeg failed');
- console.log(JSON.stringify({source,sourceBundle,character,mode:action,viewport,startingBar,catches,selectedFigures,completedFigures,frames:frames.length,catch:caughtAt,waterComplete,recoveredAt,errors,video:path.join(output,'jump.mp4')}));
+ console.log(JSON.stringify({source,sourceBundle,sourceSHA,character,mode:action,viewport,startingBar,catches,selectedFigures,completedFigures,frames:frames.length,catch:caughtAt,waterComplete,recoveredAt,errors,video:path.join(output,'jump.mp4')}));
 }finally{
- await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,autoFlow,flowOpenedAt,retryRequested,selectedFigures,completedFigures,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?(autoFlow?'native figure with Flow recovery':'manual native OPEN'):'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
+ await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,sourceSHA,legacyAssetBaseline:legacyAssets,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,autoFlow,flowOpenedAt,retryRequested,selectedFigures,completedFigures,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?(autoFlow?'native figure with Flow recovery':'manual native OPEN'):'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
  await context.close();await browser.close();await server.close();
 }

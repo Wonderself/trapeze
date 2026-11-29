@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { coastalPanoramaGLSL } from './coastal-reflection.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 
 // The environment is deliberately local: the skyline's light, the water and
 // reflective surfaces all share the same evening rather than unrelated colours.
@@ -162,7 +163,7 @@ export function createStage(container) {
   renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.96;
+  renderer.toneMappingExposure=1.03;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
@@ -170,19 +171,27 @@ export function createStage(container) {
   scene.background=new THREE.Color(HORIZON);
   scene.fog=new THREE.FogExp2(DISTANT_HAZE,.0022);
   scene.environment=reflectionEnvironment();
+  const lightingReady=new Promise(resolve=>new RGBELoader().load('./textures/coast/dusk-light.hdr',texture=>{
+    const pmrem=new THREE.PMREMGenerator(renderer);
+    const environment=pmrem.fromEquirectangular(texture);
+    scene.environment=environment.texture;
+    texture.dispose();pmrem.dispose();
+    document.documentElement.dataset.coastalLighting='ready';resolve(true);
+  },undefined,()=>{document.documentElement.dataset.coastalLighting='fallback';resolve(false);}));
+  document.documentElement.dataset.coastalLighting='loading';
   const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,1200);
   camera.position.set(-8,5,16);
   const sky=createSky(scene);
 
-  const ambient=new THREE.HemisphereLight(0xb8c8d4,0x2a3b47,.67);scene.add(ambient);
-  const key=new THREE.DirectionalLight(0xffdfbf,2.35);
-  key.position.set(-36,45,50);key.castShadow=true;
+  const ambient=new THREE.HemisphereLight(0xa9c3dd,0x293d38,.38);scene.add(ambient);
+  const key=new THREE.DirectionalLight(0xffdbad,3.0);
+  key.position.set(-36,22,-50);key.castShadow=true;
   key.shadow.mapSize.set(touchScreen?1024:2048,touchScreen?1024:2048);
-  Object.assign(key.shadow.camera,{near:1,far:170,left:-28,right:28,top:24,bottom:-24});
-  key.shadow.bias=-.00015;key.shadow.normalBias=.01;
+  Object.assign(key.shadow.camera,{near:1,far:170,left:-15,right:15,top:22,bottom:-18});
+  key.shadow.bias=-.00008;key.shadow.normalBias=.008;
   scene.add(key,key.target);
-  const rim=new THREE.DirectionalLight(0xffc4a5,.48);rim.position.set(25,18,-35);scene.add(rim);
-  const fill=new THREE.DirectionalLight(0xc0d5e3,.56);fill.position.set(30,15,35);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xffc4a5,.65);rim.position.set(25,18,-35);scene.add(rim);
+  const fill=new THREE.DirectionalLight(0xc6dcff,1.25);fill.position.set(18,14,35);scene.add(fill);
 
   // Hardware coverage AA preserves eyelashes, fingers and fine fabric that a
   // broad post-process filter softens. Phones retain the lighter FXAA path.
@@ -249,7 +258,7 @@ export function createStage(container) {
     // Keep a high quality shadow volume around the visible coastal course.
     const shadowX=Math.round(focusX*16)/16;
     key.target.position.set(shadowX,-3.5,0);
-    key.position.set(shadowX-36,45,50);
+    key.position.set(shadowX-36,22,-50);
     scene.fog.density=.0022+district*.00035;
   }
   function setDistrict(value){districtTarget=THREE.MathUtils.clamp((Number(value)||0)/3,0,1);}
@@ -257,7 +266,6 @@ export function createStage(container) {
     return new Promise(resolve=>new THREE.TextureLoader().load(url,texture=>{
       texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;
       texture.mapping=THREE.EquirectangularReflectionMapping;
-      scene.environment=texture;
       coastalSky.texture=texture;
       coastalSky.texelSize.set(1/texture.image.width,1/texture.image.height);
       Object.assign(coastalSky.panoramaMapping,{rotation,horizon,strength});
@@ -283,14 +291,14 @@ export function createStage(container) {
   }
   resize();addEventListener('resize',resize);
   // The authored horizon is part of the shipped scene, cached with the game.
-  setPanorama('./sky/coastal-dusk.webp');
+  const panoramaReady=setPanorama('./sky/coastal-dusk.webp',{strength:.74});
   renderer.info.autoReset=false;
   scene.onAfterRender=()=>{sceneCalls=renderer.info.render.calls;};
   function render(){
     adaptQuality(performance.now());updateAtmosphere();updateContacts();renderer.info.reset();
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
-  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,
+  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,ready:Promise.all([lightingReady,panoramaReady]),
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
     updateAtmosphere,setDistrict,setPanorama,coastalSky,
     quality:()=>({pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',pixelBudget,viewportSize:[innerWidth,innerHeight],canvasSize:[renderer.domElement.width,renderer.domElement.height],targetSize:[composer.readBuffer.width,composer.readBuffer.height]}),

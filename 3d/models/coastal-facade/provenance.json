@@ -1,0 +1,278 @@
+{
+  "source": {
+    "asset": "modular_urban_apartments_facade",
+    "author": "James Ray Cock",
+    "license": "CC0",
+    "licenseURL": "https://polyhaven.com/license",
+    "sourceURL": "https://polyhaven.com/a/modular_urban_apartments_facade"
+  },
+  "modules": [
+    {
+      "name": "bay_large_window",
+      "triangles": 982,
+      "bounds": [
+        [
+          -3,
+          0,
+          -0.24
+        ],
+        [
+          0,
+          3,
+          0.2
+        ]
+      ],
+      "sourceNodeIDs": [
+        74,
+        128
+      ],
+      "localOrigin": "right bottom corner; X[-3,0], Y[0,3], facade faces +Z; source library-display translations removed"
+    },
+    {
+      "name": "bay_double_window",
+      "triangles": 994,
+      "bounds": [
+        [
+          -3,
+          0,
+          -0.24
+        ],
+        [
+          0,
+          3,
+          0.2
+        ]
+      ],
+      "sourceNodeIDs": [
+        79,
+        135
+      ],
+      "localOrigin": "right bottom corner; X[-3,0], Y[0,3], facade faces +Z; source library-display translations removed"
+    },
+    {
+      "name": "bay_entry",
+      "triangles": 881,
+      "bounds": [
+        [
+          -3,
+          0,
+          -0.24
+        ],
+        [
+          0,
+          3,
+          0.2
+        ]
+      ],
+      "sourceNodeIDs": [
+        68,
+        2
+      ],
+      "localOrigin": "right bottom corner; X[-3,0], Y[0,3], facade faces +Z; source library-display translations removed"
+    }
+  ],
+  "primitives": [
+    {
+      "sourceMesh": 0,
+      "material": 0,
+      "sourceTriangles": 2944,
+      "triangles": 32,
+      "vertices": 30,
+      "reportedNormalizedError": 0.00017901130195241421,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 1,
+      "material": 1,
+      "sourceTriangles": 1236,
+      "triangles": 922,
+      "vertices": 1505,
+      "reportedNormalizedError": 0.002945123240351677,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 1,
+      "material": 2,
+      "sourceTriangles": 28,
+      "triangles": 28,
+      "vertices": 56,
+      "reportedNormalizedError": 0,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 3,
+      "material": 0,
+      "sourceTriangles": 2944,
+      "triangles": 32,
+      "vertices": 24,
+      "reportedNormalizedError": 0.0003874744870699942,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 4,
+      "material": 1,
+      "sourceTriangles": 1586,
+      "triangles": 934,
+      "vertices": 1378,
+      "reportedNormalizedError": 0.005888002458959818,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 4,
+      "material": 2,
+      "sourceTriangles": 28,
+      "triangles": 28,
+      "vertices": 56,
+      "reportedNormalizedError": 0,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 5,
+      "material": 0,
+      "sourceTriangles": 2256,
+      "triangles": 32,
+      "vertices": 31,
+      "reportedNormalizedError": 0.0001646955352043733,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 6,
+      "material": 1,
+      "sourceTriangles": 1699,
+      "triangles": 837,
+      "vertices": 1330,
+      "reportedNormalizedError": 0.0029880742076784372,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    },
+    {
+      "sourceMesh": 6,
+      "material": 2,
+      "sourceTriangles": 12,
+      "triangles": 12,
+      "vertices": 24,
+      "reportedNormalizedError": 0,
+      "UVAndNormals": "copied unchanged from source vertices, weighted during collapse"
+    }
+  ],
+  "geometry": {
+    "bytes": 159032,
+    "gzipBytes": 53924,
+    "glbBytes": 168760,
+    "glbGzipBytes": 56107,
+    "sha256": "b84ace4ef7bcbc60a511009bb8968bf70cbb9f92659f4a4af12d641e79ef5387"
+  },
+  "textures": [
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_nor_gl_1k.webp",
+      "bytes": 28416,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_diff_1k.webp",
+      "bytes": 18308,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_arm_1k.webp",
+      "bytes": 5510,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_nor_gl_1k.webp",
+      "bytes": 19544,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_diff_1k.webp",
+      "bytes": 56020,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_arm_1k.webp",
+      "bytes": 51124,
+      "dimensions": [
+        512,
+        512
+      ]
+    }
+  ],
+  "textureBytes": 178922,
+  "materials": [
+    "modular_urban_apartments_facade_plaster",
+    "modular_urban_apartments_facade_objects",
+    "Facade glazing - HDR reflection"
+  ],
+  "cautions": [
+    "Three facade skins, not complete buildings; original display-layout node translations removed.",
+    "No source preview image is redistributed.",
+    "Suggested two baked building prototypes x three materials = six InstancedMesh submissions; do not instantiate all three panel prototypes independently across every material.",
+    "Simplification reduces geometry by reindexing original vertices; UVs and normals remain native. Validate at actual game distance before adoption."
+  ],
+  "tools": {
+    "meshoptimizer": "1.3.0",
+    "method": "simplifyWithAttributes",
+    "weights": {
+      "normals": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "UV": [
+        0.5,
+        0.5
+      ]
+    },
+    "flags": [
+      "Permissive"
+    ],
+    "glazing": "source JPEG alpha=1/BLEND replaced by one constant reflective opaque material; no third photographic set required"
+  },
+  "deliveredTextureChoice": "full 1k, original light option retained in study only",
+  "deliveredTextures": [
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_arm_1k.webp",
+      "bytes": 207818,
+      "sha256": "4955ab94ade35ce574e7a88293f8946955c03f310351494c4845c3206577835c"
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_diff_1k.webp",
+      "bytes": 105460,
+      "sha256": "5cb52d2bebad7d9127394b72c0bc7e9545d05809aac4851ab7fa8ec61ed45481"
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_objects_nor_gl_1k.webp",
+      "bytes": 104980,
+      "sha256": "31ce9ed068f6e233a6c874c82194164f45ef717b6ece09fe2b749a845c57b135"
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_arm_1k.webp",
+      "bytes": 64994,
+      "sha256": "e51c95741522ba7192c69c89a3c960ab41e719202322e7f7dc525128b85a0f89"
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_diff_1k.webp",
+      "bytes": 50382,
+      "sha256": "2ca267b6680264f9ac7a3772e73ebb00b9556a52d616dfb288f0105a5c520f65"
+    },
+    {
+      "file": "textures/modular_urban_apartments_facade_plaster_nor_gl_1k.webp",
+      "bytes": 420230,
+      "sha256": "1a4c2c11dc1742dd5628f53b8b5e3bdb4bd4e17c13671ad71a74612467296def"
+    }
+  ]
+}

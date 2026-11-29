@@ -1,0 +1,96 @@
+{
+  "license": "CC0-1.0",
+  "surfaceRetargetOnly": true,
+  "sources": [
+    {
+      "file": "base.obj",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    {
+      "file": "rig.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/rig.json",
+      "sha256": "24f89f82febeee7c405c32d866a686b189b9ed46a53878bb8dd18c2ad19b6eb6"
+    },
+    {
+      "file": "skin.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/skin.bin.gz",
+      "sha256": "2edd3cfa11135d0f76e7c64ac97bff8131dc5183a01c112ff890986f895763dd"
+    },
+    {
+      "file": "ASSETS.md",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md",
+      "sha256": "bfa5a2b2f318500dfadbfe69d6154a7aad22ac1c04a6fdebb72e51f628dbe18a"
+    },
+    {
+      "file": "namuhekam_male_polo_shirt.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/namuhekam_male_polo_shirt.json",
+      "sha256": "cff556edc5d899c62f7439107aae1da42a18316a50cf316d5d88c17adbb2fce2"
+    },
+    {
+      "file": "namuhekam_male_polo_shirt.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/namuhekam_male_polo_shirt.bin.gz",
+      "sha256": "7ffca72d7052c1899bc8260477620b060f6e8b233b00733416900614df337152"
+    },
+    {
+      "file": "namuhekam_male_polo_shirt.jpg",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/namuhekam_male_polo_shirt.jpg",
+      "sha256": "fcd5d1456d148380872d1bd698e8c16a537b6925054f00a95358bf0d14233c13"
+    },
+    {
+      "file": "toigo_basic_tucked_t-shirt.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/toigo_basic_tucked_t-shirt.json",
+      "sha256": "7959bdc5cb983f1625ff20b71c9f0302011f94116a2859a3c90cdb32cbc8007c"
+    },
+    {
+      "file": "toigo_basic_tucked_t-shirt.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/toigo_basic_tucked_t-shirt.bin.gz",
+      "sha256": "927a7651480217af869c2c6974977bfcacdf42a59b477978f1bc349934dc87ec"
+    },
+    {
+      "file": "toigo_basic_tucked_t-shirt.jpg",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/toigo_basic_tucked_t-shirt.jpg",
+      "sha256": "511619f4bff65e9c2801808dae27b5bf969771487d1aba076eea6db95af18ee5"
+    },
+    {
+      "file": "male_casualsuit04.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/male_casualsuit04.json",
+      "sha256": "b48101bc7dc9c05575cfc2f31d47cb7a54abdcccbe8dbf4fa131c4c149e8d946"
+    },
+    {
+      "file": "male_casualsuit04.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/male_casualsuit04.bin.gz",
+      "sha256": "c7fbeb839b7f1e86e306a01ebd096abefc133d25bac25227002f194c29b19e65"
+    },
+    {
+      "file": "male_casualsuit04.jpg",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/male_casualsuit04.jpg",
+      "sha256": "0df968dbaba2fd6f0c1a18ee17807c1e49bb724b48eda41692fdbb24471b6711"
+    },
+    {
+      "file": "female_sportsuit01.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/female_sportsuit01.json",
+      "sha256": "4a56099b377603ff66edb3e35033eeb3df1bf7b2b4198d9c6fa08ed76a57cd3e"
+    },
+    {
+      "file": "female_sportsuit01.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/female_sportsuit01.bin.gz",
+      "sha256": "79f9902c9aad780b92062ccabac9c9e0cc0323ca0f809ada360097ac2eb9bcde"
+    },
+    {
+      "file": "female_sportsuit01.jpg",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/female_sportsuit01.jpg",
+      "sha256": "0a46e00ecfb67eb67b26a2ef32290778d7f594da7ac46d8159925c096e346d3f"
+    },
+    {
+      "file": "male.target",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+      "sha256": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5"
+    },
+    {
+      "file": "female.target",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target",
+      "sha256": "118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820"
+    }
+  ]
+}

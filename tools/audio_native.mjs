@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {createRoutineSuite} from './routine_browser.mjs';
+import {createRoutineSuite,CHARGED_HOLD} from './routine_browser.mjs';
 
 export async function auditNativeAudio(game,{failSamples=false}={}){
   const {page}=game;
@@ -70,7 +70,7 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
     tap.onprocessorerror=()=>probe.errors.push('AudioWorklet processor error');
     probe.analyser.connect(tap);tap.connect(context.destination);
   });
-  const launch=await game.launch(.70);assert.equal(launch.flight.state,'fly');
+  const launch=await game.launch(CHARGED_HOLD);assert.equal(launch.flight.state,'fly');
   report.samples.launch=await windowSamples();
   const released=report.samples.launch.at(-1);
   assert(released.audio.foley.releases>report.start.audio.foley.releases,'native departure did not reach the audio hook');

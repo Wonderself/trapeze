@@ -1,11 +1,22 @@
 # Trapeze Stars
 
 Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule.
-Trois spectacles courts — **MARINA**, **AIRSHOW**, **REGATTA** — proposent six,
-huit puis dix traversées, des anneaux, des prises mobiles et des objectifs à
-terminer pour gagner jusqu'à trois étoiles. Chaque spectacle a trois variantes.
+Trois spectacles — **MARINA**, **AIRSHOW**, **REGATTA** — proposent désormais
+**10, 14 et 18 traversées**, des anneaux, des prises mobiles et jusqu'à trois
+étoiles. Chaque spectacle a trois variantes de parcours.
 
-**Maintenir JUMP puis relâcher** dose un envol haut et long ; un tap suffit
+| Spectacle | Traversées | Objectifs supplémentaires |
+| --- | ---: | --- |
+| MARINA | 10 | Réussir 2 styles et passer 2 anneaux |
+| AIRSHOW | 14 | Réussir 3 styles et enchaîner 2 styles dans 2 vols distincts |
+| REGATTA | 18 | Réussir 4 styles et passer 3 anneaux |
+
+Finir suffit pour une première étoile. Les écarts entre barres augmentent de
+20 à 30 % selon la position sur le rail ; sa longueur totale passe de 188,081 à
+235,303 unités, soit +25,1 %.
+
+**Maintenir JUMP puis relâcher** dose un envol haut et long ; la pleine charge
+est atteinte en **0,28 seconde**. Un tap suffit
 pour disposer de presque deux secondes en l'air. Composer avec six figures :
 **FLIP** (groupé), **LAYOUT** (tendu), **TWIST** (vrille), **PIKE** (carpé),
 **STAR** (écart) et **CORK** (salto avec vrille sur deux axes).
@@ -14,6 +25,7 @@ pour disposer de presque deux secondes en l'air. Composer avec six figures :
 la réception pendant que le joueur choisit ses figures. OPEN permet aussi de
 se déployer volontairement. Le réglage Auto-open peut être désactivé pour
 reprendre le contrôle manuel, avec sa vraie possibilité de manquer la prise.
+Changer Auto-open pendant un vol applique la préférence au saut suivant.
 Une jauge sur la figure et le compteur de tours montrent ce qui est réellement
 réalisé. Les points ne sont acquis qu'à la réception ; varier et enchaîner les
 figures rapporte davantage. NEXT et REPLAY relancent immédiatement une partie.
@@ -41,12 +53,22 @@ les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
 voir [provenance audio](docs/AUDIO-ASSETS.md).
 
 Le choix montre les visages du modèle 3D réel. Les têtes anatomiques dérivent
-de données MakeHuman CC0, avec vrais cheveux texturés, peau native détaillée et
-tenues d'acrobates contemporaines : voir [sources des modèles](docs/HUMAN-ASSETS.md). Peau, tissu, cheveux,
-éclairage et reflets ont des traitements distincts.
+de données MakeHuman CC0, avec peau, cheveux et vêtements natifs adaptés au
+rig jouable : voir [les têtes et peaux](docs/HUMAN-ASSETS.md) et
+[les vêtements](docs/HUMAN-WARDROBE.md). Dix textures locales couvrent les deux
+personnages : six pour les têtes et cheveux, quatre pour les vêtements.
+La côte reçoit neuf cartes de matériaux, un HDR local de crépuscule et des
+modules de façade CC0 avec textures issues de photographies. Cette direction
+vise un rendu plus naturel et cinématographique ; sa revue finale reste une
+étape distincte des tests de physique.
 
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
 remplacent la précédente typographie générique.
+
+Les nouveaux records et défis du jour utilisent `ts3d_show_progress_v2` et
+`ts3d_show_daily_v2`. Les résultats des anciens spectacles de 6/8/10 traversées
+restent dans leurs clés v1 et apparaissent sous **Scores → Previous shows**.
+Les autres records historiques `ts3d_*` sont conservés.
 
 L’interface laisse la place au décor. Les réglages, records et instructions
 restent accessibles depuis l’icône dédiée, sans panneaux permanents.
@@ -127,7 +149,11 @@ node tools/motion_capture.mjs _site game3d/test/out/no-open no-open --fullfx --p
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
 La stratégie, les sources gratuites et les critères de validation sont décrits
-dans [la passe de figures et personnages](docs/FREESTYLE-2026-11-29.md).
+dans [la passe des parcours longs et du rendu](docs/CINEMA-LONG-2026-11-29.md).
+Ce document distingue les contrôles CPU déjà passés, la revue des prototypes
+et les preuves natives et publiques encore à compléter pour cette passe.
+La [passe de figures et personnages](docs/FREESTYLE-2026-11-29.md) décrit
+la base antérieure, avec charge plus lente et spectacles de 6/8/10 traversées.
 La [refonte précédente](docs/GAMEPLAY-2026-11-29.md) décrit la base à trois figures. Les rapports datés du
 28 novembre décrivent les versions précédentes, remplacées par cette boucle.
 

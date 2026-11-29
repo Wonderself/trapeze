@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import wardrobe from './data/human-wardrobe.json' with {type:'json'};
+import {makeGarmentMaterial,makeBodySkinMaterial,makeCharacterMaterial} from './character-surfaces.js';
+
+function geometryFor(source){
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(source.positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(source.uv,2));
+  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(source.skinIndex,4));
+  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(source.skinWeight,4));
+  geometry.setAttribute('faceRegion',new THREE.Float32BufferAttribute(new Float32Array(source.positions.length/3*4),4));
+  geometry.setIndex(source.index);geometry.computeVertexNormals();
+  // Native UV splits keep their atlas islands but share a smooth tissue/cloth
+  // normal. They are not seams or separate pieces in the garment itself.
+  const groups=new Map(),p=geometry.attributes.position,n=geometry.attributes.normal;
+  for(let i=0;i<p.count;i++){
+    const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e5)).join(',');
+    if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
+  }
+  for(const ids of groups.values())if(ids.length>1){const normal=new THREE.Vector3();for(const i of ids)normal.add(new THREE.Vector3().fromBufferAttribute(n,i));normal.normalize();for(const i of ids)n.setXYZ(i,normal.x,normal.y,normal.z);}
+  geometry.computeBoundingSphere();return geometry;
+}
+
+function matchNativeNeckNormals(geometry,hero){
+  const face=hero.userData.face,body=hero.userData.skeleton.body,faceP=face.geometry.attributes.position,faceN=face.geometry.attributes.normal;
+  const toBody=body.matrixWorld.clone().invert().multiply(face.matrixWorld),normalMatrix=new THREE.Matrix3().getNormalMatrix(toBody),points=new Map(),key=p=>p.toArray().map(v=>Math.round(v*1e4)).join(',');
+  for(let i=0;i<faceP.count;i++){
+    const p=new THREE.Vector3().fromBufferAttribute(faceP,i).applyMatrix4(toBody);if(p.y>1.13)continue;
+    const k=key(p);if(!points.has(k))points.set(k,[]);points.get(k).push({p,n:new THREE.Vector3().fromBufferAttribute(faceN,i).applyMatrix3(normalMatrix).normalize()});
+  }
+  const p=geometry.attributes.position,n=geometry.attributes.normal;let matches=0;
+  for(let i=0;i<p.count;i++){
+    const point=new THREE.Vector3().fromBufferAttribute(p,i),candidate=points.get(key(point))?.find(v=>v.p.distanceTo(point)<2e-6);
+    if(candidate){n.setXYZ(i,candidate.n.x,candidate.n.y,candidate.n.z);matches++;}
+  }
+  geometry.userData.nativeNeckMatches=matches;
+}
+
+export function createNativeWardrobe(hero){
+  const rig=hero.userData.skeleton,character=hero.userData.char;
+  const objects={pelvis:rig.pelvis,torso:rig.torso,head:rig.head};
+  for(const [suffix,side]of[['Negative',0],['Positive',1]])Object.assign(objects,{
+    ['shoulder'+suffix]:rig.shoulders[side],['elbow'+suffix]:rig.elbows[side],['wrist'+suffix]:rig.wrists[side],
+    ['hip'+suffix]:rig.hips[side],['knee'+suffix]:rig.knees[side],['ankle'+suffix]:rig.ankles[side],
+  });
+  for(const [suffix,side]of[['Negative',0],['Positive',1]]){
+    const source=wardrobe.characters[character].bindArms[suffix];
+    const quaternion=basis=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...basis.map(v=>new THREE.Vector3(...v))));
+    const upper=quaternion(source.upper),lower=quaternion(source.lower);
+    rig.shoulders[side].quaternion.copy(upper);rig.elbows[side].quaternion.copy(upper.clone().invert().multiply(lower));
+  }
+  hero.updateMatrixWorld(true);
+  const skeleton=new THREE.Skeleton(wardrobe.bones.map(name=>objects[name]));
+  const parts=[];
+  for(const part of['top','bottom','chest']){
+    const source=wardrobe.characters[character][part],material=part==='chest'?makeBodySkinMaterial(character)
+      :makeGarmentMaterial(character+'-'+part,part==='top'?(character==='marc'?0x526777:0xc58f7f):0xffffff);
+    const geometry=geometryFor(source);if(part==='chest')matchNativeNeckNormals(geometry,hero);
+    const mesh=new THREE.SkinnedMesh(geometry,material);
+    mesh.name='Native '+part;mesh.castShadow=true;mesh.userData.asset=source.asset;rig.body.add(mesh);mesh.updateMatrixWorld(true);
+    mesh.bind(skeleton,mesh.matrixWorld);mesh.normalizeSkinWeights();
+    // All possible acrobatic poses fit this conservative sphere. Box queries
+    // below measure the actually skinned vertices whenever a cache exists.
+    mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.4,0),2.2);
+    parts.push(mesh);
+  }
+  const details=[],buttons=wardrobe.characters[character].buttons;
+  if(buttons?.length){
+    const top=parts.find(mesh=>mesh.name==='Native top'),probe=new THREE.Mesh(top.geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),ray=new THREE.Raycaster(),pieces=[];
+    probe.updateMatrixWorld();
+    for(const position of buttons){
+      const p=new THREE.Vector3(...position);ray.set(new THREE.Vector3(p.x,p.y,1),new THREE.Vector3(0,0,-1));const hit=ray.intersectObject(probe)[0];if(hit)p.z=hit.point.z+.0013;
+      const geometry=new THREE.CylinderGeometry(.0027,.0027,.0016,16);geometry.rotateX(Math.PI/2);geometry.translate(p.x,p.y-.42,p.z);pieces.push(geometry);
+    }
+    const detail=new THREE.Mesh(mergeGeometries(pieces),makeCharacterMaterial('metal',0x20282c,{metalness:.05,roughness:.48,specularIntensity:.42}));
+    detail.name='Round polo buttons';detail.castShadow=true;rig.torso.add(detail);details.push(detail);for(const geometry of pieces)geometry.dispose();probe.material.dispose();
+  }
+  return {skeleton,parts,details,bones:wardrobe.bones};
+}
+
+export function updateNativeWardrobe(wardrobe){
+  for(const mesh of wardrobe.parts)if(mesh.boundingBox)mesh.computeBoundingBox();
+}

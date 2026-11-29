@@ -1,3 +1,35 @@
+# Audit de Trapeze Stars
+
+## État courant — 29 novembre 2026, passe des parcours longs
+
+La direction active remplace les spectacles courts par **10/14/18 traversées**
+(MARINA 0→10, AIRSHOW 12→26, REGATTA 28→46). Les écarts progressent de +20 à
++30 %, soit un rail de 235,303 unités contre 188,081 (+25,1 %), et la charge
+pleine prend 0,28 s. Le jeu unique garde ses six figures, FLOW par défaut,
+OPEN volontaire et NEXT/REPLAY immédiats. Les anciens progrès et Daily v1
+restent intacts ; les nouveaux parcours utilisent leurs clés v2 et affichent
+l'archive « Previous shows » dans Scores.
+
+La nouvelle direction de rendu emploie les vrais vêtements et cheveux CC0 des
+modèles, dix cartes de personnages, neuf cartes PBR côtières, un HDR local et
+des façades CC0 avec textures issues de photographies. Les copies P1/P2 ont
+été rejetées sur images pour déformations ou visage masqué ; la revue P3 et
+ses correctifs de bind, poids, doublure et natte sont encore en cours.
+Cette recherche de rendu plus naturel ne vaut pas validation finale de qualité.
+
+**État des preuves :** les 12 tests purs de programme et les 36 spectacles du
+prototype physique sans navigateur passent. Les contrôles CPU du prototype
+couplé passent également. La recette native finale, les 13 formats, la PWA et
+la comparaison publique restent à terminer sur un artefact commun figé ;
+aucune nouvelle publication n'est attestée par cette entrée.
+Voir [conception, provenance et étapes de validation](docs/CINEMA-LONG-2026-11-29.md).
+
+## Historique des passes précédentes
+
+Les entrées suivantes conservent leurs dates et leur périmètre. Les anciens
+sélecteurs, commandes GRAB, spectacles courts, nombres d'assets et états de
+publication ne décrivent pas la direction active ci-dessus.
+
 > **29/11/2026 — nouvelle direction : figures aériennes accessibles et corps plus naturels.** Six familles de figures, vols plus longs, FLOW par défaut avec freinage continu et ouverture assistée ; mode manuel optionnel. Genoux, bras, réception, raccords de vêtements et visages repris sur les modèles jouables. Les scores restent acquis à la vraie prise. Cette passe remplace le réglage manuel par défaut de la livraison précédente. Voir [conception, corrections et validation](docs/FREESTYLE-2026-11-29.md).
 
 > **29/11/2026 — refonte complète de la boucle de jeu.** Maintenir/relâcher pour doser l'envol, trois figures composables (groupé, tendu, vrille 3D), OPEN continu et risque choisi ; points provisoires validés à la vraie prise ; trois spectacles courts, objectifs, étoiles, NEXT/REPLAY et Retry rapide. Corps, cadrage et sons locaux CC0 repris ; les sauvegardes historiques sont isolées. La boucle GRAB du 28 novembre est remplacée. Voir [stratégie, sources et validation](docs/GAMEPLAY-2026-11-29.md).
@@ -34,13 +66,13 @@
 
 > **16/10/2026 — fin de partie sur petit écran corrigée dans les sources.** Avec photo et dix scores, Share/Menu dépassaient 568 px (environ 649–703 px), sans défilement. Le seul écran `#over` devient défilant, garde ses enfants non comprimés et réserve le bas pour les commandes fixes. Rendu DOM/CSS synthétique mesuré à 320×568, 390×844, 768×1024 et 1440×900 : Replay/Share/Menu atteignables après défilement, centre non recouvert. Aucun WebGL ou parcours de jeu rejoué ; les 28 vues historiques ne sont pas répétées. Aucun build : `/3d` et publication conservent l’ancien code.
 
-# 📊 AUDIT — Trapeze Stars (trapeze)
+## Archive générale du dépôt
 
 ## Vérification de livraison — 16 octobre 2026
 
 La version applicative `cea4db4bb92e6d25968d64f94571ed5a49702968` est vérifiée à nouveau sur GitHub Pages et le miroir Coolify existant. `npm run verify:deploy` passe : 28 vues responsive, commandes Classic/Deluxe/City/2D et caches PWA en ligne/hors ligne. `node game3d/test/smoke3d.mjs` termine avec EXIT CODE 0 ; les deux refus réseau du fournisseur simulé sont le scénario attendu de repli local, pas une erreur applicative réelle. `tools/public_smoke.mjs` passe sur chaque hébergement : 7 pages, 4 assets, 404 et contenu exact. Aucun redéploiement inutile ni modification fonctionnelle ; contrôle sur appareils physiques distinct et non exécuté.
 
-Dernière mise à jour : 2026-10-31 — Direction active : **démo publique des cinq versions**, avec Trapeze Stars 3D (`game3d/`, Three.js + Vite) en vedette.
+État historique enregistré le 31 octobre 2026 : **démo publique des cinq versions**, avec Trapeze Stars 3D (`game3d/`, Three.js + Vite) en vedette. Ce sélecteur a depuis été remplacé par le jeu unique.
 
 ## Sélecteur de démo du 2026-09-20
 

@@ -117,12 +117,16 @@ export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=f
 export function launchProfile(encounter=null,effort=0){
  const type=encounter?.type||'swing',power=bounded(effort,0,1),monkey=type==='monkey';
  const minAir=monkey?2.60+.15*power:1.95+.35*power;
- return {type,minAir,maxAir:minAir+.18,preferredAir:minAir+.025,maxImpulse:monkey?17:14,maxSideImpulse:monkey?14:12,maxVy:monkey?15:13,minGrip:monkey?.28:.20,loadTime:.025,effort:power};
+ // Charge requests the longer arc first. If the swing's current velocity
+ // cannot supply it within the same impulse budget, leave promptly on a real
+ // tap-length arc instead of trapping the player until another swing.
+ const responsiveAir=monkey?minAir:minAir-.35*power;
+ return {type,minAir,responsiveAir,maxAir:minAir+.18,preferredAir:minAir+.025,maxImpulse:monkey?17:14,maxSideImpulse:monkey?14:12,maxVy:monkey?15:13,minGrip:monkey?.28:.20,loadTime:.025,effort:power};
 }
 export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0,encounter=null,effort=0}) {
  const profile=launchProfile(encounter,effort),forecast={...target};let best=null;
  for(let n=1;n<=Math.ceil(profile.maxAir/PHYSICS_DT);n++){
-  stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<profile.minAir)continue;
+  stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<profile.responsiveAir)continue;
   const bar=freeBarPoint(forecast,time+t);
   for(const angle of[-.32,-.16,0,.16,.32]){
    const r=BODY_REST_LENGTH*scale,p={x:bar.x+r*Math.sin(angle),y:bar.y-r*Math.cos(angle)};
@@ -133,8 +137,9 @@ export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=
    const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>3)continue;
    const ring=encounter?.ringCenter,planeTime=ring?(Math.abs(wind)<1e-8?(ring.x-com.x)/vx:(Math.sqrt(Math.max(0,vx*vx+2*wind*(ring.x-com.x)))-vx)/wind):0;
    const ringError=ring&&planeTime>0&&planeTime<t?Math.abs(com.y+vy*planeTime-.5*gravity*planeTime*planeTime-ring.y):0;
+   const preferred=t>=profile.minAir;
    const cost=impulse*.25+Math.abs(t-profile.preferredAir)*2+Math.abs(reach.radialSpeed)*.15+Math.abs(angle)*.12+ringError*.8;
-   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,ringPredictedError:ringError,encounter:profile.type,launchPower:profile.type==='monkey'?1:profile.effort,launchMode:profile.type==='monkey'?'monkey':profile.effort>.5?'charged':'tap',effort:profile.effort,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
+   if(!best||preferred&&!best.preferred||preferred===best.preferred&&cost<best.cost)best={preferred,durationFallback:!preferred,requestedAir:profile.minAir,duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,ringPredictedError:ringError,encounter:profile.type,launchPower:profile.type==='monkey'?1:profile.effort,launchMode:profile.type==='monkey'?'monkey':profile.effort>.5?'charged':'tap',effort:profile.effort,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
   }
  }return best;
 }

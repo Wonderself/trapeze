@@ -57,7 +57,7 @@ try{
   await game.click('#settingsBtn');await game.click('#autoOpenBtn');assert.equal(await game.page.locator('#autoOpenBtn').getAttribute('aria-pressed'),'false');await game.click('#settingsClose');
   await game.start('marina');const safe=await game.launch(.02);await game.advance(300,'land');const banked=await game.read();healthyCatch(safe.before,banked,'bank before risk');
   assert.equal(banked.routine.autoOpen,false,'manual risk setting was ignored');
-  const baseline=banked.score,launch=await game.launch(.70),trace=[...launch.trace,launch.flight];
+  const baseline=banked.score,launch=await game.launch(.28),trace=[...launch.trace,launch.flight];
   trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('twist'));trace.push(...await game.advance(360,'land'));
   const missed=await game.read();assert.equal(missed.state,'fumble','a closed, spinning routine could not miss');assert(trace.some(s=>s.routine.pending.trickScore>0),'risk case never earned provisional figure points');
   assert.equal(missed.score,baseline,'fall changed already banked score');assert.equal(missed.routine.pending.score,0,'fall retained unbanked points');assert.equal(missed.routine.pending.items.length,0);assert.equal(missed.show.styles.length,0,'unlanded style unlocked a goal');
@@ -70,7 +70,7 @@ try{
   // queued animation frames here to verify a real half-second paused interval.
   const still=await game.page.evaluate(()=>{for(let i=0;i<30;i++)__routineTick();return __routineRead();});
   assert.equal(still.mode,'paused');assert.deepEqual(still.position,paused.position);assert.equal(still.releaseCount,paused.releaseCount);await game.up();await game.click('#resumeBtn');await game.advance(4);assert.equal((await game.read()).state,'swing');
-  const second=await game.launch(.70);await game.advance(180,'age',.08);await game.figure('layout');await game.advance(360,'land');assert.equal((await game.read()).state,'fumble');await game.press();await game.advance(30,'recovered');const paid=await game.read();
+  const second=await game.launch(.28);await game.advance(180,'age',.08);await game.figure('layout');await game.advance(360,'land');assert.equal((await game.read()).state,'fumble');await game.press();await game.advance(30,'recovered');const paid=await game.read();
   assert.equal(paid.lives,2,'only the first rescue of the RUN is free');assert.equal(paid.netSaves,1);assert.equal(paid.score,baseline);
   const manual=await game.launch(.02),manualSamples=[...manual.trace,manual.flight,...await game.advance(180,'age',.08)];manualSamples.push(await game.figure('tuck'));manualSamples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
   const beforeOpen=await game.read();assert(beforeOpen.duration-beforeOpen.age>=.45);const opened=await game.openBody();assert.equal(opened.routine.figure.pitch,beforeOpen.routine.figure.pitch);assert.equal(opened.routine.figure.twist,beforeOpen.routine.figure.twist);assert(distance(opened.position,beforeOpen.position)<1e-10,'manual OPEN moved COM');manualSamples.push(opened,...await game.advance(360,'land'));
@@ -80,18 +80,18 @@ try{
   assert.equal(game.errors.length,0,game.errors.join('\n'));
  }finally{await game.context.close();}
  console.log('CHECK native Daily show, separate scores and date-locked seed');
- const legacyDaily=JSON.stringify({d:19990101,s:543210}),dailyGame=await suite.open('marc',true,{initialStorage:{ts3d_daily:legacyDaily,ts3d_show_daily_v1:'{malformed'}});
+ const legacyDaily=JSON.stringify({d:19990101,s:543210}),previousShort=JSON.stringify({version:1,d:20261129,scores:{'marina:0':987654}}),dailyGame=await suite.open('marc',true,{initialStorage:{ts3d_daily:legacyDaily,ts3d_show_daily_v1:previousShort,ts3d_show_daily_v2:'{malformed'}});
  try{
   await dailyGame.click('#showChoices [data-show="marina"]');await dailyGame.click('#settingsBtn');await dailyGame.click('#dailyBtn');
   const started=await dailyGame.page.evaluate(()=>__game.daily());assert(started.active);assert.equal((await dailyGame.read()).show.id,'marina');
-  for(let index=0;index<6;index++){
+  for(let index=0;index<SHOWS[0].end-SHOWS[0].start;index++){
    const launch=await dailyGame.launch(.02),samples=[...launch.trace,launch.flight,...await dailyGame.advance(360,'land')];
    const caught=await dailyGame.read();healthyCatch(launch.before,caught,`daily/${index}`);validatePhysical(samples,'Daily actual seeded course');
    assert.equal(await dailyGame.page.evaluate(()=>__game.daily().seed),started.seed,'Daily seed changed during its run');
   }
   const final=await dailyGame.read();assert.equal(final.mode,'over');assert(final.result.finished);
-  const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v1')),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
-  assert.equal(saved.short.version,1);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);
+  const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v2')),previous:localStorage.getItem('ts3d_show_daily_v1'),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
+  assert.equal(saved.short.version,2);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);assert.equal(saved.previous,previousShort);
   await dailyGame.menu();const label=await dailyGame.page.locator('#dailyBtn').getAttribute('aria-label');assert(label.includes('MARINA')&&label.includes(String(final.score.toLocaleString('en'))),'Daily menu did not reflect the selected show and newly saved best');
   await dailyGame.page.reload({waitUntil:'load'});await dailyGame.page.waitForFunction(()=>!!window.__game,null,{polling:20});
   assert.equal(await dailyGame.page.evaluate(()=>__game.daily().best),final.score,'Daily best was not reloaded');assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_daily')),legacyDaily);

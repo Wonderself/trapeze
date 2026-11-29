@@ -5,7 +5,7 @@ import {FIGURE_TYPES} from '../src/trick-choreography.js';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,COM_Y} from '../src/player.js';
 import {BODY_REST_LENGTH} from '../src/flight.js';
-import {STANCES} from '../src/routine-controller.js';
+import {STANCES,chargeEffort,CHARGE_FULL_TIME} from '../src/routine-controller.js';
 
 const near=(a,b,tolerance=1e-8)=>assert(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
 const source=sampleMotion({state:'fly',phase:'rise',flightT:.2,duration:1.6,
@@ -54,6 +54,17 @@ test('switching figure families carries actual hands and all internal joint angl
     assert.deepEqual(switched.hands,incoming.actualHands);
     near(switched.pitch,incoming.pitch);near(switched.twist,incoming.twist);
   }
+});
+
+test('gathering a figure carries the waist before the knees and feet instead of morphing every joint together',()=>{
+  const start=pose(figure('layout',{age:1}));
+  const entering=age=>pose(figure('tuck',{age,fold:1}),{figurePose:start});
+  const end=entering(.4),middle=entering(.13);
+  const hip=(middle.thighs[0]-start.thighs[0])/(end.thighs[0]-start.thighs[0]);
+  const knee=(middle.knees[0]-start.knees[0])/(end.knees[0]-start.knees[0]);
+  const ankle=(middle.ankles[0]-start.ankles[0])/(end.ankles[0]-start.ankles[0]);
+  assert(hip>knee&&knee>ankle,'the gather travels through the anatomical chain');
+  near(middle.handGrip,0);near(middle.anchor,0);near(middle.pitch,end.pitch);near(middle.twist,end.twist);
 });
 
 test('OPEN starts from the real current shape, unfolds legs then arms, and only reaches through geometry',()=>{
@@ -123,6 +134,49 @@ test('fall, water and catch preserve the new three-dimensional joint state at tr
 });
 
 for(const character of ['marc','claire']){
+  test(`${character}: a quick full charge and its measured release keep the real bar, palms and COM continuous`,()=>{
+    const hero=createHero(character),size=hero.userData.skeleton.size;hero.rotation.y=Math.PI/2;
+    const bar={x:4,y:3,z:0},gripTargets=[new THREE.Vector3(4,3,.34*size),new THREE.Vector3(4,3,-.34*size)];
+    for(const angle of [-.8,.2,.8]){
+      const r=BODY_REST_LENGTH*size,com={x:4+r*Math.sin(angle),y:3-r*Math.cos(angle),z:0};
+      let releasePose;
+      for(let age=0;age<=CHARGE_FULL_TIME+.001;age+=.02){
+        hero.position.set(com.x,com.y-COM_Y,0);
+        poseHero(hero,age,'swing',0,{state:'swing',phase:'swing',com,gripBar:bar,gripTargets,
+          bodySwingAngle:angle,bodySwingOmega:1.4,attitudeAngle:angle,attitudeOmega:.3,
+          autoBalance:true,anticipation:.4,charging:true,chargeProgress:chargeEffort(age),catchAge:Infinity});
+        assert(hero.userData.motionRig.comError<1e-6,'quick loading cannot displace COM');
+        assert(hero.userData.motionRig.handErrors.every(error=>error<1e-6),'quick loading cannot detach either palm');
+        releasePose=structuredClone(hero.userData.motionState);
+      }
+      const hands=hero.userData.hands.map(hand=>hand.getWorldPosition(new THREE.Vector3()));
+      hero.position.set(com.x,com.y-COM_Y,0);
+      poseHero(hero,CHARGE_FULL_TIME,'fly',0,{state:'fly',phase:'launch',com,flightT:0,duration:1.95,
+        releasePose,launchEffort:1,attitudeAngle:angle,attitudeOmega:.3,reachAlpha:0});
+      assert(hero.userData.motionRig.comError<1e-6);
+      hero.userData.hands.forEach((hand,i)=>assert(hand.getWorldPosition(new THREE.Vector3()).distanceTo(hands[i])<1e-6,'release starts at the measured source palms'));
+    }
+  });
+
+  test(`${character}: figure changes keep real palms inside native reach throughout the shoulder arc`,()=>{
+    const hero=createHero(character);hero.rotation.y=Math.PI/2;
+    const com={x:2,y:3,z:0};let worstCOM=0,worstPalm=0;
+    const context={state:'fly',phase:'rise',com,flightT:.7,duration:1.95,velocity:{x:7,y:3},reachAlpha:0};
+    for(const before of FIGURE_TYPES){
+      hero.position.set(com.x,com.y-COM_Y,0);
+      poseHero(hero,.7,'fly',0,{...context,figure:figure(before,{age:.5})});
+      const figurePose=structuredClone(hero.userData.motionState);
+      for(const after of FIGURE_TYPES)for(const age of [0,.04,.09,.16,.23,.31,.38]){
+        hero.position.set(com.x,com.y-COM_Y,0);
+        poseHero(hero,.7+age,'fly',0,{...context,figurePose,figure:figure(after,{age})});
+        worstCOM=Math.max(worstCOM,hero.userData.motionRig.comError);
+        worstPalm=Math.max(worstPalm,...hero.userData.motionRig.handErrors);
+      }
+    }
+    assert(worstCOM<1e-6,`native transition COM error ${worstCOM}`);
+    assert(worstPalm<1e-6,`native transition palm error ${worstPalm}`);
+  });
+
   test(`${character}: true 3D figures preserve native arm reach, anatomical COM and the longitudinal axis`,()=>{
     const hero=createHero(character);hero.rotation.y=Math.PI/2;
     const com={x:4,y:2,z:0};let worstCOM=0,worstPalm=0;

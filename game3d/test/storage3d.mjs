@@ -20,9 +20,9 @@ const rendering = section('const NAME_MAX = 20;', '/* ── world leaderboard s
 const flowSetting=section('function refreshAutoOpen()', "$('autoOpenBtn')?.addEventListener");
 const element = () => ({ innerHTML: '', textContent: '', attributes: {}, firstChild: { nodeType: 3, textContent: 'Daily' },
   setAttribute(name,value) { this.attributes[name]=value; }, classList: { add() {}, remove() {} }, querySelectorAll: () => [] });
-const seed=20261129,now=Date.parse('2026-11-29T12:00:00Z'),dailyKey='ts3d_show_daily_v1';
+const seed=20261129,now=Date.parse('2026-11-29T12:00:00Z'),dailyKey='ts3d_show_daily_v2';
 class FixtureDate extends Date { constructor(...args) { super(...(args.length?args:[now])); } }
-const daily=(scores={'marina:0':700},day=seed)=>JSON.stringify({version:1,d:day,scores});
+const daily=(scores={'marina:0':700},day=seed)=>JSON.stringify({version:2,d:day,scores});
 function read(data = {}, blocked = false, selection={selectedShow:'marina',selectedVariant:0},setFlow=undefined) {
   const values={...data},button=element(),flowButton=element();
   const context = vm.createContext({
@@ -99,6 +99,10 @@ check('Daily records and their menu label follow the selected show and variant',
 check('legacy global Daily is preserved and cannot become a short-show record',()=>{
   const legacy=JSON.stringify({d:seed,s:99999}),result=read({ts3d_daily:legacy});
   assert.equal(result.daily,null);assert.equal(result.storage.ts3d_daily,legacy);assert.equal(result.dailyAria,'Daily MARINA');
+});
+check('previous short-show Daily is archived without competing with longer shows',()=>{
+  const old=JSON.stringify({version:1,d:seed,scores:{'marina:0':999999}}),result=read({ts3d_show_daily_v1:old});
+  assert.equal(result.daily,null);assert.equal(result.storage.ts3d_show_daily_v1,old);assert.equal(result.dailyAria,'Daily MARINA');
 });
 check('malformed Daily containers use a safe empty record',()=>{
   for(const value of [null,[],true,1,'bad',{d:seed,scores:null},{d:seed,scores:[]},{d:String(seed),scores:{'marina:0':700}}]){

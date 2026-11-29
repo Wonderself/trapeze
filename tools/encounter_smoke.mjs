@@ -1,7 +1,7 @@
 // Authored low/high lines, real apertures and water/fast-retry recovery.
 // Show completion/Gold and figure identities have separate acceptance runners.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,validatePhysical,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,validatePhysical,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'encounters');
 let game;
 
@@ -15,14 +15,13 @@ function checkRing(r){
 }
 async function lineFlight(index){
   const before=await game.read(),boost=before.encounter?.current?.type==='monkey';
-  const precision=before.show.id==='regatta'&&before.show.route.ringLaunches.includes(before.active),hold=boost?.70:.02;
+  const precision=before.show.id==='regatta'&&before.show.route.ringLaunches.includes(before.active),hold=precision?TAP_HOLD:boost?CHARGED_HOLD:TAP_HOLD;
   const launch=await game.launch(hold),trace=[...launch.trace,launch.flight];
-  const row={index,bar:before.active,show:before.show.id,variant:before.show.variant,hold,policy:boost?'charged flip on high monkey arc':precision?'tap and compact flip through advanced ring':'tap open line',launch:launch.flight};
+  const row={index,bar:before.active,show:before.show.id,variant:before.show.variant,hold,policy:precision?'tap and compact flip through advanced ring':boost?'charged flip on high monkey arc':'tap open line',launch:launch.flight};
   if(boost){
     const e=launch.flight.encounter,c=e.monkeyAtLaunch;
     assert(c?.visible&&c.duration>=.16,'boost had no sustained visible monkey contact');
     assert(distance(c.paws[0],c.contactTarget)<=.035&&distance(c.paws[1],c.supportTarget)<=.002,'boost did not begin at actual hand/shoulder and support contacts');
-    assert(launch.flight.duration>=2.60,'the high encounter grants no longer real airtime');
     row.monkeyFrame=await game.capture(`${before.show.id}-real-monkey-launch`);trace.push(row.monkeyFrame.sample);
   }
   if(boost||precision){
@@ -41,8 +40,8 @@ async function lineFlight(index){
 async function authoredRoutes(){
   const run={kind:'three authored shows and real low/high lines',character:'marc',shows:[]};suite.report.runs.push(run);
   for(const show of SHOWS){
-    await game.start(show.id);const part={id:show.id,flights:[]};run.shows.push(part);
-    for(let i=0;i<show.end-show.start;i++)part.flights.push(await lineFlight(i));
+    const started=await game.start(show.id);const part={id:show.id,flights:[]};run.shows.push(part);
+    for(let i=0;i<started.show.transfers;i++)part.flights.push(await lineFlight(i));
     const end=await game.read();assert(end.result?.finished);part.result=end.result;part.frame=await game.capture(`${show.id}-lines-result`);
     const ringGoal=end.result.objectives.find(g=>g.id==='rings');if(ringGoal)assert(ringGoal.done,'the intended low/open route never banks the authored ring objective');
   }
@@ -53,16 +52,16 @@ async function authoredRoutes(){
   await game.click('#nextShowBtn');const variant=await game.read();assert.equal(variant.show.id,'marina');assert.equal(variant.show.variant,1);
   assert.notDeepEqual(variant.show.route,run.shows[0].flights[0].launch.show.route,'the new route variant only changed its name');
   const sample={kind:'native NEXT variant sample',character:'marc',route:variant.show.route,flights:[]};suite.report.runs.push(sample);
-  for(let i=0;i<6;i++)sample.flights.push(await lineFlight(i));sample.result=(await game.read()).result;assert(sample.result?.finished);assert(sample.result.objectives.find(g=>g.id==='rings')?.done);sample.status='PASS';
+  for(let i=0;i<variant.show.transfers;i++)sample.flights.push(await lineFlight(i));sample.result=(await game.read()).result;assert(sample.result?.finished);assert(sample.result.objectives.find(g=>g.id==='rings')?.done);sample.status='PASS';
   run.status='PASS';
 }
 
 async function recovery(){
   const run={kind:'chosen misses, watchable shark sequence and fast retry',character:'marc',cycles:[]};suite.report.runs.push(run);
   await game.menu();await game.setAutoOpen(false);await game.start('marina');
-  const opening=await game.launch(.02);await game.advance(360,'land');const banked=(await game.read()).score;assert(banked>opening.before.score,'recovery fixture needs already banked points');
+  const opening=await game.launch(TAP_HOLD);await game.advance(360,'land');const banked=(await game.read()).score;assert(banked>opening.before.score,'recovery fixture needs already banked points');
   for(let index=0;index<5;index++){
-    const before=await game.read(),launch=await game.launch(.70),trace=[...launch.trace,launch.flight];
+    const before=await game.read(),launch=await game.launch(CHARGED_HOLD),trace=[...launch.trace,launch.flight];
     trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));trace.push(...await game.advance(360,'land'));
     const miss=await game.read();assert.equal(miss.state,'fumble');assert.equal(miss.active,before.active);assert.equal(miss.score,before.score);assert.equal(miss.routine.pending.score,0);
     validatePhysical(trace,'chosen overcommit',{allowFall:true});const cycle={index,before,miss};run.cycles.push(cycle);

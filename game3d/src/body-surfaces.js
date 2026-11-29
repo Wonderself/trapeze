@@ -67,6 +67,7 @@ export function poseLimbSurface(geometry,quaternion){
     }
   }
   p.needsUpdate=true;geometry.computeVertexNormals();closeNormals(geometry,rows,segments);
+  if(geometry.boundingBox)geometry.computeBoundingBox();
 }
 
 // The proximal cuff is sewn into the torso; the distal cuff follows the real
@@ -134,6 +135,7 @@ export function poseRaglanSleeve(geometry,shoulder,shirt){
     const index=row*(segments+1)+seg,n=new THREE.Vector3().fromBufferAttribute(normals,index);
     normal.copy(anchorNormals[seg]).applyMatrix3(normalMatrix).normalize().lerp(n,smooth(row/3)).normalize();normals.setXYZ(index,normal.x,normal.y,normal.z);
   }
+  if(geometry.boundingBox)geometry.computeBoundingBox();
 }
 
 // The shirt is carried by the ribcage above the waist and by the pelvis at
@@ -154,5 +156,6 @@ export function poseWaistSurfaces(surfaces,shirt,pelvis){
       p.setXYZ(vertex.i,position.x,position.y,position.z);n.setXYZ(vertex.i,normal.x,normal.y,normal.z);
     }
     p.needsUpdate=n.needsUpdate=true;
+    if(surface.mesh.geometry.boundingBox)surface.mesh.geometry.computeBoundingBox();
   }
 }

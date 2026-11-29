@@ -62,7 +62,9 @@ setMuted(REC.mute);
 
 /* ── daily challenge (3D-7): one shared rail per UTC day, best-of-day persisted ── */
 const dailySeed = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
-const SHORT_DAILY_KEY='ts3d_show_daily_v1';
+// Longer programmes have independent records; the former short-show key is
+// deliberately left untouched for the Previous shows archive.
+const SHORT_DAILY_KEY='ts3d_show_daily_v2';
 const dailyRouteKey=(show=G.selectedShow,variant=G.selectedVariant)=>show+':'+variant;
 function loadDaily(day = dailySeed(),show=G.selectedShow,variant=G.selectedVariant) {
   try {
@@ -81,7 +83,7 @@ function saveDaily(score, day = dailySeed(),show=G.selectedShow,variant=G.select
       let raw=null;try{raw=JSON.parse(localStorage.getItem(SHORT_DAILY_KEY)||'null');}catch{}
       const scores=raw?.d===day&&raw.scores&&typeof raw.scores==='object'?raw.scores:{};
       scores[dailyRouteKey(show,variant)]=savedCount(score);
-      localStorage.setItem(SHORT_DAILY_KEY,JSON.stringify({version:1,d:day,scores}));
+      localStorage.setItem(SHORT_DAILY_KEY,JSON.stringify({version:2,d:day,scores}));
     }
   } catch (e) {}
 }
@@ -439,7 +441,18 @@ function updateWind(dt) {
 }
 
 /* ══════════════ HERO & STATE ══════════════ */
-prepareCharacterSurfaces();
+const characterAssetsReady=prepareCharacterSurfaces();
+const sceneAssetsReady=Promise.all([characterAssetsReady,stage.ready,world.ready]);
+let controlsReady=false;
+document.documentElement.dataset.gameAssets='loading';
+for(const id of ['playBtn','dailyBtn'])document.getElementById(id).disabled=true;
+// The already built coast remains playable while its photographed surfaces
+// and reflection lighting arrive. Only the actual character maps gate Play.
+const enablePlay=()=>{controlsReady=true;for(const id of ['playBtn','dailyBtn'])document.getElementById(id).disabled=false;};
+characterAssetsReady.then(enablePlay,enablePlay);
+sceneAssetsReady.then(([characters,lighting,coast])=>{
+  document.documentElement.dataset.gameAssets=characters.loaded===characters.expected&&!(characters.failed?.length)&&coast&&lighting.every(Boolean)?'ready':'fallback';
+}).catch(()=>{document.documentElement.dataset.gameAssets='fallback';});
 let hero = createHero('marc');
 const playableHeroes = new Map([['marc', hero]]);
 scene.add(hero);
@@ -796,7 +809,7 @@ function pendingRoutine(){
 }
 function routineState(){
  const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(G.state!=='fly'){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
- return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,flightId:G.releaseCount,
+ return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,durationFallback:!!G.launchDurationFallback,requestedAir:G.launchRequestedAir,flightId:G.releaseCount,
   figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
   autoOpen:G.state==='fly'?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.state==='swing'||G.state==='fly'&&figure.figureAvailable,braking:G.state==='fly'&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
 }
@@ -814,6 +827,7 @@ function finishShow(success=false){
  if(success){sfx.applause();sfx.fanfare();}else sfx.fumble();
 }
 function startGame(daily) {
+  if(!controlsReady)return;
   initAudio();
   G.daily = !!daily;
   G.dailyRunSeed = G.daily ? dailySeed() : null;
@@ -825,7 +839,7 @@ function startGame(daily) {
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
   G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = .85;
   Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
-  G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
+  G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0;G.launchDurationFallback=false;G.launchRequestedAir=0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
   G.flipRequested = G.flipCompleted = false; G.flipPlan = null; G.flipReserve = 1;
   monkeyGuide.reset(); waterFall.reset(); G.waterEntry = null; G.launchPower = 0; G.launchEncounter = null; G.lastWaterFall = null; G.ringPasses = G.ringAttempts = 0; G.lastRing = null;
   G.releasePose = G.incomingPose = null; G.preparedRelease = false;
@@ -1115,7 +1129,7 @@ function motionContext() {
   return { phase,figure,figurePose:G.figurePose,openingPose:G.openingPose,twistAngle:G.twistAngle,grabReady:false,grabArmed:false,grabAge:0,catchRequested:G.state==='swing'||(G.state==='fly'&&canCatchRoutine(AIR)),grabQuality:G.grade, encounter, monkeyCharge, lookTarget:encounter?.type==='monkey'?monkeyGuide.group.position.clone().add(new THREE.Vector3(0,.4,0)):null, launchPower:G.launchPower, fallAge:Math.max(0,G.simT-G.fallAt),fallPose:G.fallPose,waterAge:G.state==='water'?Math.max(0,G.simT-G.waterAt):0,waterPose:G.waterPose,waterPhase:waterFall.state?.phase||'impact',waterImpactSpeed:G.waterImpactSpeed,sharkTarget:waterFall.state?.sharkTarget,waterDepth:Math.max(0,SEA_Y-G.com.y), flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
     bodySwingAngle: G.body.angle, bodySwingOmega: G.body.omega, bodyLength: G.body.length, bodyRestLength: G.body.restLength, bodyLengthRate: G.body.lengthV,
     attitudeAngle: G.attitude, attitudeOmega: G.state==='fly'?AIR.rates.pitch:G.angularMomentum/bodyInertia(0,heroScale()), plannedCatchAngle: G.plannedCatchAngle || 0, physicalInertia: G.state==='fly'?figureInertia(figure,heroScale()):bodyInertia(0,heroScale()), angularMomentum: G.angularMomentum,
-    charging:G.primaryCharging,chargeProgress:G.primaryCharging?Math.min(1,(G.simT-G.holdAt)/.7):0,launchEffort:G.launchEffort,holding: G.holding, autoBalance:G.mode==='playing'&&G.state==='swing', jumpQueued:G.jumpQueued, flipRequested:G.flipRequested, pump: G.charge, anticipation, releaseAnticipation: G.releaseAnticipation,
+    charging:G.primaryCharging,chargeProgress:G.primaryCharging?chargeEffort(G.simT-G.holdAt):0,launchEffort:G.launchEffort,holding: G.holding, autoBalance:G.mode==='playing'&&G.state==='swing', jumpQueued:G.jumpQueued, flipRequested:G.flipRequested, pump: G.charge, anticipation, releaseAnticipation: G.releaseAnticipation,
     releaseAge: Math.max(0, G.t - G.releaseAt), catchAge, releaseGrade: G.grade, releasePose: G.releasePose, incomingPose: G.incomingPose,
     releaseTheta: G.releaseTheta, releaseOmega: G.releaseOmega, releaseImpulse: G.releaseImpulse, launchImpulse: G.launchImpulse,
     incomingVelocity: G.incomingVelocity, incomingPitch: G.incomingPitch, catchOffset: { x: 0, y: 0 }, catchTrickAngle: 0, impact: G.impact,
@@ -1150,7 +1164,7 @@ function releaseBar(plan=launchPlan()) {
   G.lastFlips = G.lastFlipBonus = 0; G.windOff = 0;
   const before = { x: G.comVelocity.x, y: G.comVelocity.y };
   G.grade = plan.quality; G.flyMode = 'catch'; G.flyNext = G.active + 1;
-  G.flyDur=plan.duration; G.plannedCatchAngle = plan?.reach.angle || 0;
+  G.flyDur=plan.duration;G.launchDurationFallback=plan.durationFallback;G.launchRequestedAir=plan.requestedAir; G.plannedCatchAngle = plan?.reach.angle || 0;
   G.flightVelocity.set(plan?.vx ?? before.x, plan?.vy ?? before.y, 0); G.comVelocity.copy(G.flightVelocity);
   G.launchImpulse = plan?.impulseVector || { x: 0, y: 0 }; G.releaseImpulse = plan?.impulse || 0;
   const inertia = bodyInertia(0, heroScale()), oldMomentum = G.angularMomentum;
@@ -1335,7 +1349,7 @@ function physics(dt) {
       if(!r.enabled||r.gi!==G.active||r.attempted||previousCOM.x>r.m.position.x||G.com.x<r.m.position.x)continue;
       r.attempted=true;G.ringAttempts++;
       poseHero(hero,G.t,'fly',0,motionContext());
-      const bounds=new THREE.Box3().setFromObject(hero),cy=r.m.position.y,cz=r.m.position.z;
+      const bounds=new THREE.Box3().setFromObject(hero,true),cy=r.m.position.y,cz=r.m.position.z;
       const radial=Math.max(...[bounds.min.y,bounds.max.y].flatMap(y=>[bounds.min.z,bounds.max.z].map(z=>Math.hypot(y-cy,z-cz))));
       const clearance=r.radius-radial;G.lastRing={id:G.lap+':'+G.active,bar:G.active,scoreBefore:G.score,scoreAfter:G.score,awarded:0,clearance,passed:clearance>=.015,bodyBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},center:r.m.position.toArray(),radius:r.radius};
       if(clearance>=.015){r.got=true;r.m.visible=false;G.lastRing.pending=150;G.flightItems.push({id:'ring:'+G.lap+':'+r.gi,kind:'ring',object:r,points:150});G.pendingCollectible+=150;burst(r.m.position,12,true,4);vibrate(8);sfx.ring();}
@@ -1420,7 +1434,7 @@ function updateControlCue(){
  for(const name of['catch-mode','catch-ready','catch-armed','catch-late','queued','ready'])tapBtn.classList.remove(name);
  if(!ground&&!fly)document.getElementById('receiverCue')?.classList.remove('on');
  const label=retry?'RETRY':fly?(figure.phase==='opening'?'OPENING':'OPEN'):G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text)text.textContent=label;
- tapBtn.style.setProperty('--charge',String(ground&&G.primaryCharging?Math.min(1,(G.simT-G.holdAt)/.70):G.launchEffort));tapBtn.style.setProperty('--opening',String(figure.opening));
+ tapBtn.style.setProperty('--charge',String(ground&&G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort));tapBtn.style.setProperty('--opening',String(figure.opening));
  tapBtn.setAttribute('aria-label',retry?'Retry this jump':fly?'Open and prepare to land':G.primaryCharging?'Release to jump':'Jump — hold for more airtime');tapBtn.setAttribute('aria-disabled','false');tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
  tapBtn.title=retry?'Retry — Space / Enter':fly?'Open — Space / Enter':'Hold, then release — Space / Enter';
  for(const[button,type,labelText]of figureButtons)if(button){
@@ -1446,17 +1460,19 @@ function playCameraFrame(){
  bodyBox.expandByScalar(.07);
  const next=bars[Math.min(NBARS-1,G.active+1)],target=bobPos(next);
  let receiverWeight=0;
- if(G.state==='fly'){const u=THREE.MathUtils.clamp((.60-(G.flyDur-G.flyT))/.44,0,1);receiverWeight=u*u*(3-2*u);}
+ // Reveal the more distant receiver during the arc, before the body starts
+ // opening. A late zoom used to hide the destination until the final instant.
+ if(G.state==='fly'){const u=THREE.MathUtils.clamp((1.15-(G.flyDur-G.flyT))/.70,0,1);receiverWeight=u*u*(3-2*u);}
  const receiverBox=new THREE.Box3(target.clone().add(new THREE.Vector3(-.14,-.16,-.55)),target.clone().add(new THREE.Vector3(.14,.16,.55)));
  const corners=[bodyBox.min.x,bodyBox.max.x].flatMap(x=>[bodyBox.min.y,bodyBox.max.y].flatMap(y=>[bodyBox.min.z,bodyBox.max.z].map(z=>new THREE.Vector3(x,y,z))));
  const bodyFocus=bodyBox.getCenter(new THREE.Vector3()),pairFocus=bodyBox.clone().union(receiverBox).getCenter(new THREE.Vector3()),focus=bodyFocus.clone().lerp(pairFocus,receiverWeight*.65);
  for(const x of[receiverBox.min.x,receiverBox.max.x])for(const y of[receiverBox.min.y,receiverBox.max.y])for(const z of[receiverBox.min.z,receiverBox.max.z])corners.push(bodyFocus.clone().lerp(new THREE.Vector3(x,y,z),receiverWeight));
- const portrait=camera.aspect<.8,yaw=THREE.MathUtils.degToRad(portrait?58:32),targetHeight=portrait?.35:.62;
+ const portrait=camera.aspect<.8,yaw=THREE.MathUtils.degToRad(portrait?52:32),targetHeight=portrait?.37:.58;
  const nominal=Math.max(portrait?5:3.4,stature/(2*Math.tan(THREE.MathUtils.degToRad(PLAY_FOV/2))*targetHeight));
  fitCamera.aspect=camera.aspect;fitCamera.updateProjectionMatrix();let near=nominal,far=55;
- for(let i=0;i<11;i++){const d=(near+far)/2;fitCamera.position.copy(focus).add(new THREE.Vector3(Math.sin(yaw)*d,.45,Math.cos(yaw)*d));fitCamera.lookAt(focus);fitCamera.updateMatrixWorld();
+ for(let i=0;i<11;i++){const d=(near+far)/2;fitCamera.position.copy(focus).add(new THREE.Vector3(Math.sin(yaw)*d,.16,Math.cos(yaw)*d));fitCamera.lookAt(focus);fitCamera.updateMatrixWorld();
   const fits=corners.every(point=>{const p=point.clone().project(fitCamera);return Math.abs(p.x)<.91&&p.y<.83&&p.y>-.73;});if(fits)far=d;else near=d;}
- return {focus,position:focus.clone().add(new THREE.Vector3(Math.sin(yaw)*far,.45,Math.cos(yaw)*far))};
+ return {focus,position:focus.clone().add(new THREE.Vector3(Math.sin(yaw)*far,.16,Math.cos(yaw)*far))};
 }
 function updateReceiverCue(){
  const cue=document.getElementById('receiverCue');if(!cue)return;

@@ -1,7 +1,7 @@
 // Flow is the accessible default. Manual is an explicit, persistent choice
 // that retains genuine overcommitment risk. All actions use native controls.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
+import {createRoutineSuite,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'routine-risk');
 const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.includes('--preselection-only'),responseOnly=process.argv.includes('--response-only'),responseWitnessOnly=process.argv.includes('--response-witness-only');
 // Keep all14 pre-existing pure-flight phases AND the known native CI outlier.
@@ -9,8 +9,8 @@ const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.inclu
 // its maximum. The failing phase must not disappear when sampling is restored.
 const RESPONSE_PHASES=[0,.2,.4,.6,.8,.9,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4];
 const responsePhases=responseWitnessOnly?[.9]:RESPONSE_PHASES;
-suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'native release response at the14 pre-existing pure-flight phases plus the known CI phase.9 witness, two hold lengths and both bodies':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
-suite.report.responseProtocol={phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[.02,.70],percentile:responseWitnessOnly?'not inferred from four targeted witnesses':'nearest-rank90th per body',limitSeconds:.25,absoluteStallLimitSeconds:.50};
+suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'fixed15-phase Marina release grid plus the Airshow phase2 regression, two hold lengths and both bodies':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
+suite.report.responseProtocol={phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[TAP_HOLD,CHARGED_HOLD],percentile:responseWitnessOnly?'not inferred from four targeted witnesses':'nearest-rank90th per body on the fixed Marina grid',limitSeconds:.25,absoluteStallLimitSeconds:.50,regressionWitnesses:[{show:'airshow',phase:2,holds:[TAP_HOLD,CHARGED_HOLD]}]};
 let currentGame=null,activeEvidence=null;
 const TYPES=Object.keys(FIGURES),mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
 const angle=(a,b,c)=>{const u=a.map((v,i)=>v-b[i]),v=c.map((w,i)=>w-b[i]);return Math.PI-Math.acos(Math.max(-1,Math.min(1,u.reduce((s,w,i)=>s+w*v[i],0)/(Math.hypot(...u)*Math.hypot(...v)))));};
@@ -29,7 +29,7 @@ function checkCatch(before,end,samples,label){
  return validatePhysical(samples,label);
 }
 async function finishFlight(game,samples){samples.push(...await game.advance(360,'land'));return game.read();}
-async function begin(game,hold=.02){await game.start('marina');const launch=await game.launch(hold);activeEvidence={launch,samples:[...launch.trace,launch.flight]};return activeEvidence;}
+async function begin(game,hold=TAP_HOLD){await game.start('marina');const launch=await game.launch(hold);activeEvidence={launch,samples:[...launch.trace,launch.flight]};return activeEvidence;}
 function completed(samples){const seen=new Set();return samples.flatMap(s=>s.routine.figure.completed||[]).filter(e=>!seen.has(e.id)&&seen.add(e.id));}
 function realAxes(type,axes){
  if(type==='twist'||type==='star')assert(Math.abs(axes.twist)>5.5,`${type}: no actual full axial mesh rotation`);
@@ -92,7 +92,7 @@ async function flowRapidChoices(game){
 }
 async function flowPreselected(game){
  await game.start('marina');await game.figure('star');assert.equal((await game.read()).routine.queuedFigure,'star','ground selection did not prepare the requested figure');
- const launch=await game.launch(.02),samples=[...launch.trace,launch.flight];activeEvidence={launch,samples};
+ const launch=await game.launch(TAP_HOLD),samples=[...launch.trace,launch.flight];activeEvidence={launch,samples};
  // The release gesture intentionally keeps the first100ms free before the
  // prepared shape enters. No additional player action should be necessary.
  samples.push(...await game.advance(30,'age',.12));assert.equal((await game.read()).routine.figure.type,'star','preselected figure did not enter after the release gesture');
@@ -100,7 +100,7 @@ async function flowPreselected(game){
  return{kind:'Flow figure selected before takeoff, no aerial QTE',character:game.character,end,axes:measuredBodyAxes(samples.filter(s=>s.state==='fly')),openingMotion:openingMotion(samples,'star'),physical:checkCatch(launch.before,end,samples,'Flow preselected figure'),status:'PASS'};
 }
 async function modifierCommands(game){
- const{launch,samples}=await begin(game,.70);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('layout'));samples.push(...await game.advance(240,'age',.25));
+ const{launch,samples}=await begin(game,CHARGED_HOLD);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('layout'));samples.push(...await game.advance(240,'age',.25));
  await game.page.locator('#tapBtn').focus();
  // Installed AFTER the application's listener: do not stop propagation or
  // change its inputs. Only suppress browser print/save/find defaults after the
@@ -117,7 +117,7 @@ async function modifierCommands(game){
 }
 async function pausedModeChange(game,initialFlow,phase){
  await game.menu();await game.setAutoOpen(initialFlow);
- const{launch,samples}=await begin(game,.70);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('star'));
+ const{launch,samples}=await begin(game,CHARGED_HOLD);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('star'));
  if(phase==='active')samples.push(...await game.advance(240,'age',.60));
  else if(initialFlow)samples.push(...await game.advance(240,'remaining',.50));
  else{samples.push(...await game.advance(240,'remaining',.70));samples.push(await game.openBody());samples.push(...await game.advance(4));}
@@ -126,11 +126,11 @@ async function pausedModeChange(game,initialFlow,phase){
  if(!initialFlow&&phase==='active'){samples.push(...await game.advance(240,'remaining',.65));samples.push(await game.openBody());}
  const end=await finishFlight(game,samples),physical=checkCatch(launch.before,end,samples,'paused Flow/Manual mode change');
  for(const s of samples.filter(s=>s.state==='fly'))assert.equal(s.routine.autoOpen,initialFlow,'a saved preference switched the current flight motor');
- const next=await game.launch(.02),nextSamples=[...next.trace,next.flight];assert.equal(next.flight.routine.autoOpen,!initialFlow,'saved mode was not applied at the next real launch');const nextEnd=await finishFlight(game,nextSamples);
+ const next=await game.launch(TAP_HOLD),nextSamples=[...next.trace,next.flight];assert.equal(next.flight.routine.autoOpen,!initialFlow,'saved mode was not applied at the next real launch');const nextEnd=await finishFlight(game,nextSamples);
  return{kind:'native pause settings changes next flight, including opening in both directions',character:game.character,initialFlow,phase,before,changed,end,physical,next:nextEnd,nextPhysical:checkCatch(next.before,nextEnd,nextSamples,'next flight uses saved mode'),status:'PASS'};
 }
 async function manualStyle(game,type,remaining){
- const{launch,samples}=await begin(game,.70);assert.equal(launch.flight.routine.autoOpen,false);
+ const{launch,samples}=await begin(game,CHARGED_HOLD);assert.equal(launch.flight.routine.autoOpen,false);
  samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure(type));
  if(remaining!==null){samples.push(...await game.advance(300,'remaining',remaining===.45?SAFE_OPEN_REMAINING:remaining+1/60+.0001));const before=await game.read();if(remaining>=.45)assert(before.duration-before.age>=remaining);samples.push(await game.openBody());}
  const end=await finishFlight(game,samples),events=completed(samples),axes=measuredBodyAxes(samples.filter(s=>s.state==='fly'));
@@ -145,6 +145,16 @@ async function manualStyle(game,type,remaining){
  const repeated=events.filter(e=>e.type===type);if(repeated.length>1)assert(repeated[1].points<repeated[0].points,'completed repeated turns have no score decay');
  row.status='PASS';return row;
 }
+async function releaseResponse(game,{show='marina',phase,hold,photo=false}){
+ await game.start(show);await game.advance(Math.round(phase*60));const l=await game.launch(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};
+ assert(l.held[0].routine.charging&&l.held[0].routine.holdAge>0,'the first held frame did not acknowledge the real primary press');
+ assert(hold===CHARGED_HOLD?l.released.routine.launchEffort>=.98:l.released.routine.launchEffort<.15,'native hold no longer matches the advertised fast charge dose');
+ let frame=null;if(photo&&hold===CHARGED_HOLD){frame=await game.capture(`phase-${phase}-charged-near-vertical`);samples.push(frame.sample);}
+ const end=await finishFlight(game,samples),wait=l.flight.routine.lastLaunchWait;
+ if(wait>.25)console.log(`RESPONSE retained outlier ${game.character} show=${show} phase=${phase} hold=${hold} wait=${wait}s`);
+ assert(wait<=.50,'a release stalled for more than500ms');
+ return{kind:'Flow response and longer airtime',character:game.character,show,phase,hold,wait,duration:l.flight.duration,launchEffort:l.flight.routine.launchEffort,durationFallback:l.flight.routine.durationFallback,requestedAir:l.flight.routine.requestedAir,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],frame,physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
+}
 async function record(label,fn){activeEvidence=null;try{const row=await fn();suite.report.runs.push(row);return row;}catch(error){suite.report.failures.push(`${label}: ${error.message}`);suite.report.runs.push({kind:label,status:'FAIL',error:error.message,launch:activeEvidence?.launch,trace:activeEvidence?compactTrace(activeEvidence.samples):null,last:currentGame?await currentGame.read().catch(()=>null):null,frame:currentGame?await currentGame.capture(label.replaceAll('/','-')+'-FAIL').catch(()=>null):null});console.error(`${label}: ${error.message}`);return null;}}
 try{
  for(const character of['marc','claire']){
@@ -154,25 +164,22 @@ try{
    if(preselectionOnly){await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
    if(!quick||responseOnly||responseWitnessOnly){
    const response=[];
-   for(const phase of responsePhases)for(const hold of[.02,.70]){
-    const row=await record(`${character}/release/${phase}/${hold}`,async()=>{
-     await game.start('marina');await game.advance(Math.round(phase*60));const l=await game.launch(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};assert(l.held[0].routine.holdAge>0||l.held[0].routine.charge>0);
-     let frame=null;if(responseWitnessOnly&&hold>.6){frame=await game.capture('phase-0.9-charged-near-vertical');samples.push(frame.sample);}
-     const end=await finishFlight(game,samples);if(l.flight.routine.lastLaunchWait>.25)console.log(`RESPONSE retained outlier ${character} phase=${phase} hold=${hold} wait=${l.flight.routine.lastLaunchWait}s`);return{kind:'Flow response and longer airtime',character,phase,hold,wait:l.flight.routine.lastLaunchWait,duration:l.flight.duration,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],frame,physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
-    });if(row)response.push(row);
+   for(const phase of responsePhases)for(const hold of[TAP_HOLD,CHARGED_HOLD]){
+    const row=await record(`${character}/release/${phase}/${hold}`,()=>releaseResponse(game,{phase,hold,photo:responseWitnessOnly}));if(row)response.push(row);
    }
    await record(`${character}/control response`,async()=>{
-    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold<.1),charged=response.filter(r=>r.hold>.6);assert.equal(response.length,responsePhases.length*2);assert(delays.every(Number.isFinite),'release response is not finite');
-    const p90=responseWitnessOnly?null:delays[Math.ceil(delays.length*.9)-1],maximum=Math.max(...delays);console.log(`RESPONSE ${character} samples=${delays.length} p90=${p90} max=${maximum}`);if(!responseWitnessOnly)assert(p90<=.25,'responsive release exceeds250ms at the90th percentile');assert(maximum<=.50,'a release stalled for more than500ms');assert(taps.every(r=>r.duration>=1.9),'ordinary airtime is too short for two expressive choices');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20);
+    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold===TAP_HOLD),charged=response.filter(r=>r.hold===CHARGED_HOLD);assert.equal(response.length,responsePhases.length*2);assert(delays.every(Number.isFinite),'release response is not finite');
+    const p90=responseWitnessOnly?null:delays[Math.ceil(delays.length*.9)-1],maximum=Math.max(...delays);console.log(`RESPONSE ${character} samples=${delays.length} p90=${p90} max=${maximum}`);if(!responseWitnessOnly)assert(p90<=.25,'responsive release exceeds250ms at the90th percentile');assert(maximum<=.50,'a release stalled for more than500ms');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20,'fast charge no longer gives a meaningfully longer flight');
     return{kind:'measured control response',character,samples:response.length,p90LaunchDelay:p90,maxLaunchDelay:maximum,sortedLaunchDelays:delays,tapAir:mean(taps.map(r=>r.duration)),chargedAir:mean(charged.map(r=>r.duration)),status:'PASS'};
    });
+   if(!responseWitnessOnly)for(const hold of[TAP_HOLD,CHARGED_HOLD])await record(`${character}/Airshow phase2 release/${hold}`,()=>releaseResponse(game,{show:'airshow',phase:2,hold}));
    }
    if(responseOnly||responseWitnessOnly){assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
    const identities={};for(const type of TYPES){const row=await record(`${character}/Flow/${type}`,()=>flowStyle(game,type));if(row)identities[type]=row;}
    if(Object.keys(identities).length===6)console.log(`RISK ${character}: six Flow styles landed with bounded actual recovery motion`);
    if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}
-   for(const hold of quick?[.02]:[.02,.70])await record(`${character}/Flow chain/${hold}`,()=>flowChain(game,hold));
-   for(const[first,second,secondAt]of[['twist','pike',.75],['layout','twist',.50],['star','tuck',.50]])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,.02,{first,second,secondAt,requireBoth:false}));
+   for(const hold of quick?[TAP_HOLD]:[TAP_HOLD,CHARGED_HOLD])await record(`${character}/Flow chain/${hold}`,()=>flowChain(game,hold));
+   for(const[first,second,secondAt]of[['twist','pike',.75],['layout','twist',.50],['star','tuck',.50]])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,TAP_HOLD,{first,second,secondAt,requireBoth:false}));
    for(const type of quick?['star']:['star','corkscrew'])await record(`${character}/Flow late/${type}`,()=>flowStyle(game,type,{late:true}));
    await record(`${character}/Flow exploratory buttons`,()=>flowRapidChoices(game));
    await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));

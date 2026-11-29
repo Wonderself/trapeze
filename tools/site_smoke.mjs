@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
 
 const site=path.resolve(process.argv[2]||'_site'),screenshotIndex=process.argv.indexOf('--screenshots');
 const screenshots=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
@@ -44,9 +44,9 @@ async function menuLayout(game,show,p,{capture=false}={}){
   return{clipped,collisions:cards.some(card=>logo.some(part=>overlap(card,part))||overlap(card,panel)||overlap(card,play))||overlap(panel,play)||overlap(hint,play)||overlap(row,gear),gearOverlap:overlap(row,gear),gear,row,controls,
    brief:document.getElementById('showGoalBrief').innerText,selected:[...document.querySelectorAll('#showChoices [aria-pressed="true"]')].map(b=>b.dataset.show),hint:document.querySelector('.control-brief').innerText,words:document.getElementById('menu').innerText.trim().split(/\s+/).length,sheetOpen:document.getElementById('settingsDialog').open};
  });
- assert.deepEqual(data.selected,[show.id],'show selection is not reflected in its pressed state');assert(data.brief.startsWith(`${show.end-show.start} catches`),`${show.id} preview has the wrong length`);
+ assert.deepEqual(data.selected,[show.id],'show selection is not reflected in its pressed state');assert(data.brief.startsWith(`${show.transfers} catches`),`${show.id} preview has the wrong length`);
  assert(/HOLD.*RELEASE/.test(data.hint)&&data.hint.includes('FLOW')&&data.hint.includes('OPEN'),'the default Flow routine has no concise visible introduction');
- if(show.id==='regatta')assert(data.brief.includes('Land 3 styles')&&!data.brief.includes('all 3'),'Regatta must accept any three of six styles');
+ assert.equal(data.brief.split('·').length,3,'the show preview must retain its two concise optional objectives');
  if(data.clipped.length||data.collisions)fail(`menu ${show.id}/${suffix(p)} clipped or overlapping: ${JSON.stringify(data)}`);
  if(data.words>48||data.sheetOpen)fail(`menu ${show.id} contains clutter or an open drawer`);
  for(const c of data.controls)if(!c.name?.trim()||c.rect.w<44||c.rect.h<44)fail(`menu target too small/unnamed ${show.id}/${suffix(p)}: ${JSON.stringify(c)}`);
@@ -85,7 +85,8 @@ async function resultLayout(game,id,p,{capture=false}={}){
 }
 async function transfer(game,{style=null,manual=false}={}){
  if(!game.touch)await game.page.locator('#tapBtn').focus();
- const launched=await game.launch(style ? .70 : .02),trace=[...launched.trace,launched.flight];
+ const launched=await game.launch(style ? CHARGED_HOLD : TAP_HOLD),trace=[...launched.trace,launched.flight];
+ if(style)assert(launched.held.at(-1).routine.charge>.99,'the brief charged input did not reach full power');
  assert.equal(launched.flight.releaseCount,launched.before.releaseCount+1);assert.equal(launched.flight.routine.figure.type,null,'a tap started an unrequested figure');
  await controlLayout(game,'open-body flight',{all:false});
  if(style){
@@ -119,8 +120,9 @@ async function transfer(game,{style=null,manual=false}={}){
  return{from:launched.before.active,to:landed.active,physical,rotation:rotation.travel,style,manual,bank:landed.show.lastBank};
 }
 async function finish(game,show,{sixStyles=false}={}){
- const flights=[];for(let i=0;i<show.end-show.start;i++)flights.push(await transfer(game,{style:sixStyles?styles[i%styles.length]:null}));
- const last=await game.read();assert(last.result?.finished);assert.equal(last.show.id,show.id);assert.equal(last.active,show.end);assert.equal(last.show.progress.current,show.end-show.start);assert(last.result.stars>=1);return{flights,result:last.result};
+ const began=verifyShowProgramme((await game.read()).show);assert.equal(began.id,show.id);
+ const flights=[];for(let i=0;i<began.transfers;i++)flights.push(await transfer(game,{style:sixStyles&&i<styles.length?styles[i]:null}));
+ const last=await game.read();assert(last.result?.finished);assert.equal(last.show.id,show.id);assert.equal(last.active,began.endIndex);assert.equal(last.show.progress.current,began.transfers);assert(last.result.stars>=1);return{flights,result:last.result};
 }
 
 try{
@@ -137,8 +139,16 @@ try{
    const meta=await page.evaluate(()=>({title:document.title,lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth-innerWidth,manifest:document.querySelector('link[rel=manifest]')?.getAttribute('href'),old:!!document.querySelector('#versions,[data-versions-link]'),ids:[...document.querySelectorAll('[id]')].map(e=>e.id),external:performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/^https?:/.test(url)&&new URL(url).origin!==location.origin)}));
    assert(meta.title&&meta.lang==='en'&&meta.manifest&&!meta.old&&meta.overflow<=1);assert.equal(new Set(meta.ids).size,meta.ids.length);assert.deepEqual(meta.external,[],'startup fonts/assets required an external service');
    const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const pixels=c.getContext('2d').getImageData(c.width*.2,c.height*.16,c.width*.6,c.height*.55).data;let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)visible++;return{...c.dataset,coverage:visible/(pixels.length/4)}}));
-   assert.equal(portraits.length,2);assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'6');
-   for(const c of portraits)assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='6'&&c.faceSource.endsWith(`/${c.character}-face-color.webp`)&&c.surfaceSource.endsWith(`/${c.character}-face-surface.webp`)&&c.hairSource.endsWith(`/${c.character}-hair.webp`),'portrait is not the textured game character');
+   assert.equal(portraits.length,2);assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'10');
+   const headSources=[],garmentSources=[];
+   for(const c of portraits){
+    assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='10'&&c.faceSource.endsWith(`/${c.character}-face-color.webp`)&&c.surfaceSource.endsWith(`/${c.character}-face-surface.webp`)&&c.hairSource.endsWith(`/${c.character}-hair.webp`),'portrait is not the fully textured game character');
+    headSources.push(c.faceSource,c.surfaceSource,c.hairSource);
+    const garments=JSON.parse(c.garmentSources||'{}'),keys=[`${c.character}-bottom`,`${c.character}-top`];
+    assert.deepEqual(Object.keys(garments).sort(),keys,'the photographed rig is missing its two native garments');
+    for(const key of keys){assert(garments[key].endsWith(`/textures/characters/${key}.webp`),`portrait garment ${key} has no matching real texture`);garmentSources.push(garments[key]);}
+   }
+   assert.equal(new Set(headSources).size,6,'the two real faces/hair must use six distinct local maps');assert.equal(new Set(garmentSources).size,4,'the two real outfits must use four distinct local maps');
    if(quickMenu){
     const original=await page.evaluate(checksum),layouts=[];for(const size of quickProfiles){
      await profile(page,size);for(const show of SHOWS)layouts.push({show:show.id,size:suffix(size),...await menuLayout(game,show,size,{capture:true})});
@@ -150,8 +160,15 @@ try{
    await game.click('#settingsBtn');assert(await page.locator('#settingsDialog').evaluate(e=>e.open));const sound=await page.locator('#muteBtn').getAttribute('aria-pressed');await game.click('#muteBtn');assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),sound);await game.click('#muteBtn');
    assert.equal(await page.locator('#autoOpenBtn').getAttribute('aria-pressed'),'true','Auto-open must default ON');
    const autoTarget=await page.locator('#autoOpenBtn').boundingBox();assert(autoTarget?.width>=44&&autoTarget?.height>=44,'Auto-open needs an accessible touch target');
-   await game.click('#controlsDetails summary');assert(/Flow/.test(await page.locator('.controls-guide').innerText()));for(const label of['FLIP','LAYOUT','TWIST','PIKE','STAR','CORK'])assert((await page.locator('.controls-guide').innerText()).includes(label),`optional help omitted ${label}`);await game.click('#controlsDetails summary');
-   await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);await game.click('#settingsClose');
+   await game.click('#controlsDetails summary');const help=await page.locator('.controls-guide').innerText();assert(/Flow/.test(help)&&help.includes(String(CHARGED_HOLD)),'optional help omitted the quick charge');for(const label of['FLIP','LAYOUT','TWIST','PIKE','STAR','CORK'])assert(help.includes(label),`optional help omitted ${label}`);await game.click('#controlsDetails summary');
+   await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);
+   assert(await page.locator('#previousShows').isVisible(),'old show records have no on-demand archive');
+   const archive=await page.locator('.previous-record').evaluateAll(rows=>rows.map(row=>({show:row.dataset.show,text:row.innerText,label:row.getAttribute('aria-label')})));
+   assert.equal(archive.length,SHOWS.length);for(const [i,row]of archive.entries()){
+    const old=JSON.parse(LEGACY_RECORDS.ts3d_show_progress_v1).shows[row.show].variants,stars=Math.max(...old.map(v=>v.stars)),score=Math.max(...old.map(v=>v.score));
+    assert(row.text.includes(`${[6,8,10][i]} catches`)&&row.label.includes(`${stars} of 3 stars`)&&row.label.includes(String(score)),'previous medals were relabelled as longer shows');
+   }
+   assert.deepEqual(await page.locator('.show-rating').allTextContents(),SHOWS.map(()=>'☆☆☆'),'old medals falsely completed the longer shows');await game.click('#settingsClose');
    if(index===viewports.length-1){
     await game.setAutoOpen(false);assert.equal(await page.locator('#flowBrief').innerText(),'MANUAL OPEN');assert.equal(await page.evaluate(()=>localStorage.getItem('ts3d_autoopen')),'0');
     assert.equal((await game.reload()).routine.autoOpen,false,'manual preference did not survive a real reload');
@@ -174,7 +191,7 @@ try{
     await profile(page,p);const retryRoute=(await game.read()).show.routeKey;await game.click('#replayBtn');await game.advance(1);assert.equal((await game.read()).show.routeKey,retryRoute,'REPLAY changed the authored route');
     for(const size of profiles){await profile(page,size);await controlLayout(game,suffix(size));await image(game,`figures-dock-${suffix(size)}`);}await profile(page,p);
     await game.setAutoOpen(false);run.manualOpen=await transfer(game,{style:'tuck',manual:true});
-    await game.launch(.02);await game.advance(120,'age',.08);await game.figure('tuck');await game.advance(300,'land');const missed=await game.read();assert(['fumble','water'].includes(missed.state),'manual mode without OPEN never exposed RETRY');
+    await game.launch(TAP_HOLD);await game.advance(120,'age',.08);await game.figure('tuck');await game.advance(300,'land');const missed=await game.read();assert(['fumble','water'].includes(missed.state),'manual mode without OPEN never exposed RETRY');
     assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'RETRY');const retryBox=await page.locator('#tapBtn').boundingBox();assert(retryBox&&retryBox.width>=44&&retryBox.height>=44);
     await game.press();await game.advance(30);const retried=await game.read();assert.equal(retried.state,'swing');assert.equal(retried.active,missed.active);assert.equal(retried.routine.pending.score,0,'RETRY retained provisional air points');await game.setAutoOpen(true);
    }else{await game.click('#replayBtn');await game.advance(1);}

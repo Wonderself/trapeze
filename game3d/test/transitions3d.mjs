@@ -79,8 +79,9 @@ const clock = { now: Date.parse('2026-11-02T23:59:59Z') };
 class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } }
 const data = new Map();
 let storageBlocked=false,writes=0;
-const legacy=JSON.stringify({d:20261102,s:98765}),dailyKey='ts3d_show_daily_v1',dailyButton=element();dailyButton.firstChild={nodeType:3,textContent:'Daily'};
+const legacy=JSON.stringify({d:20261102,s:98765}),dailyKey='ts3d_show_daily_v2',dailyButton=element();dailyButton.firstChild={nodeType:3,textContent:'Daily'};
 data.set('ts3d_daily',legacy);
+const previousShort=JSON.stringify({version:1,d:20261102,scores:{'marina:0':99999}});data.set('ts3d_show_daily_v1',previousShort);
 context = vm.createContext({ Date: ClockDate,G:{selectedShow:'marina',selectedVariant:0},Node:{TEXT_NODE:3},
   ui:{dailyBest:element()},$:id=>{assert.equal(id,'dailyBtn');return dailyButton;},localStorage: {
     getItem:key=>{if(storageBlocked)throw new Error('blocked');return data.get(key)??null;},
@@ -90,10 +91,10 @@ vm.runInContext(section('const savedCount =', 'const savedMedal =')+section('con
   section('function refreshDaily()', 'function enterMenu()'),context);
 const runDay = vm.runInContext('dailySeed()', context);
 vm.runInContext('saveDaily(100, dailySeed())', context);
-assert.deepEqual(JSON.parse(data.get(dailyKey)), {version:1,d:20261102,scores:{'marina:0':100}});
+assert.deepEqual(JSON.parse(data.get(dailyKey)), {version:2,d:20261102,scores:{'marina:0':100}});
 assert.equal(data.get('ts3d_daily'),legacy,'saving a short show cannot rewrite the legacy global Daily key');
 clock.now += 2000;
-const today={version:1,d:20261103,scores:{'marina:0':300,'marina:2':450,'airshow:1':200}};
+const today={version:2,d:20261103,scores:{'marina:0':300,'marina:2':450,'airshow:1':200}};
 data.set(dailyKey,JSON.stringify(today));const writesBeforeMidnightGuard=writes;
 context.runDay = runDay;
 vm.runInContext('saveDaily(900, runDay)', context);
@@ -114,8 +115,9 @@ assert.equal(data.get('ts3d_daily'),legacy);
 console.log('PASS short-show Daily scores stay isolated by route and keep the legacy global key intact');
 context.G.selectedShow='marina';context.G.selectedVariant=0;data.set(dailyKey,'{malformed');
 vm.runInContext('saveDaily(120);refreshDaily()',context);
-assert.deepEqual(JSON.parse(data.get(dailyKey)),{version:1,d:20261103,scores:{'marina:0':120}});
+assert.deepEqual(JSON.parse(data.get(dailyKey)),{version:2,d:20261103,scores:{'marina:0':120}});
 assert.equal(data.get('ts3d_daily'),legacy);
+assert.equal(data.get('ts3d_show_daily_v1'),previousShort,'the previous 6/8/10 Daily remains byte-for-byte archived');
 storageBlocked=true;const blockedSnapshot=[...data];
 vm.runInContext('saveDaily(900);refreshDaily()',context);
 assert.equal(vm.runInContext('loadDaily()',context),null);assert.deepEqual([...data],blockedSnapshot);

@@ -16,7 +16,9 @@ const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const ease=x=>{const q=clamp(x,0,1);return q*q*(3-2*q);};
 export const OPEN_LIMITS=Object.freeze({speed:30,acceleration:360,duration:.40,minDuration:.30});
-export function chargeEffort(seconds){return ease((seconds-.12)/.58);}
+export const CHARGE_START_TIME=.02;
+export const CHARGE_FULL_TIME=.28;
+export function chargeEffort(seconds){return ease((seconds-CHARGE_START_TIME)/(CHARGE_FULL_TIME-CHARGE_START_TIME));}
 function curve(from,velocity,to,duration){
  const delta=to-from,v=velocity*duration;
  return {duration,c:[from,v,0,10*delta-6*v,-15*delta+8*v,6*delta-3*v]};

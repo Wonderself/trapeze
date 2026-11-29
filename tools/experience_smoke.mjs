@@ -1,7 +1,7 @@
 // Finished shows and expressive native play. This intentionally replaces the
 // former JUMP/WAIT/GRAB contract; a simple open flight needs no aerial QTE.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
 
 const focusedShow=process.argv.find(arg=>arg.startsWith('--show='))?.slice(7)||null;
 assert(!focusedShow||SHOWS.some(show=>show.id===focusedShow),'unknown focused show');
@@ -21,8 +21,10 @@ async function transfer(game,index,{expressive=false}={}){
   // The advanced hoop rewards a real compact shape on the low arc. Marina
   // introduces its ring with a plain open tap. Both bodies use the same inputs.
   const boosted=before.encounter.current.type==='monkey';
-  const easyChain=expressive&&before.show.id==='airshow'&&before.active===12;
-  const hold=ringDeparture||easyChain?.02:chooseFigure&&(boosted||index%3===1)?.70:.02;
+  // Two different, declared flights must each bank a real two-style chain.
+  // These fixed choices do not inspect a launch planner or a catch cue.
+  const easyChain=expressive&&before.show.id==='airshow'&&[0,6].includes(index);
+  const hold=ringDeparture||easyChain?TAP_HOLD:chooseFigure&&(boosted||index%3===1)?CHARGED_HOLD:TAP_HOLD;
   const launch=await game.launch(hold),samples=[...launch.trace,launch.flight];
   const record={index,from:launch.before.active,hold,policy:compactRing?'Flow compact flip through advanced ring':ringDeparture?'Flow open arc for introductory ring':chooseFigure?'Flow aerial routine without OPEN input':'simple open Flow flight',release:launch.released,launch:launch.flight,figures:[]};
   assert.equal(launch.flight.routine.figure.type,null,'an ordinary release started an unrequested figure');
@@ -55,16 +57,16 @@ try{
       assert.equal((await game.read()).routine.autoOpen,true,'a fresh player does not start in accessible Flow');
       if(!focusedShow){
       const basic={kind:'first show without mandatory aerial QTE',character,flights:[]};suite.report.runs.push(basic);
-      await game.start('marina');basic.start=await game.capture('basic-start');
-      for(let i=0;i<6;i++)basic.flights.push(await transfer(game,i));
-      const firstResult=await game.read();assert(firstResult.result?.finished);assert(firstResult.result.stars>=1);assert.equal(firstResult.show.progress.current,6);
+      const basicRun=await game.start('marina');basic.start=await game.capture('basic-start');
+      for(let i=0;i<basicRun.show.transfers;i++)basic.flights.push(await transfer(game,i));
+      const firstResult=await game.read();assert(firstResult.result?.finished);assert(firstResult.result.stars>=1);assert.equal(firstResult.show.progress.current,basicRun.show.transfers);
       basic.result=firstResult.result;basic.frame=await game.capture('basic-result');basic.status='PASS';
       }
       for(const show of SHOWS.filter(show=>!focusedShow||show.id===focusedShow)){
         const run={kind:'expressive finished show',character,show:show.id,flights:[]};suite.report.runs.push(run);
         try{
-        await game.start(show.id);const began=await game.read();assert.equal(began.active,show.start);assert.equal(began.show.endIndex,show.end);
-        for(let i=0;i<show.end-show.start;i++){
+        await game.start(show.id);const began=await game.read();verifyShowProgramme(began.show);assert.equal(began.active,began.show.startIndex);
+        for(let i=0;i<began.show.transfers;i++){
           run.flights.push(await transfer(game,i,{expressive:true}));
           if(i===0&&show.id==='airshow')run.firstCatch=await game.capture('airshow-catch');
         }
@@ -72,7 +74,12 @@ try{
         assert.equal(end.show.progress.current,end.show.progress.total);assert.equal(end.result.stars,1+Number(end.result.objectives[1].done)+Number(end.result.objectives[2].done));
         assert(end.result.objectives[0].done);assert(end.result.objectives[1].done,'the deliberate figure/style objective was not completed');
         assert.equal(end.result.stars,3,'the chosen figure/low-ring route did not physically earn GOLD');
-        if(show.id==='airshow')assert(end.result.objectives.find(g=>g.id==='combo')?.done,'two actually qualified styles in one boosted flight did not complete the combo');
+        if(show.id==='airshow'){
+          const genuineChains=run.flights.filter(f=>new Set(f.bank.figures).size>=2);
+          assert(genuineChains.length>=2,'Airshow did not physically bank two distinct two-style flights');
+          assert(end.result.objectives.find(g=>g.id==='chains')?.done,'two genuine linked flights did not complete the chain objective');
+        }
+        assert.equal(end.progress.key,'ts3d_show_progress_v2','long shows reused the historical short-show progress');
         run.result=end.result;run.frame=await game.capture(`${show.id}-result`);
         const saved=end.progress.shows.find(s=>s.id===show.id);assert(saved.stars>=end.result.stars);assert(saved.bestScore>=end.score);
         if(show.id!=='regatta'){

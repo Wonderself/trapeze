@@ -1,0 +1,42 @@
+{
+  "license": "CC0-1.0",
+  "author": "Mindfront",
+  "officialPack": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+  "packURL": "https://files2.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+  "metadata": {
+    "author": "Mindfront",
+    "category": "",
+    "changed": "2018-11-04",
+    "created": "2017-06-11",
+    "description": "This skin is made by a friend from an original MakeHuman skin and then I did the normal and specular map from one I have done erlier. The specular map and normal map have body hair but the skin texture have non but it gives the skin suitable ruffness and you can maybe use the specular map to extract the hair and add on the skin. In MakeHuman viewport the normal map looks bad. Edit 2018-11-04 Removed obsolete links",
+    "license": "CC0",
+    "original_author": "",
+    "original_source": "",
+    "source": "http://www.makehumancommunity.org/node/850",
+    "thumbnail": "mindfront_aksel_skin.png",
+    "type": "skin"
+  },
+  "sourceFiles": [
+    {
+      "name": "skins/mindfront_aksel_skin/Aksel_Skin_NRM.png",
+      "method": 8,
+      "crc": 3214569017,
+      "compressed": 4699177,
+      "uncompressed": 4706189,
+      "offset": 31021592,
+      "filename": "Aksel_Skin_NRM.png",
+      "sha256": "2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d"
+    },
+    {
+      "name": "skins/mindfront_aksel_skin/Aksel_Skin_SPEC.png",
+      "method": 8,
+      "crc": 3873667239,
+      "compressed": 2038719,
+      "uncompressed": 2074438,
+      "offset": 35720872,
+      "filename": "Aksel_Skin_SPEC.png",
+      "sha256": "d34638826d48d6fdb632f3a18296999630edf2879e7301356dfa60e6d61808f7"
+    }
+  ],
+  "usage": "Authored native normal/specular skin detail, filtered and packed with regional roughness. Only exposed head/upper-thorax UV regions ship. Original diffuse is not used; this is not described as a face scan."
+}

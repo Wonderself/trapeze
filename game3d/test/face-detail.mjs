@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import heads from '../src/data/human-heads.json' with {type:'json'};
 import hair from '../src/data/human-hair.json' with {type:'json'};
 import {createFaceGeometry} from '../src/face-geometry.js';
@@ -28,4 +29,14 @@ test('hair shading retains native fitted geometry and UVs for both hairstyles',(
   for(const [name,values]of[['position',source.positions],['uv',source.uv]]){assert.equal(geometry.attributes[name].array.length,values.length);for(let i=0;i<values.length;i++)assert(Math.abs(geometry.attributes[name].array[i]-values[i])<1e-6);}
   assert([...geometry.attributes.normal.array].every(Number.isFinite));assert([...geometry.morphAttributes.normal[0].array].every(Number.isFinite));geometry.dispose();
  }
+});
+test('Claire hairstyle keeps both eyes, nose and mouth clear from frontal portrait angles',()=>{
+ const geometry=createNativeHairGeometry('claire'),material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),mesh=new THREE.Mesh(geometry,material);
+ mesh.updateMatrixWorld(true);const face=createFaceGeometry({female:true}),landmarks=face.userData.landmarks;
+ for(const x of[-.25,0,.25])for(const key of['leftEyeCenter','rightEyeCenter','noseTip','mouth']){
+  const origin=new THREE.Vector3(x,.105,2.64),target=new THREE.Vector3(...landmarks[key]);if(key.includes('Eye'))target.z+=.025;
+  const direction=target.clone().sub(origin),ray=new THREE.Raycaster(origin,direction.clone().normalize(),0,direction.length()-.0001);
+  assert.equal(ray.intersectObject(mesh,false).length,0,`hair geometry covers ${key} from portrait angle ${x}`);
+ }
+ geometry.dispose();material.dispose();face.dispose();
 });

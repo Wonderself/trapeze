@@ -34,16 +34,26 @@ holders at the September 2020 CC0 release.
 ## Skin maps and hair cards
 
 The official [system asset declaration](https://github.com/makehumancommunity/makehuman-static-website/blob/c80cd4e19a723cb0cbfa947db2f9e490efa06be8/content/Assets/AssetPacks/makehuman_system_assets.md)
-explicitly lists `young_caucasian_male`, `young_caucasian_female`, `short02`
-and `ponytail01` as CC0. The files used here come from the derived, explicitly
+explicitly lists `young_caucasian_male`, `young_caucasian_female`, `short04`
+and `braid01` as CC0. The files used here come from the derived, explicitly
 CC0 [avatar asset collection](https://github.com/ffunch/vrm-avatar-maker/blob/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md).
 No application code from either project is incorporated.
 
 `tools/prepare_character_textures.py` verifies the two pinned diffuse image
-checksums and keeps only the anatomical head/neck UV islands. Authored pore
-normals and regional roughness share one image per face; the native diffuse
+checksums and keeps only the anatomical head/neck and exposed upper-thorax UV
+islands. The latter come from the exact CC0 wardrobe chest patch, so the open
+collar and face share native pigment without publishing a full-body atlas.
+Filtered native normal/specular detail and regional roughness share one image per face; the native diffuse
 pigment is not replaced by painted light or shadow. Rebuilding requires NumPy
 and Pillow. Full source body atlases are not published with the game.
+
+The additional authored detail comes from Mindfront's **Aksel skin** normal and
+specular maps, explicitly **CC0** in the official [Skins 02 pack](https://static.makehumancommunity.org/assets/assetpacks/skins02.html).
+Only high-frequency detail is retained at restrained strength; broad blemish
+and crease shapes are filtered out. This is an authored skin normal source,
+not a new face scan. Its diffuse image is not used. Exact ZIP entry offsets,
+CRC/SHA-256, author declaration and derivation are recorded in
+[HUMAN-SKIN-DETAIL-SOURCES.json](HUMAN-SKIN-DETAIL-SOURCES.json).
 
 `tools/prepare_character_hair.py` fits the two native hair meshes to the same
 macro shapes and head normalization as the face. It preserves their UVs and
@@ -56,6 +66,6 @@ python tools/prepare_character_textures.py
 python tools/prepare_character_hair.py
 ```
 
-All six runtime face/hair maps are local files under
+All six runtime face/hair maps, plus four native clothing albedos, are local files under
 `game3d/public/textures/characters/`. The build generates `precache-assets.json`
 so an installed game obtains those exact maps before retiring its older cache.

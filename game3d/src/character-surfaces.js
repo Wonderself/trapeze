@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { anatomicalSurfaceStats } from './anatomical-surfaces.js';
-export { makeFaceMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, prepareCharacterSurfaces, characterSkinTone } from './anatomical-surfaces.js';
+import { anatomicalSurfaceStats,prepareCharacterSurfaces as prepareHeadSurfaces } from './anatomical-surfaces.js';
+export { makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, characterSkinTone } from './anatomical-surfaces.js';
 
 // Fine material information stays in shared textures rather than extra meshes.
 // All patterns are seeded, generated locally and mipmapped to remain calm on a
 // moving face or a small phone screen. No photographic skin is pasted on a rig.
 const SIZE = 128;
 const cache = new Map();
+const garments=new Map(),garmentKeys=['marc-top','marc-bottom','claire-top','claire-bottom'];
 const settings = {
   skin: {roughness:.59,metalness:0,ior:1.43,specularIntensity:.27,envMapIntensity:.32,normalScale:new THREE.Vector2(.34,.34),sheen:.08,sheenRoughness:.88},
   fabric: {roughness:.82,metalness:0,ior:1.46,specularIntensity:.22,envMapIntensity:.34,normalScale:new THREE.Vector2(.32,.32),sheen:.30,sheenRoughness:.80},
@@ -99,4 +100,35 @@ export function makeCharacterMaterial(kind,color,overrides={}) {
   return material;
 }
 
-export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true,anatomical:anatomicalSurfaceStats()};}
+function garmentRecord(key){
+  if(!garmentKeys.includes(key))throw Error(`Unknown garment surface: ${key}`);
+  if(garments.has(key))return garments.get(key);
+  const record={key,ready:false,failed:[],users:new Set(),map:dataTexture(new Uint8Array([220,220,220,255]),true,1),promise:null};garments.set(key,record);
+  if(typeof document==='undefined')record.promise=Promise.resolve(record);
+  else{
+    const url=`./textures/characters/${key}.webp`;
+    record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
+      map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+      record.map.dispose();record.map=map;record.ready=true;
+      for(const material of record.users){material.map=map;material.needsUpdate=true;}
+      return record;
+    }).catch(()=>{record.failed.push(url);return record;});
+  }
+  return record;
+}
+
+// Native clothing pigment is sampled in its real UVs. The existing tiny weave
+// supplies only micro-normal/roughness detail; no synthetic panel/grid tint.
+export function makeGarmentMaterial(key,color=0xffffff,overrides={}){
+  const record=garmentRecord(key),micro=mapsFor('fabric');
+  const material=new THREE.MeshPhysicalMaterial({...settings.fabric,map:record.map,normalMap:micro.normalMap,roughnessMap:micro.roughnessMap,
+    color,side:THREE.DoubleSide,roughness:.84,normalScale:new THREE.Vector2(.23,.23),sheen:.17,sheenColor:new THREE.Color('#c0c7cd'),sheenRoughness:.86,...overrides});
+  material.name=`Native garment ${key}`;material.userData={surfaceKind:'native-garment',garment:key};record.users.add(material);return material;
+}
+
+export async function prepareCharacterSurfaces(){
+  const [heads,clothes]=await Promise.all([prepareHeadSurfaces(),Promise.all(garmentKeys.map(key=>garmentRecord(key).promise))]);
+  return {loaded:heads.loaded+clothes.filter(record=>record.ready).length,expected:10,failed:[...heads.failed,...clothes.flatMap(record=>record.failed)],heads:heads.loaded,garments:clothes.filter(record=>record.ready).length};
+}
+
+export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true,anatomical:anatomicalSurfaceStats(),garments:[...garments.values()].map(record=>({key:record.key,ready:record.ready,failed:[...record.failed]}))};}

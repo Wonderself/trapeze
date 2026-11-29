@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleMotion } from '../src/motion.js';
+import {chargeEffort,CHARGE_FULL_TIME} from '../src/routine-controller.js';
 
 const near = (a, b, tolerance = 1e-8) => assert(Math.abs(a - b) <= tolerance, `${a} differs from ${b}`);
 const released = sampleMotion({ state: 'swing', suspensionAngle: .31, suspensionOmega: .42,
@@ -315,4 +316,24 @@ test('a held launch adds a coordinated hip and knee load before the release',()=
   const neutral=sampleMotion(base),loaded=sampleMotion({...base,charging:true,chargeProgress:1});
   assert(loaded.thighs[0]>neutral.thighs[0]+.10);assert(loaded.knees[0]<neutral.knees[0]-.20);
   assert(loaded.shoulderLift>neutral.shoulderLift);near(loaded.anchor,1);
+});
+
+test('the quick charge sets the shoulders before gathering the pelvis and knees, and is complete on release',()=>{
+  const base={state:'swing',bodySwingAngle:.2,bodySwingOmega:1.4,autoBalance:true,anticipation:.4,charging:true};
+  const neutral=sampleMotion({...base,chargeProgress:0}),full=sampleMotion({...base,chargeProgress:1});
+  const halfAt={shoulder:null,hip:null,knee:null};
+  for(let age=0;age<=CHARGE_FULL_TIME+.001;age+=.001){
+    const p=sampleMotion({...base,chargeProgress:chargeEffort(age)});
+    const amounts={shoulder:(p.shoulderLift-neutral.shoulderLift)/(full.shoulderLift-neutral.shoulderLift),
+      hip:(p.thighs[0]-neutral.thighs[0])/(full.thighs[0]-neutral.thighs[0]),
+      knee:(p.knees[0]-neutral.knees[0])/(full.knees[0]-neutral.knees[0])};
+    for(const key of Object.keys(halfAt))if(halfAt[key]===null&&amounts[key]>=.5)halfAt[key]=age;
+    near(p.anchor,1);near(p.handGrip,1);near(p.pitch,base.bodySwingAngle);
+  }
+  assert(halfAt.shoulder<halfAt.hip&&halfAt.hip<halfAt.knee,'one rapid action must pass down the connected chain');
+  const charged=sampleMotion({...base,chargeProgress:chargeEffort(CHARGE_FULL_TIME)});
+  assert.deepEqual(charged.knees,full.knees);
+  const departure=sampleMotion({state:'fly',flightT:0,duration:1.95,releasePose:charged,launchEffort:1});
+  for(const name of ['lift','hipShift','spine','shoulderLift'])near(departure[name],charged[name]);
+  for(const name of ['thighs','knees','ankles','hands'])assert.deepEqual(departure[name],charged[name]);
 });

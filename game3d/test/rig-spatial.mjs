@@ -4,6 +4,24 @@ import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertiaAboutAxis,COM_Y} from '../src/player.js';
 import {BODY_REST_LENGTH,attachedAngleLimit} from '../src/flight.js';
 import chargedMonkeyGrip from './fixtures/charged-monkey-grip.json' with {type:'json'};
+import {prepareCharacterSurfaces,makeGarmentMaterial,characterSurfaceStats} from '../src/character-surfaces.js';
+
+
+function assertWardrobeSeams(hero){
+  let joined=0;
+  for(const mesh of hero.userData.wardrobe.parts){
+    const p=mesh.geometry.attributes.position,groups=new Map();
+    for(let i=0;i<p.count;i++){
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*1e6)).join(',');
+      if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);
+    }
+    for(const ids of groups.values())if(ids.length>1){
+      const first=mesh.getVertexPosition(ids[0],new THREE.Vector3());
+      for(const id of ids.slice(1))assert(first.distanceTo(mesh.getVertexPosition(id,new THREE.Vector3()))<1e-6,'native UV islands cannot pull apart at a cloth seam');joined++;
+    }
+  }
+  assert(joined>100,'the test actually covers the native split UV seams');
+}
 
 const world=object=>object.getWorldPosition(new THREE.Vector3());
 const com=new THREE.Vector3(3,4,-1);
@@ -64,24 +82,13 @@ test('all six live figure families may change inertia while each articulated pos
   }
 });
 
-test('three-axis hips spread the real legs and the short follows them without moving its waist',()=>{
+test('three-axis hips spread the real legs while native trouser UV seams remain joined',()=>{
   const hero=createHero('claire'),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);
   Object.assign(source,{spine:-.25,thighs:[.8,.8],knees:[-.02,-.02],hipAbduction:[.65,.65],hipTurnout:[.15,.15],anchor:0,handGrip:0});
   hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
-  poseHero(hero,.4,'fly',0,{phase:'apex',flightT:.4,duration:1.6,grabArmed:false,com,figurePose:source,figure:{type:'layout',phase:'active',age:0,pitch:0,twist:0}});
+  poseHero(hero,.4,'fly',0,{phase:'apex',flightT:.4,duration:1.6,com,figurePose:source,figure:{type:'layout',phase:'active',age:0,pitch:0,twist:0}});
   assert(rig.body.worldToLocal(world(rig.knees[0])).x<-.20);assert(rig.body.worldToLocal(world(rig.knees[1])).x>.20);
-  for(let side=0;side<2;side++){
-    const garment=rig.shorts[side],g=garment.geometry,{cloth}=g.userData;
-    for(let vertex=0;vertex<g.attributes.position.count;vertex++){
-      const p=new THREE.Vector3().fromBufferAttribute(g.attributes.position,vertex),base=new THREE.Vector3().fromArray(cloth.positions,vertex*3);
-      assert(p.toArray().every(Number.isFinite));
-      if(cloth.weights[vertex]===0)assert(p.distanceTo(base)<1e-8,'the waistband remains attached to the pelvis');
-      if(cloth.weights[vertex]===1){
-        const expected=rig.hips[side].localToWorld(base.clone().sub(new THREE.Vector3((side?1:-1)*.108,.17,0)));
-        assert(garment.localToWorld(p).distanceTo(expected)<1e-6,'the real hem follows flexion, abduction and turnout together');
-      }
-    }
-  }
+  assertWardrobeSeams(hero);assert(getCOM(hero).distanceTo(com)<1e-6);
 });
 
 test('arbitrary-axis inertia rotates covariantly and separates longitudinal and somersault axes',()=>{
@@ -111,32 +118,20 @@ test('two-hand catching preserves actual grips after a completed twist and rejec
   }
 });
 
-test('Claire leggings stay below the coral short with a covered, continuous hem in three-axis poses',()=>{
-  const hero=createHero('claire'),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);
-  const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),ray=new THREE.Raycaster();
-  for(const [flex,spread,turn]of[[0,0,0],[-.15,0,0],[.6,.3,.15]]){
-    Object.assign(source,{thighs:[flex,flex],hipAbduction:[spread,spread],hipTurnout:[turn,turn]});
-    poseHero(hero,.4,'fly',0,{phase:'apex',flightT:.4,duration:1.6,com,figurePose:source,figure:{type:'layout',phase:'active',age:0,pitch:0,twist:0}});
-    for(let side=0;side<2;side++){
-      const hip=rig.hips[side],short=rig.shorts[side];
-      const leggings=hip.children.find(child=>child.isMesh&&child.material.color.getHex()===0x392d38);
-      const leg=new THREE.Mesh(leggings.geometry,material),shellGeometry=short.geometry.clone().applyMatrix4(new THREE.Matrix4().copy(hip.matrixWorld).invert().multiply(short.matrixWorld));
-      const shell=new THREE.Mesh(shellGeometry,material);leg.updateMatrixWorld();shell.updateMatrixWorld();
-      for(let y=-.16;y<0;y+=.02){
-        ray.set(new THREE.Vector3(0,y,1),new THREE.Vector3(0,0,-1));
-        assert.equal(ray.intersectObject(leg).length,0,'no hidden upper-leg shell can break through the coral fabric');
+test('native trousers replace overlapping thigh and short shells with normalized skinning',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),rig=hero.userData.skeleton,wardrobe=hero.userData.wardrobe;
+    assert.equal(wardrobe.parts.length,3);assert.equal(rig.shorts.length,0);
+    for(const hip of rig.hips)assert.equal(hip.children.filter(child=>child.isMesh).length,0,'there is no hidden upper-leg shell left to penetrate the trousers');
+    for(const mesh of wardrobe.parts){
+      assert(mesh.isSkinnedMesh);const g=mesh.geometry,weights=g.attributes.skinWeight,joints=g.attributes.skinIndex;
+      for(let i=0;i<weights.count;i++){
+        assert(Math.abs(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i)-1)<1e-6);
+        for(let k=0;k<4;k++){assert(joints.array[i*4+k]<wardrobe.bones.length);assert(weights.array[i*4+k]>=0,'proxy coefficients cannot become negative skinning influences');}
+        assert(mesh.getVertexPosition(i,new THREE.Vector3()).toArray().every(Number.isFinite));
       }
-      let overlap=0;
-      for(let y=-.177;y<=-.169;y+=.002)for(let x=-.075;x<=.075;x+=.01){
-        ray.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));
-        const cloth=ray.intersectObject(shell)[0],underlay=ray.intersectObject(leg)[0];
-        if(cloth&&underlay){overlap++;assert(cloth.point.z-underlay.point.z>.001,'the actual hem overlaps and covers the unmodified lower leg');}
-      }
-      assert(overlap>40,'the hem remains closed across the width of both legs');shellGeometry.dispose();
     }
-    assert(getCOM(hero).distanceTo(com)<1e-6,'clothing cleanup does not move the physical COM');
   }
-  material.dispose();
 });
 
 test('the physical attached stop leaves real scapular reserve through the recorded loaded monkey charge',()=>{
@@ -156,13 +151,18 @@ test('the physical attached stop leaves real scapular reserve through the record
   }
 });
 
-test('continuous elbow and knee shells follow the real distal joints through deep folds',()=>{
+test('continuous exposed elbows and native trousers follow the real rig through deep folds',()=>{
   for(const character of['marc','claire']){
     const hero=createHero(character),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);
     for(const flexion of[Math.PI/3,Math.PI*2/3]){
       Object.assign(source,{spine:-.12,thighs:[.9,.9],knees:[-flexion,-flexion],hands:[[-.25,1.35,.42],[.25,1.35,.42]],anchor:0,handGrip:0});
       poseHero(hero,.5,'fly',0,{phase:'apex',com,figurePose:source,figure:{type:'tuck',phase:'active',age:0,pitch:.3,twist:.5}});
-      assert.equal(rig.limbSurfaces.length,4,'each limb uses one continuous shell rather than a spherical hinge cover');
+      assert.equal(rig.limbSurfaces.length,0,'the upper body and both exposed arms now share one authored anatomical skin mesh');
+      const skin=hero.userData.wardrobe.parts.find(part=>part.name==='Native chest');
+      const skinBones=new Set(),joints=skin.geometry.attributes.skinIndex,weights=skin.geometry.attributes.skinWeight;
+      for(let i=0;i<joints.array.length;i++)if(weights.array[i]>.001)skinBones.add(joints.array[i]);
+      for(const bone of[3,4,5,6,7,8])assert(skinBones.has(bone),'the native skin still follows both real upper arms, forearms and wrist straps after covered faces are omitted');
+      assertWardrobeSeams(hero);
       for(const surface of rig.limbSurfaces){
         const geometry=surface.mesh.geometry,{rows,segments,kind}=geometry.userData.limbSurface,p=geometry.attributes.position,n=geometry.attributes.normal,center=new THREE.Vector3();
         for(let seg=0;seg<segments;seg++)center.add(new THREE.Vector3().fromBufferAttribute(p,rows*(segments+1)+seg));
@@ -181,45 +181,95 @@ test('continuous elbow and knee shells follow the real distal joints through dee
   }
 });
 
-test('raglan armholes stay sewn to the chest and cuffs follow the upper arms',()=>{
-  const hero=createHero('claire'),rig=hero.userData.skeleton;
-  const key=p=>p.toArray().map(v=>Math.round(v*1e6)).join(','),edges=new Map(),shirt=rig.shirtSurface.geometry,ids=shirt.index?.array||Array.from({length:shirt.attributes.position.count},(_,i)=>i);
-  for(let i=0;i<ids.length;i+=3)for(let corner=0;corner<3;corner++){
-    const a=key(new THREE.Vector3().fromBufferAttribute(shirt.attributes.position,ids[i+corner])),b=key(new THREE.Vector3().fromBufferAttribute(shirt.attributes.position,ids[i+(corner+1)%3]));
-    const edge=[a,b].sort().join('|');edges.set(edge,(edges.get(edge)||0)+1);
-  }
-  for(const type of['idle','swing','tuck','star']){
-    const state=['idle','swing'].includes(type)?type:'fly';
-    poseHero(hero,1,state,0,state==='fly'?{phase:'apex',flightT:.4,duration:1.9,figure:{type,phase:'active',age:.5,fold:type==='tuck'?1:0,pitch:.5,twist:.8}}:{});
-    for(const sleeve of rig.raglanSleeves){
-      const g=sleeve.mesh.geometry,{rows,segments}=g.userData.raglan,p=g.attributes.position,center=new THREE.Vector3();
-      for(let seg=0;seg<segments;seg++)center.add(new THREE.Vector3().fromBufferAttribute(p,rows*(segments+1)+seg));
-      center.divideScalar(segments);sleeve.mesh.localToWorld(center);
-      assert(center.distanceTo(sleeve.shoulder.localToWorld(new THREE.Vector3(0,.17,0)))<1e-6,'the sleeve hem is attached to the humerus in every pose');
-      assert([...p.array,...g.attributes.normal.array].every(Number.isFinite));
-      for(let seg=0;seg<segments;seg++){
-        const anchors=g.userData.raglan.anchors,actual=sleeve.mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(p,seg)),expected=rig.torsoArt.localToWorld(anchors[seg].clone());
-        assert(actual.distanceTo(expected)<1e-6,'the sleeve and shirt share exact real boundary positions');
-        assert.equal(edges.get([key(anchors[seg]),key(anchors[seg+1])].sort().join('|')),1,'every proximal sleeve edge closes one actual shirt boundary edge, with no closed cap behind it');
-      }
-      if(type==='star')for(let row=0;row<=rows;row++){
-        const ring=new THREE.Vector3();for(let seg=0;seg<segments;seg++)ring.add(new THREE.Vector3().fromBufferAttribute(p,row*(segments+1)+seg));ring.divideScalar(segments);
-        for(let seg=0;seg<segments;seg++)assert(new THREE.Vector3().fromBufferAttribute(p,row*(segments+1)+seg).distanceTo(ring)>.04,'opposed armhole frames must not cancel the cloth radius into a triangular pinch');
-      }
+test('authored shirt seams stay closed through overhead, spread and folded-arm poses',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character);
+    for(const type of['idle','swing','tuck','star','pike']){
+      const state=['idle','swing'].includes(type)?type:'fly';
+      poseHero(hero,1,state,0,state==='fly'?{phase:'apex',flightT:.4,duration:1.9,figure:{type,phase:'active',age:.5,fold:type==='tuck'?1:0,pitch:.5,twist:.8}}:{});
+      assertWardrobeSeams(hero);
+      const shirt=hero.userData.wardrobe.parts.find(part=>part.name==='Native top');
+      assert(shirt.geometry.index.count/3>2500,'the shirt is the authored garment with its real collar and sleeves');
     }
   }
 });
 
-test('the shirt hem follows the pelvis while the chest folds and twists above it',()=>{
-  const hero=createHero('marc'),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);
+test('native trousers follow the pelvis while the chest folds and twists above them',()=>{
+  const hero=createHero('marc'),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState),samples=new Map();
+  const mesh=hero.userData.wardrobe.parts.find(part=>part.name==='Native bottom'),g=mesh.geometry;
   for(const spine of[-.25,.20]){
-    Object.assign(source,{spine,spineTwist:.15,pelvisTwist:-.08,anchor:0});
+    Object.assign(source,{spine,spineTwist:.15,pelvisTwist:spine<0?-.08:.12,anchor:0});
     poseHero(hero,.5,'fly',0,{phase:'apex',com,figurePose:source,figure:{type:'layout',phase:'active',age:0,pitch:.3,twist:.7}});
     let checked=0;
-    for(const surface of rig.waistSurfaces)for(const vertex of surface.vertices)if(vertex.p.y<=.34){
-      const actual=surface.mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(surface.mesh.geometry.attributes.position,vertex.i));
-      const expected=rig.pelvisArt.localToWorld(vertex.p.clone());assert(actual.distanceTo(expected)<1e-6,'the shirt cannot separate from its waistband during pike or twist');checked++;
+    for(let i=0;i<g.attributes.position.count;i++){
+      const j=g.attributes.skinIndex,w=g.attributes.skinWeight;let independent=0;
+      for(let k=0;k<4;k++)if(j.array[i*4+k]===0||j.array[i*4+k]>=9)independent+=w.array[i*4+k];
+      if(independent<.999999)continue;
+      const actual=rig.pelvis.worldToLocal(mesh.localToWorld(mesh.getVertexPosition(i,new THREE.Vector3())));
+      if(samples.has(i))assert(actual.distanceTo(samples.get(i))<1e-6,'changing the chest cannot pull the trousers away from their pelvis/leg chain');else samples.set(i,actual);
+      checked++;
     }
-    assert(checked>100);assert(getCOM(hero).distanceTo(com)<1e-6);
+    assert(checked>200);assert(getCOM(hero).distanceTo(com)<1e-6);
+  }
+});
+
+test('cached bounds follow the real deformed limbs, sleeves and shirt after a pose change',()=>{
+  const hero=createHero('claire'),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);
+  new THREE.Box3().setFromObject(hero);
+  Object.assign(source,{spine:-.25,spineTwist:.15,thighs:[1.1,1.1],knees:[-1.6,-1.6],hands:[[-.25,1.35,.42],[.25,1.35,.42]],anchor:0});
+  poseHero(hero,.5,'fly',0,{phase:'apex',com,figurePose:source,figure:{type:'tuck',phase:'active',age:0,pitch:.3,twist:.5}});
+  for(const surface of[...rig.limbSurfaces,...rig.raglanSleeves,...rig.waistSurfaces]){
+    const g=surface.mesh.geometry,actual=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+    assert(g.boundingBox,'the first scene query created a cached bound');
+    assert(g.boundingBox.min.distanceTo(actual.min)<1e-7&&g.boundingBox.max.distanceTo(actual.max)<1e-7,'later camera queries must see the current cloth and limb vertices, not the earlier straight pose');
+  }
+  for(const mesh of hero.userData.wardrobe.parts){
+    const actual=new THREE.Box3();for(let i=0;i<mesh.geometry.attributes.position.count;i++)actual.expandByPoint(mesh.getVertexPosition(i,new THREE.Vector3()));
+    assert(mesh.boundingBox.min.distanceTo(actual.min)<1e-7&&mesh.boundingBox.max.distanceTo(actual.max)<1e-7,'cached clothing bounds use the current skinned vertices');
+  }
+});
+
+
+test('character preparation includes all four native garment maps as well as the six head and hair maps',async()=>{
+  const prepared=await prepareCharacterSurfaces();assert.equal(prepared.expected,10);
+  assert.equal(prepared.loaded,0,'Node uses deterministic local fallbacks instead of pretending to load browser textures');assert.deepEqual(prepared.failed,[]);
+  const keys=['marc-top','marc-bottom','claire-top','claire-bottom'];
+  for(const key of keys){const material=makeGarmentMaterial(key);assert.equal(material.userData.garment,key);assert.equal(material.map.colorSpace,THREE.SRGBColorSpace);}
+  assert.deepEqual(characterSurfaceStats().garments.map(g=>g.key).sort(),keys.sort());
+});
+
+
+test('the actual native skin closes every lower head boundary edge through head movement',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),face=hero.userData.face,skin=hero.userData.wardrobe.parts.find(part=>part.name==='Native chest');
+    hero.rotation.y=.28;hero.userData.skeleton.head.rotation.set(-.10,.18,0);hero.updateMatrixWorld(true);
+    const fp=face.geometry.attributes.position,fi=face.geometry.index.array,sp=skin.geometry.attributes.position,si=skin.geometry.index.array;
+    const key=v=>v.toArray().map(x=>Math.round(x*1e6)).join(','),faceEdges=new Map(),skinEdges=new Map();
+    const addEdges=(p,index,map)=>{for(let i=0;i<index.length;i+=3)for(let c=0;c<3;c++){
+      const ia=index[i+c],ib=index[i+(c+1)%3],a=new THREE.Vector3().fromBufferAttribute(p,ia),b=new THREE.Vector3().fromBufferAttribute(p,ib),k=[key(a),key(b)].sort().join('|');
+      if(!map.has(k))map.set(k,{count:0,ia,ib});map.get(k).count++;
+    }};
+    addEdges(fp,fi,faceEdges);addEdges(sp,si,skinEdges);
+    const posed=Array.from({length:sp.count},(_,i)=>skin.localToWorld(skin.getVertexPosition(i,new THREE.Vector3())));
+    const closest=point=>{let best=-1,distance=Infinity;for(let i=0;i<posed.length;i++){const d=posed[i].distanceToSquared(point);if(d<distance){distance=d;best=i;}}assert(Math.sqrt(distance)<2e-6,'there is a real skin vertex at the moving head edge');return best;};
+    let checked=0;
+    for(const edge of faceEdges.values())if(edge.count===1&&fp.getY(edge.ia)<-.17&&fp.getY(edge.ib)<-.17){
+      const a=closest(face.localToWorld(new THREE.Vector3().fromBufferAttribute(fp,edge.ia))),b=closest(face.localToWorld(new THREE.Vector3().fromBufferAttribute(fp,edge.ib)));
+      const k=[key(new THREE.Vector3().fromBufferAttribute(sp,a)),key(new THREE.Vector3().fromBufferAttribute(sp,b))].sort().join('|');
+      assert.equal(skinEdges.get(k)?.count,1,'the body is the exact complementary surface, not a separate approximate neck ring');checked++;
+    }
+    assert(checked>10);assert(skin.geometry.userData.nativeNeckMatches>20);
+  }
+});
+
+test('the native clothing mask prevents the recorded armpit skin from appearing in front of the T-shirt',()=>{
+  const hero=createHero('claire'),rig=hero.userData.skeleton;
+  poseHero(hero,0,'idle',0,{phase:'idle',holding:false});hero.rotation.y=-.30;rig.head.rotation.y+=.08;hero.updateMatrixWorld(true);
+  const focus=hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*rig.size,0));
+  const camera=new THREE.PerspectiveCamera(24,.8,.1,10);camera.position.copy(focus).add(new THREE.Vector3(0,.14*rig.size,.68*rig.size/(2*Math.tan(THREE.MathUtils.degToRad(12)))));camera.lookAt(focus);camera.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster();
+  for(const [x,y]of[[585,646],[576,660],[591,686],[582,761],[32,626],[33,721]]){
+    ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
+    assert.equal(ray.intersectObject(hero,true)[0]?.object.name,'Native top',`the actual cloth must cover the skin at portrait pixel ${x},${y}`);
   }
 });

@@ -6,9 +6,9 @@ Runtime uses only local WebP files. Roughness/pore detail is authored from the
 anatomical positions, with no extra light, shadow or geometry baked into it.
 """
 from pathlib import Path
-import json, hashlib, argparse, urllib.request
+import json, hashlib, argparse, urllib.request,struct,zlib,concurrent.futures
 import numpy as np
-from PIL import Image
+from PIL import Image,ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'game3d/src/data/human-heads.json'
@@ -27,6 +27,25 @@ for character,(filename,expected) in SOURCE_SKINS.items():
     file=source_dir/f'{character}-skin-source.jpg'
     if not file.exists():file.write_bytes(urllib.request.urlopen(SOURCE_BASE+filename,timeout=40).read())
     if hashlib.sha256(file.read_bytes()).hexdigest()!=expected:raise SystemExit(f'Skin source checksum mismatch: {character}')
+DETAIL=json.loads((ROOT/'docs/HUMAN-SKIN-DETAIL-SOURCES.json').read_text())
+def fetch_detail(record):
+    file=source_dir/record['filename']
+    if not file.exists():
+        start=record['offset'];length=record['compressed']+1024
+        def piece(bounds):
+            a,b=bounds;request=urllib.request.Request(DETAIL['packURL'],headers={'Range':f'bytes={a}-{b}'})
+            with urllib.request.urlopen(request,timeout=45) as response:
+                if response.status!=206:raise ValueError('Skin source server must honor byte ranges')
+                return response.read()
+        bounds=[(start+i,min(start+length-1,start+i+524287))for i in range(0,length,524288)]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:binary=b''.join(pool.map(piece,bounds))
+        if binary[:4]!=b'PK\x03\x04':raise ValueError('Pinned skin ZIP entry moved')
+        n,e=struct.unpack_from('<HH',binary,26);data=zlib.decompress(binary[30+n+e:30+n+e+record['compressed']],-15)
+        if len(data)!=record['uncompressed']or zlib.crc32(data)&0xffffffff!=record['crc']:raise ValueError('Skin ZIP CRC mismatch')
+        file.write_bytes(data)
+    if hashlib.sha256(file.read_bytes()).hexdigest()!=record['sha256']:raise ValueError('Skin detail SHA-256 mismatch')
+    return Image.open(file).convert('RGB').resize((SIZE,SIZE),Image.Resampling.LANCZOS)
+detail_images={record['filename']:fetch_detail(record)for record in DETAIL['sourceFiles']}
 DATA = json.loads(SOURCE.read_text())
 UV = np.array(DATA['uv'], dtype=np.float64).reshape(-1, 2)
 TRIANGLES = np.array(DATA['index'], dtype=np.int32).reshape(-1, 3)
@@ -40,11 +59,11 @@ def field(x, y, z, frequency, seed):
     q = np.sin((x*12.9898+y*78.233+z*37.719)*frequency+seed)*43758.5453
     return q-np.floor(q)
 
-def raster_positions(positions):
+def raster_positions(positions,coords=UV,triangles=TRIANGLES):
     pos = np.zeros((SIZE, SIZE, 3), np.float32)
     depth = np.full((SIZE, SIZE), -np.inf, np.float32)
-    screen = UV * [SIZE-1, -(SIZE-1)] + [0, SIZE-1]
-    for ids in TRIANGLES:
+    screen = coords * [SIZE-1, -(SIZE-1)] + [0, SIZE-1]
+    for ids in triangles:
         a,b,c = screen[ids]
         left,right = max(0,int(np.floor(min(a[0],b[0],c[0])))),min(SIZE-1,int(np.ceil(max(a[0],b[0],c[0]))))
         top,bottom = max(0,int(np.floor(min(a[1],b[1],c[1])))),min(SIZE-1,int(np.ceil(max(a[1],b[1],c[1]))))
@@ -80,7 +99,9 @@ def pad_edges(array, mask, passes=12):
     return out
 
 OUT.mkdir(parents=True,exist_ok=True)
-report={'authoring':'Head-only native CC0 albedo; authored normal/roughness surface, no added baked light.','nativeSources':{k:{'url':SOURCE_BASE+v[0],'sha256':v[1]}for k,v in SOURCE_SKINS.items()},'skinTones':{},'size':SIZE,'headsSHA256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'maps':{}}
+report={'authoring':'Exposed native CC0 head/upper-thorax albedo; filtered CC0 native normal/specular detail and authored regional roughness.','nativeSources':{k:{'url':SOURCE_BASE+v[0],'sha256':v[1]}for k,v in SOURCE_SKINS.items()},'detailSources':DETAIL,'skinTones':{},'size':SIZE,'headsSHA256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'maps':{}}
+wardrobe_path=ROOT/'game3d/src/data/human-wardrobe.json'
+wardrobe=json.loads(wardrobe_path.read_text())if wardrobe_path.exists()else None
 for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
     head=DATA['heads'][character];pos,mask=raster_positions(np.array(head['positions']).reshape(-1,3))
     x,y,z=pos.transpose(2,0,1);male=character=='marc';mouth=head['landmarks']['mouth'][1]
@@ -137,15 +158,35 @@ for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
     # In particular the downloadable full-body source atlas is never shipped.
     native=np.array(Image.open(source_dir/f'{character}-skin-source.jpg').convert('RGB').resize((SIZE,SIZE),Image.Resampling.LANCZOS))
     headmask=mask&(y>=-.35)
+    coverage=headmask.copy()
+    if wardrobe:
+        chest=wardrobe['characters'][character]['chest']
+        exposed=chest.get('visibleIndex',chest['index'])
+        _,chestmask=raster_positions(np.array(chest['positions']).reshape(-1,3),np.array(chest['uv']).reshape(-1,2),np.array(exposed).reshape(-1,3));coverage|=chestmask
     neckring=headmask&(np.abs(y+.23)<.014)&(z>.015)
     tone=np.median(native[neckring],axis=0).astype('uint8') if np.any(neckring) else np.array(reference,dtype='uint8')
     report['skinTones'][character]=[int(v)for v in tone]
-    albedo=np.where(headmask[...,None],native,tone).astype(np.float32)
-    albedo=pad_edges(albedo,headmask).astype('uint8')
+    albedo=np.where(coverage[...,None],native,tone).astype(np.float32)
+    albedo=pad_edges(albedo,coverage).astype('uint8')
+    # The shared native UVs allow real authored fine skin relief. Remove broad
+    # mole/painted crease shapes, then add restrained detail; female strength is
+    # lower. This is not a new scan or a displacement of the anatomical head.
+    original=np.array(detail_images['Aksel_Skin_NRM.png']).astype(np.float32)/127.5-1
+    low=np.array(detail_images['Aksel_Skin_NRM.png'].filter(ImageFilter.GaussianBlur(3))).astype(np.float32)/127.5-1
+    detail=(original[...,:2]-low[...,:2])*(.68 if male else .30)+original[...,:2]*(.10 if male else .035)
+    detail=np.clip(detail,-.21,.21)
+    authored=np.stack((detail[...,0],detail[...,1],np.ones_like(x)),axis=-1);authored/=np.linalg.norm(authored,axis=-1)[...,None]
+    normal=np.clip((authored*.5+.5)*255,0,255).astype('uint8');normal[~coverage]=[128,128,255];normal=pad_edges(normal.astype(np.float32),coverage).astype('uint8')
+    spec=np.array(detail_images['Aksel_Skin_SPEC.png']).astype(np.float32).mean(axis=-1)/255
+    rough=np.clip(rough.astype(np.float32)/255-(spec-.5)*(.12 if male else .045),.34,.68)
+    rough=(pad_edges(rough,coverage)*255).astype('uint8')
     colourfile=OUT/f'{character}-face-color.webp';surfacefile=OUT/f'{character}-face-surface.webp'
     # Share one RGBA upload: tangent normal in RGB, perceptual roughness in A.
     # The material reads roughness from alpha instead of the standard green.
     surface=np.concatenate((normal,rough[...,None]),axis=-1)
+    # Two-code-value precision is well below the restrained normal amplitude
+    # and avoids shipping high-entropy subvisual noise. The WebP remains lossless.
+    surface=np.clip(np.rint(surface.astype(np.float32)/2)*2,0,255).astype('uint8')
     Image.fromarray(albedo).save(colourfile,quality=96,method=6)
     Image.fromarray(surface).save(surfacefile,lossless=True,method=6)
     for f in [colourfile,surfacefile]:report['maps'][f.name]={'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
@@ -154,6 +195,9 @@ for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
 for character in ['marc','claire']:
     file=OUT/f'{character}-hair.webp'
     if file.exists():report['maps'][file.name]={'bytes':file.stat().st_size,'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
-report['runtimeAssetCount']=6
+for key in['marc-top','marc-bottom','claire-top','claire-bottom']:
+    file=OUT/f'{key}.webp'
+    if file.exists():report['maps'][file.name]={'bytes':file.stat().st_size,'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
+report['runtimeAssetCount']=10
 (OUT/'atlas-provenance.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

@@ -19,12 +19,12 @@ sources = {
     'base.obj': (f'makehumancommunity/makehuman/{head_commit}/makehuman/data/3dobjs/base.obj', '8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c'),
     'male.target': (f'makehumancommunity/makehuman/{head_commit}/makehuman/data/targets/macrodetails/caucasian-male-young.target', '70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5'),
     'female.target': (f'makehumancommunity/makehuman/{head_commit}/makehuman/data/targets/macrodetails/caucasian-female-young.target', '118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820'),
-    'short02.json': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/short02.json', '74576594f0e749ec9bab654e01ceb8e7ba0c9070858978ee496bf790e473aa99'),
-    'short02.bin.gz': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/short02.bin.gz', '588cb1650dc37f5377ec8c2c8f0d45b6b4c812c84c4efe407ef6d487b6ba7a10'),
-    'short02.webp': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/textures/short02.webp', '09bf24565a842e166a226946ce5f39dd25e49652e0e69cad3d8878f318997e62'),
-    'ponytail01.json': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/ponytail01.json', '1de04ff4b0a888c303e6da5dab3653a9676521f36ae9bc020845ac6f80d5fa88'),
-    'ponytail01.bin.gz': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/ponytail01.bin.gz', '3bd04306ed1e1977bedad688bd610fe7c8a74d71167e4467ab26e25e1c99a7df'),
-    'ponytail01.webp': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/textures/ponytail01.webp', '40d7506d1ad369ee4d366960defb0c6e4a22069dbeda58563a266694c5264d19'),
+    'short04.json': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/short04.json', 'aa34195f4fc7ed10b4681bff5b07a4a25fd1cf3c9ab4e9f3fec870ab7b4801f4'),
+    'short04.bin.gz': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/short04.bin.gz', '48782f00d3d5b301e7f7ed095a2288c31d8fb6682d12694819b9aa8eb7291781'),
+    'short04.webp': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/textures/short04.webp', 'c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c'),
+    'braid01.json': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/braid01.json', '19d2e3ad327b13dbdd1951cc23a91db790d4ecacf7219d4fb650d1481f0b3a83'),
+    'braid01.bin.gz': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/items/braid01.bin.gz', '8fb2054dd784f836a18188def48233859c295c49a126565d5836a2cffd045440'),
+    'braid01.webp': (f'ffunch/vrm-avatar-maker/{asset_commit}/web/assets/textures/braid01.webp', '2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c'),
     'official-assets.md': (f'makehumancommunity/makehuman-static-website/{declaration_commit}/content/Assets/AssetPacks/makehuman_system_assets.md', 'f33900d0cd0c101b7a18b9c14569c3df93c62e8b0d23c9ed9a1bfba388538b8c'),
     'derived-assets.md': (f'ffunch/vrm-avatar-maker/{asset_commit}/ASSETS.md', 'bfa5a2b2f318500dfadbfe69d6154a7aad22ac1c04a6fdebb72e51f628dbe18a'),
 }
@@ -48,7 +48,7 @@ for line in (cache/'base.obj').read_text().splitlines():
         if group=='body' and all(vertices[i][1]>5.60 for i in face): head_faces.append(face)
 head_ids = {i for face in head_faces for i in face if vertices[i][1]>6.6}
 result = {}
-for char, sex, asset in [('marc','male','short02'),('claire','female','ponytail01')]:
+for char, sex, asset in [('marc','male','short04'),('claire','female','braid01')]:
     values = [p[:] for p in vertices]
     for line in (cache/f'{sex}.target').read_text().splitlines():
         if not line or line.startswith('#'): continue

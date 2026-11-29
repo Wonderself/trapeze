@@ -1,5 +1,5 @@
 {
-  "authoring": "Head-only native CC0 albedo; authored normal/roughness surface, no added baked light.",
+  "authoring": "Exposed native CC0 head/upper-thorax albedo; filtered CC0 native normal/specular detail and authored regional roughness.",
   "nativeSources": {
     "marc": {
       "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
@@ -9,6 +9,48 @@
       "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_female.jpg",
       "sha256": "5166b8240a52b06dfb7665345978a70393195ef1a19b10abef9940505445534b"
     }
+  },
+  "detailSources": {
+    "license": "CC0-1.0",
+    "author": "Mindfront",
+    "officialPack": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+    "packURL": "https://files2.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+    "metadata": {
+      "author": "Mindfront",
+      "category": "",
+      "changed": "2018-11-04",
+      "created": "2017-06-11",
+      "description": "This skin is made by a friend from an original MakeHuman skin and then I did the normal and specular map from one I have done erlier. The specular map and normal map have body hair but the skin texture have non but it gives the skin suitable ruffness and you can maybe use the specular map to extract the hair and add on the skin. In MakeHuman viewport the normal map looks bad. Edit 2018-11-04 Removed obsolete links",
+      "license": "CC0",
+      "original_author": "",
+      "original_source": "",
+      "source": "http://www.makehumancommunity.org/node/850",
+      "thumbnail": "mindfront_aksel_skin.png",
+      "type": "skin"
+    },
+    "sourceFiles": [
+      {
+        "name": "skins/mindfront_aksel_skin/Aksel_Skin_NRM.png",
+        "method": 8,
+        "crc": 3214569017,
+        "compressed": 4699177,
+        "uncompressed": 4706189,
+        "offset": 31021592,
+        "filename": "Aksel_Skin_NRM.png",
+        "sha256": "2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d"
+      },
+      {
+        "name": "skins/mindfront_aksel_skin/Aksel_Skin_SPEC.png",
+        "method": 8,
+        "crc": 3873667239,
+        "compressed": 2038719,
+        "uncompressed": 2074438,
+        "offset": 35720872,
+        "filename": "Aksel_Skin_SPEC.png",
+        "sha256": "d34638826d48d6fdb632f3a18296999630edf2879e7301356dfa60e6d61808f7"
+      }
+    ],
+    "usage": "Authored native normal/specular skin detail, filtered and packed with regional roughness. Only exposed head/upper-thorax UV regions ship. Original diffuse is not used; this is not described as a face scan."
   },
   "skinTones": {
     "marc": [
@@ -26,29 +68,45 @@
   "headsSHA256": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
   "maps": {
     "marc-face-color.webp": {
-      "bytes": 69944,
-      "sha256": "3f688a23c5fb2b60610760ce9c84e19c864329ec811773fd744d7d82cacbca15"
+      "bytes": 99038,
+      "sha256": "59da44149448b8e6c2821cf229c3d447aace87149733cb3fb2a7805c362e7ba1"
     },
     "marc-face-surface.webp": {
-      "bytes": 99698,
-      "sha256": "79d90027ca96aee07f44ba6c221d23ab8cc5a9e100d386896aa6ed366f33fd08"
+      "bytes": 473082,
+      "sha256": "9a844eff3ee127b5df2b608fe6c7a92bccde1f66116b53079da5f070b5511d86"
     },
     "claire-face-color.webp": {
-      "bytes": 80082,
-      "sha256": "10fdb99d4c5a2e56f88a149dc5df22dd96a99887fab423459f52589be654c726"
+      "bytes": 104300,
+      "sha256": "7b19eff3d30cb59661ea075884598908dbd99bd5e75abd1c43ba91627be78b76"
     },
     "claire-face-surface.webp": {
-      "bytes": 99188,
-      "sha256": "39e4034ada8e8928877a2c3b13860101afd9e0bac5b2873ae1c2e130d368fdaa"
+      "bytes": 344444,
+      "sha256": "44bb00a5b4a395d1f72714c8a497f2123c3ffbce0118eb89bcd2d8ac04909702"
     },
     "marc-hair.webp": {
-      "bytes": 134502,
-      "sha256": "09bf24565a842e166a226946ce5f39dd25e49652e0e69cad3d8878f318997e62"
+      "bytes": 177712,
+      "sha256": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c"
     },
     "claire-hair.webp": {
-      "bytes": 249098,
-      "sha256": "40d7506d1ad369ee4d366960defb0c6e4a22069dbeda58563a266694c5264d19"
+      "bytes": 54142,
+      "sha256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c"
+    },
+    "marc-top.webp": {
+      "bytes": 71624,
+      "sha256": "7afc9caff5ff124b4544c6f413f08a7930b8cf7083ba323321fd30e9d449a35a"
+    },
+    "marc-bottom.webp": {
+      "bytes": 132050,
+      "sha256": "ac160f5ac5049a24d5eac8ea94ca8f219fca2f2798c5dca4e402e04bfa3e5ee5"
+    },
+    "claire-top.webp": {
+      "bytes": 133436,
+      "sha256": "e55a318a0cdb36264abd055f9fdbb5153bbf4a74dd93e56572a684fc6bb48fa9"
+    },
+    "claire-bottom.webp": {
+      "bytes": 74728,
+      "sha256": "0e95bdf6a0f1a3a3d72c09edc03f665a4309ae803e5a5bf88966c267ee5eb251"
     }
   },
-  "runtimeAssetCount": 6
+  "runtimeAssetCount": 10
 }

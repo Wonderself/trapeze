@@ -2,10 +2,11 @@
 
 ## Direction actuelle
 
-La nouvelle demande du **29 novembre 2026 à 11 h 54 UTC** veut avant tout un
-jeu de figures aériennes accessible, des mouvements nettement plus naturels et
-des personnages 3D beaucoup plus soignés. Elle remplace la priorité précédente
-au risque manuel. **FLOW / Auto-open est activé par défaut** : le joueur dose
+La demande du **29 novembre 2026, après 14 h UTC**, allonge nettement les
+niveaux, éloigne davantage les barres, accélère fortement la charge et demande
+un rendu plus naturel et cinématographique. Elle supplante les bornes 6/8/10
+et la charge de 0,70 s de la passe de 11 h 54. Conserver le jeu de six figures
+accessible et les mouvements continus. **FLOW / Auto-open est activé par défaut** : le joueur dose
 JUMP, relâche et compose ses figures ; le corps se déploie automatiquement avant
 la réception. OPEN reste disponible volontairement. Désactiver Auto-open dans
 les réglages conserve le contrôle manuel et ses vrais risques. Le réglage est
@@ -29,15 +30,26 @@ L'ouverture doit freiner naturellement, sans accélération brutale pour forcer
 un tour supplémentaire. Les éléments de support qui cachent le personnage
 peuvent s'effacer en rendu, sans déplacer la physique ou la barre de réception.
 
-Un seul jeu propose trois spectacles courts : MARINA (6 traversées), AIRSHOW
-(8) et REGATTA (10), trois variantes chacun. Terminer et réussir les deux
-objectifs annexes donne jusqu'à trois étoiles. Les figures et objets restent
+Un seul jeu propose MARINA **0→10** (10 traversées), AIRSHOW **12→26** (14)
+et REGATTA **28→46** (18), trois variantes chacun sur un rail de 48 barres.
+Les écarts grandissent progressivement de +20 à +30 % ; la longueur cumulée
+du rail est de 235,303 unités contre 188,081 auparavant (+25,1 %).
+La pleine charge prend **0,28 s** ; la jauge, le mouvement préparatoire et
+l'impulsion doivent partager cette durée. Un maintien prolongé ne doit pas
+retarder artificiellement le départ.
+
+Finir assure une étoile. Les annexes sont : MARINA 2 styles + 2 anneaux ;
+AIRSHOW 3 styles + 2 vols réellement reçus avec au moins 2 styles chacun ;
+REGATTA 4 styles + 3 anneaux. Les objectifs restent trois lignes, sans nouveaux
+modes ni panneaux permanents. Les figures et objets restent
 provisoires en vol ; seule une réception réelle les valide. La diversité et les
 enchaînements ont une valeur, répéter mécaniquement la même figure est moins
 rentable. NEXT et REPLAY sont immédiats, sans saisie de nom obligatoire.
 Conserver les anciens records à part ; le nouveau progrès utilise
-`ts3d_show_progress_v1` et les records Daily courts utilisent
-`ts3d_show_daily_v1` par date/spectacle/variante, en préservant `ts3d_daily`. Une chute offre RETRY rapide, avec un premier secours
+`ts3d_show_progress_v2` et `ts3d_show_daily_v2` par date/spectacle/variante.
+Ne jamais réécrire les anciennes clés v1 ou `ts3d_daily`. Lire le progrès v1
+sanitisé en archive « Previous shows » sous Scores, avec les anciennes longueurs
+6/8/10 ; ses médailles ne valident pas les nouveaux parcours. Une chute offre RETRY rapide, avec un premier secours
 gratuit par partie puis un coût en vies. La scène eau/nage/requin reste visible
 si le joueur la regarde. Retry garde le parcours exact de la partie.
 
@@ -75,10 +87,25 @@ La barre est orientée sur Z, perpendiculaire au déplacement X ; le personnage
 regarde dans le sens du vol. Les mains restent contraintes à la vraie barre
 pendant la prise, même lorsque le bassin et les coudes absorbent l’impact.
 
-Les têtes utilisent les données anatomiques CC0 documentées dans
-`docs/HUMAN-ASSETS.md` ; garder la provenance et la licence avec les assets.
-Les cartes de visage et de cheveux doivent être prêtes avant les portraits,
-chargées localement et précachées pour les installations hors connexion.
+Les têtes, cheveux et vêtements utilisent des données CC0 documentées dans
+`docs/HUMAN-ASSETS.md`, `docs/HUMAN-WARDROBE.md` et leurs manifestes de sources.
+Conserver les URL épinglées, les empreintes et les licences. Les modèles sont
+des assets MakeHuman adaptés ; ne pas les présenter comme des scans humains.
+Les dix textures doivent être prêtes avant les portraits : six tête/cheveux,
+quatre vêtements réellement attachés au même rig. Le thorax, les cols,
+les manches et les cheveux doivent rester raccordés dans les mouvements,
+y compris bras levés, carpé et vrille.
+
+La côte emploie neuf cartes PBR, un HDR local et des modules de façade CC0
+avec textures dérivées de photographies. Les provenances sont livrées sous
+`game3d/public/textures/coast/provenance.json` et
+`game3d/public/models/coastal-facade/provenance.json`. La référence visuelle
+oriente le travail ; ne pas déclarer un niveau AAA ou GTA VI atteint.
+Les copies P1/P2 rejetées pour déformations ou visage masqué ne sont pas une
+validation de la copie suivante. La revue doit vérifier le bind des vêtements,
+leurs poids positifs normalisés, l'intérieur des cols et la natte visible.
+Tous les assets doivent être locaux, chargés avant les captures et précachés
+pour les installations hors connexion.
 L'envergure doit rester proche de la hauteur debout (actuellement 1,031) ; les
 anciens bras de 0,54 + 0,54 produisaient un rapport de 1,269. Les segments
 actuels sont 0,43 + 0,38. Recalibrer portée et inertie sur le rig mesuré après
@@ -122,6 +149,11 @@ Le worker racine utilise le namespace `trapeze-stars-*` et respecte les caches
 
 Le workflow `.github/workflows/deploy-pages.yml` vérifie le jeu, le responsive,
 les commandes, les migrations PWA et le bundle exact avant de publier Pages.
+Avant toute preuve native, attendre les indicateurs réels `gameAssets`,
+`coastalTextures`, `coastalLighting` et `coastalFacade` à `ready`, les dix textures de personnage,
+les portraits et les polices. Une texture téléchargée mais absente du matériau
+ne satisfait pas la provenance du portrait. Relever 404, erreurs GLSL et
+requêtes externes ; vérifier rechargement hors ligne et mises à jour de cache.
 Les captures sont à relire visuellement. Un test vert ne suffit pas à déclarer
 un jeu agréable ; distinguer les critères mesurés et le jugement de qualité.
 

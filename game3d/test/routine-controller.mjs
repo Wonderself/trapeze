@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {STANCES,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,routineSnapshot,openingPlan,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort,OPEN_LIMITS} from '../src/routine-controller.js';
 import {planAngularRecovery,sampleAngularRecovery} from '../src/flow-recovery.js';
 const dt=1/120,TAU=Math.PI*2,types=Object.keys(STANCES);
-assert.equal(types.length,6);assert.equal(chargeEffort(0),0);assert.equal(chargeEffort(.12),0);assert.equal(chargeEffort(.7),1);assert.equal(chargeEffort(4),1);
+assert.equal(types.length,6);assert.equal(chargeEffort(0),0);assert.equal(chargeEffort(.02),0);assert.ok(chargeEffort(.12)>.3&&chargeEffort(.12)<.4);assert.equal(chargeEffort(.28),1);assert.equal(chargeEffort(.7),1);assert.equal(chargeEffort(4),1);
 let budgets=0;
 for(const stance of Object.values(STANCES))for(const nominal of[stance.pitchRate,stance.twistRate].filter(Boolean))for(let phase=0;phase<128;phase++)for(const fraction of[0,.25,.5,1]){
  const angle=phase*TAU/128,rate=nominal*fraction,plan=planAngularRecovery({angle,rate,target:0,nominal,horizon:.875});assert(plan,'Flow reserves enough time for every forward stopping phase');budgets++;

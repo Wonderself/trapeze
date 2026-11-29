@@ -1,0 +1,18 @@
+Filtered native skin detail — Mindfront, Aksel skin
+
+License: Creative Commons Zero 1.0 Universal (CC0-1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The official MakeHuman Skins 02 pack declares mindfront_aksel_skin as CC0.
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+Original author page: http://www.makehumancommunity.org/node/850
+
+Only Aksel_Skin_NRM.png and Aksel_Skin_SPEC.png are used. Their fine detail is
+filtered, attenuated and packed into the local skin normal/roughness atlases.
+Only the exposed head and upper-thorax UV regions are included. The source
+diffuse image, full-body atlases, and MakeHuman application code are not used.
+
+Pinned source entries, CRC/SHA-256 and exact derivation:
+docs/HUMAN-SKIN-DETAIL-SOURCES.json and tools/prepare_character_textures.py
+in the source repository. The shipped atlas-provenance.json repeats the source
+record alongside the hashes of the final textures.

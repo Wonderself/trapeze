@@ -92,6 +92,11 @@ function attachedPose(context) {
   const set = balancing ? clamp(finite(context.setEffort)) : 0;
   const load = 1 - (1 - beat) * (1 - beat) * (1 - .42 * set);
   const charge=clamp(context.charging?finite(context.chargeProgress):context.jumpQueued?finite(context.launchEffort):0);
+  // Charge is the same normalized effort as the launch controller, not a
+  // second clock. With a quick press the shoulder sets first; the pelvis then
+  // hollows and the knees gather the lower legs into that same short action.
+  const shoulderCharge=smooth(0,.52,charge),hipCharge=smooth(.08,.86,charge),kneeCharge=smooth(.20,1,charge);
+  const shoulderSet=shoulderCharge*(1-hipCharge);
   const traction = clamp((Math.cos(theta) + omega * omega * .31 - .35) / 1.9);
   // The whole body follows the real suspension. A modest hollow/sweep is an
   // internal hip action, not legs pedalling separately beneath a rigid torso.
@@ -100,15 +105,15 @@ function attachedPose(context) {
   const monkey = isMonkey(context) ? smooth(0, .88, finite(context.monkeyCharge)) : 0;
   return {
     pitch, pitchRate: physicalSuspension ? omega : omega * .24,
-    lift: load * .022 - traction * .008 + .012*charge + .012 * monkey,
-    hipShift: load * .040 + .015*charge + .020 * monkey,
-    spine: -.10 * load - .030*charge - .025 * monkey,
-    thighs: pair(.06 + .25*load + .12*charge + lag + .08*monkey),
-    knees: pair(-.20 - .43*load - .23*charge - .07*(1-traction) - .16*monkey),
-    ankles: pair(.10 - .10 * load - .035*charge - .04 * monkey),
+    lift: load * .022 - traction * .008 + .012*hipCharge - .008*shoulderSet + .012 * monkey,
+    hipShift: load * .040 + .015*hipCharge + .020 * monkey,
+    spine: -.10 * load - .030*hipCharge - .025*shoulderSet - .025 * monkey,
+    thighs: pair(.06 + .25*load + .12*hipCharge + lag + .08*monkey),
+    knees: pair(-.20 - .43*load - .23*kneeCharge - .07*(1-traction) - .16*monkey),
+    ankles: pair(.10 - .10 * load - .035*kneeCharge - .04 * monkey),
     hands: gripHands(),
     yaw: .025, headPitch: clamp(-pitch * .22, -.16, .16), headYaw: .025,
-    shoulderLift: -.018 * traction + .038 * load + .016*charge + .018 * monkey,
+    shoulderLift: -.018 * traction + .038 * load + .016*shoulderCharge + .018 * monkey,
     elbowBias: -.08 + .08 * (1 - traction) - .035 * load,
     supportLoad: traction,
     load: beat,
@@ -248,22 +253,29 @@ export function sampleMotion(context = {}) {
       result.pitch = mix(result.pitch, bearing, alignment);
       result.receiverAngle = bearing;
     }
-    const hipOut=smooth(0,Math.min(.30,duration*.24),age);
+    const hipOut=smooth(0,Math.min(.25,duration*.24),age);
     const kneeOut=smooth(.08,Math.min(.42,duration*.38),age);
     const airSpeed=clamp(Math.hypot(finite(velocity.x),finite(velocity.y))/16);
     const recoil=impulse*Math.sin(age*7.5)*Math.exp(-age/.80);
+    const drive=clamp(.40+.35*finite(context.launchEffort)+.25*impulse);
+    // One short force-out passes through the connected chain. Hips lengthen
+    // first, knees follow, toes finish it; the legs then yield to air speed.
+    // These are internal joint actions, never an extra root launch or spin.
+    const hipDrive=drive*smooth(0,.08,age)*(1-smooth(.14,.30,age));
+    const kneeDrive=drive*smooth(.045,.15,age)*(1-smooth(.23,.43,age));
+    const footDrive=drive*smooth(.08,.21,age)*(1-smooth(.30,.52,age));
     const kneeSoft=clamp(.46+.26*airSpeed+.14*recoil,.44,.87);
     const sideLag=.035*impulse*Math.sin(age*5)*Math.exp(-age/1.2);
     // A released leg is not a rod. Hips lead, knees follow, then the ankles
     // settle. Both legs share the same impulse; one trails by only a few degrees.
     const thighs=copyPair(source.thighs,.25),knees=copyPair(source.knees,-.65),ankles=copyPair(source.ankles,.08);
-    const hipTarget=.14+.38*(kneeSoft-.4)+.025*airSpeed+.035*recoil;
+    const hipTarget=.14+.38*(kneeSoft-.4)+.025*airSpeed+.035*recoil-.12*hipDrive;
     result.thighs=thighs.map((value,i)=>mix(value,hipTarget+(i?1:-1)*sideLag*.45,hipOut));
-    result.knees=knees.map((value,i)=>mix(value,-kneeSoft+(i?1:-1)*sideLag,kneeOut));
-    result.ankles=ankles.map((value,i)=>mix(value,.10+.07*recoil-.065*preparation+(i?1:-1)*sideLag*.4,smooth(.10,.48,age)));
+    result.knees=knees.map((value,i)=>mix(value,-kneeSoft+.20*kneeDrive+(i?1:-1)*sideLag,kneeOut));
+    result.ankles=ankles.map((value,i)=>mix(value,.10+.07*recoil+.09*footDrive-.065*preparation+(i?1:-1)*sideLag*.4,smooth(.10,.48,age)));
     result.lift=mix(finite(source.lift),-.008+.009*recoil,hipOut);
     result.hipShift=mix(finite(source.hipShift),.022*airSpeed-.012*recoil-.008*preparation,hipOut);
-    result.spine=mix(finite(source.spine),-.035-.045*recoil-.025*preparation+.035*followThrough,hipOut);
+    result.spine=mix(finite(source.spine),-.035-.045*recoil-.025*preparation+.035*followThrough+.025*hipDrive,hipOut);
     result.pelvisTwist=mix(finite(source.pelvisTwist),.012*recoil,hipOut);
     result.spineTwist=mix(finite(source.spineTwist),-.025*recoil,hipOut);
     result.hipAbduction=copyPair(source.hipAbduction,0).map(value=>mix(value,.035+.015*airSpeed,hipOut));
@@ -271,8 +283,10 @@ export function sampleMotion(context = {}) {
     const armSweep=smooth(.035,.36,age)*(1-smooth(duration-.72,duration-.24,age));
     result.shoulderLift=mix(finite(source.shoulderLift),-.015,hipOut)+.025*preparation-.015*armSweep+.020*followThrough;
     const angle=.15+(1.35+.20*power)*armSweep+.12*recoil;
-    const radius=.61+.16*preparation;
-    const forwardHands=[0,1].map(i=>freeHands(result,angle+(i?1:-1)*.09*recoil,radius+(i?1:-1)*.012*recoil,.30)[i]);
+    const radius=.67+.10*preparation;
+    // Hands pass outside the head on a long shoulder arc, rather than folding
+    // tightly in front of the face on the way back to the receiving bar.
+    const forwardHands=[0,1].map(i=>freeHands(result,angle+(i?1:-1)*.09*recoil,radius+(i?1:-1)*.012*recoil,.36)[i]);
     const forward={...result,hands:forwardHands};
     result.hands=interpolateHandsAroundShoulders(result,source,forward,smooth(.02,.32,age));
     result.hands=interpolateHandsAroundShoulders(result,{...result,hands:result.hands},{...result,hands:gripHands()},reach);

@@ -73,6 +73,10 @@ export function makeFaceMaterial(character,color=tones[character]||tones.marc,ov
   material.name=`Anatomical skin ${record.key}`;material.userData={surfaceKind:'face',character:record.key,packing:'normalRGB-roughnessA'};
   record.users.add(material);return material;
 }
+export function makeBodySkinMaterial(character,overrides={}){
+  const material=makeFaceMaterial(character,tones[character]||tones.marc,overrides);
+  material.name=`Native upper-body skin ${character}`;material.userData.surfaceKind='native-body-skin';return material;
+}
 
 function irisMap(character){
   const key=`iris-${character}`;if(eyeMaps.has(key))return eyeMaps.get(key);
