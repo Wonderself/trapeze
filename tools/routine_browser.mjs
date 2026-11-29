@@ -246,8 +246,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
       }
       const coast=[...loadedAssets].filter(url=>/\/textures\/coast\/[^/]+\.webp$/.test(url)),characters=[...loadedAssets].filter(url=>/\/textures\/characters\/[^/]+\.webp$/.test(url)),facades=[...loadedAssets].filter(url=>/\/models\/coastal-facade\/textures\/[^/]+\.webp$/.test(url));
       if(!legacy){assert.equal(new Set(coast).size,9,'coast did not load its nine local maps');assert([...loadedAssets].some(url=>url.endsWith('/textures/coast/dusk-light.hdr')),'local HDR did not load');assert([...loadedAssets].some(url=>url.endsWith('/models/coastal-facade/facade-modules.glb')),'local facade GLB did not load');assert.equal(new Set(facades).size,6);assert(ready.facadeGeometry?.bays>0,'loaded facade produced no geometry');assert.equal(ready.facadeGeometry.draws,3);assert.equal(ready.facadeGeometry.photographicTextures,6);}
-      if(!eager)assert.equal(characters.length,0,'initial menu fetched character atlases before Play');
-      (report.startup??=[]).push({character,touch,...ready,legacyAssetBaseline:legacy,eagerAssetBaseline:eager,coastAssets:coast,characterAssets:characters,facadeAssets:facades});
+      const documentCharacters=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(url=>/\/textures\/characters\/[^/]+\.webp$/.test(url)));
+      if(!eager){assert.equal(characters.length,0,'initial menu fetched character atlases before Play');assert.equal(documentCharacters.length,0,'current document fetched character atlases before Play');}
+      (report.startup??=[]).push({character,touch,...ready,legacyAssetBaseline:legacy,eagerAssetBaseline:eager,coastAssets:coast,characterAssets:characters,documentCharacterAssets:documentCharacters,facadeAssets:facades});
     }
     await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await waitReady();
     const cdp=touch?await context.newCDPSession(page):null,read=()=>page.evaluate(()=>__routineRead());
@@ -315,7 +316,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const sample=await read();assert.equal(sample.routine.autoOpenPreference,!!enabled,'native FLOW/MANUAL preference was not stored');
       assert.equal(sample.routine.autoOpen,began.state==='fly'?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
     }
-    const reload=async()=>{await page.reload({timeout:60000});await waitReady();return read();};
+    const reload=async()=>{loadedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
     return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
   }
   async function finish(){
