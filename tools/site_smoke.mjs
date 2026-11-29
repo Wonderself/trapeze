@@ -69,6 +69,13 @@ async function controlLayout(game,label,{all=true}={}){
  if(data.overlap||data.hudOverlap)fail(`flight controls overlap each other or the score ${label}`);
  assert.equal(data.columns,3,'the six styles must stay in three columns');assert.equal(data.rows,2,'the six styles must stay in two rows');
  if(data.width===320)assert(data.bank.w>=174&&data.bank.w<=180,'the six-style dock must leave a separate reachable primary at 320px');
+ const sample=await game.read();if(sample.mode==='playing'&&sample.state==='swing'){
+  const gauge=await game.page.evaluate(()=>{const e=document.getElementById('jumpTiming'),track=e.querySelector('[role=meter]'),b=e.getBoundingClientRect();return{hidden:e.hidden,rect:{x:b.x,y:b.y,w:b.width,h:b.height},grade:e.dataset.grade,suitable:e.dataset.suitable,marker:Number(track.getAttribute('aria-valuenow')),good:e.querySelector('.timing-good').style.transform,perfect:e.querySelector('.timing-perfect').style.transform};});
+  assert(!gauge.hidden,'the actual release gauge is absent on the bar');assert.equal(gauge.grade,sample.timing.grade);assert.equal(gauge.suitable,String(sample.timing.suitable));assert.equal(gauge.marker,Math.round(sample.timing.cursor*100));
+  const r=gauge.rect;assert(r.w>30&&r.w<=200&&r.h<=64&&r.x>=0&&r.y>=0&&r.x+r.w<=data.width&&r.y+r.h<=data.height,'the small timing cue is clipped or became a panel');
+  assert(!data.boxes.some(b=>r.x<b.rect.x+b.rect.w&&r.x+r.w>b.rect.x&&r.y<b.rect.y+b.rect.h&&r.y+r.h>b.rect.y),'timing gauge overlaps a command');
+  data.timingGauge=gauge;
+ }
  assert(/\d+\s*\/\s*\d+/.test(data.progress),'HUD has no numeric finite-show progress');return data;
 }
 async function resultLayout(game,id,p,{capture=false}={}){
@@ -161,10 +168,13 @@ try{
    await game.click('#controlsDetails summary');const help=await page.locator('.controls-guide').innerText();assert(/Flow/.test(help)&&help.includes(String(CHARGED_HOLD)),'optional help omitted the quick charge');for(const label of['FLIP','LAYOUT','TWIST','PIKE','STAR','CORK'])assert(help.includes(label),`optional help omitted ${label}`);await game.click('#controlsDetails summary');
    await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);
    assert(await page.locator('#previousShows').isVisible(),'old show records have no on-demand archive');
-   const archive=await page.locator('.previous-record').evaluateAll(rows=>rows.map(row=>({show:row.dataset.show,text:row.innerText,label:row.getAttribute('aria-label')})));
-   assert.equal(archive.length,SHOWS.length);for(const [i,row]of archive.entries()){
-    const old=JSON.parse(LEGACY_RECORDS.ts3d_show_progress_v1).shows[row.show].variants,stars=Math.max(...old.map(v=>v.stars)),score=Math.max(...old.map(v=>v.score));
-    assert(row.text.includes(`${[6,8,10][i]} catches`)&&row.label.includes(`${stars} of 3 stars`)&&row.label.includes(String(score)),'previous medals were relabelled as longer shows');
+   const archive=await page.locator('.previous-record').evaluateAll(rows=>rows.map(row=>({show:row.dataset.show,version:Number(row.dataset.version),text:row.innerText,label:row.getAttribute('aria-label')})));
+   assert.equal(archive.length,SHOWS.length*2,'both historical versions must remain separately visible');
+   assert.deepEqual(archive.map(row=>`${row.version}:${row.show}`).sort(),[1,2].flatMap(version=>SHOWS.map(show=>`${version}:${show.id}`)).sort(),'an archive version/show row was duplicated or omitted');
+   for(const row of archive){
+    assert([1,2].includes(row.version),'archive row has no version identity');const key=`ts3d_show_progress_v${row.version}`,i=SHOWS.findIndex(show=>show.id===row.show);
+    const old=JSON.parse(LEGACY_RECORDS[key]).shows[row.show].variants,stars=Math.max(...old.map(v=>v.stars)),score=Math.max(...old.map(v=>v.score)),length=({1:[6,8,10],2:[10,14,18]})[row.version][i];
+    assert(row.text.includes(`${length} catches`)&&row.label.includes(`${stars} of 3 stars`)&&row.label.includes(String(score)),'an archive was relabelled or merged into the new shows');
    }
    assert.deepEqual(await page.locator('.show-rating').allTextContents(),SHOWS.map(()=>'☆☆☆'),'old medals falsely completed the longer shows');await game.click('#settingsClose');
    if(index===viewports.length-1){

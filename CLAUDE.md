@@ -26,15 +26,14 @@ run commencent après la préparation du bon acteur. `__game.whenReady()` expose
 cette intention et `__game.boot()` distingue module, textures, building,
 compiling, ready et error. Avant Play, `inspectFrame().hero` peut être nul.
 
-La demande du **29 novembre 2026, après 14 h UTC**, allonge nettement les
-niveaux, éloigne davantage les barres, accélère fortement la charge et demande
-un rendu plus naturel et cinématographique. Elle supplante les bornes 6/8/10
-et la charge de 0,70 s de la passe de 11 h 54. Conserver le jeu de six figures
-accessible et les mouvements continus. **FLOW / Auto-open est activé par défaut** : le joueur dose
-JUMP, relâche et compose ses figures ; le corps se déploie automatiquement avant
-la réception. OPEN reste disponible volontairement. Désactiver Auto-open dans
-les réglages conserve le contrôle manuel et ses vrais risques. Le réglage est
-persisté séparément, sans effacer les records historiques ou les étoiles.
+La demande actuelle double les spectacles à **20/28/36 traversées** et éloigne
+encore les barres de 18 à 20 % nominalement. Elle veut aussi un vrai timing de
+lâcher : avant ou après une large fenêtre lisible, le départ peut manquer.
+Ne pas attendre automatiquement le bon créneau pour sauver tout appui. La
+charge reste rapide à 0,28 s. Le mode **FLOW / Auto-open**, activé par défaut,
+aide la fin du vol ; il ne doit pas supprimer le risque choisi au départ.
+OPEN reste volontaire et le réglage manuel reste disponible. Ces priorités
+complètent les photos fixes, le chargement différé et le monde animé ci-dessus.
 
 Six commandes composables : **FLIP** (groupé), **LAYOUT** (tendu), **TWIST**
 (vrille axiale), **PIKE** (carpé), **STAR** (écart en rotation axiale) et **CORK**
@@ -54,10 +53,14 @@ L'ouverture doit freiner naturellement, sans accélération brutale pour forcer
 un tour supplémentaire. Les éléments de support qui cachent le personnage
 peuvent s'effacer en rendu, sans déplacer la physique ou la barre de réception.
 
-Un seul jeu propose MARINA **0→10** (10 traversées), AIRSHOW **12→26** (14)
-et REGATTA **28→46** (18), trois variantes chacun sur un rail de 48 barres.
-Les écarts grandissent progressivement de +20 à +30 % ; la longueur cumulée
-du rail est de 235,303 unités contre 188,081 auparavant (+25,1 %).
+Un seul jeu propose MARINA **0→20** (20 traversées), AIRSHOW **24→52** (28)
+et REGATTA **56→92** (36), trois variantes chacun sur un rail de **96 barres**,
+quatre districts de 24. Chaque district contient deux phrases différentes de
+rencontres ; ne pas doubler un bloc plat identique. Les positions X restent
+déterministes et partagées par le décor, les modèles et les tests. Le rail
+mesure 566,878 unités ; les gaps vont de 4,932 à 7,689, avec une moyenne de
+5,967 contre 5,006 auparavant (+19,2 %). Les impulsions et la portée gardent
+leurs bornes physiques ; les fenêtres doivent être testées sur les deux corps.
 La pleine charge prend **0,28 s** ; la jauge, le mouvement préparatoire et
 l'impulsion doivent partager cette durée. Un maintien prolongé ne doit pas
 retarder artificiellement le départ.
@@ -70,10 +73,11 @@ provisoires en vol ; seule une réception réelle les valide. La diversité et l
 enchaînements ont une valeur, répéter mécaniquement la même figure est moins
 rentable. NEXT et REPLAY sont immédiats, sans saisie de nom obligatoire.
 Conserver les anciens records à part ; le nouveau progrès utilise
-`ts3d_show_progress_v2` et `ts3d_show_daily_v2` par date/spectacle/variante.
-Ne jamais réécrire les anciennes clés v1 ou `ts3d_daily`. Lire le progrès v1
-sanitisé en archive « Previous shows » sous Scores, avec les anciennes longueurs
-6/8/10 ; ses médailles ne valident pas les nouveaux parcours. Une chute offre RETRY rapide, avec un premier secours
+`ts3d_show_progress_v3` et `ts3d_show_daily_v3` par date/spectacle/variante.
+Ne jamais réécrire les clés v2, v1 ou `ts3d_daily`. Afficher les deux archives
+sanitisées sous Scores : 10/14/18 pour v2, 6/8/10 pour v1. Leurs médailles
+ne valident pas les nouveaux parcours. `progress.archives` contient v2 puis
+v1 ; `progress.previous` conserve v1 pour les lecteurs existants. Une chute offre RETRY rapide, avec un premier secours
 gratuit par partie puis un coût en vies. La scène eau/nage/requin reste visible
 si le joueur la regarde. Retry garde le parcours exact de la partie.
 

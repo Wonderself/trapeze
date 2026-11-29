@@ -1,6 +1,38 @@
 # Audit de Trapeze Stars
 
-## État courant — 29 novembre 2026, portraits immédiats et stratégie mobile
+## État courant — 29 novembre 2026, timing réel et parcours doublés
+
+La demande suivante remplace les sauts réussis à tout instant par un vrai risque
+de départ. JUMP garde sa charge de 0,28 s ; **relâcher décide immédiatement**,
+sans attente automatique du moteur. Une petite jauge au-dessus de JUMP montre
+la phase physique et la fenêtre favorable. Hors fenêtre, l'aide de correction
+diminue et la trajectoire peut réellement manquer la prise ; les conditions
+géométriques de capture ne sont pas artificiellement désactivées. FLOW conserve
+l'ouverture assistée du corps. Les figures, contacts, COM et Retry restent actifs.
+
+Les spectacles ont désormais **20/28/36 traversées** et neuf variantes sur
+96 barres. Le rail mesure **566,878 unités**, contre 235,303 ; les écarts gagnent
+encore 18–20 %. Les clés progrès/Daily sont v3 ; les versions v2 et v1 sont
+conservées et affichées séparément sous Scores. Les nouvelles étoiles ne sont
+pas héritées des anciens parcours.
+
+Reliefs côtiers, îlots, bosquets, phare et arche utilisent les cartes existantes,
+avec géométrie regroupée et détails proches limités en distance. Trois clips CC0
+locaux ajoutent ambiance de public, applaudissements et huées ; leurs réactions
+proviennent des prises, fins et chutes réelles, avec voix bornées, déduplication
+et silence menu/pause/mute. Les portraits fixes, le fond animé et le chargement
+différé du bon acteur restent conservés.
+
+Voir [conception et recette de cette passe](docs/TIMING-LONG-COAST-2026-11-29.md).
+Les premières preuves natives du prototype donnent trois vraies prises vertes
+par corps et quatre vrais ratés EARLY/LATE en FLOW sans figure ni omission
+d'OPEN. La jauge est contrôlée contre le verdict réellement consommé.
+La grille physique compte 1 388 prises et 824 témoins de bords, sans augmentation
+des forces. La livraison reste conditionnée au succès des trois jobs sur le
+même manifeste et à la comparaison exacte du site public ; les preuves de
+prototype seules n'attestent pas la publication.
+
+## Base conservée — portraits immédiats et stratégie mobile
 
 La nouvelle demande exige d'abord une stratégie de réalisme approfondie, puis
 des portraits fixes avec un décor toujours animé. Le

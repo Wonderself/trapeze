@@ -153,6 +153,14 @@ try{
   const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
   assert(actual.ok&&actual.hash===expected,`offline reload lost Foley sample ${asset}`);
  }
+ const crowdPaths=offlineManifest.assets.filter(asset=>asset.startsWith('./audio/crowd/'));
+ assert.equal(crowdPaths.filter(asset=>asset.endsWith('.mp3')).length,3,'all three crowd recordings must be available offline');
+ assert(crowdPaths.includes('./audio/crowd/CROWD-ASSETS.json'),'offline crowd provenance is missing');
+ for(const asset of crowdPaths){
+  const expected=digest(await readFile(localFile(asset)));
+  const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return{ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
+  assert(actual.ok&&actual.hash===expected,`offline reload lost crowd recording/provenance ${asset}`);
+ }
 
  await context.setOffline(false);
  const finalCaches=await page.evaluate(()=>caches.keys());
@@ -193,5 +201,5 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

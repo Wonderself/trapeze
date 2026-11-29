@@ -5,7 +5,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createRoutineSuite,CHARGED_HOLD} from './routine_browser.mjs';
 
-export async function auditNativeAudio(game,{failSamples=false}={}){
+export async function auditNativeAudio(game,{failSamples=false,failCrowd=false}={}){
   const {page}=game;
   assert.equal(await page.evaluate(()=>__game.audio().ready),false,'audio must await a real gesture');
   await page.evaluate(()=>{
@@ -26,6 +26,7 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
     }
   });
   if(failSamples)await page.route('**/audio/foley/*.wav',route=>route.fulfill({status:200,contentType:'audio/wav',body:Buffer.from('intentionally invalid WAV: native fallback test')}));
+  if(failCrowd)await page.route('**/audio/crowd/*.mp3',route=>route.fulfill({status:200,contentType:'audio/mpeg',body:Buffer.from('intentionally invalid MP3: native crowd fallback test')}));
   const read=()=>page.evaluate(()=>({audio:__game.audio(),mode:__game.state().mode,
     // initAudio creates these three buses before any event gain. This observes
     // their actual AudioParam values; muted/paused flags alone cannot pass.
@@ -37,16 +38,20 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
     assert(sample.audio.rms<.0008,`${label}: analyser still has audible output (${sample.audio.rms})`);
     assert(sample.audio.windGain<.0002,`${label}: real wind gain did not settle`);
     assert(sample.audio.ropeGain<.0002,`${label}: real rope gain did not settle`);
+    assert.equal(sample.audio.crowd.voices,0,`${label}: a crowd source survived`);
+    assert(sample.audio.crowd.gain<.0002,`${label}: the real crowd gain did not settle`);
   };
-  const report=game.audioAudit={kind:failSamples?'six failed sample decodes, native synthesized fallback':'six decoded Foley clips, native flight/contact',failSamples,samples:{},continuous:{}};
+  const report=game.audioAudit={kind:failSamples?'six failed Foley decodes':failCrowd?'three failed crowd decodes':'native Foley and CC0 crowd',failSamples,failCrowd,samples:{},continuous:{}};
   await game.start('marina');await game.advance(2);
-  await page.waitForFunction(failed=>{
-    const audio=__game.audio();return audio.ready&&audio.running==='running'&&audio.foley&&(failed?audio.foley.failed.length===6:audio.foley.loaded===6);
-  },failSamples,{timeout:15000,polling:25});
+  await page.waitForFunction(({failed,crowdFailed})=>{
+    const audio=__game.audio();return audio.ready&&audio.running==='running'&&audio.foley&&(failed?audio.foley.failed.length===6:audio.foley.loaded===6)
+      &&audio.crowd&&(crowdFailed?audio.crowd.failed.length===3:audio.crowd.loaded===3);
+  },{failed:failSamples,crowdFailed:failCrowd},{timeout:15000,polling:25});
   report.start=await read();assert.equal(report.start.buses.length,3);
   assert(report.start.buses[0]>.89,'real master bus was not enabled by PLAY');
   assert.equal(report.start.audio.foley.loaded,failSamples?0:6);
   assert.equal(report.start.audio.foley.failed.length,failSamples?6:0);
+  assert.equal(report.start.audio.crowd.expected,3);assert.equal(report.start.audio.crowd.loaded,failCrowd?0:3);
   // The audio render thread keeps sampling while main-thread photo/render work
   // blocks CDP. Outputs are explicitly zero, so this is an observational tap,
   // not a second audible copy of the mix or a modification to application code.
@@ -94,7 +99,7 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
 
   await game.click('#pauseBtn');await game.advance(1);await game.click('#pauseSettingsBtn');await game.click('#muteBtn');await game.click('#settingsClose');await game.click('#resumeBtn');await game.advance(2);
   report.resumed=await read();assert.equal(report.resumed.audio.muted,false);assert(report.resumed.buses[0]>.89);
-  const catchesBefore=report.resumed.audio.foley.catches,playedBefore=report.resumed.audio.foley.played;
+  const catchesBefore=report.resumed.audio.foley.catches,playedBefore=report.resumed.audio.foley.played,crowdBefore=report.resumed.audio.crowd.applause;
   report.contactBefore=await page.evaluate(()=>({time:__audioParamProbe.context.currentTime,sourceIndex:__audioParamProbe.starts.length}));
   await game.advance(300,'land');report.landed=await game.read();assert.equal(report.landed.state,'swing');assert.equal(report.landed.active,1);
   report.samples.catch=await windowSamples();report.caught=report.samples.catch.at(-1);
@@ -108,6 +113,7 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
       delayAfterOnset:probe.context.currentTime-onset,events,blocks,peak:Math.max(0,...blocks.map(block=>block.peak)),rms:Math.sqrt(blocks.reduce((sum,block)=>sum+block.rms*block.rms*block.frames,0)/Math.max(1,total)),errors:[...probe.errors]};
   },{sourceIndex:report.contactBefore.sourceIndex,failSamples});
   assert(report.caught.audio.foley.catches>catchesBefore,'actual reception missed its audio hook');
+  assert(report.caught.audio.crowd.applause>crowdBefore,'actual reception missed its crowd hook');
   if(!failSamples)assert(report.caught.audio.foley.played>playedBefore,'actual reception did not play decoded Foley');
   else assert.equal(report.caught.audio.foley.played,0,'the invalid assets unexpectedly played');
   assert(report.continuous.catch.onset!=null,'actual contact has no identifiable native source start');
@@ -117,8 +123,16 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
   assert(report.continuous.catch.peak<.999,'continuous native contact output clipped');
   for(const samples of Object.values(report.samples))for(const sample of samples){
     assert(sample.audio.foley.voices<=12&&sample.audio.foley.maxVoices<=12,'Foley voice pool exceeded12');
+    assert(sample.audio.crowd.voices<=3&&sample.audio.crowd.maxVoices<=3,'crowd voice pool exceeded3');
     assert(sample.audio.peak<.999,'native output clipped');
   }
+  const boosBefore=report.caught.audio.crowd.boos;
+  await game.click('#pauseBtn');await game.advance(1);await game.click('#diveBtn');await game.advance(2);
+  report.samples.fall=await windowSamples();report.fall=report.samples.fall.at(-1);
+  assert.equal(report.fall.audio.crowd.boos,boosBefore+1,'a real DIVE must produce one audience reaction');
+  await game.advance(5);assert.equal((await read()).audio.crowd.boos,boosBefore+1,'per-frame falling must not replay the boo');
+  if(failCrowd)assert(report.fall.audio.crowd.fallbackPlayed>=2,'failed applause and boo decodes must use the explicit synthetic fallback');
+  assert(report.samples.fall.some(sample=>sample.audio.peak>.002),'the actual fall reaction has no native audio output');
   await game.click('#pauseBtn');await game.advance(1);await page.waitForTimeout(450);
   report.settled=await read();assert.equal(report.settled.audio.foley.voices,0);assertSilent(report.settled,'final pause');
   await page.evaluate(()=>{const probe=__audioParamProbe;probe.analyser.disconnect(probe.tap);probe.tap.disconnect();probe.tap.port.close();});
@@ -128,10 +142,10 @@ export async function auditNativeAudio(game,{failSamples=false}={}){
 async function main(){
   const suite=await createRoutineSuite(process.argv[2],process.argv[3],'native-audio');let game;
   try{
-    for(const failSamples of[false,true]){
+    for(const options of[{},{failSamples:true},{failCrowd:true}]){
       game=await suite.open('marc',true,{fullfx:true});
-      const row={kind:failSamples?'invalid Foley decode fallback':'native Foley flight and catch'};suite.report.runs.push(row);
-      try{Object.assign(row,await auditNativeAudio(game,{failSamples}));}catch(error){Object.assign(row,game.audioAudit||{},{status:'FAIL',error:error.message});throw error;}
+      const row={kind:options.failSamples?'invalid Foley decode fallback':options.failCrowd?'invalid crowd decode fallback':'native Foley and crowd'};suite.report.runs.push(row);
+      try{Object.assign(row,await auditNativeAudio(game,options));}catch(error){Object.assign(row,game.audioAudit||{},{status:'FAIL',error:error.message});throw error;}
       await game.context.close();game=null;
     }
   }catch(error){suite.report.failures.push(error.message);console.error(error.stack);}

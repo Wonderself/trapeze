@@ -9,8 +9,8 @@ const quick=process.argv.includes('--quick'),integrationOnly=process.argv.includ
 // its maximum. The failing phase must not disappear when sampling is restored.
 const RESPONSE_PHASES=[0,.2,.4,.6,.8,.9,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4];
 const responsePhases=responseWitnessOnly?[.9]:RESPONSE_PHASES;
-suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'fixed15-phase Marina release grid plus the Airshow phase2 regression, two hold lengths and both bodies':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
-suite.report.responseProtocol={phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[TAP_HOLD,CHARGED_HOLD],percentile:responseWitnessOnly?'not inferred from four targeted witnesses':'nearest-rank90th per body on the fixed Marina grid',limitSeconds:.25,absoluteStallLimitSeconds:.50,regressionWitnesses:[{show:'airshow',phase:2,holds:[TAP_HOLD,CHARGED_HOLD]}]};
+suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'fixed15-phase naive Marina release grid, two hold lengths and both bodies; real timing risk replaces the retired all-phases-land contract':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
+suite.report.responseProtocol={definition:'Fixed naive phase/hold grid. Raw releases never wait for green; report actual catches AND misses. A public suitable release must genuinely catch.',phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[TAP_HOLD,CHARGED_HOLD],automaticTimingWaitAllowed:false};
 if(integrationOnly){suite.report.scope='targeted lazy-start integration: four native shape-direction flights, four paused-mode changes with next-flight checks, and browser modifiers; full risk matrix NOT run';suite.report.responseProtocol=null;}
 let currentGame=null,activeEvidence=null;
 const TYPES=Object.keys(FIGURES),mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
@@ -168,15 +168,33 @@ async function manualStyle(game,type,remaining){
  row.status='PASS';return row;
 }
 async function releaseResponse(game,{show='marina',phase,hold,photo=false}){
- await game.start(show);await game.advance(Math.round(phase*60));const l=await game.launch(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};
+ await game.start(show);await game.advance(Math.round(phase*60));const l=await game.launchRaw(hold),samples=[...l.trace,l.flight];activeEvidence={launch:l,samples};
  assert(l.held[0].routine.charging&&l.held[0].routine.holdAge>0,'the first held frame did not acknowledge the real primary press');
- assert(hold===CHARGED_HOLD?l.released.routine.launchEffort>=.98:l.released.routine.launchEffort<.15,'native hold no longer matches the advertised fast charge dose');
- let frame=null;if(photo&&hold===CHARGED_HOLD){frame=await game.capture(`phase-${phase}-charged-near-vertical`);samples.push(frame.sample);}
- const end=await finishFlight(game,samples),wait=l.flight.routine.lastLaunchWait;
- if(wait>.25)console.log(`RESPONSE retained outlier ${game.character} show=${show} phase=${phase} hold=${hold} wait=${wait}s`);
- assert(wait<=.50,'a release stalled for more than500ms');
- return{kind:'Flow response and longer airtime',character:game.character,show,phase,hold,wait,duration:l.flight.duration,launchEffort:l.flight.routine.launchEffort,durationFallback:l.flight.routine.durationFallback,requestedAir:l.flight.routine.requestedAir,rise:Math.max(...samples.filter(s=>s.state==='fly').map(s=>s.position[1]))-l.flight.position[1],frame,physical:checkCatch(l.before,end,samples,'normal open flight'),status:'PASS'};
+ assert(hold===CHARGED_HOLD?l.released.routine.launchEffort>=.98:l.released.routine.launchEffort<.15,'raw hold no longer matches the advertised charge dose');
+ assert.equal(l.released.frame,l.beforeRelease.frame,'release waited for a future animation/timing phase');
+ assert.equal(l.flight.routine.lastLaunchWait,0,'raw release was queued until green');
+ assert.equal(l.flight.routine.figure.type,null);assert.equal(l.flight.routine.autoOpen,true);
+ let frame=null;if(photo){frame=await game.capture(`naive-phase-${phase}-hold-${hold}`);samples.push(frame.sample);}
+ samples.push(...await game.advance(600,'land'));const end=await game.read(),caught=end.state==='swing';
+ let physical;
+ if(caught)physical=checkCatch(l.before,end,samples,'fixed naive release happened to make a physical catch');
+ else{assert.equal(end.state,'fumble');assert.equal(end.active,l.before.active);assert.equal(end.score,l.before.score);assert.equal(end.routine.pending.score,0);physical=validatePhysical(samples,'raw timing miss',{allowFall:true});}
+ if(l.releaseTiming.suitable)assert(caught,'the public green predicate offered an unrecoverable launch');
+ return{kind:'fixed naive release, actual risk observed without gauge waiting',character:game.character,show,phase,hold,grade:l.releaseTiming.grade,cursor:l.releaseTiming.cursor,suitable:l.releaseTiming.suitable,outcome:caught?'caught':'missed',duration:l.flight.duration,launchEffort:l.flight.routine.launchEffort,releaseTiming:l.flight.routine.lastReleaseTiming,end,frame,physical,status:'PASS'};
 }
+async function timingMistake(game,grade,hold=CHARGED_HOLD){
+ await game.start('marina');const before=await game.read(),samples=[];
+ const waitBad=()=>game.page.evaluate(grade=>{const trace=[];for(let i=0;i<720;i++){const sample=__routineRead(),t=sample.timing;if(t.ready&&t.grade===grade&&(grade==='early'?t.cursor<=.06:t.cursor>=.60))return trace;__routineTick();trace.push(__routineRead());}throw new Error('No clear '+grade+' phase');},grade);
+ if(hold<CHARGED_HOLD)samples.push(...await waitBad());
+ await game.down();samples.push(...await game.advance(Math.max(1,Math.round(hold*60))));
+ if(hold>=CHARGED_HOLD)samples.push(...await waitBad());
+ const offered=await game.read();assert.equal(offered.timing.suitable,false);assert.equal(offered.timing.grade,grade);await game.up();const released=await game.read();samples.push(released);
+ assert.equal(released.state,'fly','a mistimed action waited for the green window');assert.equal(released.routine.lastReleaseTiming.grade,grade);assert.equal(released.routine.figure.type,null);assert.equal(released.routine.autoOpen,true);
+ const image=await game.capture(grade+'-'+hold+'-ordinary-Flow-release');samples.push(image.sample,...await game.advance(600,'land'));const end=await game.read();
+ assert.equal(end.state,'fumble',grade+' timing could not cause an actual miss');assert.equal(end.score,before.score);assert.equal(end.active,before.active);assert.equal(end.netSaves,before.netSaves);assert.equal(end.routine.pending.score,0);
+ return{kind:'EARLY/LATE ordinary open-body release really misses in DEFAULT Flow',character:game.character,grade,hold,actualHold:offered.routine.holdAge,offered:offered.timing,consumed:released.routine.lastReleaseTiming,end,image,physical:validatePhysical(samples,grade+' actual miss',{allowFall:true}),status:'PASS'};
+}
+
 async function record(label,fn){activeEvidence=null;try{const row=await fn();suite.report.runs.push(row);return row;}catch(error){suite.report.failures.push(`${label}: ${error.message}`);suite.report.runs.push({kind:label,status:'FAIL',error:error.message,launch:activeEvidence?.launch,trace:activeEvidence?compactTrace(activeEvidence.samples):null,last:currentGame?await currentGame.read().catch(()=>null):null,frame:currentGame?await currentGame.capture(label.replaceAll('/','-')+'-FAIL').catch(()=>null):null});console.error(`${label}: ${error.message}`);return null;}}
 try{
  for(const character of['marc','claire']){
@@ -197,14 +215,16 @@ try{
    for(const phase of responsePhases)for(const hold of[TAP_HOLD,CHARGED_HOLD]){
     const row=await record(`${character}/release/${phase}/${hold}`,()=>releaseResponse(game,{phase,hold,photo:responseWitnessOnly}));if(row)response.push(row);
    }
-   await record(`${character}/control response`,async()=>{
-    const delays=response.map(r=>r.wait).sort((a,b)=>a-b),taps=response.filter(r=>r.hold===TAP_HOLD),charged=response.filter(r=>r.hold===CHARGED_HOLD);assert.equal(response.length,responsePhases.length*2);assert(delays.every(Number.isFinite),'release response is not finite');
-    const p90=responseWitnessOnly?null:delays[Math.ceil(delays.length*.9)-1],maximum=Math.max(...delays);console.log(`RESPONSE ${character} samples=${delays.length} p90=${p90} max=${maximum}`);if(!responseWitnessOnly)assert(p90<=.25,'responsive release exceeds250ms at the90th percentile');assert(maximum<=.50,'a release stalled for more than500ms');assert(mean(charged.map(r=>r.duration))>=mean(taps.map(r=>r.duration))+.20,'fast charge no longer gives a meaningfully longer flight');
-    return{kind:'measured control response',character,samples:response.length,p90LaunchDelay:p90,maxLaunchDelay:maximum,sortedLaunchDelays:delays,tapAir:mean(taps.map(r=>r.duration)),chargedAir:mean(charged.map(r=>r.duration)),status:'PASS'};
+   await record(`${character}/naive timing outcomes`,async()=>{
+    assert.equal(response.length,responsePhases.length*2);const catches=response.filter(row=>row.outcome==='caught').length,misses=response.length-catches;
+    const grades=Object.fromEntries(['early','good','perfect','late'].map(grade=>[grade,response.filter(row=>row.grade===grade).length]));
+    if(!responseWitnessOnly){assert(catches>0,'fixed naive inputs never found an available good window');assert(misses>0,'fixed naive inputs still succeed automatically at every phase');}
+    console.log(`TIMING naive ${character}: ${catches} catches, ${misses} actual misses / ${response.length}`);
+    return{kind:'observed naive timing outcomes, not a guaranteed-win policy',character,samples:response.length,catches,misses,catchRate:catches/response.length,grades,status:'PASS'};
    });
-   if(!responseWitnessOnly)for(const hold of[TAP_HOLD,CHARGED_HOLD])await record(`${character}/Airshow phase2 release/${hold}`,()=>releaseResponse(game,{show:'airshow',phase:2,hold}));
    }
    if(responseOnly||responseWitnessOnly){assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
+   for(const grade of['early','late'])for(const hold of[TAP_HOLD,CHARGED_HOLD])await record(`${character}/default Flow timing ${grade}/${hold}`,()=>timingMistake(game,grade,hold));
    const identities={};for(const type of TYPES){const row=await record(`${character}/Flow/${type}`,()=>flowStyle(game,type));if(row)identities[type]=row;}
    if(Object.keys(identities).length===6)console.log(`RISK ${character}: six Flow styles landed with bounded actual recovery motion`);
    if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}

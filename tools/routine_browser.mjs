@@ -1,5 +1,7 @@
 // Shared native-input harness for the 29 November routine loop. It never uses
 // an internal launch planner, a safe-open flag or a catch-ready flag to press.
+// Skilled departures deliberately read the visible launch gauge; raw releases
+// remain separate so early/late mistakes are never silently corrected by QA.
 // Browser creation is explicit: importing this module cannot occupy the GPU.
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -10,7 +12,8 @@ import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 // This registry is the agreed product contract, independent of app definitions.
 // Each runner also reads the selected run's snapshot, so loops follow its real
 // transfer count while still rejecting an accidentally shortened programme.
-export const SHOWS=[{id:'marina',start:0,end:10,transfers:10},{id:'airshow',start:12,end:26,transfers:14},{id:'regatta',start:28,end:46,transfers:18}];
+export const SHOWS=[{id:'marina',start:0,end:20,transfers:20},{id:'airshow',start:24,end:52,transfers:28},{id:'regatta',start:56,end:92,transfers:36}];
+export const SHOW_PROGRESS_KEY='ts3d_show_progress_v3',SHOW_DAILY_KEY='ts3d_show_daily_v3';
 export const TAP_HOLD=.02,CHARGED_HOLD=.28;
 // The immutable, previously published 1869208 baseline predates the aggregate
 // scene-ready flags. Missing flags must not silently pass on a new build.
@@ -113,7 +116,8 @@ export const FIGURES={tuck:{selector:'#flipBtn',key:'Digit1',nominal:{pitch:-10.
 // Deliberately below a new show score: a regression that still writes legacy
 // personal-bests must be observable, not hidden by an unbeatable sentinel.
 export const LEGACY_RECORDS={ts3d_high:'17',ts3d_combo:'1',ts3d_medals:'[0,0,0,0]',
-  ts3d_show_progress_v1:JSON.stringify({version:1,shows:Object.fromEntries(['marina','airshow','regatta'].map((id,index)=>[id,{variants:[{stars:3,score:321+index,goals:[true,true,true]},{stars:1,score:123+index,goals:[true,false,false]},{stars:0,score:0,goals:[false,false,false]}]}]))})};
+  ts3d_show_progress_v1:JSON.stringify({version:1,shows:Object.fromEntries(['marina','airshow','regatta'].map((id,index)=>[id,{variants:[{stars:3,score:321+index,goals:[true,true,true]},{stars:1,score:123+index,goals:[true,false,false]},{stars:0,score:0,goals:[false,false,false]}]}]))}),
+  ts3d_show_progress_v2:JSON.stringify({version:2,shows:Object.fromEntries(['marina','airshow','regatta'].map((id,index)=>[id,{variants:[{stars:2,score:654+index,goals:[true,true,false]},{stars:1,score:234+index,goals:[true,false,false]},{stars:0,score:0,goals:[false,false,false]}]}]))})};
 // Stop on the last displayed frame BEFORE the promised450ms safety boundary.
 // A ceil-to-frame advance targeting exactly.45 could otherwise press at.433s.
 export const SAFE_OPEN_REMAINING=.45+1/60+.0001;
@@ -172,7 +176,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
   await mkdir(out,{recursive:true});const html=await readFile(path.join(site,'index.html'),'utf8');
   const bundle=html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];assert(bundle,'immutable built entry required');
   const photoManifest=await readFile(path.join(site,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
-  const report={name,definition:'Native inputs at declared times. Fixed60Hz simulation clock is not hardware FPS or a human playtest. Figure motion is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
+  const report={name,definition:'Native inputs: skilled departures use the same public launch gauge as the player; raw timing-risk scenarios never wait for it. Fixed60Hz simulation is not hardware FPS or a human playtest. Geometry is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
   const started=Date.now(),server=await startStaticServer(site);let browser;
   try{browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});}
   catch(error){await server.close();throw error;}
@@ -207,7 +211,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
           handError:Math.max(...m.rig.handErrors),comError:m.rig.comError,catchDisplacement:m.catchDisplacement,visualCatchCOMJump:m.visualCatchCOMJump,
           catchGap:lastCaptureGap,capture:m.capture,
           catchEnergyBefore:m.catchEnergyBefore,catchEnergyAfter:m.catchEnergyAfter,primaryLabel:document.getElementById('tapBtn').innerText.trim(),
-          receiver:frame.receiver.getWorldPosition(p.clone()).toArray(),encounter:__game.encounter?.(),water:__game.waterFall?.()});
+          receiver:frame.receiver.getWorldPosition(p.clone()).toArray(),timing:__game.launchTiming?.(),encounter:__game.encounter?.(),water:__game.waterFall?.()});
       };
       for(const type of['pointerdown','pointerup','click','keydown','keyup'])addEventListener(type,event=>{
         if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat,ctrl:!!event.ctrlKey,meta:!!event.metaKey,alt:!!event.altKey,trusted:event.isTrusted});
@@ -263,6 +267,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         if(stop==='impact'&&current.water?.impacted)break;
         if(stop==='bite'&&current.water?.impacted&&current.water.events?.bite)break;
         if(stop==='recovered'&&(current.state==='swing'||current.mode!=='playing'))break;
+        if(stop==='departure'&&current.state!=='swing')break;
         __routineTick();const sample=__routineRead();trace.push(sample);if(sample.mode!=='playing')break;
       }return trace;
     },{count,stop,target});
@@ -288,12 +293,36 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const readiness=await waitForNativePlay(page,{character});(report.actorReadiness??=[]).push(readiness.runtime);
       const sample=await read();assert.equal(sample.show.id,show,'native selected show ignored');assert.equal(sample.state,'swing');assert.equal(sample.show.status,'running');verifyShowProgramme(sample.show);return sample;
     }
-    async function launch(hold=TAP_HOLD){
+    const waitTiming=(grade='perfect',maxFrames=60*12)=>page.evaluate(({grade,maxFrames})=>{
+      const trace=[];
+      for(let i=0;i<maxFrames;i++){
+        const sample=__routineRead(),timing=sample.timing;if(!timing)throw new Error('The actual launch gauge API is unavailable');
+        if(sample.mode!=='playing'||sample.state!=='swing')throw new Error('Waiting for launch timing left the attached bar');
+        const matches=grade==='good'?timing.suitable:grade==='perfect'?timing.suitable&&timing.grade==='perfect':timing.grade===grade;
+        if(matches)return trace;
+        __routineTick();trace.push(__routineRead());
+      }
+      throw new Error(`No public ${grade} launch window within ${maxFrames/60}s`);
+    },{grade,maxFrames});
+    async function launchRaw(hold=TAP_HOLD){
       const before=await read();assert.equal(before.state,'swing');await down();
-      const held=await advance(Math.max(1,Math.round(hold*60)));await up();const released=await read();
-      const waiting=released.state==='fly'?[]:await advance(60*4,'fly'),flight=await read();
-      assert.equal(flight.state,'fly','released launch did not take off');assert.equal(flight.releaseCount,before.releaseCount+1);
-      return{before,held,released,flight,trace:[...held,...waiting]};
+      const held=await advance(Math.max(1,Math.round(hold*60))),beforeRelease=await read();await up();const released=await read();
+      const waiting=[],flight=released;
+      assert.equal(flight.state,'fly','raw release was queued instead of leaving immediately');assert.equal(flight.releaseCount,before.releaseCount+1);
+      assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing?.grade,'release consumed a different timing verdict');
+      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,policy:'raw immediate release; no gauge assistance',trace:[...held,...waiting]};
+    }
+    async function launch(hold=TAP_HOLD){
+      const before=await read();assert.equal(before.state,'swing');
+      // A tap waits BEFORE pressing, retaining its genuinely small charge.
+      // A charged departure may hold at full power until the public green cue.
+      const preWait=hold<CHARGED_HOLD?await waitTiming('perfect'):[];await down();
+      const held=await advance(Math.max(1,Math.round(hold*60))),gaugeWait=hold>=CHARGED_HOLD?await waitTiming('perfect'):[],beforeRelease=await read();
+      assert(beforeRelease.timing?.suitable,'skilled release is outside the public green predicate');
+      await up();const released=await read(),waiting=[],flight=released;
+      assert.equal(flight.state,'fly','green release did not take off');assert.equal(flight.releaseCount,before.releaseCount+1);
+      assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing.grade,'release consumed a different timing verdict');assert(flight.routine.lastReleaseTiming.suitable,'the public green cue did not describe the consumed release');
+      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,actualHold:beforeRelease.routine.holdAge,gaugeWaitSeconds:(preWait.length+gaugeWait.length)/60,policy:'skilled release using the same public gauge as the player',trace:[...preWait,...held,...gaugeWait,...waiting]};
     }
     const figure=type=>{assert(FIGURES[type],`unknown figure ${type}`);return press(FIGURES[type].selector,FIGURES[type].key);};
     const openBody=()=>press('#tapBtn','Space');
@@ -317,7 +346,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert.equal(sample.routine.autoOpen,began.state==='fly'?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
     }
     const reload=async()=>{loadedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
+    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

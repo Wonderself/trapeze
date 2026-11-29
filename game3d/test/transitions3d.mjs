@@ -10,18 +10,21 @@ const section = (start, end) => {
   assert.ok(from >= 0 && to > from, `source section: ${start}`);
   return source.slice(from, to);
 };
-const element = () => ({ textContent: '', style: {}, classList: { add() {}, remove() {} }, setAttribute() {}, focus() {} });
+const element = () => ({ textContent: '', style: {}, classList: { add() {}, remove() {},toggle(){} }, setAttribute() {}, focus() {} });
 function disconnect(sources) {
+  const crowdModes=[];
   const context = vm.createContext({
     navigator: { getGamepads: () => [] },
-    G: { mode: 'playing', attract: false, state: 'swing', holding: true, armed: true, jumpQueued: true,primaryCharging:true },
+    G: { mode: 'playing', attract: false, state: 'swing',t:12.5, holding: true, armed: true, jumpQueued: true,primaryCharging:true },
     heldInputs: new Set(sources), activePointerId: null, pointerOrigin: null, spaceControlHeld: false,
     gpPrevA: true, gpActive: true, updateGpBadge() {},
+    timingGauge:{update(){}},
+    crowdModes,updateCrowd:state=>crowdModes.push(state.mode),app:element(),lastInputT:0,
     ui: { pauseTitle: element(), pause: element(), pauseBtn: element(), timingCue: element() },
     tapBtn: element(), flipBtn: element(),figureButtons:Array.from({length:6},()=>[element()]), $: () => element(),
   });
   vm.runInContext(section('function clearHeldInputs()', '/* ══════════════ MENU PODIUM') +
-    section('function pauseGame(', 'function resumeGame(') +
+    section('function pauseGame(', "ui.pauseBtn.addEventListener") +
     section('function pollGamepad()', "addEventListener('gamepadconnected'"), context);
   vm.runInContext('pollGamepad();', context);
   return context;
@@ -34,6 +37,11 @@ assert.equal(context.G.armed, false);
 assert.equal(context.G.jumpQueued, false);
 assert.equal(context.G.primaryCharging,false,'disconnecting the only held device cancels its unfinished charge');
 assert.deepEqual([...context.heldInputs], []);
+assert.deepEqual(context.crowdModes,['paused'],'a real pause must stop the playing crowd state');
+vm.runInContext('resumeGame();',context);
+assert.equal(context.G.mode,'playing');assert.equal(context.G.state,'swing');assert.equal(context.G.jumpQueued,false);
+assert.deepEqual(context.crowdModes,['paused','playing'],'resume must restore the playing crowd before the next sound');
+assert.equal(context.lastInputT,context.G.t);vm.runInContext('resumeGame();',context);assert.equal(context.crowdModes.length,2,'an extra resume cannot restart crowd playback');
 console.log('PASS unplugging the sole grip device pauses without releasing the bar');
 for (const other of ['space', 'pointer']) {
   context = disconnect(['gamepad', other]);
@@ -41,6 +49,7 @@ for (const other of ['space', 'pointer']) {
   assert.equal(context.G.holding, true);
   assert.equal(context.G.primaryCharging,true,'another held device retains ownership of the unfinished charge');
   assert.deepEqual([...context.heldInputs], [other]);
+  assert.deepEqual(context.crowdModes,[],'a connected held input must not accidentally pause the crowd');
 }
 console.log('PASS another held device retains grip when the gamepad disappears');
 
@@ -79,9 +88,10 @@ const clock = { now: Date.parse('2026-11-02T23:59:59Z') };
 class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [clock.now])); } }
 const data = new Map();
 let storageBlocked=false,writes=0;
-const legacy=JSON.stringify({d:20261102,s:98765}),dailyKey='ts3d_show_daily_v2',dailyButton=element();dailyButton.firstChild={nodeType:3,textContent:'Daily'};
+const legacy=JSON.stringify({d:20261102,s:98765}),dailyKey='ts3d_show_daily_v3',dailyButton=element();dailyButton.firstChild={nodeType:3,textContent:'Daily'};
 data.set('ts3d_daily',legacy);
 const previousShort=JSON.stringify({version:1,d:20261102,scores:{'marina:0':99999}});data.set('ts3d_show_daily_v1',previousShort);
+const previousLong=JSON.stringify({version:2,d:20261102,scores:{'marina:0':88888}});data.set('ts3d_show_daily_v2',previousLong);
 context = vm.createContext({ Date: ClockDate,G:{selectedShow:'marina',selectedVariant:0},Node:{TEXT_NODE:3},
   ui:{dailyBest:element()},$:id=>{assert.equal(id,'dailyBtn');return dailyButton;},localStorage: {
     getItem:key=>{if(storageBlocked)throw new Error('blocked');return data.get(key)??null;},
@@ -91,10 +101,10 @@ vm.runInContext(section('const savedCount =', 'const savedMedal =')+section('con
   section('function refreshDaily()', 'function enterMenu()'),context);
 const runDay = vm.runInContext('dailySeed()', context);
 vm.runInContext('saveDaily(100, dailySeed())', context);
-assert.deepEqual(JSON.parse(data.get(dailyKey)), {version:2,d:20261102,scores:{'marina:0':100}});
+assert.deepEqual(JSON.parse(data.get(dailyKey)), {version:3,d:20261102,scores:{'marina:0':100}});
 assert.equal(data.get('ts3d_daily'),legacy,'saving a short show cannot rewrite the legacy global Daily key');
 clock.now += 2000;
-const today={version:2,d:20261103,scores:{'marina:0':300,'marina:2':450,'airshow:1':200}};
+const today={version:3,d:20261103,scores:{'marina:0':300,'marina:2':450,'airshow:1':200}};
 data.set(dailyKey,JSON.stringify(today));const writesBeforeMidnightGuard=writes;
 context.runDay = runDay;
 vm.runInContext('saveDaily(900, runDay)', context);
@@ -115,9 +125,10 @@ assert.equal(data.get('ts3d_daily'),legacy);
 console.log('PASS short-show Daily scores stay isolated by route and keep the legacy global key intact');
 context.G.selectedShow='marina';context.G.selectedVariant=0;data.set(dailyKey,'{malformed');
 vm.runInContext('saveDaily(120);refreshDaily()',context);
-assert.deepEqual(JSON.parse(data.get(dailyKey)),{version:2,d:20261103,scores:{'marina:0':120}});
+assert.deepEqual(JSON.parse(data.get(dailyKey)),{version:3,d:20261103,scores:{'marina:0':120}});
 assert.equal(data.get('ts3d_daily'),legacy);
 assert.equal(data.get('ts3d_show_daily_v1'),previousShort,'the previous 6/8/10 Daily remains byte-for-byte archived');
+assert.equal(data.get('ts3d_show_daily_v2'),previousLong,'the previous 10/14/18 Daily remains byte-for-byte archived');
 storageBlocked=true;const blockedSnapshot=[...data];
 vm.runInContext('saveDaily(900);refreshDaily()',context);
 assert.equal(vm.runInContext('loadDaily()',context),null);assert.deepEqual([...data],blockedSnapshot);

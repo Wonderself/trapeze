@@ -22,15 +22,15 @@ try{
    }
    async function takeoff(hold,key='Space',autoOpen=true){
     await h.setAutoOpen(autoOpen);await h.start('marina');if(!touch)await h.page.locator('#tapBtn').focus();
-    const before=await h.read();await h.down('#tapBtn',key);
-    const trace=await h.advance(Math.max(2,Math.round(hold*60)));
+    const before=await h.read(),trace=hold<.28?await h.waitTiming('perfect'):[];await h.down('#tapBtn',key);
+    trace.push(...await h.advance(Math.max(2,Math.round(hold*60))));if(hold>=.28)trace.push(...await h.waitTiming('perfect'));
     const held=await h.read();assert.equal(held.state,'swing','a charge cannot leave the bar before the finger/key is released');
     assert.equal(held.releaseCount,before.releaseCount,'holding LOAD cannot launch repeatedly');
     if(hold>=.28)assert.equal(held.routine.charge,1,'a brief .28–.30 second hold must already deliver full charge');
     if(hold<=.04)assert(held.routine.charge<.05,'a quick tap must remain a distinct light departure');
     if(!touch){for(let repeat=0;repeat<3;repeat++)await h.page.keyboard.down(key);}
     assert.equal((await h.read()).releaseCount,before.releaseCount,'native repeated keydown cannot release a charge');
-    await h.up(key);trace.push(...await h.advance(240,'fly'));
+    await h.up(key);trace.push(await h.read());
     const flight=await h.read();assert.equal(flight.state,'fly');assert.equal(flight.releaseCount,before.releaseCount+1);
     assert.equal(flight.routine.figure.phase,'open','a normal departure starts open, without a hidden figure or OPEN request');
     return{before,flight,trace};
@@ -53,6 +53,14 @@ try{
      return{hold,duration:launched.flight.duration,key:touch?null:key,...result};
     });
    }
+   for(const grade of['early','late'])await check(`default-FLOW-${grade}-release`,async()=>{
+    await h.setAutoOpen(true);await h.start('marina');if(!touch)await h.page.locator('#tapBtn').focus();
+    const before=await h.read();await h.down();const trace=await h.advance(18);
+    trace.push(...await h.page.evaluate(grade=>{const trace=[];for(let i=0;i<720;i++){const s=__routineRead(),t=s.timing;if(t.ready&&t.grade===grade&&(grade==='early'?t.cursor<=.06:t.cursor>=.60))return trace;__routineTick();trace.push(__routineRead());}throw new Error('no clear '+grade+' phase');},grade));
+    const offered=await h.read();await h.up();const released=await h.read();assert.equal(released.state,'fly');assert.equal(released.releaseCount,before.releaseCount+1);assert.equal(released.routine.lastReleaseTiming.grade,grade);assert.equal(released.routine.autoOpen,true);assert.equal(released.routine.figure.type,null);
+    trace.push(released,...await h.advance(600,'land'));const missed=await h.read();assert.equal(missed.state,'fumble','mistimed native input did not cause a real miss');assert.equal(missed.score,before.score);assert.equal(missed.active,0);assert.equal(missed.netSaves,0);
+    await h.capture(`native-${grade}-miss`);return{offered:offered.timing,consumed:released.routine.lastReleaseTiming,missed,physical:validatePhysical(trace,'mistimed '+input,{allowFall:true})};
+   });
    for(const type of Object.keys(buttons)){
     await check(`${type}-FLOW`,async()=>{
      const launched=await takeoff(.30);const trace=launched.trace;
@@ -112,7 +120,7 @@ try{
    }finally{await h.context.close();}
   }
  }
- if(modes.length===2)assert.equal(suite.report.runs.length,20,'both input paths need normal/charge, six Flow buttons and manual OPEN, plus phone chain and failure/RETRY');
+ if(modes.length===2)assert.equal(suite.report.runs.length,24,'both paths need normal/charge, early/late timing misses, six Flow buttons and manual OPEN, plus phone chain and failure/RETRY');
 }catch(error){
  if(!suite.report.failures.length)suite.report.failures.push({kind:'setup-or-global',error:error.message});
  throw error;

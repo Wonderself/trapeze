@@ -9,7 +9,8 @@ import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntime
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
 const action=process.argv[4]||'ordinary',encounter=['encounter','chain'].includes(action),fall=action==='fall',dive=action==='dive',miss=['miss','no-open'].includes(action);
-const waterStory=fall||dive||miss,retry=process.argv.includes('--retry'),manual=process.argv.includes('--manual')||miss;
+const timingMiss=['early','late'].includes(action);
+const waterStory=fall||dive||miss||timingMiss,retry=process.argv.includes('--retry'),manual=process.argv.includes('--manual')||miss;
 const allFigures=['tuck','layout','twist','pike','star','corkscrew'];
 const missFigure=process.argv.find(arg=>arg.startsWith('--figure='))?.split('=')[1]||'tuck';
 if(!allFigures.includes(missFigure))throw new Error('Use --figure=tuck|layout|twist|pike|star|corkscrew');
@@ -22,10 +23,12 @@ if(viewportText&&!dimensions)throw new Error('Use --viewport=WIDTHxHEIGHT');
 const viewport=dimensions?{width:Number(dimensions[1]),height:Number(dimensions[2])}:landscape?{width:844,height:390}:phone?{width:390,height:844}:{width:960,height:540};
 if(viewport.width<1||viewport.height<1)throw new Error('Viewport dimensions must be positive');
 const character=process.argv.includes('--claire')?'claire':'marc';
+const selectedShow=process.argv.find(arg=>arg.startsWith('--show='))?.split('=')[1]||'marina';
+if(!['marina','airshow','regatta'].includes(selectedShow))throw new Error('Use --show=marina|airshow|regatta');
 const option=(name,fallback)=>Number(process.argv.find(arg=>arg.startsWith(name+'='))?.split('=')[1]||fallback);
 const fps=option('--fps',30),catches=option('--catches',1),hold=option('--hold',figureSequence.length ? .30 : .04),openRemaining=option('--open',.55);
 if(!Number.isFinite(hold)||!Number.isFinite(openRemaining)||hold<0||hold>2||openRemaining<0)throw new Error('Use --hold=0..2 and a nonnegative --open=remainingSeconds');
-if(![15,30,60].includes(fps)||!Number.isInteger(catches)||catches<1||catches>47)throw new Error('Use --fps=15|30|60 and --catches=1..47');
+if(![15,30,60].includes(fps)||!Number.isInteger(catches)||catches<1||catches>95)throw new Error('Use --fps=15|30|60 and --catches=1..95');
 const sourceBundle=(await readFile(path.join(source,'index.html'),'utf8')).match(/src="\.\/assets\/([^"\s]+\.js)"/)?.[1]||null;
 const sourceSHA=sourceBundle?createHash('sha256').update(await readFile(path.join(source,'assets',sourceBundle))).digest('hex'):null;
 const legacyAssets=sourceSHA==='ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea';
@@ -96,6 +99,7 @@ try{
    await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
   }
  }
+ await page.locator(`#showChoices [data-show="${selectedShow}"]`).click({force:true});
  await page.locator('#playBtn').click({force:true});
  if(legacyAssets){if(await page.evaluate(()=>__game.state().mode)!=='playing')throw new Error('Legacy baseline Play did not start');}
  else{const readiness=await waitForNativePlay(page,{tick:'__captureClock.tick(1/60)',character});assets.runtime=readiness.runtime;}
@@ -108,26 +112,27 @@ try{
  const log=async label=>inputs.push({label,frame:frames.length,state:await page.evaluate(()=>__game.state()),routine:await page.evaluate(()=>__game.routine())});
  const tap=async(selector,label)=>{await pointerDown(selector,label);await pointerUp();await log(label)};
  const beginLoad=async()=>{await pointerDown('#tapBtn','LOAD');loading=true;loadStartedAt=simSteps;await log('LOAD')};
- const played=await page.evaluate(()=>__game.state());startingBar=played.active;requestedFor=startingBar;targetBar=startingBar+catches;
+ const played=await page.evaluate(()=>__game.state()),programme=await page.evaluate(()=>__game.showProgramme().snapshot);startingBar=played.active;requestedFor=startingBar-1;targetBar=startingBar+catches;
+ if(targetBar>programme.endIndex)throw new Error(`Requested ${catches} catches exceed the selected ${selectedShow} programme (${programme.transfers})`);
  if(encounter){
   const staged=await page.evaluate(()=>{if(typeof __game.warp!=='function'||typeof __game.encounter!=='function')throw new Error('Encounter capture needs explicit QA staging hooks');__game.warp(5);return{state:__game.state(),encounter:__game.encounter()};});
   if((staged.encounter.current?.type||staged.encounter.current?.kind)!=='monkey')throw new Error('QA bar5 is not the authored monkey encounter');
-  startingBar=staged.state.active;requestedFor=startingBar;targetBar=startingBar+catches;
+  startingBar=staged.state.active;requestedFor=startingBar-1;targetBar=startingBar+catches;
   inputs.push({label:'QA_STAGE_MONKEY',frame:0,...staged});
  }
- if(!dive)await beginLoad();
  for(let frame=0;frame<fps*Math.max(20,catches*12);frame++){
   for(let sub=0;sub<60/fps;sub++){
-   const before=await page.evaluate(()=>({state:__game.state(),motion:__game.motion(),routine:__game.routine()}));
+   const before=await page.evaluate(()=>({state:__game.state(),motion:__game.motion(),routine:__game.routine(),timing:__game.launchTiming()}));
    completedFigures=Math.max(completedFigures,before.routine.figure.completed?.length||0);
    if(before.routine.autoOpenTriggered&&flowOpenedAt===null)flowOpenedAt=before.motion.flightT;
-   if(loading&&(simSteps-loadStartedAt)/60>=hold){await pointerUp();loading=false;await log('RELEASE');}
+   const releaseOK=timingMiss?before.timing.ready&&before.timing.grade===action&&(action==='early'?before.timing.cursor<=.06:before.timing.cursor>=.60):before.timing.suitable&&(hold<.28||before.timing.grade==='perfect');
+   if(loading&&(simSteps-loadStartedAt)/60>=hold&&releaseOK){await pointerUp();loading=false;await log('RELEASE');}
    if(before.state.state==='fly'&&before.routine.flightId!==figureFlight){figureFlight=before.routine.flightId;figureStep=0;openRequested=false;}
    if(dive&&!diveRequested&&frame>=Math.round(fps*.2)){
     await tap('#pauseBtn','PAUSE');await tap('#diveBtn','DIVE');diveRequested=true;
    }
-   if(!waterStory&&before.state.active>requestedFor&&before.state.active<targetBar&&before.state.state==='swing'&&before.motion.catchAge>.35){
-    await beginLoad();requestedFor=before.state.active;
+   if(!dive&&before.state.active>requestedFor&&before.state.active<targetBar&&before.state.state==='swing'&&(!waterStory||!released)){
+    if(hold>=.28||before.timing.suitable&&before.timing.grade==='perfect'){await beginLoad();requestedFor=before.state.active;}
    }
    if(before.state.state==='fly'&&figureStep<figureSequence.length&&before.motion.flightT>=(figureStep ? .82 : .12)){
     const type=figureSequence[figureStep++];await tap(figureButtons[type],type==='tuck'?'FLIP':type.toUpperCase());selectedFigures.push(type);
@@ -146,7 +151,7 @@ try{
   }
   const sample=await page.evaluate(()=>{
    const inspected=__game.inspectFrame?.();
-   return {state:__game.state(),motion:__game.motion(),routine:__game.routine(),life:__game.coastLife?.()||null,flight:__game.flight(),encounter:__game.encounter?.()||null,water:__game.waterFall?.()||null,
+   return {state:__game.state(),motion:__game.motion(),routine:__game.routine(),timing:__game.launchTiming(),life:__game.coastLife?.()||null,flight:__game.flight(),encounter:__game.encounter?.()||null,water:__game.waterFall?.()||null,
     camera:inspected?{position:inspected.camera.position.toArray(),quaternion:inspected.camera.quaternion.toArray(),fov:inspected.camera.fov,heroVisible:inspected.hero.visible}:null};
   });
   released ||=sample.state.state==='fly'||(dive&&sample.state.state==='fumble');
@@ -158,12 +163,12 @@ try{
   if(!waterStory&&sample.state.active>=targetBar&&caughtAt===null)caughtAt=frame;
   waterSeen ||=sample.state.state==='water';
   if(fall&&sample.state.state==='water'&&sample.motion.waterAge>=2.25){waterComplete=true;break;}
-  if((dive||miss)&&waterSeen&&sample.state.state==='swing'&&recoveredAt===null)recoveredAt=frame;
-  if((dive||miss)&&recoveredAt!==null&&frame-recoveredAt>=Math.ceil(fps*1.1)){waterComplete=true;break;}
+  if((dive||miss||timingMiss)&&waterSeen&&sample.state.state==='swing'&&recoveredAt===null)recoveredAt=frame;
+  if((dive||miss||timingMiss)&&recoveredAt!==null&&frame-recoveredAt>=Math.ceil(fps*1.1)){waterComplete=true;break;}
   if(caughtAt!==null&&frame-caughtAt>=Math.ceil(fps*.8))break;
  }
  if(waterStory){
-  if(!released||!(fall?faultInjected:dive?diveRequested:miss)||!waterComplete)throw new Error('Fall did not complete its water/shark/recovery beat');
+  if(!released||!(fall?faultInjected:dive?diveRequested:miss||timingMiss)||!waterComplete)throw new Error('Fall did not complete its water/shark/recovery beat');
   if(!frames.some(frame=>frame.state.state==='water'&&frame.motion.waterAge>=.7&&frame.water?.heroVisible))throw new Error('The human vanished before the surface struggle');
   if(miss&&(inputs.some(input=>input.label==='OPEN')||!selectedFigures.length||frames.some(frame=>frame.state.active!==startingBar)))throw new Error('Miss capture must keep a real figure closed, without forced fall or automatic reception');
  }else if(!released||caughtAt===null)throw new Error('No actual release and catch within capture window');

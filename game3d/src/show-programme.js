@@ -1,5 +1,6 @@
-export const SHOW_PROGRESS_KEY='ts3d_show_progress_v2';
+export const SHOW_PROGRESS_KEY='ts3d_show_progress_v3';
 export const PREVIOUS_SHOW_PROGRESS_KEY='ts3d_show_progress_v1';
+export const PRIOR_SHOW_PROGRESS_KEY='ts3d_show_progress_v2';
 export const SHOW_STYLES=Object.freeze(['tuck','layout','twist','pike','star','corkscrew']);
 const STYLES=SHOW_STYLES,MAX_SCORE=1_000_000_000;
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -10,21 +11,21 @@ const freeze=value=>{for(const child of Object.values(value))if(child&&typeof ch
 const variant=(ringLaunches,movingTargets,heightOffsets={},movingScale=.5)=>({route:{ringLaunches,movingTargets,heightOffsets,movingScale}});
 
 export const SHOW_DEFINITIONS=freeze([
-  {id:'marina',name:'MARINA',startIndex:0,endIndex:10,transfers:10,environment:'marina',
-    objectives:[{id:'finish',label:'Finish the show',target:10},{id:'styles',label:'Land 2 styles',target:2},{id:'rings',label:'Bank 2 rings',target:2}],
-    variants:[variant([3,7],[6,10],{5:.10,8:-.10},.40),variant([2,7],[5,9],{2:.12,3:-.12,6:.10,8:-.10},.40),variant([4,8],[3,7],{1:-.12,2:.10,5:-.08,8:.12},.45)]},
-  {id:'airshow',name:'AIRSHOW',startIndex:12,endIndex:26,transfers:14,environment:'boardwalk',
-    objectives:[{id:'finish',label:'Finish the show',target:14},{id:'styles',label:'Land 3 styles',target:3},{id:'chains',label:'Link 2 styles, twice',target:2}],
-    variants:[variant([15,22],[18,21,25],{14:.10,19:-.12,24:.12},.55),variant([16,23],[15,20,26],{14:.16,15:-.12,20:.08,24:-.18},.60),variant([14,21],[17,20,25],{13:-.10,16:.14,21:-.12,24:.15},.65)]},
-  {id:'regatta',name:'REGATTA',startIndex:28,endIndex:46,transfers:18,environment:'regatta',
-    objectives:[{id:'finish',label:'Finish the show',target:18},{id:'styles',label:'Land 4 styles',target:4},{id:'rings',label:'Bank 3 rings',target:3}],
-    variants:[variant([29,35,43],[32,38,42,46],{31:.12,34:-.18,40:.14,45:-.10},.65),variant([30,37,44],[33,36,41,46],{29:-.12,35:.14,40:-.12,45:.10},.70),variant([31,38,43],[30,35,41,46],{29:.10,34:-.18,39:.14,44:-.12},.80)]},
+  {id:'marina',name:'MARINA',startIndex:0,endIndex:20,transfers:20,environment:'marina',
+    objectives:[{id:'finish',label:'Finish the show',target:20},{id:'styles',label:'Land 2 styles',target:2},{id:'rings',label:'Bank 2 rings',target:2}],
+    variants:[variant([3,13,18],[7,12,20],{5:.10,8:-.10,14:.12,19:-.10},.40),variant([2,8,15],[6,14,20],{2:.12,3:-.12,9:.10,13:-.10,18:.12},.40),variant([4,12,19],[3,8,17],{1:-.12,2:.10,5:-.08,14:.12,18:-.10},.45)]},
+  {id:'airshow',name:'AIRSHOW',startIndex:24,endIndex:52,transfers:28,environment:'boardwalk',
+    objectives:[{id:'finish',label:'Finish the show',target:28},{id:'styles',label:'Land 3 styles',target:3},{id:'chains',label:'Link 2 styles, twice',target:2}],
+    variants:[variant([26,36,50],[31,34,43,47,52],{26:.10,30:-.12,35:.12,40:-.10,45:.14,51:-.12},.55),variant([25,41,49],[30,35,44,47,52],{26:.16,31:-.12,36:.08,42:-.18,48:.10,51:-.12},.60),variant([27,36,51],[32,40,43,48,50],{25:-.10,30:.14,37:-.12,42:.15,47:-.10,51:.12},.65)]},
+  {id:'regatta',name:'REGATTA',startIndex:56,endIndex:92,transfers:36,environment:'regatta',
+    objectives:[{id:'finish',label:'Finish the show',target:36},{id:'styles',label:'Land 4 styles',target:4},{id:'rings',label:'Bank 3 rings',target:3}],
+    variants:[variant([61,69,78,89],[60,64,67,75,82,92],{59:.12,64:-.18,70:.14,75:-.10,81:.12,86:-.14,91:.10},.65),variant([62,74,84,89],[58,65,70,77,86,92],{57:-.12,63:.14,69:-.12,74:.10,80:-.16,85:.12,91:-.10},.70),variant([60,66,79,87],[62,64,74,78,85,92],{57:.10,63:-.18,68:.14,73:-.12,79:.16,84:-.10,90:.12},.80)]},
 ]);
 
 const definition=id=>SHOW_DEFINITIONS.find(show=>show.id===id)||SHOW_DEFINITIONS[0];
 const emptyRecord=()=>({stars:0,score:0,goals:[false,false,false]});
-const emptyProgress=(version=2)=>({version,shows:Object.fromEntries(SHOW_DEFINITIONS.map(show=>[show.id,{variants:Array.from({length:3},emptyRecord)}]))});
-function cleanProgress(raw,version=2){
+const emptyProgress=(version=3)=>({version,shows:Object.fromEntries(SHOW_DEFINITIONS.map(show=>[show.id,{variants:Array.from({length:3},emptyRecord)}]))});
+function cleanProgress(raw,version=3){
   const clean=emptyProgress(version);if(!raw||raw.version!==version)return clean;
   for(const show of SHOW_DEFINITIONS)for(let i=0;i<3;i++){
     const item=raw.shows?.[show.id]?.variants?.[i];if(!item||typeof item!=='object')continue;
@@ -38,9 +39,10 @@ function ringKey(ring){const id=ring&&typeof ring==='object'?(ring.id??ring.inde
 // Main supplies only completed figures/collectibles actually banked at the
 // physical catch. Midair previews never enter this module or its save file.
 export function createShowProgramme({storage=browserStorage()}={}){
-  let saved=emptyProgress(),previous=emptyProgress(1),persistent=!!storage,current=null,serial=0,finalResult=null;
+  let saved=emptyProgress(),previous=emptyProgress(1),prior=emptyProgress(2),persistent=!!storage,current=null,serial=0,finalResult=null;
   try{saved=cleanProgress(JSON.parse(storage?.getItem(SHOW_PROGRESS_KEY)||'null'));}catch{}
   try{previous=cleanProgress(JSON.parse(storage?.getItem(PREVIOUS_SHOW_PROGRESS_KEY)||'null'),1);}catch{}
+  try{prior=cleanProgress(JSON.parse(storage?.getItem(PRIOR_SHOW_PROGRESS_KEY)||'null'),2);}catch{}
   function definitions(){return copy(SHOW_DEFINITIONS);}
   function start(selection={}){
     if(typeof selection==='string')selection={id:selection};
@@ -101,9 +103,12 @@ export function createShowProgramme({storage=browserStorage()}={}){
       const variants=records.shows[show.id].variants.map((v,index)=>({variant:index,stars:v.stars,medal:medal(v.stars),bestScore:v.score,objectives:[...v.goals]}));
       const stars=Math.max(...variants.map(v=>v.stars));return{id:show.id,name:show.name,stars,medal:medal(stars),bestScore:Math.max(...variants.map(v=>v.bestScore)),available:true,variants};
     });
-    const shows=summarize(saved),old=summarize(previous).map((show,index)=>({...show,transfers:[6,8,10][index]}));
-    return{version:2,key:SHOW_PROGRESS_KEY,persistent,shows,totalStars:shows.reduce((n,s)=>n+s.stars,0),maxStars:9,
-      previous:{key:PREVIOUS_SHOW_PROGRESS_KEY,shows:old,totalStars:old.reduce((n,s)=>n+s.stars,0),hasRecords:old.some(show=>show.stars||show.bestScore)}};
+    const archive=(records,key,version,transfers)=>{
+      const shows=summarize(records).map((show,index)=>({...show,transfers:transfers[index]}));
+      return{key,version,label:`Previous shows · ${transfers.join(' / ')}`,shows,totalStars:shows.reduce((n,s)=>n+s.stars,0),hasRecords:shows.some(show=>show.stars||show.bestScore)};
+    };
+    const shows=summarize(saved),old=archive(previous,PREVIOUS_SHOW_PROGRESS_KEY,1,[6,8,10]),recent=archive(prior,PRIOR_SHOW_PROGRESS_KEY,2,[10,14,18]);
+    return{version:3,key:SHOW_PROGRESS_KEY,persistent,shows,totalStars:shows.reduce((n,s)=>n+s.stars,0),maxStars:9,previous:old,archives:[recent,old]};
   }
   return{definitions,start,event,snapshot,result,progress};
 }

@@ -1,12 +1,13 @@
 // Finished shows and expressive native play. This intentionally replaces the
 // former JUMP/WAIT/GRAB contract; a simple open flight needs no aerial QTE.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,SHOW_PROGRESS_KEY,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
 
 const focusedShow=process.argv.find(arg=>arg.startsWith('--show='))?.slice(7)||null;
 assert(!focusedShow||SHOWS.some(show=>show.id===focusedShow),'unknown focused show');
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'experience');
-suite.report.scope=focusedShow||'all three shows and introductory open flights';
+suite.report.scope=focusedShow||'all three v3 shows20/28/36 and introductory open flights; skilled departures read only the visible timing gauge';
+async function showApplause(game){const audio=await game.page.evaluate(()=>__game.audio());if(audio.ready&&!audio.muted)assert(audio.crowd?.shows>=1,'an actual finished show never reached its applause hook');return{checked:!!audio.ready&&!audio.muted,shows:audio.crowd?.shows??0};}
 function checkBank(before,after,label){
   assert.equal(after.state,'swing',`${label}: did not make a real receiving grip`);
   assert.equal(after.active,before.active+1);assert.equal(after.lives,before.lives);assert.equal(after.netSaves,before.netSaves);
@@ -22,7 +23,8 @@ async function transfer(game,index,{expressive=false}={}){
   // introduces its ring with a plain open tap. Both bodies use the same inputs.
   const boosted=before.encounter.current.type==='monkey';
   // Two different, declared flights must each bank a real two-style chain.
-  // These fixed choices do not inspect a launch planner or a catch cue.
+  // Figure choices stay fixed; departure timing follows the public gauge,
+  // never an internal interception planner or a catch-ready oracle.
   const easyChain=expressive&&before.show.id==='airshow'&&[0,6].includes(index);
   const hold=ringDeparture||easyChain?TAP_HOLD:chooseFigure&&(boosted||index%3===1)?CHARGED_HOLD:TAP_HOLD;
   const launch=await game.launch(hold),samples=[...launch.trace,launch.flight];
@@ -60,7 +62,7 @@ try{
       const basicRun=await game.start('marina');basic.start=await game.capture('basic-start');
       for(let i=0;i<basicRun.show.transfers;i++)basic.flights.push(await transfer(game,i));
       const firstResult=await game.read();assert(firstResult.result?.finished);assert(firstResult.result.stars>=1);assert.equal(firstResult.show.progress.current,basicRun.show.transfers);
-      basic.result=firstResult.result;basic.frame=await game.capture('basic-result');basic.status='PASS';
+      basic.result=firstResult.result;basic.showApplause=await showApplause(game);basic.frame=await game.capture('basic-result');basic.status='PASS';
       }
       for(const show of SHOWS.filter(show=>!focusedShow||show.id===focusedShow)){
         const run={kind:'expressive finished show',character,show:show.id,flights:[]};suite.report.runs.push(run);
@@ -79,8 +81,8 @@ try{
           assert(genuineChains.length>=2,'Airshow did not physically bank two distinct two-style flights');
           assert(end.result.objectives.find(g=>g.id==='chains')?.done,'two genuine linked flights did not complete the chain objective');
         }
-        assert.equal(end.progress.key,'ts3d_show_progress_v2','long shows reused the historical short-show progress');
-        run.result=end.result;run.frame=await game.capture(`${show.id}-result`);
+        assert.equal(end.progress.key,SHOW_PROGRESS_KEY,'new96-bar shows reused a historical progress key');
+        run.result=end.result;run.showApplause=await showApplause(game);run.frame=await game.capture(`${show.id}-result`);
         const saved=end.progress.shows.find(s=>s.id===show.id);assert(saved.stars>=end.result.stars);assert(saved.bestScore>=end.score);
         if(show.id!=='regatta'){
           await game.click('#nextShowBtn');const next=await game.read();assert.equal(next.state,'swing');assert.equal(next.show.id,SHOWS[SHOWS.findIndex(s=>s.id===show.id)+1].id,'NEXT did not start the next show immediately');

@@ -29,9 +29,10 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
     setText($('flowBrief'),autoOpen?'FLOW / OPEN':'MANUAL OPEN');
     if(choices)choices.dataset.autoOpen=String(autoOpen);
   }
-  function previousScores(previous={}){
+  function previousScores(previous={},archives=[]){
     const section=$('previousShows'),list=section?.querySelector('.previous-records');if(!section||!list)return;
-    const records=(previous.shows||[]).filter(show=>show.stars||show.bestScore);
+    const records=(archives.length?archives:[previous]).flatMap(archive=>(archive.shows||[])
+      .filter(show=>show.stars||show.bestScore).map(show=>({...show,version:archive.version||1})));
     section.classList.toggle('hidden',!records.length);
     while(list.children.length<records.length){
       const row=document.createElement('div');row.className='previous-record';
@@ -40,17 +41,17 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
     }
     while(list.children.length>records.length)list.lastElementChild.remove();
     records.forEach((show,index)=>{
-      const row=list.children[index];row.dataset.show=show.id;
+      const row=list.children[index];row.dataset.show=show.id;row.dataset.version=String(show.version);
       setText(row.children[0].children[0],show.name);setText(row.children[0].children[1],`${number(show.transfers)} catches`);
       setText(row.children[1],`${'★'.repeat(Math.min(3,number(show.stars)))} · ${display(show.bestScore)}`);
-      row.setAttribute('aria-label',`${show.name}, ${number(show.transfers)} catches, ${number(show.stars)} of 3 stars, best score ${display(show.bestScore)}`);
+      row.setAttribute('aria-label',`Previous show, ${show.name}, ${number(show.transfers)} catches, ${number(show.stars)} of 3 stars, best score ${display(show.bestScore)}`);
     });
   }
   function menu({definitions=[],selected={id:'marina',variant:0},progress={shows:[]},autoOpen=true}={}) {
     if(typeof selected==='string') selected={id:selected,variant:0};
     const key=JSON.stringify([selected,progress,autoOpen]);if(key===menuKey)return;menuKey=key;
     modeBrief(autoOpen);
-    previousScores(progress.previous);
+    previousScores(progress.previous,progress.archives);
     for(const button of choices?.querySelectorAll('[data-show]')||[]) {
       const chosen=button.dataset.show===selected.id;
       button.classList.toggle('selected',chosen);button.setAttribute('aria-pressed',String(chosen));

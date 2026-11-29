@@ -8,6 +8,7 @@ import {createCoastalDetails} from './coastal-details.js';
 import { coastalReflectionGLSL } from './coastal-reflection.js';
 import {coastalSurface,physicalSurfaceUV,coastalSurfacesReady} from './cinematic-materials.js';
 import {createCinematicYacht} from './cinematic-yacht.js';
+import {createWorldLandscape} from './world-landscape.js';
 
 const SEA_Y = -8.35;
 const QUAY_Y = -7.95;
@@ -124,7 +125,8 @@ function gardenGeometry(x0, x1) {
       // Shallow dune hummocks beside the path flatten out again beneath the
       // buildings. The curved park edge has a real profile, not a painted band.
       const dune = Math.sin(Math.min(1, f * 4.8) * Math.PI) * (.34 + Math.sin(x * .071) * .15);
-      const y = QUAY_Y + .035 + dune + Math.sin(f * Math.PI) * (.10 + Math.sin(x * .051) * .035);
+      const berm=Math.sin(f*Math.PI)**2*(.42+.30*Math.sin(x*.045+f*3.1)+.18*Math.sin(x*.096-f*4));
+      const y = QUAY_Y + .035 + dune + berm + Math.sin(f * Math.PI) * .10;
       positions.push(x, y, z); uv.push(x / 14, z / 14);
       const weathered = .5 + Math.sin(x * .065 + z * .12) * .22 + Math.sin(x * .17 - z * .07) * .13;
       tint.lerpColors(green, dry, weathered * .48);
@@ -358,7 +360,8 @@ export function createWorld(scene, segs) {
   const group = new THREE.Group(); group.name = 'coastalWorld'; scene.add(group);
   // The portrait camera looks back along X. Its visible coast must continue
   // behind the first launch, rather than expose the rectangular terrain edge.
-  const x0 = segs[0].x0 - 165, x1 = segs[3].x1 + 100;
+  const courseStart=Math.min(...segs.map(seg=>seg.x0)),courseEnd=Math.max(...segs.map(seg=>seg.x1));
+  const x0 = courseStart - 165, x1 = courseEnd + 100;
   const deckTexture = surfaceTexture('deck'); deckTexture.repeat.set(2, 6);
   const stoneTexture = surfaceTexture('stone'); stoneTexture.repeat.set(1, 1);
   const sandTexture = surfaceTexture('sand'); sandTexture.repeat.set(1, 1);
@@ -389,15 +392,17 @@ export function createWorld(scene, segs) {
 
   const pierGroup = new THREE.Group(); pierGroup.name = 'marina'; group.add(pierGroup);
   const boats = [];
-  for (const [i, x] of [-95,-56,-12,18,45,88,122,160,198,230].entries()) {
+  const yachtPrototype=createYacht();
+  const moorings=[-95,-56,-12,...Array.from({length:Math.ceil((courseEnd-18)/38)},(_,i)=>18+i*38)];
+  for (const [i, x] of moorings.entries()) {
     makePier(pierGroup, x, -20.2, 1.55, 11, QUAY_Y + .2, deckMat, pilingMat);
-    const yacht = createYacht(); yacht.position.set(x + 3.8, SEA_Y + .06, -18.2 - i % 2 * 1.0);
+    const yacht = i===0?yachtPrototype:yachtPrototype.clone(true); yacht.position.set(x + 3.8, SEA_Y + .06, -18.2 - i % 2 * 1.0);
     yacht.rotation.y = Math.PI * (.93+.035*(i%4)); yacht.scale.setScalar(.66+.10*(i%3));
     pierGroup.add(yacht); boats.push({ group: yacht, y: yacht.position.y, phase: i * 1.7, transit: i===2||i===7 });
   }
   const fleet = instanceFleet(group, boats);
-  const navigation = createLagoonTraffic(segs[0].x0, segs[3].x1, SEA_Y);
-  const flock = createCoastalFlock(group, segs[0].x0, segs[3].x1);
+  const navigation = createLagoonTraffic(courseStart, courseEnd, SEA_Y);
+  const flock = createCoastalFlock(group, courseStart, courseEnd);
   const surprises = createCoastalSurprises(group,segs,SEA_Y);
   const interactions=createCoastInteractions();
   const details=createCoastalDetails(group,segs,SEA_Y);
@@ -450,10 +455,6 @@ export function createWorld(scene, segs) {
   }
   group.add(bollards, lampCaps);
 
-  // The distant barrier island gives the water a horizon and keeps the skyline grounded.
-  const island = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 250, 1.2, 22), new THREE.MeshStandardMaterial({ color: 0x526d65, roughness: 1 }));
-  island.position.set((x0 + x1) / 2, -7.95, -145); group.add(island);
-
   const marinaBatches = mergeStaticParts(pierGroup);
   const platformBatches = mergeStaticParts(platform);
   const city = createCoastalCity(group, segs);
@@ -461,6 +462,10 @@ export function createWorld(scene, segs) {
   // aligns it with the real rear walk. An older second translation left
   // an empty eighteen-metre apron between the quay and every address.
   city.group.position.z = -6;
+  let palmMaterial=null;
+  city.group.traverse(object=>{if(object.isMesh){const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material.userData.palmTime)palmMaterial=material;}});
+  const landscape=createWorldLandscape(group,segs,{seaY:SEA_Y,quayY:QUAY_Y,palmMaterial,materials:{stone:stoneMat,grass:coastalGardens.material,wood:deckMat,metal:metalMat,
+    stucco:new THREE.MeshStandardMaterial({roughness:.9,...coastalSurface('stucco')})}});
   let focusX = MENU_PLATFORM.x;
   function update(t,context={}) {
     lifeTime = t;
@@ -491,10 +496,11 @@ export function createWorld(scene, segs) {
     surprises.update(t,decorContext,boats,events);
     details.update(t,decorContext,events);
     city.update?.(t,decorContext,events);
+    landscape.update(t,decorContext);
   }
   function applyMood(stage, x) {
     focusX = x;
-    const f = THREE.MathUtils.clamp((x - segs[0].x0) / (segs[3].x1 - segs[0].x0), 0, 1);
+    const f = THREE.MathUtils.clamp((x - courseStart) / (courseEnd - courseStart), 0, 1);
     waterMat.uniforms.uEvening.value = f;
     // The renderer owns the sky and lighting; the world only shares their palette.
     const palette = stage.palette;
@@ -510,8 +516,9 @@ export function createWorld(scene, segs) {
     }
     stage.setDistrict?.(f * 3);
     city.setFocus?.(focusX);
+    landscape.setFocus(focusX);
     pierGroup.visible = true;
     platform.visible = x < segs[0].x1;
   }
-  return { group, update, applyMood, setProgramme, ready:Promise.all([coastalSurfacesReady(),city.ready]).then(results=>results.every(Boolean)), perchBar:surprises.perchBar, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3),programme:programme?{...programme,celebrating}:null, movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), birdReactions:flock.reactions(), interactions:interactions.state(), details:details.state(), city: city.lifeState?.(), surprises:surprises.state() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances }, surprises:surprises.stats } };
+  return { group, update, applyMood, setProgramme, ready:Promise.all([coastalSurfacesReady(),city.ready]).then(results=>results.every(Boolean)), perchBar:surprises.perchBar, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3),programme:programme?{...programme,celebrating}:null, movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), birdReactions:flock.reactions(), interactions:interactions.state(), details:details.state(), city: city.lifeState?.(), surprises:surprises.state(),landscape:landscape.state() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances }, surprises:surprises.stats,landscape:landscape.stats } };
 }

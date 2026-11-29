@@ -2,22 +2,26 @@
 
 Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule.
 Trois spectacles — **MARINA**, **AIRSHOW**, **REGATTA** — proposent désormais
-**10, 14 et 18 traversées**, des anneaux, des prises mobiles et jusqu'à trois
+**20, 28 et 36 traversées**, des anneaux, des prises mobiles et jusqu'à trois
 étoiles. Chaque spectacle a trois variantes de parcours.
 
 | Spectacle | Traversées | Objectifs supplémentaires |
 | --- | ---: | --- |
-| MARINA | 10 | Réussir 2 styles et passer 2 anneaux |
-| AIRSHOW | 14 | Réussir 3 styles et enchaîner 2 styles dans 2 vols distincts |
-| REGATTA | 18 | Réussir 4 styles et passer 3 anneaux |
+| MARINA | 20 | Réussir 2 styles et passer 2 anneaux |
+| AIRSHOW | 28 | Réussir 3 styles et enchaîner 2 styles dans 2 vols distincts |
+| REGATTA | 36 | Réussir 4 styles et passer 3 anneaux |
 
-Finir suffit pour une première étoile. Les écarts entre barres augmentent de
-20 à 30 % selon la position sur le rail ; sa longueur totale passe de 188,081 à
-235,303 unités, soit +25,1 %.
+Finir suffit pour une première étoile. Le rail comporte **96 barres**, réparties
+en quatre districts de 24. Chaque district a deux séquences différentes de
+rencontres, avec des passages élevés, des traversées et des prises mobiles.
+Les distances nominales augmentent encore de 18 à 20 % ; le rail mesure
+566,878 unités. L'écart moyen est de 5,967 unités, contre 5,006 auparavant
+(+19,2 %).
 
 **Maintenir JUMP puis relâcher** dose un envol haut et long ; la pleine charge
-est atteinte en **0,28 seconde**. Un tap suffit
-pour disposer de presque deux secondes en l'air. Composer avec six figures :
+est atteinte en **0,28 seconde**. Relâcher dans la large fenêtre de départ
+affichée : un départ trop tôt ou trop tard peut réellement manquer le receveur.
+La charge ne remplace pas ce timing. Composer avec six figures :
 **FLIP** (groupé), **LAYOUT** (tendu), **TWIST** (vrille), **PIKE** (carpé),
 **STAR** (écart) et **CORK** (salto avec vrille sur deux axes).
 
@@ -70,9 +74,10 @@ vise un rendu plus naturel et cinématographique ; sa revue finale reste une
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
 remplacent la précédente typographie générique.
 
-Les nouveaux records et défis du jour utilisent `ts3d_show_progress_v2` et
-`ts3d_show_daily_v2`. Les résultats des anciens spectacles de 6/8/10 traversées
-restent dans leurs clés v1 et apparaissent sous **Scores → Previous shows**.
+Les nouveaux records et défis du jour utilisent `ts3d_show_progress_v3` et
+`ts3d_show_daily_v3`. Les spectacles précédents de 10/14/18 traversées restent
+dans leurs clés v2, ceux de 6/8/10 dans leurs clés v1. Les deux archives sont
+accessibles sous **Scores → Previous shows**, avec leurs anciennes longueurs.
 Les autres records historiques `ts3d_*` sont conservés.
 
 L’interface laisse la place au décor. Les réglages, records et instructions

@@ -1,9 +1,9 @@
-// Integration acceptance for the finished short-show game. This replaces the
-// historical47-bar/GRAB/name-entry tour, whose gameplay contract was retired.
+// Integration acceptance for96 bars,20/28/36-transfer shows and deliberate
+// release timing. Historical always-safe departures/GRAB are retired.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
+import {createRoutineSuite,SHOWS,SHOW_DAILY_KEY,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../dist');
 const out=process.env.DELIVER_DIR||path.join(here,'out');
@@ -39,14 +39,13 @@ try{
     assert(await game.page.locator('#entry').evaluate(e=>e.classList.contains('hidden')),'legacy name entry blocks the result');
     assert(await game.page.locator('#nextShowBtn').isVisible());assert(await game.page.locator('#replayBtn').isVisible());
     assert.deepEqual(await game.legacy(),original,'short-show scores changed historical records');
-    run.result=final.result;run.frame=await game.capture(`${show.id}-complete`);run.status='PASS';results.shows.push(run);suite.report.runs.push(run);
+    const audio=await game.page.evaluate(()=>__game.audio());if(audio.ready&&!audio.muted)assert(audio.crowd?.shows>=1,'finished show did not reach the real applause hook');
+    run.showApplause={checked:!!audio.ready&&!audio.muted,shows:audio.crowd?.shows??0};run.result=final.result;run.frame=await game.capture(`${show.id}-complete`);run.status='PASS';results.shows.push(run);suite.report.runs.push(run);
    }
    // Reload real browser storage; no simulated save object or replacement of
    // localStorage. Loaded medals must be present on the next initial menu.
    const before=await game.read(),progress=before.progress;
-   await game.page.reload({waitUntil:'load'});await game.page.waitForFunction(()=>!!window.__game,null,{polling:20});
-   await game.page.evaluate(()=>{__game.skipIntro();__game.setRender(false);for(let i=0;i<4;i++)__routineTick();});
-   const after=await game.read();assert.deepEqual(after.progress.shows,progress.shows,'show progress did not survive reload');assert.deepEqual(await game.legacy(),original);
+   const after=await game.reload();assert.deepEqual(after.progress.shows,progress.shows,'show progress did not survive reload');assert.deepEqual(await game.legacy(),original);
    const ratings=await game.page.locator('#showChoices .show-rating').allTextContents();assert(ratings.some(text=>text.includes('★')),'loaded progress is absent from the initial menu');
    results.storage={reload:true,legacyUnchanged:true,ratings};assert.equal(game.errors.length,0,game.errors.join('\n'));
   }finally{await game.context.close();}
@@ -75,12 +74,12 @@ try{
   const manual=await game.launch(.02),manualSamples=[...manual.trace,manual.flight,...await game.advance(180,'age',.08)];manualSamples.push(await game.figure('tuck'));manualSamples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
   const beforeOpen=await game.read();assert(beforeOpen.duration-beforeOpen.age>=.45);const opened=await game.openBody();assert.equal(opened.routine.figure.pitch,beforeOpen.routine.figure.pitch);assert.equal(opened.routine.figure.twist,beforeOpen.routine.figure.twist);assert(distance(opened.position,beforeOpen.position)<1e-10,'manual OPEN moved COM');manualSamples.push(opened,...await game.advance(360,'land'));
   const manualCatch=await game.read();healthyCatch(manual.before,manualCatch,'manual safe OPEN');validatePhysical(manualSamples,'manual safe OPEN');assert(manualCatch.show.lastBank.figures.includes('tuck'));
-  await game.menu();await game.page.reload({waitUntil:'load'});await game.page.waitForFunction(()=>!!window.__game,null,{polling:20});assert.equal(await game.page.evaluate(()=>__game.routine().autoOpen),false,'manual setting failed to survive reload');assert.deepEqual(await game.legacy(),LEGACY_RECORDS);
+  await game.menu();await game.reload();assert.equal(await game.page.evaluate(()=>__game.routine().autoOpen),false,'manual setting failed to survive reload');assert.deepEqual(await game.legacy(),LEGACY_RECORDS);
   results.risk={status:'PASS',pendingLost:true,scorePreserved:baseline,firstRescueFree:true,secondCostsLife:true,pausedChargeCancelled:true};suite.report.runs.push(results.risk);
   assert.equal(game.errors.length,0,game.errors.join('\n'));
  }finally{await game.context.close();}
  console.log('CHECK native Daily show, separate scores and date-locked seed');
- const legacyDaily=JSON.stringify({d:19990101,s:543210}),previousShort=JSON.stringify({version:1,d:20261129,scores:{'marina:0':987654}}),dailyGame=await suite.open('marc',true,{initialStorage:{ts3d_daily:legacyDaily,ts3d_show_daily_v1:previousShort,ts3d_show_daily_v2:'{malformed'}});
+ const legacyDaily=JSON.stringify({d:19990101,s:543210}),previousShort=JSON.stringify({version:1,d:20261129,scores:{'marina:0':987654}}),previousLong=JSON.stringify({version:2,d:20261129,scores:{'marina:0':876543}}),dailyGame=await suite.open('marc',true,{initialStorage:{ts3d_daily:legacyDaily,ts3d_show_daily_v1:previousShort,ts3d_show_daily_v2:previousLong,[SHOW_DAILY_KEY]:'{malformed'}});
  try{
   await dailyGame.click('#showChoices [data-show="marina"]');await dailyGame.click('#settingsBtn');await dailyGame.click('#dailyBtn');
   const started=await dailyGame.page.evaluate(()=>__game.daily());assert(started.active);assert.equal((await dailyGame.read()).show.id,'marina');
@@ -90,11 +89,12 @@ try{
    assert.equal(await dailyGame.page.evaluate(()=>__game.daily().seed),started.seed,'Daily seed changed during its run');
   }
   const final=await dailyGame.read();assert.equal(final.mode,'over');assert(final.result.finished);
-  const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v2')),previous:localStorage.getItem('ts3d_show_daily_v1'),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
-  assert.equal(saved.short.version,2);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);assert.equal(saved.previous,previousShort);
+  const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v3')),previous:localStorage.getItem('ts3d_show_daily_v1'),previousLong:localStorage.getItem('ts3d_show_daily_v2'),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
+  assert.equal(saved.short.version,3);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);assert.equal(saved.previous,previousShort);assert.equal(saved.previousLong,previousLong);
   await dailyGame.menu();const label=await dailyGame.page.locator('#dailyBtn').getAttribute('aria-label');assert(label.includes('MARINA')&&label.includes(String(final.score.toLocaleString('en'))),'Daily menu did not reflect the selected show and newly saved best');
-  await dailyGame.page.reload({waitUntil:'load'});await dailyGame.page.waitForFunction(()=>!!window.__game,null,{polling:20});
+  await dailyGame.reload();
   assert.equal(await dailyGame.page.evaluate(()=>__game.daily().best),final.score,'Daily best was not reloaded');assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_daily')),legacyDaily);
+  assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_show_daily_v1')),previousShort);assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_show_daily_v2')),previousLong);
   results.daily={status:'PASS',show:'marina',seed:started.seed,score:final.score,legacyUnchanged:true,reload:true,label};suite.report.runs.push(results.daily);assert.equal(dailyGame.errors.length,0,dailyGame.errors.join('\n'));
  }finally{await dailyGame.context.close();}
 }catch(error){exitCode=1;suite.report.failures.push({message:error.message,stack:error.stack});console.error('FULL SMOKE FAILURE',error.stack);}

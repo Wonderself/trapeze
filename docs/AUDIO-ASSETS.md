@@ -36,3 +36,44 @@ after a real user gesture, with a bounded pool of 12 one-shot voices. PLAY
 does not wait for them, and an immediate synthesized fallback remains when
 fetching or decoding fails. Master mute and pause cover both layers. These
 files are part of the root worker's offline precache.
+
+## Local crowd recordings
+
+Three separate CC0 crowd cues live in `game3d/public/audio/crowd/`. They are
+first-party public high-quality MP3 previews obtained directly from Freesound's
+CDN, trimmed for this game. No account, paid service or external runtime request
+is used. Their author pages explicitly grant CC0 1.0:
+
+| Cue | Author and primary source | Shipped duration | Bytes |
+| --- | --- | ---: | ---: |
+| Quiet outdoor audience | [KikeVilaplana — medium outdoor crowd](https://freesound.org/people/KikeVilaplana/sounds/566891/) | 7.65 s loop | 61,900 |
+| Clapping, cheers and whoops | [SoundsExciting — Crowd Cheering](https://freesound.org/people/SoundsExciting/sounds/365132/) | 2.70 s | 22,403 |
+| Audience boo | [NeoSpica — Booing Crowd](https://freesound.org/people/NeoSpica/sounds/504621/) | 2.25 s | 18,851 |
+
+NeoSpica describes the source as a mix of CC0 sounds. All three pages link
+<https://creativecommons.org/publicdomain/zero/1.0/> and permit copying,
+modifying and distributing, including commercially. Credit is retained here
+although attribution is not required. `CROWD-ASSETS.json` records direct preview
+URLs, pinned source and final SHA-256 hashes, cut points, filters and encodings.
+The three files total **103,154 bytes**. They are mono MP3 at 22,050 Hz/64 kbit/s;
+the ambience has a 350 ms wrap crossfade, and reactions have short attack/release
+fades. These are sourced human crowd recordings/mixes, not generated beeps.
+
+`python tools/prepare_crowd.py --sources /tmp/trapeze-crowd-source --download`
+reproduces the local files with ffmpeg and NumPy, rejecting a changed upstream
+preview hash. This command is an offline authoring step, never a build or
+installation requirement.
+
+The crowd layer loads and decodes after the same real user gesture as the six
+Foley clips. It does not change the Foley `expected: 6` contract or delay Play.
+`crowdReact('catch'|'show'|'fall', intensity, eventId)` is called at actual
+events; stable event IDs deduplicate repeated notifications. Three crowd voices
+are allowed, including the quiet ambience. Reactions briefly duck the music.
+Pause, menu and mute stop every crowd source; a completed show may keep its
+short applause tail on the result screen, and returning to the menu stops it.
+
+If a reaction fails to decode, a bounded original synthesized clap/rounded
+vocal buffer substitutes for that event. This is explicitly a synthetic
+fallback, counted as `audioState().crowd.fallbackPlayed`; it is not represented
+as a decoded recording. Failed ambience remains silent. No fallback initiates
+playback while the game is muted, paused or in the menu.
