@@ -22,11 +22,12 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   for(let i=0;i<2;i++){
     const hand=rig.handMeshes[i],wrist=rig.wrists[i],side=i?1:-1;
     const along=wrist.getWorldPosition(new THREE.Vector3()).sub(rig.elbows[i].getWorldPosition(new THREE.Vector3())).normalize();
-    const y=along.clone().addScaledVector(across,-along.dot(across)).normalize();
+    const aligned=along.clone().addScaledVector(across,-along.dot(across)).normalize();
+    const y=along.clone().lerp(aligned,clamp(palmPreparation+grip,0,1)).normalize();
     if(y.lengthSq()<.01)y.set(0,1,0);
     const z=new THREE.Vector3().crossVectors(across,y).normalize(),x=new THREE.Vector3().crossVectors(y,z).normalize();
     const frame=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
-    const relaxed=idle&&!(pose.phase==='salute'&&i===1)?Math.PI/2:.12;
+    const relaxed=idle&&!(pose.phase==='salute'&&i===1)?Math.PI/2:state==='fly'?.32:.12;
     const twist=-side*relaxed*(1-grip)*(1-palmPreparation);
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),twist));
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),load*.028));

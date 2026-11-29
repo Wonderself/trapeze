@@ -18,6 +18,7 @@ function copy(pose){
   const result={...pose};
   for(const key of pairFields)result[key]=pose[key]?[...pose[key]]:pair(0);
   result.hands=pose.hands.map(hand=>[...hand]);
+  if(pose.elbowHints)result.elbowHints=pose.elbowHints.map(point=>[...point]);
   return result;
 }
 
@@ -30,6 +31,10 @@ function blend(target,source,u,handU=u,hipU=u,kneeU=u,ankleU=kneeU){
   }
   const hands=source.actualHands||source.hands||target.hands;
   result.hands=target.hands.map((hand,i)=>hand.map((value,j)=>mix(finite(hands[i]?.[j],value),value,handU)));
+  if(source.elbowHints||target.elbowHints){
+    const a=source.elbowHints||elbowHintsForPose(source),b=target.elbowHints||elbowHintsForPose(target);
+    result.elbowHints=b.map((point,i)=>point.map((value,j)=>mix(a[i][j],value,handU)));
+  }
   return result;
 }
 
@@ -47,6 +52,20 @@ function shoulder(pose,index){
   const ty=y*Math.cos(spine)+tz*Math.sin(spine),zz=-y*Math.sin(spine)+tz*Math.cos(spine);
   return [tx*Math.cos(p)+zz*Math.sin(p),.42+finite(pose.lift)+ty,
     finite(pose.hipShift)-tx*Math.sin(p)+zz*Math.cos(p)];
+}
+
+// Anatomical hinge hints in BODY space. With amount=0 this is the existing
+// thorax-relative IK plane. During a free arm downswing the elbow follows the
+// flank down/back, instead of remaining high while the forearm dangles.
+export function elbowHintsForPose(pose,amount=0){
+  const u=clamp(amount),spine=finite(pose.spine),s=finite(pose.spineTwist),p=finite(pose.pelvisTwist);
+  return [0,1].map(index=>{
+    const side=index?1:-1,x=side*mix(.38,.11,u),y=-.38*u,z=mix(.90+finite(pose.tuck)+finite(pose.elbowBias),-.18,u);
+    const tx=x*Math.cos(s)+z*Math.sin(s),tz=-x*Math.sin(s)+z*Math.cos(s);
+    const ty=y*Math.cos(spine)+tz*Math.sin(spine),zz=-y*Math.sin(spine)+tz*Math.cos(spine);
+    const vector=[tx*Math.cos(p)+zz*Math.sin(p),ty,-tx*Math.sin(p)+zz*Math.cos(p)];
+    return shoulder(pose,index).map((v,i)=>v+vector[i]);
+  });
 }
 
 export function interpolateHandsAroundShoulders(pose,source,target,u){
@@ -154,6 +173,8 @@ function workingPose(base,figure){
     compact.headPitch=.075;compact.headYaw=.015;
     pose=blend(compact,pose,fold);
   }
+  pose.tuck=fold;
+  pose.elbowHints=elbowHintsForPose(pose);
   return pose;
 }
 
@@ -194,6 +215,7 @@ export function applyFigureChoreography(base,context){
     exit.handGrip=0;exit.anchor=base.anchor;
     exit.reachIntent=Math.max(base.reachIntent,.65);
     exit.hands=[hand(exit,-1,.13,.78,.29),hand(exit,1,.13,.78,.29)];
+    exit.tuck=clamp(finite(figure.fold));exit.elbowHints=elbowHintsForPose(exit);
     const from=openingPose||pose,arms=smooth(.12,1,opening);
     pose=blend(exit,from,smooth(0,1,opening),arms,smooth(0,.88,opening),smooth(.045,.96,opening));
     pose.hands=interpolateHandsAroundShoulders(pose,from,exit,arms);

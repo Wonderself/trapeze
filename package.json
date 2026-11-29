@@ -7,11 +7,12 @@
     "build": "npm run build:3d && node tools/prepare_site.mjs --sync-3d --output _site",
     "test:site": "node tools/site_smoke.mjs _site",
     "test:startup": "node tools/startup_smoke.mjs _site",
+    "test:render": "node tools/render_quality_probe.mjs _site game3d/test/out/render-quality",
     "test:controls": "node game3d/test/smoke3d.mjs",
     "test:sw": "node tools/sw_redeploy_test.mjs _site",
-    "verify:deploy": "npm run test:logic && npm run build && npm run test:rig && npm run test:choreography && npm run test:events && npm run test:publication && npm run test:site && npm run test:startup && npm run test:sw && npm run test:input && npm run test:audio && npm run test:risk && npm run test:experience && npm run test:encounters && npm run test:controls",
+    "verify:deploy": "npm run test:logic && npm run build && npm run test:rig && npm run test:choreography && npm run test:events && npm run test:publication && npm run test:site && npm run test:startup && npm run test:render && npm run test:sw && npm run test:input && npm run test:audio && npm run test:risk && npm run test:experience && npm run test:encounters && npm run test:controls",
     "test:storage": "node game3d/test/storage3d.mjs",
-    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && node game3d/test/capture3d.mjs && npm run test:motion && npm run test:routine && npm run test:shows && node --test game3d/test/player-boot.mjs game3d/test/timing-gauge.mjs game3d/test/crowd-audio.mjs && node game3d/test/launch-timing.mjs",
+    "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && node game3d/test/capture3d.mjs && npm run test:motion && npm run test:routine && npm run test:shows && node --test game3d/test/player-boot.mjs game3d/test/frame-loop.mjs game3d/test/menu-shell.mjs game3d/test/photo-policy.mjs game3d/test/photo-capture.mjs game3d/test/timing-gauge.mjs game3d/test/crowd-audio.mjs && node game3d/test/launch-timing.mjs",
     "test:routine": "node game3d/test/routine-controller.mjs",
     "test:shows": "node --test game3d/test/show-programme.mjs",
     "test:publication": "node --test tools/public_manifest.test.mjs",
@@ -21,7 +22,7 @@
     "test:encounters": "node tools/encounter_smoke.mjs _site",
     "test:events": "node --test game3d/test/monkey-guide.mjs game3d/test/water-fall.mjs game3d/test/flight-feel.mjs",
     "test:motion": "node --test game3d/test/motion3d.mjs",
-    "test:rig": "node --test game3d/test/rig3d.mjs game3d/test/character-details.mjs game3d/test/rig-spatial.mjs game3d/test/face-detail.mjs game3d/test/support-occlusion.mjs game3d/test/character-select.mjs game3d/test/character-surface-retry.mjs tools/renderer-pipeline-test.mjs game3d/test/world-landscape.mjs",
+    "test:rig": "node --test game3d/test/rig3d.mjs game3d/test/character-details.mjs game3d/test/rig-spatial.mjs game3d/test/face-detail.mjs game3d/test/support-occlusion.mjs game3d/test/character-select.mjs game3d/test/character-surface-retry.mjs tools/renderer-pipeline-test.mjs game3d/test/world-landscape.mjs game3d/test/world-construction.mjs game3d/test/air-inertia.mjs",
     "test:choreography": "node --test game3d/test/trick-choreography.mjs",
     "test:audio": "node tools/audio_native.mjs _site"
   }

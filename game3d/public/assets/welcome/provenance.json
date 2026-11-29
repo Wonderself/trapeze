@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "kind": "offline-rendered-game-world-stills",
+  "created": "2026-11-29",
+  "sourceArtifact": "trapeze-timing-p3",
+  "sourceBundle": "assets/index-DRq4lMhT.js",
+  "sourceBundleSHA256": "253ef1b051bb68f0543a8fbbd1044edfdc344b364db8f7278f5fc3f7cd1f6599",
+  "description": "Still captures of the existing Trapeze Stars coastal 3D world. No text, characters, interface or baked-in birds. These are menu background images, not a gameplay performance claim.",
+  "processing": "Three.js r160 native renderer, existing ACES/HDR/materials; canvas.toDataURL(image/webp, 0.82). No image generation, external photograph substitution or retouch. Camera framing differs from the gameplay camera.",
+  "hiddenForCapture": [
+    "trapeze rigs and gameplay effects",
+    "interface",
+    "coastalSeabirds",
+    "coastal-authored-surprises",
+    "coastal-interactive-details"
+  ],
+  "sourceAssetProvenance": [
+    "../../textures/coast/provenance.json",
+    "../../models/coastal-facade/provenance.json"
+  ],
+  "files": [
+    {
+      "file": "coast-portrait.webp",
+      "bytes": 41176,
+      "sha256": "5eafe995a0497069eff9e103cf18158d148d51bedb4be19d8b76720fd27a252f",
+      "dimensions": [
+        768,
+        1365
+      ],
+      "camera": {
+        "position": [
+          -67,
+          3.6,
+          30
+        ],
+        "target": [
+          -69,
+          -2.6,
+          -39
+        ],
+        "fov": 51
+      }
+    },
+    {
+      "file": "coast-landscape.webp",
+      "bytes": 60394,
+      "sha256": "d466595b4daee9c6c7e77e958886c4cfc7d20800bf20226f9e4a6f8f05c3901a",
+      "dimensions": [
+        1280,
+        720
+      ],
+      "camera": {
+        "position": [
+          -65,
+          4.5,
+          36
+        ],
+        "target": [
+          -79,
+          -3,
+          -40
+        ],
+        "fov": 46
+      }
+    }
+  ],
+  "totalImageBytes": 101570,
+  "captureRepositoryRevision": "7accb4cdaf158ddedfffa4a938b9b331a9cfb9d7",
+  "sourceArtifactRevision": null,
+  "sourceIdentification": "The immutable P3 working snapshot is identified by its exact bundle SHA256; no Git commit is asserted for that pre-commit artifact."
+}

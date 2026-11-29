@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
-import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,waitForNativePlay,savePortraitEvidence} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,waitForNativePlay,savePortraitEvidence,waitForMenuShell,readMenuState,isSceneMenuBaseline} from './routine_browser.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
 const action=process.argv[4]||'ordinary',encounter=['encounter','chain'].includes(action),fall=action==='fall',dive=action==='dive',miss=['miss','no-open'].includes(action);
@@ -53,6 +53,8 @@ const selectedFigures=[];let retryRequested=false,autoFlow=false,flowOpenedAt=nu
 let startingBar=0,targetBar=catches,faultInjected=false,waterComplete=false,diveRequested=false,waterSeen=false,recoveredAt=null;
 try{
  await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{waitUntil:'load',timeout:60000});
+ const sceneMenuBaseline=isSceneMenuBaseline(sourceSHA);
+ if(sceneMenuBaseline){
  await page.waitForFunction(()=>!!window.__game,null,{polling:20});
  await page.evaluate(()=>{__game.skipIntro();__game.setRender(false)});
  for(let frame=0;frame<4;frame++)await page.evaluate(()=>__captureClock.tick(1/60));
@@ -71,13 +73,18 @@ try{
  }while(Date.now()<deadline);
  if(assets.fonts!=='loaded'||!sceneAssetsReady(assets)||assets.portraits!=='ready')throw new Error(`Capture menu/scene assets were not ready before Play: ${JSON.stringify(assets)}`);
  if(!eagerAssets){verifyMenuPortraits(await page.evaluate(readMenuPortraits));if(assets.heroPresent)throw new Error('Photo menu eagerly constructed an actor');}
+
+ }else{
+  const menu=await waitForMenuShell(page);if(menu.enginePresent)throw new Error('Welcome capture imported the engine before Play');
+  assets={menu,portraits:verifyMenuPortraits(await page.evaluate(readMenuPortraits)),enginePresent:false};
+ }
  await page.evaluate(()=>document.fonts.ready);
  const flowControl=await page.locator('#autoOpenBtn').count();
  if(flowControl){
   await page.locator('#settingsBtn').click({force:true});
   if(await page.locator('#autoOpenBtn').getAttribute('aria-pressed')!==String(!manual))await page.locator('#autoOpenBtn').click({force:true});
   await page.locator('#settingsClose').click({force:true});
-  autoFlow=await page.evaluate(()=>__game.records().autoOpen===true);
+  autoFlow=(await page.evaluate(readMenuState)).autoOpenPreference;
   if(autoFlow===manual)throw new Error('The visible Flow setting did not reach the actual controller');
  }
  await page.locator(`.pick[data-char="${character}"]`).click({force:true});
@@ -87,22 +94,30 @@ try{
    const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({name:canvas.dataset.portrait,url:canvas.toDataURL('image/png')})));
    for(const portrait of portraits)await writeFile(path.join(output,`portrait-${portrait.name}.png`),Buffer.from(portrait.url.split(',')[1],'base64'));
   }
-  await page.evaluate(()=>{for(let i=0;i<16;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+  await page.evaluate(()=>{for(let i=0;i<16;i++)__captureClock.tick(1/60);if(window.__game&&__game.state().mode!=='menu'){__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)}});
   await page.screenshot({path:path.join(output,'menu.png')});
   if(process.argv.includes('--desktop-menu-evidence')){
    await page.setViewportSize({width:1280,height:800});
    await page.waitForTimeout(100);
-   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);if(window.__game&&__game.state().mode!=='menu'){__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)}});
    await page.screenshot({path:path.join(output,'menu-1280x800.png')});
    await page.setViewportSize(viewport);
    await page.waitForTimeout(100);
-   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
+   await page.evaluate(()=>{for(let i=0;i<24;i++)__captureClock.tick(1/60);if(window.__game&&__game.state().mode!=='menu'){__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)}});
   }
  }
  await page.locator(`#showChoices [data-show="${selectedShow}"]`).click({force:true});
  await page.locator('#playBtn').click({force:true});
  if(legacyAssets){if(await page.evaluate(()=>__game.state().mode)!=='playing')throw new Error('Legacy baseline Play did not start');}
- else{const readiness=await waitForNativePlay(page,{tick:'__captureClock.tick(1/60)',character});assets.runtime=readiness.runtime;}
+ else{const readiness=await waitForNativePlay(page,{tick:'__captureClock.tick(1/60)',character,disableRender:true});assets.runtime=readiness.runtime;}
+ // The real 3D maps/HDR are required for animation evidence, after Play only.
+ const sceneDeadline=Date.now()+60000;let runtimeAssets;
+ do{
+  runtimeAssets=await page.evaluate(()=>{__game.setRender(false);__captureClock.tick(1/60);__captureClock.tick(1/60);const d=document.documentElement.dataset;return{gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade};});
+  if(Object.values(runtimeAssets).includes('fallback'))throw new Error('Real scene assets fell back after Play');
+  if(sceneAssetsReady(runtimeAssets))break;await page.waitForTimeout(20);
+ }while(Date.now()<sceneDeadline);
+ if(!sceneAssetsReady(runtimeAssets))throw new Error('Real scene assets did not load after Play');assets.runtimeScene=runtimeAssets;
  const cdp=await context.newCDPSession(page);
  const pointerDown=async(selector,label)=>{
   const box=await page.locator(selector).boundingBox();if(!box)throw new Error(`${label} button is not visible`);

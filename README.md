@@ -1,5 +1,7 @@
 # Trapeze Stars
 
+[![Publication main](https://github.com/Wonderself/trapeze/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/Wonderself/trapeze/actions/workflows/deploy-pages.yml?query=branch%3Amain)
+
 Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule.
 Trois spectacles — **MARINA**, **AIRSHOW**, **REGATTA** — proposent désormais
 **20, 28 et 36 traversées**, des anneaux, des prises mobiles et jusqu'à trois
@@ -57,19 +59,38 @@ les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
 voir [provenance audio](docs/AUDIO-ASSETS.md).
 
 Le choix affiche deux photos fixes exportées des modèles réels, avec des
-images adaptées au petit écran. Le décor reste animé pendant la sélection.
-Le modèle jouable choisi se prépare après PLAY ; le menu ne construit plus
-deux personnages et un studio de portrait WebGL. Les têtes anatomiques dérivent
+images adaptées au petit écran. L’accueil utilise un fond de côte fixe, adapté
+au format ; seuls des oiseaux
+légers bougent. Le moteur et les données 3D ne se téléchargent qu’après PLAY
+ou Daily. Le menu ne crée ni contexte WebGL ni deux personnages ni studio de
+portrait. Le modèle jouable choisi se prépare après cette intention.
+Les têtes anatomiques dérivent
 de données MakeHuman CC0, avec peau, cheveux et vêtements natifs adaptés au
 rig jouable : voir [les têtes et peaux](docs/HUMAN-ASSETS.md) et
-[les vêtements](docs/HUMAN-WARDROBE.md). Les dix textures locales des deux
-personnages sont conservées hors ligne ; seules les cinq cartes du personnage
-choisi sont chargées pour sa première partie. Les URL versionnées empêchent
+[les vêtements](docs/HUMAN-WARDROBE.md). Après PLAY, le téléchargement hors ligne
+conserve les dix textures locales
+des deux personnages ; seules les cinq cartes du personnage choisi sont
+attachées à son modèle pour sa première partie. Les URL versionnées empêchent
 une ancienne installation de fournir de vieux atlas au nouveau modèle.
 La côte reçoit neuf cartes de matériaux, un HDR local de crépuscule et des
 modules de façade CC0 avec textures issues de photographies. Cette direction
 vise un rendu plus naturel et cinématographique ; sa revue finale reste une
 étape distincte des tests de physique.
+
+Le prototype de cet accueil a été contrôlé sans moteur : zéro contexte WebGL
+et aucune requête 3D avant PLAY. Sa charge JavaScript avant PLAY est de
+46 889 octets (18 224 gzip local). Ces chiffres décrivent le prototype mesuré,
+pas une mesure de fluidité sur téléphone ni un temps de chargement garanti.
+La publication canonique est conditionnée à trois jobs QA, au déploiement et
+aux empreintes publiques ; son état est indiqué par le badge CI ci-dessus. Voir
+[la note de cette passe](docs/LIGHT-NATURAL-2026-11-29.md) et [l'audit](AUDIT.md).
+
+Les bras, poignets et raccords des chemises ont été repris dans les vraies
+poses de vol. Les photos de réception gardent une première prise, une composition
+améliorée et la finale, au lieu de capturer chaque barre. La copie P2 a
+produit une vraie photo PNG lisible avec une capture GPU différée ; une lecture
+CPU ultérieure subsiste. Ces mesures locales sont distinctes du statut de
+publication indiqué par la CI.
 
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
 remplacent la précédente typographie générique.
@@ -110,8 +131,13 @@ Ouvrir le lien canonique dans le navigateur :
 - **iPhone / iPad** : Safari → Partager → Sur l’écran d’accueil → Ajouter.
 - **Android** : Chrome → ⋮ → Installer l’application ou Ajouter à l’écran d’accueil.
 
-Le jeu dispose d’un manifest et d’un service worker. Après un premier chargement
-en ligne, le dernier build mis en cache peut être rouvert hors ligne. Les
+Le service worker installe d’abord seulement l’accueil : photos, fond fixe,
+polices et commandes. Il ne télécharge pas le moteur en arrière-plan avant
+PLAY. L’accueil installé peut être rouvert hors ligne. Après un premier PLAY
+en ligne, un téléchargement complémentaire prépare le jeu complet ; une fois
+celui-ci terminé, le même build et les deux personnages restent jouables hors
+connexion. Ouvrir seulement l’accueil ne rend pas encore le moteur disponible
+hors ligne. Les
 anciennes installations 2D/3D sont dirigées vers le jeu unique lors de leur
 prochaine mise à jour en ligne. Les scores historiques sont conservés séparément du progrès des nouveaux spectacles. L’émulation tactile automatisée ne remplace pas un essai sur iPhone ou
 Android physique.

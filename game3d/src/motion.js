@@ -1,6 +1,6 @@
 // Kinematics for one connected acrobat. The game owns the centre of mass and
 // bar constraints; this module supplies small, continuous internal movements.
-import {hasFigure,applyFigureChoreography,interpolateHandsAroundShoulders} from './trick-choreography.js';
+import {hasFigure,applyFigureChoreography,interpolateHandsAroundShoulders,elbowHintsForPose} from './trick-choreography.js';
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const mix = (a, b, u) => a + (b - a) * u;
 const smooth = (a, b, x) => { const u = clamp((x - a) / Math.max(1e-6, b - a)); return u * u * u * (10 + u * (-15 + 6 * u)); };
@@ -31,6 +31,7 @@ function carryPose(pose, source, amount) {
   }
   const hands = source.actualHands || source.hands || pose.hands;
   pose.hands = pose.hands.map((hand, i) => vector(hands[i], hand, amount));
+  if(source.elbowHints)pose.elbowHints=elbowHintsForPose(pose).map((point,i)=>vector(source.elbowHints[i],point,amount));
 }
 
 function finish(pose, context) {
@@ -272,7 +273,7 @@ export function sampleMotion(context = {}) {
     const hipTarget=.14+.38*(kneeSoft-.4)+.025*airSpeed+.035*recoil-.12*hipDrive;
     result.thighs=thighs.map((value,i)=>mix(value,hipTarget+(i?1:-1)*sideLag*.45,hipOut));
     result.knees=knees.map((value,i)=>mix(value,-kneeSoft+.20*kneeDrive+(i?1:-1)*sideLag,kneeOut));
-    result.ankles=ankles.map((value,i)=>mix(value,.10+.07*recoil+.09*footDrive-.065*preparation+(i?1:-1)*sideLag*.4,smooth(.10,.48,age)));
+    result.ankles=ankles.map((value,i)=>mix(value,.14+.07*recoil+.09*footDrive-.045*preparation+(i?1:-1)*sideLag*.4,smooth(.10,.48,age)));
     result.lift=mix(finite(source.lift),-.008+.009*recoil,hipOut);
     result.hipShift=mix(finite(source.hipShift),.022*airSpeed-.012*recoil-.008*preparation,hipOut);
     result.spine=mix(finite(source.spine),-.035-.045*recoil-.025*preparation+.035*followThrough+.025*hipDrive,hipOut);
@@ -280,10 +281,13 @@ export function sampleMotion(context = {}) {
     result.spineTwist=mix(finite(source.spineTwist),-.025*recoil,hipOut);
     result.hipAbduction=copyPair(source.hipAbduction,0).map(value=>mix(value,.035+.015*airSpeed,hipOut));
     result.hipTurnout=copyPair(source.hipTurnout,0).map(value=>mix(value,.02,hipOut));
-    const armSweep=smooth(.035,.36,age)*(1-smooth(duration-.72,duration-.24,age));
+    const armSweep=smooth(.035,.44,age)*(1-smooth(duration-.82,duration-.26,age));
     result.shoulderLift=mix(finite(source.shoulderLift),-.015,hipOut)+.025*preparation-.015*armSweep+.020*followThrough;
-    const angle=.15+(1.35+.20*power)*armSweep+.12*recoil;
-    const radius=.67+.10*preparation;
+    // After the force-out the free hands travel below the chest alongside the
+    // ribs, rather than staying parallel in front of the shoulders throughout
+    // the arc. They return on the same shoulder path before real receiver IK.
+    const angle=.15+(2.50+.10*power)*armSweep+.12*recoil;
+    const radius=.745+.025*preparation+.025*armSweep;
     // Hands pass outside the head on a long shoulder arc, rather than folding
     // tightly in front of the face on the way back to the receiving bar.
     const forwardHands=[0,1].map(i=>freeHands(result,angle+(i?1:-1)*.09*recoil,radius+(i?1:-1)*.012*recoil,.36)[i]);
@@ -299,6 +303,8 @@ export function sampleMotion(context = {}) {
     result.headPitch = clamp(-result.pitch * .28, -.22, .22);
     result.headYaw = mix(finite(source.headYaw, .025), .02, smooth(.02, .25, age));
     result.elbowBias = mix(finite(source.elbowBias, -.08), -.03, extension);
+    result.scapularOffsets=(context.releasePose?.scapularOffsets||[[0,0,0],[0,0,0]]).map(point=>point.map(value=>value*Math.exp(-age/.10)));
+    result.elbowHints=elbowHintsForPose(result,armSweep);
 
     const intentAge = Number.isFinite(context.trickAge) ? Math.max(0, context.trickAge) : age;
     const tuck = hasFigure(context)?0:Number.isFinite(context.tuckFraction) ? clamp(context.tuckFraction)

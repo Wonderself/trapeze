@@ -7,7 +7,7 @@ import {createRoutineSuite,CHARGED_HOLD} from './routine_browser.mjs';
 
 export async function auditNativeAudio(game,{failSamples=false,failCrowd=false}={}){
   const {page}=game;
-  assert.equal(await page.evaluate(()=>__game.audio().ready),false,'audio must await a real gesture');
+  assert.equal(await page.evaluate(()=>window.__game?.audio().ready??false),false,'audio must await a real gesture');
   await page.evaluate(()=>{
     const Audio=window.AudioContext||window.webkitAudioContext;
     const original=Audio.prototype.createGain,nodes=[];
@@ -135,6 +135,17 @@ export async function auditNativeAudio(game,{failSamples=false,failCrowd=false}=
   assert(report.samples.fall.some(sample=>sample.audio.peak>.002),'the actual fall reaction has no native audio output');
   await game.click('#pauseBtn');await game.advance(1);await page.waitForTimeout(450);
   report.settled=await read();assert.equal(report.settled.audio.foley.voices,0);assertSilent(report.settled,'final pause');
+  // HOME must silence the buses itself: the engine has no menu frame anymore.
+  // Keep native rAF controlled and do not advance between PAUSE and HOME, so a
+  // previous paused frame cannot accidentally perform the required cleanup.
+  await game.click('#resumeBtn');await game.advance(2);
+  report.samples.beforeHome=await windowSamples(6);report.beforeHome=report.samples.beforeHome.at(-1);
+  assert(report.beforeHome.audio.windGain>.0005,'HOME silence must begin with actual active wind');
+  await game.click('#pauseBtn');await game.click('#pauseMenuBtn');
+  const frozen=await page.evaluate(()=>__game.loop());await page.waitForTimeout(500);
+  report.home=await read();assert.equal(report.home.mode,'menu');assertSilent(report.home,'HOME without a menu frame');
+  assert(report.home.buses[1]<.0003,'HOME left the actual music bus audible');
+  assert.deepEqual(await page.evaluate(()=>__game.loop()),frozen,'HOME needed another engine frame to silence audio');
   await page.evaluate(()=>{const probe=__audioParamProbe;probe.analyser.disconnect(probe.tap);probe.tap.disconnect();probe.tap.port.close();});
   assert.deepEqual(game.errors,[]);report.status='PASS';return report;
 }

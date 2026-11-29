@@ -181,9 +181,32 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 @media(min-width:1001px) and (min-height:501px) and (max-height:680px){#settingsBtn{right:max(8px,calc(clamp(30px,5.4vw,88px) - 54px),var(--ui-safe-right))}}
 @media(min-width:601px) and (max-width:1000px) and (min-height:501px) and (orientation:landscape){.menuBottom .pick{height:min(256px,calc(100dvh - 330px))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* A decoded still is the whole welcome scene. Only these four composited
+   bird silhouettes animate; no scene canvas or game frame is needed here. */
+#welcomeBackdrop{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:#24384c}
+#welcomeBackdrop picture,#welcomeBackdrop img{display:block;width:100%;height:100%}
+#welcomeBackdrop img{object-fit:cover;object-position:50% 50%}
+#welcomeBackdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#10213208 12%,#091b3210 54%,#09162355)}
+#app{visibility:hidden}body.in-game #app{visibility:visible}body.in-game #welcomeBackdrop{display:none}
+.welcome-bird{position:absolute;left:-12%;top:var(--bird-top);width:var(--bird-size);height:24px;color:#283948;opacity:var(--bird-opacity);animation:coastal-cross var(--bird-duration) linear infinite;animation-delay:var(--bird-delay);will-change:transform}
+.welcome-bird svg{width:100%;height:100%;overflow:visible;animation:coastal-wings 1.45s ease-in-out infinite alternate;transform-origin:50% 65%}
+@keyframes coastal-cross{0%{transform:translate3d(0,0,0)}40%{transform:translate3d(48vw,-10px,0)}100%{transform:translate3d(125vw,7px,0)}}
+@keyframes coastal-wings{0%,45%{transform:scaleY(.64) rotate(-3deg)}100%{transform:scaleY(1) rotate(3deg)}}
+html[data-page-hidden='true'] .welcome-bird,html[data-page-hidden='true'] .welcome-bird svg{animation-play-state:paused}
+#sceneStatus{font-size:12px;letter-spacing:.3px;text-align:center;margin-top:10px;color:#fff4e7}#sceneStatus:empty{display:none}
+@media(prefers-reduced-motion:reduce){.welcome-bird{left:var(--bird-rest);animation:none}.welcome-bird svg{animation:none}}
 </style>
 </head>
 <body>
+<div id="welcomeBackdrop" aria-hidden="true">
+  <picture><source media="(orientation: portrait)" srcset="./assets/welcome/coast-portrait.webp"><img src="./assets/welcome/coast-landscape.webp" width="1600" height="900" alt="" decoding="async" fetchpriority="high"></picture>
+  <span class="welcome-bird" style="--bird-top:20%;--bird-size:37px;--bird-opacity:.82;--bird-duration:31s;--bird-delay:-11s;--bird-rest:35%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
+  <span class="welcome-bird" style="--bird-top:17%;--bird-size:23px;--bird-opacity:.63;--bird-duration:37s;--bird-delay:-17s;--bird-rest:46%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
+  <span class="welcome-bird" style="--bird-top:25%;--bird-size:19px;--bird-opacity:.52;--bird-duration:41s;--bird-delay:-25s;--bird-rest:64%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
+  <span class="welcome-bird" style="--bird-top:13%;--bird-size:14px;--bird-opacity:.46;--bird-duration:44s;--bird-delay:-5s;--bird-rest:19%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
+</div>
+
 <div id="app" tabindex="-1" aria-label="Trapeze game"></div>
 <div id="hud"><div class="hud-main"><div id="score" aria-label="Banked score">0</div><div id="lives" role="img" aria-label="3 lives">●●●</div></div><div class="hud-sub"><span id="runProgress" aria-label="Show progress">0 / 10</span><span id="pendingScore"></span></div><div id="trickFeed" aria-live="off"></div></div>
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -216,8 +239,9 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
       <button class="show-choice selected" data-show="marina" aria-pressed="true"><span>MARINA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
       <button class="show-choice" data-show="airshow" aria-pressed="false"><span>AIRSHOW</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
       <button class="show-choice" data-show="regatta" aria-pressed="false"><span>REGATTA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
-    </div><p id="showGoalBrief">10 catches · Land 2 styles · Bank 2 rings</p></div>
+    </div><p id="showGoalBrief">20 catches · Land 2 styles · Bank 2 rings</p></div>
     <button id="playBtn" class="btn">PLAY<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 1 11 7-11 7Z"/></svg></button>
+    <p id="sceneStatus" role="status" aria-live="polite"></p>
     <p class="control-brief">HOLD &amp; RELEASE <span>·</span> <span id="flowBrief">FLOW / OPEN</span></p>
   </div>
 </main>

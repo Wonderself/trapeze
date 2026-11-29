@@ -1,6 +1,7 @@
+import {finishConstruction,finishConstructionAsync} from './construction-steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createCoastalCity } from './coastal-city.js';
+import { createCoastalCitySteps } from './coastal-city.js';
 import { createCoastalFlock, createLagoonTraffic } from './living-coast.js';
 import { createCoastalSurprises } from './coastal-surprises.js';
 import {createCoastInteractions} from './coast-interactions.js';
@@ -8,7 +9,7 @@ import {createCoastalDetails} from './coastal-details.js';
 import { coastalReflectionGLSL } from './coastal-reflection.js';
 import {coastalSurface,physicalSurfaceUV,coastalSurfacesReady} from './cinematic-materials.js';
 import {createCinematicYacht} from './cinematic-yacht.js';
-import {createWorldLandscape} from './world-landscape.js';
+import {createWorldLandscapeSteps} from './world-landscape.js';
 
 const SEA_Y = -8.35;
 const QUAY_Y = -7.95;
@@ -356,22 +357,24 @@ function makePier(group, x, z, w, d, y, deckMat, pilingMat) {
   return deck;
 }
 
-export function createWorld(scene, segs) {
+export function createWorld(scene,segs){return finishConstruction(createWorldSteps(scene,segs));}
+export function createWorldAsync(scene,segs,options){return finishConstructionAsync(createWorldSteps(scene,segs),options);}
+export function* createWorldSteps(scene, segs) {
   const group = new THREE.Group(); group.name = 'coastalWorld'; scene.add(group);
   // The portrait camera looks back along X. Its visible coast must continue
   // behind the first launch, rather than expose the rectangular terrain edge.
   const courseStart=Math.min(...segs.map(seg=>seg.x0)),courseEnd=Math.max(...segs.map(seg=>seg.x1));
   const x0 = courseStart - 165, x1 = courseEnd + 100;
-  const deckTexture = surfaceTexture('deck'); deckTexture.repeat.set(2, 6);
-  const stoneTexture = surfaceTexture('stone'); stoneTexture.repeat.set(1, 1);
   const sandTexture = surfaceTexture('sand'); sandTexture.repeat.set(1, 1);
   const grassTexture = surfaceTexture('grass'); grassTexture.repeat.set(1, 1);
+  yield 'world-textures';
   const deckMat = new THREE.MeshStandardMaterial({color:0xe3ceae,roughness:.85,metalness:0,...coastalSurface('timber')});
   const stoneMat = new THREE.MeshStandardMaterial({color:0xb8b6aa,roughness:.88,side:THREE.DoubleSide,...coastalSurface('stone')});
   const sandMat = new THREE.MeshStandardMaterial({ map: sandTexture, color: 0xf2ddb1, roughness: 1, side: THREE.DoubleSide, ...materialRelief(sandTexture, 'sand') });
   const pilingMat = new THREE.MeshStandardMaterial({ color: 0x576b68, roughness: .8 });
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xc4d2cc, roughness: .34, metalness: .65 });
   const { ocean, material: waterMat } = makeOcean(x0, x1); group.add(ocean);
+  yield 'world-ocean';
 
   const backEdge = x => -23.6 - Math.sin(x * .027) * .6 - Math.sin(x * .069 + .4) * .35;
   const frontEdge = x => 18 + Math.sin(x * .022 + .3) * 2.8;
@@ -383,6 +386,7 @@ export function createWorld(scene, segs) {
   );
   coastalGardens.receiveShadow = true;
   group.add(coastalGardens, coastalPlanting(x0, x1));
+  yield 'world-gardens';
 
   // The pale stone waterfront and its teak edge define a single continuous route.
   const promenade = new THREE.Mesh(physicalSurfaceUV(new THREE.BoxGeometry(x1 - x0, .4, 5),1.5), deckMat);
@@ -393,19 +397,24 @@ export function createWorld(scene, segs) {
   const pierGroup = new THREE.Group(); pierGroup.name = 'marina'; group.add(pierGroup);
   const boats = [];
   const yachtPrototype=createYacht();
+  yield 'world-yacht';
   const moorings=[-95,-56,-12,...Array.from({length:Math.ceil((courseEnd-18)/38)},(_,i)=>18+i*38)];
   for (const [i, x] of moorings.entries()) {
     makePier(pierGroup, x, -20.2, 1.55, 11, QUAY_Y + .2, deckMat, pilingMat);
     const yacht = i===0?yachtPrototype:yachtPrototype.clone(true); yacht.position.set(x + 3.8, SEA_Y + .06, -18.2 - i % 2 * 1.0);
     yacht.rotation.y = Math.PI * (.93+.035*(i%4)); yacht.scale.setScalar(.66+.10*(i%3));
     pierGroup.add(yacht); boats.push({ group: yacht, y: yacht.position.y, phase: i * 1.7, transit: i===2||i===7 });
+    yield 'world-moorings';
   }
   const fleet = instanceFleet(group, boats);
   const navigation = createLagoonTraffic(courseStart, courseEnd, SEA_Y);
   const flock = createCoastalFlock(group, courseStart, courseEnd);
+  yield 'world-birds';
   const surprises = createCoastalSurprises(group,segs,SEA_Y);
+  yield 'world-surprises';
   const interactions=createCoastInteractions();
   const details=createCoastalDetails(group,segs,SEA_Y);
+  yield 'world-details';
   let lifeTime = 0;
   let programme=null,finalePending=false,finaleAt=-Infinity,celebrating=false;
   // The physical routes keep their real coastal coordinates. Selecting a show
@@ -457,14 +466,15 @@ export function createWorld(scene, segs) {
 
   const marinaBatches = mergeStaticParts(pierGroup);
   const platformBatches = mergeStaticParts(platform);
-  const city = createCoastalCity(group, segs);
+  yield 'world-piers';
+  const city = yield* createCoastalCitySteps(group, segs);
   // The city authors its promenade at z=-18.8: the six-metre setback
   // aligns it with the real rear walk. An older second translation left
   // an empty eighteen-metre apron between the quay and every address.
   city.group.position.z = -6;
   let palmMaterial=null;
   city.group.traverse(object=>{if(object.isMesh){const materials=Array.isArray(object.material)?object.material:[object.material];for(const material of materials)if(material.userData.palmTime)palmMaterial=material;}});
-  const landscape=createWorldLandscape(group,segs,{seaY:SEA_Y,quayY:QUAY_Y,palmMaterial,materials:{stone:stoneMat,grass:coastalGardens.material,wood:deckMat,metal:metalMat,
+  const landscape=yield* createWorldLandscapeSteps(group,segs,{seaY:SEA_Y,quayY:QUAY_Y,palmMaterial,materials:{stone:stoneMat,grass:coastalGardens.material,wood:deckMat,metal:metalMat,
     stucco:new THREE.MeshStandardMaterial({roughness:.9,...coastalSurface('stucco')})}});
   let focusX = MENU_PLATFORM.x;
   function update(t,context={}) {

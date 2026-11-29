@@ -1,3 +1,4 @@
+import {finishConstruction} from './construction-steps.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {physicalSurfaceUV} from './cinematic-materials.js';
@@ -58,23 +59,26 @@ function batches(parent,name){
     }
     if(!parts.has(material))parts.set(material,[]);parts.get(material).push(geometry);
   }
-  function finish(){
+  function* finishSteps(){
     for(const [material,geometries]of parts){
       const geometry=mergeGeometries(geometries,false);
       if(!geometry)throw Error('Landscape geometry layout mismatch');
       geometry.computeBoundingBox();geometry.computeBoundingSphere();
       const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.name=`${name}-${material.name}`;group.add(mesh);
       geometries.forEach(geometry=>geometry.dispose());
+      yield 'landscape-batch';
     }
     parts.clear();return group;
   }
-  return{add,finish,group};
+  const finish=()=>finishConstruction(finishSteps());
+  return{add,finish,finishSteps,group};
 }
 
 // Static landscape is partitioned into coast-sized chunks so the renderer can
 // cull behind-camera terrain without losing the distant, continuous skyline.
 // All textures and the wind-driven palm material are shared with the city.
-export function createWorldLandscape(parent,segs,{seaY=-8.35,quayY=-7.95,materials={},palmMaterial=null}={}){
+export function createWorldLandscape(...args){return finishConstruction(createWorldLandscapeSteps(...args));}
+export function* createWorldLandscapeSteps(parent,segs,{seaY=-8.35,quayY=-7.95,materials={},palmMaterial=null}={}){
   if(!segs?.length||segs.some(s=>!Number.isFinite(s.x0)||!Number.isFinite(s.x1)||s.x1<=s.x0))throw Error('Landscape requires finite coastal extents');
   const group=new THREE.Group();group.name='sculpted-coastal-landscape';parent.add(group);
   const material=(source,name,colour)=>{
@@ -101,7 +105,7 @@ export function createWorldLandscape(parent,segs,{seaY=-8.35,quayY=-7.95,materia
     if(palmMaterial){const geometry=createPalmFronds(crown,random);palms.push({geometry,zone:batch.group});}
     else for(let n=0;n<7;n++)batch.add(sphere,plants,[x+Math.sin(n*2.4),crown.y,z+Math.cos(n*2.4)],[1.5,.20,.6],'#657d4b',new THREE.Euler(0,n*2.4,.15));
   }
-  segs.forEach((seg,index)=>{
+  for(const [index,seg]of segs.entries()){
     const random=seeded(9719+index*127),length=seg.x1-seg.x0,center=(seg.x0+seg.x1)/2;
     const batch=batches(group,`coastal-vista-${index}`),near=batches(group,`coastal-park-${index}`);
     const nearStart=index===0?seg.x0-180:seg.x0,nearLength=seg.x1-nearStart,groves=Math.ceil(nearLength/28);
@@ -112,6 +116,7 @@ export function createWorldLandscape(parent,segs,{seaY=-8.35,quayY=-7.95,materia
       const mound={x,z,width:24+random()*10,depth:17+random()*8,height:1.3+random()*1.2,seed:index*17+n,seaY};
       island(near,{...mound,park:true});
       tree(near,x-3,z-1,2.5+random()*1.1,coastalLandformHeight(mound,x-3,z-1));if(n%2===0)tree(near,x+3,z+2,2.7+random()*1.1,coastalLandformHeight(mound,x+3,z+2));
+      yield 'landscape-grove';
     }
     // Separate capes have coves between them; their real ridgelines sit behind
     // the town rather than forming an opaque backdrop wall at the quay.
@@ -151,17 +156,18 @@ export function createWorldLandscape(parent,segs,{seaY=-8.35,quayY=-7.95,materia
       for(let k=0;k<5;k++)near.add(sphere,land,[x+(random()-.5)*.5,seaY+.15+random()*.2,-25.3+k*.72],[.65+random()*.35,.35+random()*.25,.65],'#9a9c89');
       for(let step=0;step<3;step++)near.add(box,land,[x+2.8,quayY-.13-step*.16,-24.2+step*.44],[2.2,.24,.62],'#b5b5a1');
     }
-    const finished=batch.finish();zones.push({group:finished,near:near.finish(),nearStart,x0:seg.x0,x1:seg.x1,center,palms:null});
-  });
+    const finished=yield* batch.finishSteps(),nearFinished=yield* near.finishSteps();zones.push({group:finished,near:nearFinished,nearStart,x0:seg.x0,x1:seg.x1,center,palms:null});
+    yield 'landscape-zone';
+  }
   const horizon=batches(group,'distant-tropical-headlands');
   const first=segs[0].x0-550,last=segs.at(-1).x1+150;
   for(let x=first,index=0;x<last+160;x+=145,index++)island(horizon,{x,z:-343-(index%2)*38,width:235,depth:100,height:24+(index%3)*4,seed:143+index,far:true});
-  horizon.finish();
+  yield* horizon.finishSteps();
   if(palms.length){
     for(const zone of zones){
       const parts=palms.filter(palm=>palm.zone===zone.group).map(palm=>palm.geometry);
       const geometry=mergeGeometries(parts,false);geometry.computeBoundingSphere();
-      const mesh=new THREE.Mesh(geometry,palmMaterial);mesh.name='landscape-wind-palms';zone.group.add(mesh);zone.palms=mesh;parts.forEach(g=>g.dispose());
+      const mesh=new THREE.Mesh(geometry,palmMaterial);mesh.name='landscape-wind-palms';zone.group.add(mesh);zone.palms=mesh;parts.forEach(g=>g.dispose());yield 'landscape-palms';
     }
   }
   sphere.dispose();cylinder.dispose();box.dispose();

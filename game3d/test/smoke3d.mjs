@@ -47,7 +47,8 @@ try{
    // Reload real browser storage; no simulated save object or replacement of
    // localStorage. Loaded medals must be present on the next initial menu.
    const before=await game.read(),progress=before.progress;
-   const after=await game.reload();assert.deepEqual(after.progress.shows,progress.shows,'show progress did not survive reload');assert.deepEqual(await game.legacy(),original);
+   await game.reload();assert.equal((await game.menuState()).enginePresent,false,'reload imported the engine before Play');assert.deepEqual(await game.legacy(),original);
+   await game.start('marina');const after=await game.read();assert.deepEqual(after.progress.shows,progress.shows,'show progress did not survive reload and native Play');await game.menu();
    const ratings=await game.page.locator('#showChoices .show-rating').allTextContents();assert(ratings.some(text=>text.includes('★')),'loaded progress is absent from the initial menu');
    results.storage={reload:true,legacyUnchanged:true,ratings};assert.equal(game.errors.length,0,game.errors.join('\n'));
   }finally{await game.context.close();}
@@ -81,7 +82,7 @@ try{
   const manual=await game.launch(.02),manualSamples=[...manual.trace,manual.flight,...await game.advance(180,'age',.08)];manualSamples.push(await game.figure('tuck'));manualSamples.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
   const beforeOpen=await game.read();assert(beforeOpen.duration-beforeOpen.age>=.45);const opened=await game.openBody();assert.equal(opened.routine.figure.pitch,beforeOpen.routine.figure.pitch);assert.equal(opened.routine.figure.twist,beforeOpen.routine.figure.twist);assert(distance(opened.position,beforeOpen.position)<1e-10,'manual OPEN moved COM');manualSamples.push(opened,...await game.advance(360,'land'));
   const manualCatch=await game.read();healthyCatch(manual.before,manualCatch,'manual safe OPEN');validatePhysical(manualSamples,'manual safe OPEN');assert(manualCatch.show.lastBank.figures.includes('tuck'));
-  await game.menu();await game.reload();assert.equal(await game.page.evaluate(()=>__game.routine().autoOpen),false,'manual setting failed to survive reload');assert.deepEqual(await game.legacy(),LEGACY_RECORDS);
+  await game.menu();await game.reload();assert.equal((await game.menuState()).autoOpenPreference,false,'manual setting failed to survive reload in the shell');await game.start('marina');assert.equal((await game.read()).routine.autoOpen,false,'the reloaded manual preference did not reach the real game');assert.deepEqual(await game.legacy(),LEGACY_RECORDS);
   results.risk={status:'PASS',pendingLost:true,scorePreserved:baseline,firstRescueFree:true,secondCostsLife:true,pausedChargeCancelled:true};suite.report.runs.push(results.risk);
   assert.equal(game.errors.length,0,game.errors.join('\n'));
  }finally{await game.context.close();}
@@ -99,7 +100,9 @@ try{
   const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v3')),previous:localStorage.getItem('ts3d_show_daily_v1'),previousLong:localStorage.getItem('ts3d_show_daily_v2'),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
   assert.equal(saved.short.version,3);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);assert.equal(saved.previous,previousShort);assert.equal(saved.previousLong,previousLong);
   await dailyGame.menu();const label=await dailyGame.page.locator('#dailyBtn').getAttribute('aria-label');assert(label.includes('MARINA')&&label.includes(String(final.score.toLocaleString('en'))),'Daily menu did not reflect the selected show and newly saved best');
-  await dailyGame.reload();
+  await dailyGame.reload();assert.equal((await dailyGame.menuState()).enginePresent,false,'Daily reload eagerly imported the engine');
+  assert((await dailyGame.menuState()).dailyLabel.includes(String(final.score.toLocaleString('en'))),'reloaded shell omitted the Daily best');
+  await dailyGame.click('#settingsBtn');await dailyGame.click('#dailyBtn');
   assert.equal(await dailyGame.page.evaluate(()=>__game.daily().best),final.score,'Daily best was not reloaded');assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_daily')),legacyDaily);
   assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_show_daily_v1')),previousShort);assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_show_daily_v2')),previousLong);
   results.daily={status:'PASS',show:'marina',seed:started.seed,score:final.score,legacyUnchanged:true,reload:true,label};suite.report.runs.push(results.daily);assert.equal(dailyGame.errors.length,0,dailyGame.errors.join('\n'));

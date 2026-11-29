@@ -1,6 +1,85 @@
 # Audit de Trapeze Stars
 
-## État courant — 29 novembre 2026, timing réel et parcours doublés
+## Direction active — accueil fixe et moteur après PLAY
+
+L'implémentation est gelée. Les validations locales P1/P2 sont détaillées
+ci-dessous ; elles restent distinctes de la publication canonique, conditionnée
+aux trois jobs QA, au déploiement et aux empreintes publiques identiques.
+L'état courant est celui du [workflow de livraison](https://github.com/Wonderself/trapeze/actions/workflows/deploy-pages.yml)
+et du badge du README, sans nouveau statut publié déclaré dans cette note.
+
+La nouvelle demande remplace le fond WebGL animé de l'accueil par une image
+fixe portrait/paysage et de légers oiseaux. Le shell garde photos, personnages,
+spectacles, réglages et commandes accessibles ; moteur, scène, personnages,
+matériaux, HDR et audio attendent une intention PLAY ou Daily. Le retour HOME
+arrête la boucle 3D. Les corrections de corps naturel et de latence se jugent
+sur des séquences et mesures de la nouvelle copie, sans revendiquer un niveau
+GTA VI ni des performances d'un téléphone physique.
+
+La stratégie hors ligne a deux étapes. Le manifeste v2 contient l'inventaire
+complet et le sous-ensemble `welcome`. Le worker installe seulement l'accueil ;
+PLAY déclenche un warmup complet en arrière-plan, avec déduplication, reprise
+et accusé de fin. Une installation froide peut rouvrir son accueil hors ligne,
+mais le jeu hors ligne exige ce téléchargement volontaire terminé. Les anciens
+caches ne sont retirés qu'après sa réussite ; le repli de navigation ne sert
+pas l'ancien HTML à la place du nouvel accueil. Les queries de build des dix
+atlas et les empreintes publiques restent vérifiées.
+
+**Preuves du prototype P1, non d'une publication finale :** cinq tests purs de
+publication/manifeste/worker/client passent. Ils couvrent l'accueil sans moteur,
+un warmup incomplet puis repris, la conservation et le retrait des anciens
+caches, le HTML hors ligne de la bonne release et un unique message adressé
+au worker du bon build après intention de jouer.
+
+L'artefact `trapeze-light-provisional-1` (entrée `index-C4Q06Aru.js`,
+SHA-256 `01389d2463ceddf247993aac63fe440af9df96d2304c59bc4e6c0ec949f29297`)
+a passé la recette native du démarrage : zéro contexte/tentative WebGL et zéro
+requête de moteur/données 3D avant PLAY, menu utilisable sans moteur, dernière
+intention conservée, HTTP 503 réel puis RETRY et arrêt de la boucle au retour
+HOME avec frames/renders stables. Le JavaScript effectivement chargé avant
+PLAY est de **46 889 octets**, **18 224 octets gzip** calculés localement sur
+ce fichier. Cette preuve ne mesure ni les FPS d'un téléphone, ni les octets
+transférés avec la compression d'un hébergeur, ni un délai garanti après PLAY.
+Le test retarde volontairement certaines réponses pour vérifier les courses
+entre intentions ; ses temps globaux ne constituent pas un benchmark normal.
+
+La recette native PWA du même P1 passe : **15 ressources d'accueil** se
+rechargent hors connexion avec leurs empreintes exactes, aucun moteur n'est
+récupéré avant PLAY, puis warmup volontaire et accusé de fin. Une mise à jour
+sous ancien worker contourne les atlas empoisonnés ; le premier lancement de
+Claire hors ligne utilise ses cinq cartes réelles. Les dix ressources du dossier `assets`
+(chunks, photos, fonds/provenance), six Foley et trois sons de public avec
+leur provenance sont récupérables avec les bons SHA. Les installations 2D/3D,
+les scores et les caches d'autres applications sont préservés.
+
+La copie P2 ajoute une politique de photos bornée (première/meilleure/finale,
+au plus trois), PBO/fence puis lecture et encodage différés, annulation HOME ou
+nouveau run, arrêt audio HOME explicite, retrait de deux Canvas inutilisés et
+bras/poignets/manches repris. La logique locale couvre 1 388 prises ; 70 tests
+de rig/rendu, 25 de chorégraphie, 13 d'événements et cinq de publication passent.
+La mesure native P2 de lecture photo passe sur `index-D9-CuiMK.js` : vrai PNG
+585 × 1266, 929 647 octets, lisible et à l'endroit, sans erreur ni repli Canvas.
+Dans SwiftShader local, le coût immédiat passe de toBlob P1 1 089,7 ms à
+enqueue PBO P2 5,8 ms. Restent 1 371,3 ms d'attente GPU par timers (55 polls,
+0,5 ms CPU cumulé), une lecture CPU différée de 37,6 ms, 0,7 ms de retournement
+et 48 ms d'encodage asynchrone inclus ; total 1 464,1 ms. Le coût est déplacé,
+pas supprimé. Un PBO réutilisé et une fence libérée sont observés ; l'annulation
+reste une preuve CPU distincte. Aucune mesure de téléphone physique ni promesse
+« zéro stall ». Voir la [note courte](docs/LIGHT-NATURAL-2026-11-29.md).
+
+Les preuves P1 ne certifient pas à elles seules les corrections P2. Les vidéos
+de corps et les validations P2 ci-dessus les complètent ; les trois jobs
+indépendants et la comparaison publique exacte restent le contrat de livraison.
+
+**Dernière livraison vérifiée avant cette demande :** `7accb4c`,
+[CI 46298711241](https://github.com/Wonderself/trapeze/actions/runs/46298711241)
+SUCCESS. Les trois jobs ont comparé les mêmes 70 fichiers puis GitHub Pages et
+le contrôle public exact ont passé (61 assets, huit routes et 404). Les six
+spectacles ont reçu 168 transferts, puis Daily 20 ; commandes, risques, audio,
+archives, PWA et migration des installations passent sur cette copie. Cette
+preuve reste historique tant que la nouvelle direction n'a pas sa propre recette.
+
+## Base précédente — 29 novembre 2026, timing réel et parcours doublés
 
 La demande suivante remplace les sauts réussis à tout instant par un vrai risque
 de départ. JUMP garde sa charge de 0,28 s ; **relâcher décide immédiatement**,

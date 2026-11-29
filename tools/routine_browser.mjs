@@ -19,6 +19,26 @@ export const TAP_HOLD=.02,CHARGED_HOLD=.28;
 // scene-ready flags. Missing flags must not silently pass on a new build.
 const LEGACY_ASSET_BUNDLES=new Set(['ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea']);
 const EAGER_MENU_BUNDLES=new Set([...LEGACY_ASSET_BUNDLES,'f96fbe81e756a6da3ee89d6a8a57a249f7a7dde204b332553500da5069c8b8f6']);
+// Explicit historical comparisons may render a world on their initial menu.
+// Unknown/new builds must satisfy the deferred-engine shell contract.
+const SCENE_MENU_BASELINES=new Set([...EAGER_MENU_BUNDLES,'f1365afe6491743918525bd81ff6492cfb9c4e22934da8999b6c9b7fb76817e4']);
+export const isSceneMenuBaseline=sha=>SCENE_MENU_BASELINES.has(sha);
+export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three)(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr(?:$|\?)/.test(new URL(url,'http://local').pathname);
+// This observes the real lightweight UI bridge/DOM, never an emulated __game.
+export function readMenuState(){
+  const shell=window.__menuShell?.snapshot?.();
+  return{kind:'menu-shell',mode:document.getElementById('menu')?.classList.contains('hidden')?'hidden':'menu',enginePresent:!!window.__game,
+    shell:shell||null,phase:document.documentElement.dataset.sceneBoot,menuShell:document.documentElement.dataset.menuShell,
+    character:document.querySelector('.pick[aria-pressed="true"]')?.dataset.char,
+    showId:document.querySelector('#showChoices [aria-pressed="true"]')?.dataset.show,
+    autoOpenPreference:document.getElementById('autoOpenBtn')?.getAttribute('aria-pressed')==='true',
+    ratings:[...document.querySelectorAll('#showChoices .show-rating')].map(e=>e.textContent),
+    dailyLabel:document.getElementById('dailyBtn')?.getAttribute('aria-label')};
+}
+export async function waitForMenuShell(page,{timeout=60000}={}){
+  await page.waitForFunction(()=>document.documentElement.dataset.menuShell==='ready'&&!!window.__menuShell&&document.fonts.status==='loaded'&&document.documentElement.dataset.portraits==='ready'&&!document.getElementById('playBtn')?.disabled,null,{timeout,polling:20});
+  const menu=await page.evaluate(readMenuState);assert.equal(menu.mode,'menu');verifyMenuPortraits(await page.evaluate(readMenuPortraits));return menu;
+}
 // Static-photo identity is separate from runtime material readiness. None of
 // these observations creates a rig, loads an atlas or opens a WebGL context.
 export function readMenuPortraits(){
@@ -64,13 +84,19 @@ export function verifyRuntimeCharacter(runtime,character){
   for(const p of runtime.paths)assert(runtime.dimensions[p]?.every(n=>n>1),`${p} is a fallback pixel instead of the decoded native map`);
   return runtime;
 }
-export async function waitForNativePlay(page,{tick='__routineTick()',character,timeout=60000}={}){
+export async function waitForNativePlay(page,{tick='__routineTick()',character,timeout=60000,disableRender=false}={}){
   // Awaiting whenReady directly would deadlock an async builder that yields to
   // the controlled rAF. Observe its promise while pumping the actual callbacks.
-  await page.evaluate(()=>{window.__qaPlayReady={done:false,error:null};Promise.resolve(__game.whenReady?.()).then(()=>{__qaPlayReady.done=true;},e=>{__qaPlayReady.error=e?.stack||String(e);});});
+  await page.evaluate(()=>{window.__qaPlayReady={observed:false,done:false,error:null};});
   const deadline=Date.now()+timeout;let state;
   do{
-    state=await page.evaluate(()=>({mode:__game.state().mode,ready:window.__qaPlayReady,boot:__game.boot?.()}));
+    state=await page.evaluate(disableRender=>{
+      const game=window.__game,ready=window.__qaPlayReady;
+      if(game&&!ready.observed){ready.observed=true;Promise.resolve(game.whenReady?.()).then(()=>{ready.done=true;},e=>{ready.error=e?.stack||String(e);});}
+      if(game&&disableRender)game.setRender(false);
+      return{mode:game?.state().mode,ready,boot:game?.boot?.(),shellError:window.__menuShell?.snapshot?.().error};
+    },disableRender);
+    assert(!state.shellError,`engine import failed: ${JSON.stringify(state.shellError)}`);
     assert(!state.ready.error&&!state.boot?.error,`pending Play failed: ${state.ready.error||state.boot?.error}`);
     if(state.mode==='playing'&&state.ready.done){
       const runtime=await page.evaluate(readRuntimeCharacter),chosen=character||runtime?.character;
@@ -93,7 +119,7 @@ export async function savePortraitEvidence(page,out){
   for(const p of portraits)await page.locator(`img[data-portrait="${p.character}"]`).screenshot({path:path.join(out,`portrait-${p.character}.png`)});
   return portraits;
 }
-export function verifyRenderPipeline(pipeline){
+export function verifyRenderPipeline(pipeline,{quality=null}={}){
   assert(pipeline,'real renderer must expose its post-processing configuration');
   assert.deepEqual(pipeline.passOrder,['RenderPass','UnrealBloomPass','CoastalGrade','OutputPass','FXAA']);
   assert.equal(pipeline.targets.length,13);
@@ -102,6 +128,13 @@ export function verifyRenderPipeline(pipeline){
   assert(pipeline.targets.every(target=>target.width>0&&target.height>0&&Number.isFinite(target.estimatedColorTextureBytes)));
   assert.equal(pipeline.estimatedColorTextureBytes,pipeline.targets.reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0));
   if(pipeline.active){assert(pipeline.enabledPasses.includes('OutputPass'),'the active pipeline bypassed its output conversion');if(pipeline.enabledPasses.includes('FXAA'))assert(pipeline.enabledPasses.indexOf('OutputPass')<pipeline.enabledPasses.indexOf('FXAA'),'FXAA ran before display-space conversion');}
+  if(quality){
+    assert(['low','balanced','high'].includes(quality.preset),'renderer did not expose its actual quality preset');
+    assert.equal(quality.bloom,quality.preset==='high','bloom did not follow the selected quality preset');
+    if(pipeline.active)assert.equal(pipeline.enabledPasses.includes('UnrealBloomPass'),quality.bloom,'actual bloom pass differs from the reported preset');
+    assert.equal(pipeline.estimatedActiveColorTextureBytes,pipeline.targets.filter(target=>target.active).reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0));
+    assert(pipeline.targets.filter(target=>target.role==='bloom').every(target=>target.active===(pipeline.active&&quality.bloom)),'inactive quality retained active bloom targets');
+  }
   return pipeline;
 }
 export function verifyShowProgramme(snapshot){
@@ -176,12 +209,13 @@ export async function createRoutineSuite(siteArg,outArg,name){
   await mkdir(out,{recursive:true});const html=await readFile(path.join(site,'index.html'),'utf8');
   const bundle=html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];assert(bundle,'immutable built entry required');
   const photoManifest=await readFile(path.join(site,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
+  const precache=await readFile(path.join(site,'precache-assets.json'),'utf8').then(JSON.parse).catch(()=>null);
   const report={name,definition:'Native inputs: skilled departures use the same public launch gauge as the player; raw timing-risk scenarios never wait for it. Fixed60Hz simulation is not hardware FPS or a human playtest. Geometry is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
   const started=Date.now(),server=await startStaticServer(site);let browser;
   try{browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});}
   catch(error){await server.close();throw error;}
-  async function open(character='marc',touch=true,{fullfx=false,landscape=false,viewport=null,initialStorage={}}={}){
-    const context=await browser.newContext({viewport:viewport||(landscape?{width:844,height:390}:touch?{width:390,height:844}:{width:1280,height:800}),hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
+  async function open(character='marc',touch=true,{fullfx=false,landscape=false,viewport=null,deviceScaleFactor=1,initialStorage={}}={}){
+    const context=await browser.newContext({viewport:viewport||(landscape?{width:844,height:390}:touch?{width:390,height:844}:{width:1280,height:800}),deviceScaleFactor,hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
     await context.addInitScript(legacy=>{
       // Seed a fresh scenario once. Reloads must preserve real app writes so
       // storage-recovery and persistence checks cannot be reset by the harness.
@@ -189,6 +223,12 @@ export async function createRoutineSuite(siteArg,outArg,name){
         for(const[k,v]of Object.entries(legacy)){if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}
         sessionStorage.setItem('__routineStorageSeeded','1');
       }
+      const originalGetContext=HTMLCanvasElement.prototype.getContext,observedContexts=new WeakSet();
+      window.__routineGL={attempts:0,contexts:0};
+      HTMLCanvasElement.prototype.getContext=function(type,...args){
+        const gl=/^(webgl2?|experimental-webgl)$/.test(type);if(gl)__routineGL.attempts++;
+        const result=originalGetContext.call(this,type,...args);if(gl&&result&&!observedContexts.has(result)){observedContexts.add(result);__routineGL.contexts++;}return result;
+      };
       let now=0,id=0;const callbacks=new Map();
       requestAnimationFrame=fn=>{callbacks.set(++id,fn);return id;};cancelAnimationFrame=key=>callbacks.delete(key);
       window.__routineFrame=0;window.__routineInputs=[];let lastCaptureToken='',lastCaptureGap=null;
@@ -217,11 +257,12 @@ export async function createRoutineSuite(siteArg,outArg,name){
         if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat,ctrl:!!event.ctrlKey,meta:!!event.metaKey,alt:!!event.altKey,trusted:event.isTrusted});
       },true);
     },{...LEGACY_RECORDS,...initialStorage});
-    const page=await context.newPage(),errors=[],loadedAssets=new Set();
+    const page=await context.newPage(),errors=[],loadedAssets=new Set(),requestedAssets=new Set();
+    page.on('request',request=>requestedAssets.add(new URL(request.url()).pathname));
     page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'||/THREE\.WebGLProgram|Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION|Coastal facade fallback/i.test(message.text()))errors.push(message.text());});
     page.on('response',response=>{const url=response.url();if(response.status()>=400)errors.push(`HTTP ${response.status()}: ${url}`);else if(response.ok())loadedAssets.add(new URL(url).pathname);});
     page.on('requestfailed',request=>{const reason=request.failure()?.errorText||'request failed';if(reason!=='net::ERR_ABORTED')errors.push(`${reason}: ${request.url()}`);});
-    async function waitReady(){
+    async function waitLegacyMenu(){
       await page.waitForFunction(()=>!!window.__game,null,{polling:20});
       await page.evaluate(()=>{__game.skipIntro();__game.setRender(false);});
       let ready;const deadline=Date.now()+60000,eager=EAGER_MENU_BUNDLES.has(report.bundleSHA256);
@@ -252,10 +293,48 @@ export async function createRoutineSuite(siteArg,outArg,name){
       if(!legacy){assert.equal(new Set(coast).size,9,'coast did not load its nine local maps');assert([...loadedAssets].some(url=>url.endsWith('/textures/coast/dusk-light.hdr')),'local HDR did not load');assert([...loadedAssets].some(url=>url.endsWith('/models/coastal-facade/facade-modules.glb')),'local facade GLB did not load');assert.equal(new Set(facades).size,6);assert(ready.facadeGeometry?.bays>0,'loaded facade produced no geometry');assert.equal(ready.facadeGeometry.draws,3);assert.equal(ready.facadeGeometry.photographicTextures,6);}
       const documentCharacters=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(url=>/\/textures\/characters\/[^/]+\.webp$/.test(url)));
       if(!eager){assert.equal(characters.length,0,'initial menu fetched character atlases before Play');assert.equal(documentCharacters.length,0,'current document fetched character atlases before Play');}
-      (report.startup??=[]).push({character,touch,...ready,legacyAssetBaseline:legacy,eagerAssetBaseline:eager,coastAssets:coast,characterAssets:characters,documentCharacterAssets:documentCharacters,facadeAssets:facades});
+      (report.startup??=[]).push({character,touch,deviceScaleFactor,...ready,legacyAssetBaseline:legacy,eagerAssetBaseline:eager,coastAssets:coast,characterAssets:characters,documentCharacterAssets:documentCharacters,facadeAssets:facades});
     }
+    async function waitReady(){
+      if(isSceneMenuBaseline(report.bundleSHA256))return waitLegacyMenu();
+      const menu=await waitForMenuShell(page);
+      assert.equal(menu.enginePresent,false,'initial menu imported the real game before Play');
+      const proof=await page.evaluate(()=>({gl:window.__routineGL,resources:performance.getEntriesByType('resource').map(e=>e.name)}));
+      assert.equal(proof.gl.attempts,0,'menu attempted to create a WebGL context');assert.equal(proof.gl.contexts,0);
+      const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(isEngineResource);
+      assert.deepEqual(requested,[],'menu requested 3D modules/assets before Play');assert.deepEqual(documentResources,[],'current menu document contains 3D resource requests');
+      assert.equal(precache?.version,2,'deferred shell has no staged cache manifest');const welcomePaths=new Set(['/',...precache.welcome.map(url=>new URL(url,server.origin+'/').pathname)]);
+      assert.deepEqual([...requestedAssets].filter(url=>!welcomePaths.has(url)),[],'a non-welcome resource was requested before Play');
+      assert(photoManifest?.kind==='offline-rendered-game-model-stills','static portraits have no shipped provenance');
+      for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
+        const identity=photoManifest.portraits[photo.character];assert.equal(photo.identityHash,identity.identityHash);
+        const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait has no documented photograph');
+        const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
+        assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);assert.equal(bytes.length,variant.bytes);
+      }
+      (report.startup??=[]).push({character,touch,deviceScaleFactor,...menu,gl:proof.gl,engineRequests:requested,documentEngineResources:documentResources,legacyAssetBaseline:false,eagerAssetBaseline:false,deferredEngine:true});
+    }
+    async function waitSceneReady(){
+      if(isSceneMenuBaseline(report.bundleSHA256))return;
+      let ready;const deadline=Date.now()+60000;
+      do{
+        ready=await page.evaluate(()=>{__game.setRender(false);__routineTick();__routineTick();const d=document.documentElement.dataset,frame=__game.inspectFrame();return{gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,facade:frame.scene.getObjectByName('native-coastal-facades')?.userData.asset};});
+        assert(![ready.gameAssets,ready.coastalTextures,ready.coastalLighting,ready.coastalFacade].includes('fallback'),`real game scene assets fell back: ${JSON.stringify(ready)}`);
+        if([ready.gameAssets,ready.coastalTextures,ready.coastalLighting,ready.coastalFacade].every(value=>value==='ready'))break;
+        await page.waitForTimeout(20);
+      }while(Date.now()<deadline);
+      assert([ready.gameAssets,ready.coastalTextures,ready.coastalLighting,ready.coastalFacade].every(value=>value==='ready'),`real game scene assets not ready after Play: ${JSON.stringify(ready)}`);
+      const coast=[...loadedAssets].filter(url=>/\/textures\/coast\/[^/]+\.webp$/.test(url)),facades=[...loadedAssets].filter(url=>/\/models\/coastal-facade\/textures\/[^/]+\.webp$/.test(url));
+      assert.equal(new Set(coast).size,9);assert([...loadedAssets].some(url=>url.endsWith('/textures/coast/dusk-light.hdr')));
+      assert([...loadedAssets].some(url=>url.endsWith('/models/coastal-facade/facade-modules.glb')));assert.equal(new Set(facades).size,6);
+      assert(ready.facade?.bays>0);assert.equal(ready.facade.draws,3);assert.equal(ready.facade.photographicTextures,6);
+      (report.sceneReadiness??=[]).push({character,...ready,coastAssets:coast,facadeAssets:facades});
+    }
+    const waitForPlay=async()=>{const ready=await waitForNativePlay(page,{character,disableRender:true});await waitSceneReady();return ready;};
     await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await waitReady();
-    const cdp=touch?await context.newCDPSession(page):null,read=()=>page.evaluate(()=>__routineRead());
+    const cdp=touch?await context.newCDPSession(page):null;
+    const menuState=()=>page.evaluate(readMenuState);
+    const read=async()=>await page.evaluate(()=>window.__game?__routineRead():null)||menuState();
     const advance=(count,stop='',target=0)=>page.evaluate(({count,stop,target})=>{
       const trace=[];
       for(let i=0;i<count;i++){
@@ -278,11 +357,11 @@ export async function createRoutineSuite(siteArg,outArg,name){
     };
     const up=async(key='Space')=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.keyboard.up(key);
     const press=async(selector='#tapBtn',key='Space')=>{await down(selector,key);await up(key);return read();};
-    const click=async selector=>{if(touch)await page.locator(selector).tap({force:true});else await page.locator(selector).click({force:true});if(['#nextShowBtn','#replayBtn','#dailyBtn'].includes(selector))await waitForNativePlay(page,{character});};
+    const click=async selector=>{if(touch)await page.locator(selector).tap({force:true});else await page.locator(selector).click({force:true});if(['#nextShowBtn','#replayBtn','#dailyBtn'].includes(selector))await waitForPlay();};
     async function menu(){
-      const mode=await page.evaluate(()=>__game.state().mode);
+      const mode=await page.evaluate(()=>window.__game?.state().mode||'menu');
       if(mode==='playing')await click('#pauseBtn');
-      if((await page.evaluate(()=>__game.state().mode))==='paused')await click('#pauseMenuBtn');
+      if((await page.evaluate(()=>window.__game?.state().mode))==='paused')await click('#pauseMenuBtn');
       else if(await page.locator('#againBtn').isVisible()){
         if(await page.locator('#entry').count()&&await page.locator('#entry').evaluate(e=>!e.classList.contains('hidden'))){await page.locator('#entryInput').fill('QA');await click('#entryOk');}
         await click('#againBtn');
@@ -290,7 +369,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
     }
     async function start(show='marina'){
       await menu();await click(`.pick[data-char="${character}"]`);await click(`#showChoices [data-show="${show}"]`);await click('#playBtn');
-      const readiness=await waitForNativePlay(page,{character});(report.actorReadiness??=[]).push(readiness.runtime);
+      const readiness=await waitForPlay();(report.actorReadiness??=[]).push(readiness.runtime);
       const sample=await read();assert.equal(sample.show.id,show,'native selected show ignored');assert.equal(sample.state,'swing');assert.equal(sample.show.status,'running');verifyShowProgramme(sample.show);return sample;
     }
     const waitTiming=(grade='perfect',maxFrames=60*12,{requireMonkeyContact=false}={})=>page.evaluate(({grade,maxFrames,requireMonkeyContact})=>{
@@ -330,9 +409,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
     const figure=type=>{assert(FIGURES[type],`unknown figure ${type}`);return press(FIGURES[type].selector,FIGURES[type].key);};
     const openBody=()=>press('#tapBtn','Space');
     const capture=async name=>{
-      await page.evaluate(()=>{__game.setRender(true);__routineTick();__game.setRender(false);});
+      await page.evaluate(()=>{if(window.__game&&__game.state().mode!=='menu'){__game.setRender(true);__routineTick();__game.setRender(false);}});
       const file=path.join(out,`${touch?'touch':'keyboard'}-${character}-${name}.png`);await page.screenshot({path:file});
-      return{file,sample:await read(),resources:await page.evaluate(()=>__game.resourceStats?.()),perf:await page.evaluate(()=>__game.perf())};
+      return{file,sample:await read(),resources:await page.evaluate(()=>window.__game?.resourceStats?.()||null),perf:await page.evaluate(()=>window.__game?.perf?.()||null)};
     };
     const legacy=()=>page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(LEGACY_RECORDS));
     async function setAutoOpen(enabled){
@@ -342,15 +421,24 @@ export async function createRoutineSuite(siteArg,outArg,name){
       await click(paused?'#pauseSettingsBtn':'#settingsBtn');
       const control=page.locator('#autoOpenBtn'),expected=String(!!enabled);
       assert(await control.isVisible(),'FLOW/MANUAL must be a real visible setting');
-      if(await control.getAttribute('aria-pressed')!==expected)await click('#autoOpenBtn');
+      const changed=await control.getAttribute('aria-pressed')!==expected;
+      if(changed)await click('#autoOpenBtn');
       assert.equal(await control.getAttribute('aria-pressed'),expected,'native FLOW/MANUAL selection did not update');
       await click('#settingsClose');if(mode==='playing')await click('#resumeBtn');
-      const sample=await read();assert.equal(sample.routine.autoOpenPreference,!!enabled,'native FLOW/MANUAL preference was not stored');
-      const activeFlight=['playing','paused'].includes(began.mode)&&began.state==='fly';
-      assert.equal(sample.routine.autoOpen,activeFlight?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
+      const sample=await read();assert.equal((await menuState()).autoOpenPreference,!!enabled,'native FLOW/MANUAL preference was not displayed');
+      const stored=await page.evaluate(()=>localStorage.getItem('ts3d_autoopen'));
+      // A fresh installation represents default Flow by an absent key. A
+      // physical change must still persist its exact value, including ON.
+      if(changed||stored!==null)assert.equal(stored,enabled?'1':'0','native FLOW/MANUAL preference was not stored');
+      else assert.equal(!!enabled,true,'an absent preference cannot represent Manual');
+      if(mode!=='menu'){
+        assert.equal(sample.routine.autoOpenPreference,!!enabled,'game did not receive the future FLOW/MANUAL preference');
+        const activeFlight=['playing','paused'].includes(began.mode)&&began.state==='fly';
+        assert.equal(sample.routine.autoOpen,activeFlight?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');
+      }return sample;
     }
-    const reload=async()=>{loadedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
+    const reload=async()=>{loadedAssets.clear();requestedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
+    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

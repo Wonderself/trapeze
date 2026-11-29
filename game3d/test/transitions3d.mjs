@@ -19,7 +19,7 @@ function disconnect(sources) {
     heldInputs: new Set(sources), activePointerId: null, pointerOrigin: null, spaceControlHeld: false,
     gpPrevA: true, gpActive: true, updateGpBadge() {},
     timingGauge:{update(){}},
-    crowdModes,updateCrowd:state=>crowdModes.push(state.mode),app:element(),lastInputT:0,
+    startLoop(){},crowdModes,updateCrowd:state=>crowdModes.push(state.mode),app:element(),lastInputT:0,
     ui: { pauseTitle: element(), pause: element(), pauseBtn: element(), timingCue: element() },
     tapBtn: element(), flipBtn: element(),figureButtons:Array.from({length:6},()=>[element()]), $: () => element(),
   });
@@ -77,7 +77,7 @@ for(const initialFlow of[true,false])for(const checkpoint of[.50,1.52]){
  const tick=()=>{if(!chosen&&AIR.time>=.08){chooseStance(AIR,'star');chosen=true;}if(!initialFlow&&AIR.time>=1.5&&AIR.phase==='active')openRoutine(AIR);stepRoutine(AIR,1/120);};
  while(AIR.time<checkpoint)tick();assert.equal(AIR.phase,checkpoint<1?'active':'opening');
  const settingContext=vm.createContext({AIR,REC,G:{mode:'paused',state:'fly'},localStorage:{setItem:(key,value)=>values.set(key,value)},refreshAutoOpen(){},renderShowHUD(){},showUI:{menu(){}},PROGRAMME:{definitions(){return[];},progress(){return{};}}});
- vm.runInContext(section('function setAutoOpen(', "$('autoOpenBtn')?.addEventListener"),settingContext);vm.runInContext(`setAutoOpen(${!initialFlow});`,settingContext);
+ vm.runInContext(section('function setAutoOpen(', '\nrefreshAutoOpen();'),settingContext);vm.runInContext(`setAutoOpen(${!initialFlow});`,settingContext);
  assert.equal(REC.autoOpen,!initialFlow);assert.equal(AIR.autoOpen,initialFlow,'the setting cannot change the current flight engine');assert.equal(values.get('ts3d_autoopen'),initialFlow?'0':'1');
  while(AIR.time<1.95)tick();assert(canCatchRoutine(AIR),'resuming either kind of opening after a setting change must remain safe');
  beginRoutineFlight(AIR,{flightId:2,duration:1.95,pitch:-.2,targetPitch:-.3,autoOpen:REC.autoOpen});assert.equal(AIR.autoOpen,!initialFlow,'the changed preference applies at the next takeoff');

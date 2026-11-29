@@ -1,3 +1,4 @@
+import {finishConstruction} from './construction-steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -8,7 +9,8 @@ import {createCoastalFacades} from './coastal-facades.js';
 // An original, hand-built coastal city. Every architectural detail is batched
 // by material; hundreds of balconies/windows do not become
 // hundreds of submissions. Nothing crosses the acrobat's z=0 flight lane.
-export function createCoastalCity(scene, segs) {
+export function createCoastalCity(scene,segs){return finishConstruction(createCoastalCitySteps(scene,segs));}
+export function* createCoastalCitySteps(scene, segs) {
   const group = new THREE.Group(); group.name = 'CoastalCity';group.position.z=-6; scene.add(group);
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const unitCylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -92,7 +94,8 @@ export function createCoastalCity(scene, segs) {
       }
     }
   }
-  function sideWindows(d,x,z,width,height,depth,rows) {
+  function sideWindows(...args){return finishConstruction(sideWindowsSteps(...args));}
+  function* sideWindowsSteps(d,x,z,width,height,depth,rows) {
     const cols=Math.max(2,Math.floor(depth/2.5)), spacing=depth/cols, floor=height/rows;
     for(const side of[-1,1])for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const sx=x+side*(width/2+.025), wz=z-depth/2+spacing*(col+.5), y=BASE+2.36+row*floor;
@@ -103,6 +106,7 @@ export function createCoastalCity(scene, segs) {
       box(d,M.ivory,sx+side*.14,y-wh/2-.075,wz,.32,.10,ww+.26);
       box(d,M.ivory,sx+side*.17,y+wh/2+.075,wz,.38,.12,ww+.30);
       box(d,M.dark,sx+side*.055,y,wz,.035,wh,.035);
+      yield 'city-windows';
     }
   }
   function artDeco(d,x,z,width,height,color,index){
@@ -194,12 +198,12 @@ export function createCoastalCity(scene, segs) {
     for(let i=0;i<9;i++)box(d,M.gold,x-width/2+i*width/8,BASE+4.4,z+5.0,.07,.12,4);
   }
 
-  function nativeWaterfront(d,x,z,cols,rows,color,index){
+  function* nativeWaterfrontSteps(d,x,z,cols,rows,color,index){
     const width=cols*3,height=rows*3,depth=7.5,balconies=index%2===1;
     shadow(d,x,z,width,depth);shadowVolumes.push({x,y:BASE+height/2,z,w:width,h:height,d:depth});
     masonry(d,color,x,BASE+height/2,z,width+.12,height,depth);
     nativeAddresses.push({x,z,cols,rows,depth,index,colour:color.color.clone().lerp(new THREE.Color(1,1,1),.30)});
-    sideWindows(d,x,z,width,height-2,depth,rows);
+    yield* sideWindowsSteps(d,x,z,width,height-2,depth,rows);
     for(const side of[-1,1])box(d,M.ivory,x+side*(width/2+.13),BASE+height/2,z+depth/2+.13,.22,height,.28);
     box(d,M.ivory,x,BASE+height+.16,z,width+.65,.32,depth+.6);
     if(balconies){
@@ -222,16 +226,18 @@ export function createCoastalCity(scene, segs) {
   // A district has two architectural depths: close hotels with proper balconies
   // and a quieter distant skyline. Unique silhouettes beat a wall of boxes.
   const colors=[M.ivory,M.blush,M.mint,M.peach];
-  segs.forEach((seg, districtIndex)=>{
+  for(const [districtIndex,seg]of segs.entries()){
     const d=districts[districtIndex], span=seg.x1-seg.x0;
     const positions=[...(districtIndex===0?[-104,-78,-52,-28].map(offset=>seg.x0+offset):[]),seg.x0-12,seg.x0+span*.34,seg.x0+span*.79];
-    positions.forEach((x,i)=>{
+    for(const [i,x]of positions.entries()){
       const z=-39-(i%2)*13;
-      nativeWaterfront(d,x,z,i%3===1?4:3,districtIndex===2&&i%2===0?2:3+(i%2),colors[(i+districtIndex)%4],i+districtIndex);
-    });
+      yield* nativeWaterfrontSteps(d,x,z,i%3===1?4:3,districtIndex===2&&i%2===0?2:3+(i%2),colors[(i+districtIndex)%4],i+districtIndex);
+      yield 'city-building';
+    }
     for(let i=0;i<2;i++){
       const x=seg.x0+span*(i+.25)/2;
       glassTower(d,x,-112-random()*46,6+random()*4,26+random()*22,i+districtIndex);
+      yield 'city-tower';
     }
     // Ground the skyline on a continuous planted waterfront boulevard.
     const streetStart=seg.x0-(districtIndex===0?130:0),streetSpan=seg.x1-streetStart,streetCenter=(streetStart+seg.x1)/2;
@@ -241,7 +247,8 @@ export function createCoastalCity(scene, segs) {
     for(let x=streetStart;x<seg.x1;x+=5.6)box(d,M.roadMark,x+1.25,BASE+.06,-26,2.5,.035,.1);
     // Broad paving joints add scale to the promenade without noisy textures.
     for(let x=streetStart;x<seg.x1;x+=3.8)box(d,M.white,x,BASE+.018,-19.3,.025,.025,3.3);
-  });
+    yield 'city-district';
+  }
 
   // Feathered crowns: each leaf is a curved rachis carrying paired tapering
   // leaflets. The silhouette remains recognisably a palm at phone resolution.
@@ -263,11 +270,13 @@ export function createCoastalCity(scene, segs) {
     cylinder(d,M.ivory,x,BASE+.10,z,.72,.20);
     cylinder(d,M.leafLight,x,BASE+.23,z,.62,.15);
   }
-  segs.forEach((seg,i)=>{
+  for(const [i,seg]of segs.entries()){
     const d=districts[i];
     for(let x=seg.x0-(i===0?116:6);x<seg.x1+4;x+=22.5){
       palm(d,x,-20.5,9.2+random()*2.9,(random()-.5)*2.6);
+      yield 'city-palm';
       if((Math.round(x)%3)!==0)palm(d,x+8.5,-40,10+random()*3.5,(random()-.5)*3);
+      yield 'city-palms';
     }
     // Promenade benches and slender bronze street lamps, behind the flight.
     for(let x=seg.x0+(i===0?-105:7);x<seg.x1;x+=18){
@@ -278,7 +287,8 @@ export function createCoastalCity(scene, segs) {
       box(d,M.gold,x+5.55,BASE+6.8,-20.8,1.2,.10,.09);
       box(d,M.headlight,x+6,BASE+6.7,-20.8,.42,.12,.40);
     }
-  });
+    yield 'city-district';
+  }
 
   // Four small waterfront addresses, with no signs or text. Their silhouettes
   // and objects give each neighbourhood a reason to be remembered. All parts
@@ -313,7 +323,7 @@ export function createCoastalCity(scene, segs) {
     for(const side of[-1,1])box(d,M.ivory,x+side*.40,BASE+.30,z+.38,.04,.56,.035);
     for(let i=0;i<3;i++)piece(d,detailSphere,M.metal,x-.26+i*.25,BASE+.61,z+(i%2?-.06:.07),.09,.045,.27,new THREE.Euler(0,(i-1)*.28,0));
   }
-  segs.forEach((seg,i)=>{
+  for(const [i,seg]of segs.entries()){
     const d=districts[i],x=seg.x0+10,z=-18.3;
     if(i===0){
       // A fishmonger's little dock stall: scalloped canopy, iced crates,
@@ -365,7 +375,8 @@ export function createCoastalCity(scene, segs) {
       piece(d,detailSphere,M.leaf,px,BASE+.65,z-.4,.36,.25,.36);
       for(let flower=0;flower<4;flower++)piece(d,detailSphere,flower%2?M.blush:M.peach,px+Math.sin(flower*2.4)*.22,BASE+.86+(flower%2)*.055,z-.4+Math.cos(flower*2.4)*.22,.07,.055,.07);
     }
-  });
+    yield 'city-district';
+  }
   detailSphere.dispose();
 
   // Vehicles have a shaped body, sloped glazed cabin, chrome bumpers and four
@@ -388,14 +399,15 @@ export function createCoastalCity(scene, segs) {
     for(const end of[-1,1])part(unitBox,M.metal,end*2.27,.47,0,.12,.13,1.65);
     for(const hz of[-.52,.52])part(unitBox,M.headlight,2.30,.73,hz,.08,.17,.31);
   }
-  segs.forEach((seg,i)=>{
-    for(let c=0;c<4;c++)parkedCar(districts[i],seg.x0+7+c*(seg.x1-seg.x0-12)/4,-32.7,i,-.12);
-  });
+  for(const [i,seg]of segs.entries()){
+    for(let c=0;c<4;c++){parkedCar(districts[i],seg.x0+7+c*(seg.x1-seg.x0-12)/4,-32.7,i,-.12);yield 'city-car';}
+    yield 'city-district';
+  }
 
   // Small planted courtyards break up the lawn between the hotels and road:
   // palmetto fans, low clipped hedges and warm stone planters, all static-batched.
   const shrubGeo=new THREE.SphereGeometry(1,8,6);
-  segs.forEach((seg,i)=>{
+  for(const [i,seg]of segs.entries()){
     const d=districts[i];
     for(let n=0;n<9;n++){
       const x=seg.x0+4+random()*(seg.x1-seg.x0-8),z=-38-random()*13;
@@ -407,9 +419,10 @@ export function createCoastalCity(scene, segs) {
         points.push(x+sx*.08,BASE+.1,z+sz*.08,x+dx*.58+sx*.11,BASE+.58,z+dz*.58+sz*.11,x+dx*1.05,BASE+.32,z+dz*1.05);
         points.push(x+sx*.08,BASE+.1,z+sz*.08,x+dx*1.05,BASE+.32,z+dz*1.05,x+dx*.58-sx*.11,BASE+.55,z+dz*.58-sz*.11);
       }
-      const fan=new THREE.BufferGeometry();fan.setAttribute('position',new THREE.Float32BufferAttribute(points,3));fan.computeVertexNormals();fan.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(points.length/3*2),2));piece(d,fan,M.leafLight,0,0,0);fan.dispose();
+      const fan=new THREE.BufferGeometry();fan.setAttribute('position',new THREE.Float32BufferAttribute(points,3));fan.computeVertexNormals();fan.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(points.length/3*2),2));piece(d,fan,M.leafLight,0,0,0);fan.dispose();yield 'city-courtyard';
     }
-  });
+    yield 'city-district';
+  }
 
   // Wind changes the existing merged foliage in the vertex shader, preserving
   // batching. Individual fronds respond at different phases; trunks move less.
@@ -442,12 +455,14 @@ export function createCoastalCity(scene, segs) {
     d.batches.clear();
   }
   for(const [mat,geometries]of skylineBatches){
-    const flat=geometries.map(g=>g.index?g.toNonIndexed():g);
+    const flat=[];
+    for(let i=0;i<geometries.length;i++){const g=geometries[i];flat.push(g.index?g.toNonIndexed():g);if(i%32===31)yield 'city-flatten';}
     const merged=mergeGeometries(flat,false);
     if(!merged)throw new Error('Coastal city geometry attributes do not match');
     const mesh=new THREE.Mesh(merged,mat);mesh.castShadow=false;mesh.receiveShadow=true;
     group.add(mesh);staticMeshes++;
     for(const geo of new Set([...geometries,...flat]))geo.dispose();
+    yield 'city-batch';
   }
   // One invisible instanced solid supplies long directional contact shadows;
   // the expensive detailed facades, window grids and leaves never enter the
@@ -471,12 +486,13 @@ export function createCoastalCity(scene, segs) {
   // Fully articulated pedestrians: a torso, hips, two jointed legs and arms,
   // hands, hair and shoes. Instancing keeps thirty-two people to eight draws including soft foot shadows.
   const people=[];
-  segs.forEach((seg,w)=>{
+  for(const [w,seg]of segs.entries()){
     const length=seg.x1-seg.x0;
     for(let i=0;i<8;i++)people.push({id:people.length,w,a:seg.x0+4+(i%2)*.85,b:seg.x1-5+(i%2)*.85,
       z:i<6?-17.82-(i%2)*.36:-19.7,speed:.72+(i%3)*.13,phase:i<4?i*.5+w*4:6+i*4,
       still:i>=6,standX:seg.x0+length*.4+(i-6)*.9,scale:.89+random()*.20,skin:random(),x:0,gait:0,pauseOffset:0,cheerUntil:-1,cheerBlend:0,cheerEvent:0,heading:null,lookX:0,lookZ:24});
-  });
+    yield 'city-district';
+  }
   const P=people.length;
   const personSkin=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.83});
   const personCloth=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.90});

@@ -1,98 +1,108 @@
-/* Trapeze Stars 3D — offline service worker. */
+/* Trapeze Stars — welcome first; the game is cached after voluntary Play. */
 const CACHE_PREFIX = 'trapeze-stars-';
 const LEGACY_CACHES = new Set(['trapeze3d-v2', 'trapeze-stars-v2']);
 const BUILD_ID = new URL(self.location.href).searchParams.get('v') || 'dev';
-const CACHE = `${CACHE_PREFIX}${BUILD_ID}`;
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './favicon.svg',
-  './sky/coastal-dusk.webp',
-  './fonts/display.woff2',
-  './fonts/interface.woff2'
-];
+const CACHE = CACHE_PREFIX + BUILD_ID;
+const MANIFEST_URL = new URL('./precache-assets.json', self.location.href).href;
+const READY_URL = new URL('./__offline_game_ready__?v=' + encodeURIComponent(BUILD_ID), self.location.href).href;
+const downloads = new Map();
+let manifestPromise, warming;
+const assetURL = asset => new URL(asset, self.location.href).href;
+const validAsset = asset => typeof asset === 'string' && asset.startsWith('./') && !asset.includes('..') && !asset.includes(':');
 
-async function precache() {
-  const cache = await caches.open(CACHE);
-  // Face maps are real local image assets. Discover them from this exact build
-  // and fetch fresh bytes before retiring an existing installed game's cache.
-  const manifestUrl = new URL('./precache-assets.json', self.location.href).href;
-  const manifestResponse = await fetch(manifestUrl, {cache:'reload'});
-  if (!manifestResponse.ok) throw new Error('Unable to precache character asset manifest');
-  const manifest = await manifestResponse.clone().json();
-  if (manifest.version !== 1 || !Array.isArray(manifest.assets) || manifest.assets.some(asset =>
-    typeof asset !== 'string' || !asset.startsWith('./') || asset.includes('..') || asset.includes(':'))) {
-    throw new Error('Invalid offline asset manifest');
-  }
-  await cache.put(manifestUrl, manifestResponse);
-  const publicAssets = [...new Set([...ASSETS,...manifest.assets])];
-  await cache.addAll(publicAssets.map(asset => new Request(new URL(asset,self.location.href),{cache:'reload'})));
-
-  // Vite gives the application bundle a content hash. Cache that exact file
-  // before activating the new worker; otherwise activation could delete the
-  // previous cache while the fresh HTML points at an asset not yet available
-  // offline.
-  const indexUrl = new URL('./index.html', self.location.href).href;
-  // index.html was just fetched with cache:'reload' by addAll above.
-  const response = (await cache.match(indexUrl)) || await fetch(indexUrl, { cache: 'reload' });
-  if (!response.ok) throw new Error(`Unable to precache ${indexUrl}: ${response.status}`);
-  await cache.put(indexUrl, response.clone());
-  const html = await response.text();
-  const assetPaths = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"'?#]+\.(?:js|css))(?:[?#][^"']*)?["']/g)]
-    .map(match => new URL(match[1], indexUrl).href);
-  const precached=new Set(publicAssets.map(asset=>new URL(asset,self.location.href).href));
-  const missing=[...new Set(assetPaths)].filter(url=>!precached.has(url));
-  if(missing.length)await cache.addAll(missing);
+function validateManifest(manifest) {
+  if (manifest.version !== 2 || manifest.buildId !== BUILD_ID || !Array.isArray(manifest.assets) || !Array.isArray(manifest.welcome) ||
+      manifest.assets.some(asset => !validAsset(asset)) || manifest.welcome.some(asset => !validAsset(asset) || !manifest.assets.includes(asset)) ||
+      new Set(manifest.assets).size !== manifest.assets.length || new Set(manifest.welcome).size !== manifest.welcome.length ||
+      !manifest.welcome.includes('./index.html')) throw new Error('Invalid two-stage offline manifest');
+  return manifest;
 }
-
-self.addEventListener('install', event => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys
-          .filter(key => (key.startsWith(CACHE_PREFIX) && key !== CACHE) || key.startsWith('trapeze-2d-') || key.startsWith('trapeze-3d-') || LEGACY_CACHES.has(key))
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
-
-async function remember(request, response) {
-  if (response && response.ok && new URL(request.url).origin === self.location.origin) {
+async function getManifest(fresh = false) {
+  if (!manifestPromise || fresh) manifestPromise = (async () => {
     const cache = await caches.open(CACHE);
-    await cache.put(request, response.clone());
-  }
-  return response;
+    const response = !fresh && await cache.match(MANIFEST_URL) || await fetch(MANIFEST_URL, {cache:'reload'});
+    if (!response.ok) throw new Error('Unable to load offline manifest');
+    const manifest = validateManifest(await response.clone().json());
+    await cache.put(MANIFEST_URL, response.clone());
+    return manifest;
+  })().catch(error => { manifestPromise = null; throw error; });
+  return manifestPromise;
 }
-
+async function fetchAndRemember(request) {
+  const key = request.url;
+  if (!downloads.has(key)) downloads.set(key, (async () => {
+    const response = await fetch(request);
+    if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
+    return response;
+  })().finally(() => downloads.delete(key)));
+  return (await downloads.get(key)).clone();
+}
+async function cacheAssets(assets) {
+  const cache = await caches.open(CACHE); let next = 0;
+  await Promise.all(Array.from({length:Math.min(4, assets.length)}, async () => {
+    while (next < assets.length) {
+      const asset = assets[next++], request = new Request(assetURL(asset), {cache:'reload'});
+      if (await cache.match(request)) continue;
+      const response = await fetchAndRemember(request);
+      if (!response.ok) throw new Error('Unable to cache ' + asset + ': ' + response.status);
+    }
+  }));
+}
+async function retireOldCaches() {
+  await Promise.all((await caches.keys()).filter(key =>
+    key.startsWith(CACHE_PREFIX) && key !== CACHE || key.startsWith('trapeze-2d-') || key.startsWith('trapeze-3d-') || LEGACY_CACHES.has(key)
+  ).map(key => caches.delete(key)));
+}
+async function prepareGame() {
+  if (warming) return warming;
+  warming = (async () => {
+    const cache = await caches.open(CACHE), manifest = await getManifest();
+    if (!await cache.match(READY_URL)) {
+      await cacheAssets(manifest.assets);
+      await cache.put(READY_URL, new Response(JSON.stringify({buildId:BUILD_ID,assets:manifest.assets.length}), {headers:{'content-type':'application/json'}}));
+    }
+    // Keep an old installed release intact until the whole new release is ready.
+    await retireOldCaches();
+    return {type:'TRAPEZE_GAME_READY',buildId:BUILD_ID,assets:manifest.assets.length};
+  })().finally(() => { warming = null; });
+  return warming;
+}
+self.addEventListener('install', event => event.waitUntil((async () => {
+  const manifest = await getManifest(true);
+  await cacheAssets(manifest.welcome);
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  if (await (await caches.open(CACHE)).match(READY_URL)) await retireOldCaches();
+  await self.clients.claim();
+})()));
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'TRAPEZE_PREPARE_GAME' || event.data.buildId !== BUILD_ID) return;
+  const reply = value => { if (event.ports?.[0]) event.ports[0].postMessage(value); else event.source?.postMessage(value); };
+  event.waitUntil(prepareGame().then(reply, error => reply({type:'TRAPEZE_GAME_UNAVAILABLE',buildId:BUILD_ID,error:error.message})));
+});
 async function networkFirst(request) {
-  try {
-    return await remember(request, await fetch(request));
-  } catch {
-    return (await caches.match(request)) || caches.match('./index.html');
+  try { return await fetchAndRemember(request); }
+  catch {
+    // A new welcome must never fall back to an old HTML/new-main mixture.
+    const cache = await caches.open(CACHE);
+    return await cache.match(request) || await cache.match(assetURL('./index.html'));
   }
 }
-
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-  return remember(request, await fetch(request));
+  const current = await (await caches.open(CACHE)).match(request);
+  if (current) return current;
+  try { return await fetchAndRemember(request); }
+  catch {
+    // Exact immutable URLs keep an already open old client usable while the
+    // new release prepares. Character atlases include their own build query.
+    const previous = await caches.match(request);
+    if (previous) return previous;
+    throw new Error('This game asset is not available offline yet');
+  }
 }
-
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
-    event.respondWith(networkFirst(event.request));
-    return;
-  }
-  if (new URL(event.request.url).origin === self.location.origin) {
-    event.respondWith(cacheFirst(event.request));
-  }
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') event.respondWith(networkFirst(event.request));
+  else if (new URL(event.request.url).origin === self.location.origin) event.respondWith(cacheFirst(event.request));
 });

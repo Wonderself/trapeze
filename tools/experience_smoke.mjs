@@ -56,7 +56,7 @@ try{
   for(const character of['marc','claire']){
     const game=await suite.open(character,true);
     try{
-      assert.equal((await game.read()).routine.autoOpen,true,'a fresh player does not start in accessible Flow');
+      assert.equal((await game.menuState()).autoOpenPreference,true,'a fresh player does not start in accessible Flow');
       if(!focusedShow){
       const basic={kind:'first show without mandatory aerial QTE',character,flights:[]};suite.report.runs.push(basic);
       const basicRun=await game.start('marina');basic.start=await game.capture('basic-start');

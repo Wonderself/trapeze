@@ -27,7 +27,7 @@ async function image(game,name){
  // A native resize can clear WebGL after setViewportSize returns. Wait for
  // resize/CSS transitions first, then draw the actual scene for its proof.
  await game.page.waitForTimeout(180);
- await game.page.evaluate(()=>{__game.setRender(true);__routineTick();__routineTick();__game.setRender(false)});
+ await game.page.evaluate(()=>{if(window.__game&&__game.state().mode!=='menu'){__game.setRender(true);__routineTick();__routineTick();__game.setRender(false)}});
  await game.page.screenshot({path:path.join(screenshots,name+'.png')});
 }
 // Selection/resize must retain the same photo nodes and source identity. A
@@ -151,7 +151,7 @@ try{
    assert(meta.title&&meta.lang==='en'&&meta.manifest&&!meta.old&&meta.overflow<=1);assert.equal(new Set(meta.ids).size,meta.ids.length);assert.deepEqual(meta.external,[],'startup fonts/assets required an external service');
    const portraits=verifyMenuPortraits(await page.evaluate(readMenuPortraits));
    assert.equal(await page.locator('canvas[data-portrait]').count(),0,'static selection recreated portrait canvases');
-   assert.equal(await page.evaluate(()=>!!__game.inspectFrame().hero),false,'menu eagerly built an actor');
+   assert.equal((await game.menuState()).enginePresent,false,'initial menu eagerly imported the engine');
    const photoBytes=await Promise.all(portraits.map(async photo=>{const response=await page.request.get(photo.currentSrc);assert(response.ok());return{character:photo.character,identityHash:photo.identityHash,bytes:(await response.body()).length};}));
    assert(photoBytes.every(photo=>photo.bytes>1000),'portrait file is empty or a placeholder');
    if(quickMenu){
@@ -166,7 +166,11 @@ try{
    assert.equal(await page.locator('#autoOpenBtn').getAttribute('aria-pressed'),'true','Auto-open must default ON');
    const autoTarget=await page.locator('#autoOpenBtn').boundingBox();assert(autoTarget?.width>=44&&autoTarget?.height>=44,'Auto-open needs an accessible touch target');
    await game.click('#controlsDetails summary');const help=await page.locator('.controls-guide').innerText();assert(/Flow/.test(help)&&help.includes(String(CHARGED_HOLD)),'optional help omitted the quick charge');for(const label of['FLIP','LAYOUT','TWIST','PIKE','STAR','CORK'])assert(help.includes(label),`optional help omitted ${label}`);await game.click('#controlsDetails summary');
-   await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);
+   await game.click('#recordsDetails summary');
+   const scoreRows=await page.locator('#menuBoard .bRow').evaluateAll(rows=>rows.map(row=>[...row.children].map(cell=>cell.textContent)));
+   const classic=scoreRows.filter(row=>/^PLAYER /.test(row[0]||''));assert.equal(classic.length,10,'the shell dropped a historical leaderboard record');
+   assert.deepEqual(classic.map(row=>[row[0],Number(row[1].replace(/,/g,''))]),JSON.parse(board).map(row=>[row.i,row.s]));
+   if((await game.menuState()).shell)assert.equal(scoreRows.filter(row=>['MARINA','AIRSHOW','REGATTA'].includes(row[0])).length,3,'the shell omitted the current show records');
    assert(await page.locator('#previousShows').isVisible(),'old show records have no on-demand archive');
    const archive=await page.locator('.previous-record').evaluateAll(rows=>rows.map(row=>({show:row.dataset.show,version:Number(row.dataset.version),text:row.innerText,label:row.getAttribute('aria-label')})));
    assert.equal(archive.length,SHOWS.length*2,'both historical versions must remain separately visible');
@@ -179,8 +183,8 @@ try{
    assert.deepEqual(await page.locator('.show-rating').allTextContents(),SHOWS.map(()=>'☆☆☆'),'old medals falsely completed the longer shows');await game.click('#settingsClose');
    if(index===viewports.length-1){
     await game.setAutoOpen(false);assert.equal(await page.locator('#flowBrief').innerText(),'MANUAL OPEN');assert.equal(await page.evaluate(()=>localStorage.getItem('ts3d_autoopen')),'0');
-    assert.equal((await game.reload()).routine.autoOpen,false,'manual preference did not survive a real reload');
-    await game.setAutoOpen(true);assert.equal((await game.reload()).routine.autoOpen,true,'Flow preference did not survive a real reload');
+    await game.reload();assert.equal((await game.menuState()).autoOpenPreference,false,'manual preference did not survive a real reload');
+    await game.setAutoOpen(true);await game.reload();assert.equal((await game.menuState()).autoOpenPreference,true,'Flow preference did not survive a real reload');
    }
    await page.keyboard.press('Tab');const focus=await page.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outlineStyle}));assert(focus.tag==='BUTTON'&&focus.outline!=='none','keyboard focus has no visible cue');
    for(const show of SHOWS)await menuLayout(game,show,p,{capture:true});

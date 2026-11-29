@@ -13,8 +13,8 @@ try{
   const h=await suite.open('marc',touch),input=touch?'native-touch':'keyboard';
   let assets=null;
   try{
-   assets={portraits:verifyMenuPortraits(await h.page.evaluate(readMenuPortraits)),boot:await h.page.evaluate(()=>__game.boot())};
-   assert.equal(await h.page.evaluate(()=>!!__game.inspectFrame().hero),false,'input test must begin at the actor-free photo menu');
+   assets={portraits:verifyMenuPortraits(await h.page.evaluate(readMenuPortraits)),menu:await h.menuState()};
+   assert.equal((await h.menuState()).enginePresent,false,'input test must begin before the real engine is imported');
    async function check(kind,fn){
     console.log(`CHECK ${input} ${kind}`);
     try{suite.report.runs.push({kind,input,character:'marc',status:'PASS',...await fn()});}

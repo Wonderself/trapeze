@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from '../game3d/node_modules/three/build/three.module.js';
-import {createStagePostprocessing} from '../game3d/src/scene.js';
+import {createStagePostprocessing,stageQualityProfile} from '../game3d/src/scene.js';
 
 function recordingRenderer({isWebGL2=true,maxSamples=4}={}){
   let target=null,colour=new THREE.Color(),alpha=1;
@@ -19,6 +19,7 @@ function recordingRenderer({isWebGL2=true,maxSamples=4}={}){
 
 for(const mode of [
   {name:'phone FXAA',touchScreen:true,aa:'FXAA'},
+  {name:'balanced phone',touchScreen:true,qualityPreset:'balanced',aa:'FXAA'},
   {name:'desktop MSAA2',aa:'MSAA2'},
   {name:'WebGL1 fallback',isWebGL2:false,aa:'FXAA'},
   {name:'zero samples fallback',maxSamples:0,aa:'FXAA'},
@@ -36,6 +37,11 @@ for(const mode of [
       assert(debug.targets.slice(2).every(t=>!t.depthBuffer&&!t.stencilBuffer&&t.samples===0));
       assert.equal(debug.targets[2].width,Math.round(width/2));
       assert.equal(debug.targets[2].height,Math.round(height/2));
+      if(mode.qualityPreset==='balanced'){
+        assert(!debug.enabledPasses.includes('UnrealBloomPass'));
+        assert.equal(debug.targets.filter(target=>target.active).length,2);
+        assert(debug.estimatedActiveColorTextureBytes<debug.estimatedColorTextureBytes);
+      }
       if(mode.lowfx){assert.deepEqual(debug.enabledPasses,[]);continue;}
       // Both frames matter: the enabled FXAA path swaps the composer buffers
       // an odd number of times, so either target can receive scene geometry.
@@ -58,4 +64,18 @@ for(const mode of [
       }
     }
   }finally{p.composer.dispose();for(const pass of p.composer.passes)pass.dispose();}
+});
+
+test('stable quality presets are bounded and changing bloom releases its targets without rebuilding the pipeline',()=>{
+  assert.equal(stageQualityProfile('balanced',true).maxDpr,1.5);
+  assert.equal(stageQualityProfile('high',true).maxDpr,2);
+  assert.equal(stageQualityProfile('balanced',true).shadowSize,1024);
+  assert.throws(()=>stageQualityProfile('auto'),RangeError);
+  const renderer=recordingRenderer(),p=createStagePostprocessing(renderer,new THREE.Scene(),new THREE.PerspectiveCamera(),{touchScreen:true,width:390,height:844});
+  const passes=[...p.composer.passes],targets=[p.bloom.renderTargetBright,...p.bloom.renderTargetsHorizontal,...p.bloom.renderTargetsVertical];let releases=0;
+  for(const target of targets)target.addEventListener('dispose',()=>releases++);
+  p.setQualityPreset('balanced');assert.equal(releases,11);assert(!p.bloom.enabled);
+  p.setQualityPreset('balanced');assert.equal(releases,11,'unchanged quality repeatedly freed targets');
+  p.setQualityPreset('high');assert(p.bloom.enabled);assert.deepEqual(p.composer.passes,passes);
+  p.composer.dispose();for(const pass of p.composer.passes)pass.dispose();
 });

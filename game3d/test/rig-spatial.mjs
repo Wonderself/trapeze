@@ -7,6 +7,7 @@ import {createFrontSurfaceSampler} from '../src/geometry-surface.js';
 import {BODY_REST_LENGTH,attachedAngleLimit} from '../src/flight.js';
 import chargedMonkeyGrip from './fixtures/charged-monkey-grip.json' with {type:'json'};
 import nativeWaistOcclusion from './fixtures/native-waist-occlusion.json' with {type:'json'};
+import shirtShoulderFlight from './fixtures/shirt-shoulder-flight.json' with {type:'json'};
 import {prepareCharacterSurfaces,makeGarmentMaterial,characterSurfaceStats} from '../src/character-surfaces.js';
 
 
@@ -390,6 +391,61 @@ test('the trousers hide the recorded covered hip while preserving the exposed wa
       ray.setFromCamera(new THREE.Vector2(x/390*2-1,1-y/844*2),camera);
       assert.equal(ray.intersectObject(hero,true)[0]?.object.name,frame.frame===49?'Native bottom':'Native chest',
         `film frame ${frame.frame}, pixel ${x},${y}: cloth covers the hip, while a real exposed waist remains skin`);
+    }
+  }
+});
+
+test('the recorded relaxed-arm shirt covers its shoulder without inverted surface shading or changed real joints',()=>{
+  const hero=createHero('claire'),apply=(object,value)=>{object.position.fromArray(value.position);object.quaternion.fromArray(value.quaternion);object.scale.fromArray(value.scale);};
+  apply(hero,shirtShoulderFlight.root);
+  for(const [name,value]of Object.entries(shirtShoulderFlight.joints))apply(hero.getObjectByName(name),value);
+  hero.updateMatrixWorld(true);
+  const before=hero.userData.skeleton.matrixNodes.map(joint=>joint.matrixWorld.toArray());
+  hero.userData.wardrobe.refresh();
+  assert.deepEqual(hero.userData.skeleton.matrixNodes.map(joint=>joint.matrixWorld.toArray()),before,'shirt fitting cannot modify a real bone, joint centre or physical mass frame');
+  assert(getCOM(hero).distanceTo(new THREE.Vector3(0,COM_Y,0))<1e-6);
+  const camera=new THREE.PerspectiveCamera(32,.8,.1,30);camera.position.set(3.3,1.4,3.3);camera.lookAt(0,.45,0);camera.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster(),top=hero.userData.wardrobe.parts[0],g=top.geometry;top.skeleton.update();
+  for(const [x,y]of shirtShoulderFlight.pixels){
+    ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
+    const hit=ray.intersectObjects(hero.userData.wardrobe.parts)[0];assert.equal(hit?.object,top,'the real shirt covers the deltoid at the previously exposed pixel');
+    const ids=[hit.face.a,hit.face.b,hit.face.c],points=ids.map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3())));
+    const triangle=new THREE.Vector3().crossVectors(points[1].clone().sub(points[0]),points[2].clone().sub(points[0])).normalize(),shader=new THREE.Vector3();
+    for(const i of ids){
+      const weighted=new THREE.Matrix4();weighted.elements.fill(0);
+      for(let influence=0;influence<4;influence++){
+        const weight=g.attributes.skinWeight.array[i*4+influence],bone=g.attributes.skinIndex.array[i*4+influence],matrix=new THREE.Matrix4().fromArray(top.skeleton.boneMatrices,bone*16);
+        for(let component=0;component<16;component++)weighted.elements[component]+=weight*matrix.elements[component];
+      }
+      weighted.premultiply(top.bindMatrixInverse).multiply(top.bindMatrix);
+      shader.add(new THREE.Vector3().fromBufferAttribute(g.attributes.normal,i).applyMatrix3(new THREE.Matrix3().setFromMatrix4(weighted)).applyMatrix3(new THREE.Matrix3().getNormalMatrix(top.matrixWorld)).normalize());
+    }
+    assert(triangle.dot(shader.normalize())>.90,'the visible shoulder triangle and its GPU-skinned normals agree instead of producing a black inverted flap');
+  }
+});
+
+test('shirt-only twist distribution follows both real arm centrelines continuously and leaves raised sleeves unchanged',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),rig=hero.userData.skeleton,size=rig.size;hero.rotation.y=Math.PI/2;
+    const bar=new THREE.Vector3(2,3,0),center=bar.clone().add(new THREE.Vector3(BODY_REST_LENGTH*size*Math.sin(.2),-BODY_REST_LENGTH*size*Math.cos(.2),0));
+    hero.position.copy(center).add(new THREE.Vector3(0,-COM_Y,0));
+    poseHero(hero,0,'swing',0,{phase:'swing',com:center,gripBar:bar,bodySwingAngle:.2,bodySwingOmega:1.4,attitudeAngle:.2,catchAge:1.1});
+    const releasePose=structuredClone(hero.userData.motionState),top=hero.userData.wardrobe.parts[0],p=top.geometry.attributes.position;
+    const vertices=[];for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))>.16&&p.getY(i)>.80&&i%7===0)vertices.push(i);
+    let previous=null;
+    for(let step=0;step<=144;step++){
+      const age=step/120,com=center.clone().add(new THREE.Vector3(6*age,11.5*age-5*age*age,0));hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
+      poseHero(hero,age,'fly',0,{phase:'rise',com,flightT:age,duration:2.3,releasePose,velocity:{x:6,y:11.5-10*age},launchEffort:1,launchImpulse:{x:3,y:6},reachAlpha:0,attitudeAngle:.2+age*.05});
+      for(const frame of hero.userData.wardrobe.shirtFrames){
+        const sourcePosition=new THREE.Vector3().setFromMatrixPosition(frame.source.matrixWorld),clothPosition=new THREE.Vector3().setFromMatrixPosition(frame.helper.matrixWorld);
+        assert(sourcePosition.distanceTo(clothPosition)<1e-12,'a garment frame never moves the real shoulder centre');
+        assert(new THREE.Vector3(0,1,0).transformDirection(frame.source.matrixWorld).distanceTo(new THREE.Vector3(0,1,0).transformDirection(frame.helper.matrixWorld))<1e-12,'roll distribution preserves the arm direction and length');
+        if(frame.blend===0)assert.deepEqual(frame.helper.matrixWorld.elements,frame.source.matrixWorld.elements,'raised-arm sleeves retain their exact original bind transform');
+      }
+      const points=vertices.map(i=>top.getVertexPosition(i,new THREE.Vector3()));
+      if(previous)for(let i=0;i<points.length;i++)assert(points[i].distanceTo(previous[i])<.06,`a continuous free arm sweep cannot flip the shirt shoulder by half a turn in one frame: ${character} age=${age} vertex=${vertices[i]} distance=${points[i].distanceTo(previous[i])} frames=${JSON.stringify(hero.userData.wardrobe.shirtFrames.map(({blend,roll})=>({blend,roll})))}`);
+      previous=points;
+      assert(getCOM(hero).distanceTo(com)<5e-6);assert(Math.max(...hero.userData.motionRig.handErrors)<1e-5);
     }
   }
 });

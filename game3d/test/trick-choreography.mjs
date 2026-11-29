@@ -17,6 +17,38 @@ const pose=(f,extra={})=>sampleMotion({state:'fly',phase:'rise',duration:1.6,fli
 const shapeKeys=['lift','hipShift','spine','pelvisTwist','spineTwist','shoulderLift','elbowBias','yaw','headPitch','headYaw'];
 const pairs=['thighs','knees','ankles','hipAbduction','hipTurnout'];
 
+test('ordinary free flight lowers the upper arms with soft elbows and wrists aligned to the forearms',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),rig=hero.userData.skeleton,size=rig.size;hero.rotation.y=Math.PI/2;
+    const bar=new THREE.Vector3(4,3,0),angle=.2,length=BODY_REST_LENGTH*size;
+    const releaseCOM=bar.clone().add(new THREE.Vector3(length*Math.sin(angle),-length*Math.cos(angle),0));
+    hero.position.copy(releaseCOM).add(new THREE.Vector3(0,-COM_Y,0));
+    poseHero(hero,0,'swing',0,{phase:'swing',com:releaseCOM,gripBar:bar,bodySwingAngle:angle,attitudeAngle:angle,bodySwingOmega:1.4,charging:true,chargeProgress:1,catchAge:Infinity});
+    const releasePose=structuredClone(hero.userData.motionState);
+    for(const age of[.5,.85,1.2]){
+      const com=new THREE.Vector3(4+6*age,3+11.5*age-5*age*age,0);hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
+      poseHero(hero,age,'fly',0,{phase:'rise',com,flightT:age,duration:2.3,releasePose,velocity:{x:6,y:11.5-10*age},launchEffort:1,launchImpulse:{x:3,y:6},reachAlpha:0,attitudeAngle:.2+age*.05});
+      const down=new THREE.Vector3(0,-1,0).transformDirection(rig.torso.matrixWorld);
+      for(let i=0;i<2;i++){
+        const a=rig.shoulders[i].getWorldPosition(new THREE.Vector3()),b=rig.elbows[i].getWorldPosition(new THREE.Vector3()),c=rig.wrists[i].getWorldPosition(new THREE.Vector3());
+        const upper=b.clone().sub(a).normalize(),fore=c.clone().sub(b).normalize(),hand=new THREE.Vector3(0,1,0).transformDirection(rig.handMeshes[i].matrixWorld);
+        assert(upper.angleTo(down)<.70,'the upper arm follows the flank instead of staying horizontal above a dangling forearm');
+        assert(rig.elbows[i].quaternion.angleTo(new THREE.Quaternion())<.75,'the long free arm keeps a soft elbow rather than an imposed right angle');
+        assert(hand.angleTo(fore)<.13,'a relaxed wrist continues the forearm before preparing the bar grip');
+      }
+      assert(getCOM(hero).distanceTo(com)<5e-6);assert(Math.max(...hero.userData.motionRig.handErrors)<1e-5);
+    }
+  }
+});
+
+test('entering any figure carries the actual free elbow plane without resetting its hinge',()=>{
+  const incoming=sampleMotion({state:'fly',phase:'rise',flightT:.7,duration:2.3,releasePose:source,velocity:{x:6,y:4},reachAlpha:0});
+  for(const type of FIGURE_TYPES){
+    const switched=pose(figure(type,{age:0,pitch:incoming.pitch,twist:incoming.twist}),{figurePose:incoming});
+    assert.deepEqual(switched.elbowHints,incoming.elbowHints);
+  }
+});
+
 test('six figure buttons produce distinct compact, long, pike, spread and combined shapes',()=>{
   const [tuck,layout,twist,pike,star,cork]=FIGURE_TYPES.map(type=>pose(figure(type)));
   assert(tuck.knees[0]<-2&&tuck.thighs[0]>1.4,'tuck folds hips and knees together');

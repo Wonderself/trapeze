@@ -198,13 +198,43 @@ export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProg
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
+// COM/IK iterations need the articulated links, not every shoe, eye, nail and
+// skinned surface. Refresh just this topological chain; the regular full tree
+// update still runs before visual details and at the end of the pose.
+function updateRigMatrices(hero){
+  const rig=hero.userData.skeleton;
+  if(!rig.matrixNodes)rig.matrixNodes=[rig.body,rig.pelvis,rig.torso,rig.head,
+    ...[0,1].flatMap(i=>[rig.shoulders[i],rig.elbows[i],rig.wrists[i]]),
+    ...[0,1].flatMap(i=>[rig.hips[i],rig.knees[i],rig.ankles[i]])];
+  hero.updateWorldMatrix(true,false);
+  for(const joint of rig.matrixNodes){
+    if(joint.matrixAutoUpdate)joint.updateMatrix();
+    joint.matrixWorld.multiplyMatrices(joint.parent.matrixWorld,joint.matrix);
+    joint.matrixWorldNeedsUpdate=false;
+  }
+}
+
+function readCOM(hero,target){
+  const rig=hero.userData.skeleton;
+  const scratch=rig.comScratch||(rig.comScratch=[new THREE.Vector3(),new THREE.Vector3()]);
+  const [point,other]=scratch;target.set(0,0,0);
+  const addPoint=(joint,x,y,z,weight)=>{point.set(x,y,z).applyMatrix4(joint.matrixWorld);target.addScaledVector(point,weight);};
+  const addSpan=(a,b,weight)=>{point.setFromMatrixPosition(a.matrixWorld);other.setFromMatrixPosition(b.matrixWorld);point.add(other).multiplyScalar(.5);target.addScaledVector(point,weight);};
+  addPoint(rig.head,0,.11,0,.081);addPoint(rig.torso,0,.25,0,.330);addPoint(rig.pelvis,0,.025,0,.167);
+  for(let i=0;i<2;i++){
+    addSpan(rig.shoulders[i],rig.elbows[i],.028);addSpan(rig.elbows[i],rig.wrists[i],.016);addPoint(rig.wrists[i],0,.012,.008,.006);
+    addSpan(rig.hips[i],rig.knees[i],.100);addSpan(rig.knees[i],rig.ankles[i],.0465);addPoint(rig.ankles[i],0,-.10,.045,.0145);
+  }
+  return target;
+}
+
 // Analytic two-bone arm IK. Targets live in the stable hero root, so a leaning
 // torso and catch absorption cannot detach either palm from a horizontal bar.
 function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false, elbowHint = null) {
   const rig = hero.userData.skeleton;
   const shoulder = rig.shoulders[side], elbow = rig.elbows[side];
   shoulder.quaternion.identity(); elbow.quaternion.identity();
-  hero.updateMatrixWorld(true);
+  updateRigMatrices(hero);
   if (allowScapula) {
     // The clavicle/scapula can elevate/protract by a few centimetres. It cannot
     // widen the shoulders, lengthen an arm, rotate the physical body or move COM.
@@ -216,7 +246,7 @@ function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false, elbow
       const increment = new THREE.Vector3(0,delta.y,delta.z).multiplyScalar((yz-available+.00001)/Math.max(.001,yz));
       const previous = rig.scapularOffsets[side].clone(), offset = previous.clone().add(increment).clampLength(0,SCAPULA_MAX);
       shoulder.position.add(offset.clone().sub(previous)); rig.scapularOffsets[side].copy(offset);
-      hero.updateMatrixWorld(true);
+      updateRigMatrices(hero);
     }
   }
   const origin = shoulder.getWorldPosition(new THREE.Vector3());
@@ -243,11 +273,11 @@ function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false, elbow
   const upperWorld=boneFrame(elbowPoint.clone().sub(origin).normalize());
   const parentWorld = shoulder.parent.getWorldQuaternion(new THREE.Quaternion());
   shoulder.quaternion.copy(parentWorld.invert().multiply(upperWorld));
-  hero.updateMatrixWorld(true);
+  updateRigMatrices(hero);
   const actualElbow = elbow.getWorldPosition(new THREE.Vector3());
   const foreWorld=boneFrame(targetWorld.clone().sub(actualElbow).normalize());
   elbow.quaternion.copy(shoulder.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(foreWorld));
-  hero.updateMatrixWorld(true);
+  updateRigMatrices(hero);
   // A relaxed hand follows the forearm; the target itself is the palm centre.
   rig.wrists[side].rotation.z = 0;
 }
@@ -282,9 +312,8 @@ function massSegments(hero,axisDetails=false) {
   return parts;
 }
 export function getCOM(hero, target = new THREE.Vector3()) {
-  target.set(0,0,0);
-  for (const part of massSegments(hero)) target.addScaledVector(part.center, part.weight);
-  return target;
+  hero.updateMatrixWorld(true);
+  return readCOM(hero,target);
 }
 // Unit total mass, world-Z rotation axis. Includes each link's rod/ellipsoid
 // inertia as well as its distance from the actual posed COM (parallel-axis law).
@@ -318,7 +347,7 @@ export function getInertiaAboutAxis(hero,axisWorld) {
 function translateBodyWorld(hero, delta) {
   const origin = hero.getWorldPosition(new THREE.Vector3());
   hero.userData.skeleton.body.position.add(hero.worldToLocal(origin.add(delta)));
-  hero.updateMatrixWorld(true);
+  updateRigMatrices(hero);
 }
 function suppliedGrips(hero, context) {
   if (Array.isArray(context.gripTargets) && context.gripTargets.length === 2) {
@@ -359,12 +388,16 @@ export function poseHero(hero, t, state, spin, context = {}) {
     rig.ankles[i].rotation.set(-pose.ankles[i], 0, 0);
     if(rig.shorts[i])poseShortsGeometry(rig.shorts[i].geometry,rig.hips[i].quaternion);
   }
-  hero.updateMatrixWorld(true);
+  updateRigMatrices(hero);
   const worldGrips = suppliedGrips(hero, context);
   const physical = !!worldGrips || !!context.com || context.physicalCOM === true;
   let targets;
-  const gripTargets = () => worldGrips || [-1, 1].map(side => hero.localToWorld(new THREE.Vector3(side * .34 * size, GRIP_Y, 0)));
-  const updateTargets = () => pose.hands.map((hand, index) => body.localToWorld(new THREE.Vector3(...hand)).lerp(gripTargets()[index], pose.anchor));
+  const contactTargets=worldGrips||[-1,1].map(side=>hero.localToWorld(new THREE.Vector3(side*.34*size,GRIP_Y,0)));
+  const gripTargets = () => contactTargets;
+  const targetScratch=rig.targetScratch||(rig.targetScratch=[new THREE.Vector3(),new THREE.Vector3()]);
+  const comScratch=rig.poseCOMScratch||(rig.poseCOMScratch=new THREE.Vector3());
+  const correctionScratch=rig.poseCorrectionScratch||(rig.poseCorrectionScratch=new THREE.Vector3());
+  const updateTargets = () => pose.hands.map((hand,index)=>targetScratch[index].set(...hand).applyMatrix4(body.matrixWorld).lerp(contactTargets[index],pose.anchor));
   if (physical) {
     const desiredCOM = context.com
       ? new THREE.Vector3(context.com.x, context.com.y, context.com.z || 0)
@@ -373,14 +406,14 @@ export function poseHero(hero, t, state, spin, context = {}) {
     // constraints move a little mass too, so alternate the two constraints until
     // the measured anatomical COM and real bar contacts agree.
     for (let iteration = 0; iteration < 8; iteration++) {
-      const correction=desiredCOM.clone().sub(getCOM(hero));
+      const correction=correctionScratch.copy(desiredCOM).sub(readCOM(hero,comScratch));
       if(iteration>0&&correction.length()<5e-8)break;
       translateBodyWorld(hero, correction);
       targets = updateTargets();
       solveArm(hero, 0, targets[0], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50,pose.elbowHints?.[0]);
       solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50,pose.elbowHints?.[1]);
     }
-    rig.comTarget = desiredCOM; rig.comError = getCOM(hero).distanceTo(desiredCOM);
+    rig.comTarget = desiredCOM; rig.comError = readCOM(hero,comScratch).distanceTo(desiredCOM);
   } else {
     // Compatibility for old isolated pose callers. The physical game always
     // passes its actual world-space grip and mass centre above.
@@ -423,7 +456,7 @@ export function poseHero(hero, t, state, spin, context = {}) {
   hero.updateMatrixWorld(true);
   const handErrors=hero.userData.hands.map((hand,i)=>hand.getWorldPosition(new THREE.Vector3()).distanceTo(targets[i]));
   hero.userData.motionRig = {
-    com: getCOM(hero).toArray(), comError: rig.comError, scapularOffsets: rig.scapularOffsets.map(v=>v.toArray()), scapularLimit:SCAPULA_MAX,
+    com: readCOM(hero,comScratch).toArray(), comError: rig.comError, scapularOffsets: rig.scapularOffsets.map(v=>v.toArray()), scapularLimit:SCAPULA_MAX,
     handErrors, gripReachable:handErrors.every(error=>error<1e-5),
     kneeAngles: [...pose.knees], elbowAngles: rig.elbows.map(elbow => elbow.quaternion.angleTo(new THREE.Quaternion())),
     twist:angle(pose.twist),bodyQuaternion:body.quaternion.toArray(),bodyWorldQuaternion:body.getWorldQuaternion(new THREE.Quaternion()).toArray(),

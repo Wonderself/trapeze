@@ -14,6 +14,13 @@ const HORIZON = '#f7a28d', ZENITH = '#7995bd';
 const DISTANT_HAZE = '#a3a0ad';
 const SUN = new THREE.Vector3(-0.35, 0.10, -0.93).normalize();
 
+export function stageQualityProfile(preset, touchScreen=false) {
+  if(!['low','balanced','high'].includes(preset))throw new RangeError(`Unknown rendering quality: ${preset}`);
+  return {preset,maxDpr:preset==='high'?2:preset==='balanced'?1.5:1,
+    pixelBudget:touchScreen?2800000:4000000,bloom:preset==='high',
+    shadowSize:preset==='low'?512:touchScreen||preset==='balanced'?1024:2048};
+}
+
 function cloudNoise() {
   const size = 128, bytes = new Uint8Array(size * size * 4);
   let seed = 4327;
@@ -154,12 +161,13 @@ const CoastalGrade = {
 
 // Kept separate from stage/DOM setup so the actual r160 passes and target
 // configuration can also be checked without creating a WebGL context.
-export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,touchScreen=false,width,height}) {
+export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,touchScreen=false,width,height,qualityPreset='high'}) {
   const msaaSamples=!lowfx&&!touchScreen&&renderer.capabilities.isWebGL2?Math.min(2,renderer.capabilities.maxSamples):0;
   const sceneTarget=msaaSamples?new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,samples:msaaSamples,depthBuffer:true}):undefined;
   const composer=new EffectComposer(renderer,sceneTarget);
   const scenePass=new RenderPass(scene,camera);composer.addPass(scenePass);
   const bloom=new UnrealBloomPass(new THREE.Vector2(width,height),.16,.46,1.38);
+  bloom.enabled=stageQualityProfile(qualityPreset,touchScreen).bloom;
   const bloomTargets=[bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical];
   // These eleven targets only receive full-screen quads. r160 otherwise gives
   // them depth attachments by default; configure them before the first render.
@@ -175,6 +183,7 @@ export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,
     const targets=[composer.renderTarget1,composer.renderTarget2,...bloomTargets].map((target,index)=>({
       name:index<2?`composer-${index+1}`:target.texture.name,
       width:target.width,height:target.height,type:target.texture.type,samples:target.samples,
+      active:!lowfx&&(index<2||bloom.enabled),role:index<2?'scene':'bloom',
       depthBuffer:target.depthBuffer,stencilBuffer:target.stencilBuffer,
       // Texture storage only: excludes driver padding, depth, multisample
       // renderbuffers and the default framebuffer. It is not queried VRAM.
@@ -184,18 +193,26 @@ export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,
       passOrder:composer.passes.map(pass=>labels.get(pass)||pass.constructor.name),
       enabledPasses:lowfx?[]:composer.passes.filter(pass=>pass.enabled).map(pass=>labels.get(pass)||pass.constructor.name),
       outputColorSpace:renderer.outputColorSpace,toneMapping:renderer.toneMapping,exposure:renderer.toneMappingExposure,
-      targets,estimatedColorTextureBytes:targets.reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0)};
+      targets,estimatedColorTextureBytes:targets.reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0),
+      estimatedActiveColorTextureBytes:targets.filter(target=>target.active).reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0)};
   }
-  return {composer,bloom,grade,fxaa,msaaSamples,postprocessing};
+  function setQualityPreset(preset){
+    const enabled=stageQualityProfile(preset,touchScreen).bloom;
+    if(bloom.enabled&&!enabled)for(const target of bloomTargets)target.dispose();
+    bloom.enabled=enabled;
+  }
+  return {composer,bloom,grade,fxaa,msaaSamples,postprocessing,setQualityPreset};
 }
 
 export function createStage(container) {
   const touchScreen=matchMedia('(hover: none), (pointer: coarse)').matches;
-  const lowfx=new URLSearchParams(location.search).has('lowfx');
-  const renderer=new THREE.WebGLRenderer({antialias:lowfx,powerPreference:'high-performance',preserveDrawingBuffer:true});
-  const modestDevice=touchScreen&&((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4);
-  const pixelBudget=touchScreen?2800000:4000000;
-  const viewportDprLimit=()=>Math.min(window.devicePixelRatio||1,touchScreen?(modestDevice?1.5:2):2,Math.sqrt(pixelBudget/(innerWidth*innerHeight)));
+  const parameters=new URLSearchParams(location.search),lowfx=parameters.has('lowfx');
+  const requested=parameters.get('quality');
+  let profile=stageQualityProfile(['low','balanced','high'].includes(requested)?requested:lowfx?'low':touchScreen?'balanced':'high',touchScreen);
+  // Photo finish calls toBlob immediately after render, in the same task.
+  // The browser can discard the displayed drawing buffer between frames.
+  const renderer=new THREE.WebGLRenderer({antialias:lowfx,powerPreference:'high-performance',preserveDrawingBuffer:false});
+  const viewportDprLimit=()=>Math.min(window.devicePixelRatio||1,profile.maxDpr,Math.sqrt(profile.pixelBudget/(innerWidth*innerHeight)));
   let maxDpr=viewportDprLimit(),qualityDpr=maxDpr;
   renderer.setPixelRatio(qualityDpr);
   renderer.setSize(innerWidth,innerHeight);
@@ -224,7 +241,7 @@ export function createStage(container) {
   const ambient=new THREE.HemisphereLight(0xa9c3dd,0x293d38,.38);scene.add(ambient);
   const key=new THREE.DirectionalLight(0xffdbad,3.0);
   key.position.set(-36,22,-50);key.castShadow=true;
-  key.shadow.mapSize.set(touchScreen?1024:2048,touchScreen?1024:2048);
+  key.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);
   Object.assign(key.shadow.camera,{near:1,far:170,left:-15,right:15,top:22,bottom:-18});
   key.shadow.bias=-.00008;key.shadow.normalBias=.008;
   scene.add(key,key.target);
@@ -233,53 +250,13 @@ export function createStage(container) {
 
   // Hardware coverage AA preserves eyelashes, fingers and fine fabric that a
   // broad post-process filter softens. Phones retain the lighter FXAA path.
-  const {composer,grade,fxaa,msaaSamples,postprocessing}=createStagePostprocessing(renderer,scene,camera,{lowfx,touchScreen,width:innerWidth,height:innerHeight});
+  const post=createStagePostprocessing(renderer,scene,camera,{lowfx,touchScreen,width:innerWidth,height:innerHeight,qualityPreset:profile.preset});
+  const {composer,grade,fxaa,msaaSamples,postprocessing}=post;
   const coastalSky={sunDirection:SUN,waterHorizon:new THREE.Color(HORIZON),waterZenith:new THREE.Color(ZENITH),
     texture:null,texelSize:new THREE.Vector2(1/1774,1/887),panoramaMapping:{rotation:0,horizon:.64,strength:.96}};
   let district=0,districtTarget=0,sceneCalls=0;
-  // Ground the two title-scene acrobats without adding another light or a
-  // full-screen AO pass. Airborne characters deliberately get no fake shadow.
-  const contactActors=[],contactBounds=new THREE.Box3();
-  const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=128;
-  const contactCtx=contactCanvas.getContext('2d');
-  const contactGradient=contactCtx.createRadialGradient(64,64,2,64,64,62);
-  contactGradient.addColorStop(0,'rgba(255,255,255,.85)');
-  contactGradient.addColorStop(.34,'rgba(255,255,255,.45)');
-  contactGradient.addColorStop(1,'rgba(255,255,255,0)');
-  contactCtx.fillStyle=contactGradient;contactCtx.fillRect(0,0,128,128);
-  const contactMap=new THREE.CanvasTexture(contactCanvas);
-  const contactMaterial=new THREE.MeshBasicMaterial({color:0x233640,map:contactMap,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  const contactGeometry=new THREE.PlaneGeometry(1.2,.82);
-  function updateContacts(){
-    if(!contactActors.length)scene.traverse(object=>{
-      if(object.userData.char&&Number.isFinite(object.userData.standingY)){
-        const shadow=new THREE.Mesh(contactGeometry,contactMaterial);
-        shadow.rotation.x=-Math.PI/2;shadow.renderOrder=2;scene.add(shadow);
-        contactActors.push({actor:object,shadow});
-      }
-    });
-    for(const {actor,shadow} of contactActors){
-      let visible=true,parent=actor;
-      while(parent){if(!parent.visible){visible=false;break;}parent=parent.parent;}
-      shadow.visible=visible;
-      if(visible){contactBounds.setFromObject(actor);shadow.position.set(actor.position.x,contactBounds.min.y+.015,actor.position.z);}
-    }
-  }
 
   const epoch=performance.now();
-  let previousRender=0,frameSum=0,frameSamples=0,lastQualityChange=epoch;
-  let viewportWidth=innerWidth,viewportHeight=innerHeight;
-  function adaptQuality(now){
-    const interval=now-previousRender;previousRender=now;
-    // Ignore suspended tabs and the test harness's intentional render pauses.
-    if(!touchScreen||interval<4||interval>500)return;
-    frameSum+=interval;frameSamples++;
-    if(frameSamples<90||now-lastQualityChange<8000)return;
-    const average=frameSum/frameSamples;frameSum=0;frameSamples=0;
-    const minimumDpr=Math.min(.85,maxDpr*.7);
-    const next=THREE.MathUtils.clamp(average>30?qualityDpr-.15:average<18?qualityDpr+.10:qualityDpr,minimumDpr,maxDpr);
-    if(Math.abs(next-qualityDpr)>.04){qualityDpr=next;resize();lastQualityChange=now;}
-  }
   function updateAtmosphere(time=(performance.now()-epoch)/1000,focusX=camera.position.x) {
     sky.uniforms.uTime.value=time;
     district+=(districtTarget-district)*.025;
@@ -306,10 +283,9 @@ export function createStage(container) {
     },undefined,()=>resolve(false)));
   }
   function resize(){
-    const w=innerWidth,h=innerHeight,relativeQuality=qualityDpr/maxDpr;
-    if(w!==viewportWidth||h!==viewportHeight){frameSum=0;frameSamples=0;previousRender=0;lastQualityChange=performance.now();viewportWidth=w;viewportHeight=h;}
+    const w=innerWidth,h=innerHeight;
     maxDpr=viewportDprLimit();
-    qualityDpr=THREE.MathUtils.clamp(maxDpr*relativeQuality,Math.min(.85,maxDpr*.7),maxDpr);
+    qualityDpr=maxDpr;
     renderer.setPixelRatio(qualityDpr);
     camera.aspect=w/h;camera.updateProjectionMatrix();
     renderer.setSize(w,h);
@@ -319,18 +295,26 @@ export function createStage(container) {
     fxaa.material.uniforms.resolution.value.set(1/renderer.domElement.width,1/renderer.domElement.height);
     grade.material.uniforms.uAspect.value=w/h;
   }
+  function quality(){return {preset:profile.preset,pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',
+    pixelBudget:profile.pixelBudget,bloom:post.bloom.enabled,shadowSize:key.shadow.mapSize.x,adaptive:false,preserveDrawingBuffer:renderer.getContextAttributes().preserveDrawingBuffer,
+    viewportSize:[innerWidth,innerHeight],canvasSize:[renderer.domElement.width,renderer.domElement.height],targetSize:[composer.readBuffer.width,composer.readBuffer.height]};}
+  function setQualityPreset(preset){
+    const next=stageQualityProfile(preset,touchScreen);if(next.preset===profile.preset)return quality();
+    profile=next;post.setQualityPreset(preset);
+    if(key.shadow.mapSize.x!==profile.shadowSize){key.shadow.map?.dispose();key.shadow.map=null;key.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);renderer.shadowMap.needsUpdate=true;}
+    resize();return quality();
+  }
   resize();addEventListener('resize',resize);
   // The authored horizon is part of the shipped scene, cached with the game.
   const panoramaReady=setPanorama('./sky/coastal-dusk.webp',{strength:.74});
   renderer.info.autoReset=false;
   scene.onAfterRender=()=>{sceneCalls=renderer.info.render.calls;};
   function render(){
-    adaptQuality(performance.now());updateAtmosphere();updateContacts();renderer.info.reset();
+    updateAtmosphere();renderer.info.reset();
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
   return {renderer,scene,camera,composer,key,ambient,rim,fill,render,ready:Promise.all([lightingReady,panoramaReady]),
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
-    updateAtmosphere,setDistrict,setPanorama,coastalSky,postprocessing,
-    quality:()=>({pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',pixelBudget,viewportSize:[innerWidth,innerHeight],canvasSize:[renderer.domElement.width,renderer.domElement.height],targetSize:[composer.readBuffer.width,composer.readBuffer.height]}),
+    updateAtmosphere,setDistrict,setPanorama,coastalSky,postprocessing,setQualityPreset,quality,
     palette:{sunDirection:SUN,horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith}};
 }

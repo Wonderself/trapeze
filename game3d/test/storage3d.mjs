@@ -17,7 +17,7 @@ const rendering = section('const NAME_MAX = 20;', '/* ── world leaderboard s
   section('function refreshBest()', 'function refreshMute()') +
   section('function renderBoard(', 'function refreshBoard()') +
   section('function refreshDaily()', 'function enterMenu()');
-const flowSetting=section('function refreshAutoOpen()', "$('autoOpenBtn')?.addEventListener");
+const flowSetting=section('function refreshAutoOpen()', '\nrefreshAutoOpen();');
 const element = () => ({ innerHTML: '', textContent: '', attributes: {}, firstChild: { nodeType: 3, textContent: 'Daily' },
   setAttribute(name,value) { this.attributes[name]=value; }, classList: { add() {}, remove() {} }, querySelectorAll: () => [] });
 const seed=20261129,now=Date.parse('2026-11-29T12:00:00Z'),dailyKey='ts3d_show_daily_v3';

@@ -164,7 +164,9 @@ export function bodyInertia(tuck = 0, scale = 1) {
 // momentum passed into physical capture uses each shape's actual pitch inertia.
 const TUCK_INERTIA=[.3326656118,.2842938051,.2396667845,.1907317739,.1399817644];
 const FIGURE_INERTIA={layout:.2653323585,twist:.3065070996,pike:.1807409705,corkscrew:.2549538670};
-const AIR_BODY_INERTIA=[[0,.35363352],[.25/2.3,.29920],[.5/2.3,.29150],[.85/2.3,.29426],[1.2/2.3,.30090],[1.7/2.3,.30916],[2.05/2.3,.34883],[1,.35363352]];
+// Ordinary 2.3 s reference flight, measured on both native rigs after the
+// relaxed arm sweep. Relative-time interpolation remains an approximation.
+const AIR_BODY_INERTIA=[[0,.352019727770],[.25/2.3,.299034830551],[.5/2.3,.260989878365],[.85/2.3,.260738661517],[1.2/2.3,.261885622310],[1.7/2.3,.287785444837],[2.05/2.3,.349845392296],[1,.349226744838]];
 export function figureInertia(figure,scale=1){
  const opening=bounded(figure?.opening??1,0,1),q=bounded(figure?.fold||0,0,1),type=figure?.type;
  const index=Math.min(3,Math.floor(q*4)),t=q*4-index;

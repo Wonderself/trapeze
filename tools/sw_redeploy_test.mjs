@@ -10,6 +10,7 @@ const localFile=asset=>path.join(source,new URL(asset,'https://asset.test/').pat
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function playCharacter(page,character){
  await page.locator(`.pick[data-char="${character}"]`).click();await page.locator('#playBtn').click();
+ await page.waitForFunction(()=>!!window.__game,null,{timeout:60000});
  await page.evaluate(async()=>{await window.__game.whenReady();});
  await page.waitForFunction(character=>window.__game?.state().mode==='playing'&&window.__game.inspectFrame()?.hero?.userData.char===character,character,{timeout:60000});
  const boot=await page.evaluate(()=>window.__game.boot());
@@ -22,23 +23,47 @@ async function playCharacter(page,character){
  });
  assert.equal(maps.length,5,`${character} must attach only its five real character textures`);return maps;
 }
+async function welcomeReady(page){
+ await page.waitForFunction(()=>document.documentElement.dataset.welcomeReady==='true'&&document.documentElement.dataset.portraits==='ready'&&document.fonts.status==='loaded'&&document.querySelector('#welcomeBackdrop img')?.complete&&document.querySelector('#welcomeBackdrop img')?.naturalWidth>100&&[...document.querySelectorAll('img[data-portrait]')].every(image=>image.complete&&image.naturalWidth>0),null,{timeout:60000});
+ assert.equal(await page.evaluate(()=>!!window.__game),false,'welcome imported the engine before Play');
+}
 const temporary=await mkdtemp(path.join(os.tmpdir(),'trapeze-single-sw-'));
 await cp(source,temporary,{recursive:true});
 const server=await startStaticServer(temporary);
 const browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
+ const originalManifest=JSON.parse(await readFile(path.join(source,'precache-assets.json'),'utf8'));
+ assert.equal(originalManifest.version,2,'the welcome/full-game offline contract must be version2');
+ assert(originalManifest.welcome.length>0&&originalManifest.welcome.length<originalManifest.assets.length);
  const expectedSkyHash=createHash('sha256').update(await readFile(path.join(source,'sky/coastal-dusk.webp'))).digest('hex');
  const context=await browser.newContext({viewport:{width:960,height:560}});
  const page=await context.newPage();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(`${server.origin}/?lowfx`,{waitUntil:'load'});
- await page.waitForFunction(()=>!!window.__game);
- await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await welcomeReady(page);
+ // The lightweight shell installs only its welcome. It must not prefetch Three,
+ // the dynamic engine, player geometry, atlases, scene textures or audio.
  // Dynamic bootstrap can import main after window.load. Bound the actual
  // installation check so a missed registration fails instead of hanging.
  await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:60000});
+ const coldCache=await page.evaluate(async()=>{const names=await caches.keys(),name=names.find(value=>value.startsWith('trapeze-stars-'));return{name,urls:(await(await caches.open(name)).keys()).map(request=>request.url)};});
+ const coldGameAssets=originalManifest.assets.filter(asset=>!originalManifest.welcome.includes(asset)).filter(asset=>coldCache.urls.includes(new URL(asset,server.origin).href));
+ assert.deepEqual(coldGameAssets,[],'cold welcome installed game data before Play');
+ const welcomeScripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(path=>path.endsWith('.js')));
+ assert(welcomeScripts.every(script=>originalManifest.welcome.some(asset=>new URL(asset,server.origin).pathname===script)),'cold welcome downloaded a dynamic engine module');
+ await context.setOffline(true);await page.reload({waitUntil:'load'});await welcomeReady(page);
+ assert.equal(await page.locator('#playBtn').isEnabled(),true,'cold offline welcome lost its Play control');
+ for(const asset of originalManifest.welcome){
+  const expected=digest(await readFile(localFile(asset)));
+  const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return{ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
+  assert(actual.ok&&actual.hash===expected,`cold offline welcome lost ${asset}`);
+ }
+ await context.setOffline(false);
  const eagerCharacters=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\/textures\/characters\/[^/]+\.webp/.test(new URL(entry.name).pathname)).map(entry=>entry.name));
  assert.deepEqual(eagerCharacters,[],'the static-photo menu eagerly loaded a 3D character');
+ await playCharacter(page,'marc');
+ await page.waitForFunction(()=>document.documentElement.dataset.offlineGame==='ready',null,{timeout:120000});
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  // Preserve unrelated origin caches; retire both former games' namespaces.
  await page.evaluate(async()=>{
   localStorage.setItem('ts3d_high','12345');
@@ -68,7 +93,7 @@ try{
  assert.equal(names.size,renamed.size,'redeploy fixture requires unique emitted JS basenames');
  const pattern=new RegExp([...names.keys()].map(name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
  const rewrite=value=>value.replace(pattern,name=>names.get(name)).replaceAll(oldId,nextId);
- offlineManifest.assets=offlineManifest.assets.map(rewrite);
+ offlineManifest.buildId=nextId;offlineManifest.assets=offlineManifest.assets.map(rewrite);offlineManifest.welcome=offlineManifest.welcome.map(rewrite);
  await writeFile(path.join(temporary,'precache-assets.json'),JSON.stringify(offlineManifest));
  // Keep the real old controller active while the new game first requests its
  // images. Only registration is deferred; image responses remain native.
@@ -89,9 +114,9 @@ try{
  for(const file of originals){await mkdir(path.dirname(path.join(temporary,file.to)),{recursive:true});await writeFile(path.join(temporary,file.to),rewrite(file.js));await rm(path.join(temporary,file.from));}
  await writeFile(path.join(temporary,'index.html'),rewrite(html).replace('</body>','<div id="redeploy-marker" hidden>fresh</div></body>'));
  await page.reload({waitUntil:'load'});
- await page.waitForFunction(()=>!!window.__game);
- await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await welcomeReady(page);
  const firstMarcMaps=await playCharacter(page,'marc');
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  await Promise.all(responseReads);
  assert.equal(await page.evaluate(()=>new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v')),oldId,'first-upgrade atlas check ran after worker activation');
  for(const asset of oldCharacterPaths.filter(asset=>new URL(asset,server.origin).pathname.includes('/marc-'))){
@@ -110,6 +135,7 @@ try{
   const controller=navigator.serviceWorker.controller;
   return controller?.state==='activated'&&new URL(controller.scriptURL).searchParams.get('v')===id;
  },nextId,{timeout:60000});
+ await page.waitForFunction(()=>document.documentElement.dataset.offlineGame==='ready',null,{timeout:120000});
  const online=await page.evaluate(()=>({marker:!!document.getElementById('redeploy-marker'),score:localStorage.getItem('ts3d_high'),asset:[...document.scripts].some(s=>s.src.endsWith('index-redeploy-test.js'))}));
  assert(online.marker&&online.asset,'online reload did not use newly built root HTML/bundle');
  assert.equal(online.score,'12345','update lost the player record');
@@ -120,10 +146,11 @@ try{
  const cdp=await context.newCDPSession(page);await cdp.send('Network.clearBrowserCache');
  await context.setOffline(true);
  await page.reload({waitUntil:'load'});
- await page.waitForFunction(()=>!!window.__game);
- await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+ await welcomeReady(page);
  assert(await page.locator('#redeploy-marker').count(),'offline reload lost latest build');
  const claireMaps=await playCharacter(page,'claire');
+ await page.waitForFunction(()=>document.documentElement.dataset.offlineGame==='ready',null,{timeout:120000});
+ await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  for(const url of claireMaps){const parsed=new URL(url);assert(parsed.pathname.includes('/claire-')&&parsed.searchParams.get('v')===nextId,'first offline Claire used another character or an old atlas');}
  for(const asset of installedAssets){
   const expected=digest(await readFile(path.join(temporary,new URL(asset,server.origin).pathname.slice(1))));
@@ -189,17 +216,16 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await writeFile(workerPath,migration);
   await tab.evaluate(async()=>{const registration=await navigator.serviceWorker.getRegistration();await registration.update();});
   await tab.waitForURL(url=>url.pathname==='/');
-  await tab.waitForFunction(()=>!!window.__game);
-  await tab.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
+  await welcomeReady(tab);
   assert.equal(await tab.evaluate(()=>localStorage.getItem('ts3d_high')),'54321');
   await tab.evaluate(()=>navigator.serviceWorker.ready);
   await tab.waitForFunction(()=>!!navigator.serviceWorker.controller);
   assert(!(await tab.evaluate(()=>caches.keys())).includes(`trapeze-${scope}-legacy`),'legacy scoped cache survived upgrade');
   await legacy.setOffline(true);
   await tab.reload({waitUntil:'load'});
-  await tab.waitForFunction(()=>!!window.__game);
+  await welcomeReady(tab);
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',coldWelcomeOffline:true,gameDownloadedBeforePlay:false,welcomeCachedAssets:originalManifest.welcome.length,fullGameRequiresVoluntaryPlay:true,firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

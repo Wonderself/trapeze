@@ -2,29 +2,46 @@
 
 ## Direction actuelle
 
-La priorité utilisateur actuelle est **deux photos fixes immédiatement visibles
-au menu, avec le décor 3D toujours animé et une préparation différée du seul
-personnage choisi**. Ce choix remplace explicitement l'ancienne obligation de
-calculer les portraits 3D au lancement. Suivre le
-[méga-prompt de réalisme mobile](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md)
-pour les décisions, sources et critères de preuve ; ce prompt ne certifie pas
-une livraison déjà terminée.
+La priorité utilisateur actuelle est **un accueil fixe : deux photos des
+personnages, une image de côte adaptée au format et seulement des oiseaux
+légers en mouvement**. Cette demande remplace le décor WebGL animé au menu.
+Le moteur, Three.js, la scène, les personnages, leurs atlas, les matériaux,
+le HDR et l'audio ne doivent jamais être téléchargés avant une intention
+explicite PLAY ou Daily, y compris par le service worker. Aucun contexte WebGL
+ni boucle du moteur au premier accueil. Au retour HOME, arrêter la boucle 3D
+et retrouver cet accueil ; ne pas reconstruire le monde ou les portraits.
+Suivre les sources et critères du
+[méga-prompt de réalisme mobile](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md),
+sans confondre ses propositions artistiques avec des chantiers déjà terminés.
 
 Les deux cartes sont des `<img>` du HTML initial, avec dimensions réservées,
 `srcset` 320/640, `loading="eager"` et `decoding="async"`. Chaque image devient
-visible indépendamment. Garder noms, sélection et clavier utilisables en cas
-d'erreur d'image. Les photos sont exportées des mêmes identités de modèles que
-le jeu ; conserver leur provenance. Aucun second renderer, héros, PMREM ou
-studio WebGL ne doit être créé au boot pour produire ces cartes.
+visible indépendamment. Garder noms, sélection, spectacles, réglages et clavier
+utilisables sans importer le moteur. Les photos sont exportées des mêmes
+identités de modèles que le jeu ; conserver leur provenance. Le fond fixe
+portrait/paysage et sa provenance sont sous `public/assets/welcome/`.
+Les oiseaux légers respectent reduced motion. Aucun second renderer, héros,
+PMREM ou studio WebGL ne doit être créé pour produire ces cartes ou ce fond.
 
-Le renderer principal continue d'animer le décor pendant le téléchargement,
-la sélection et la préparation du joueur. Le menu n'attend ni dix textures ni
-un corps. Charger seulement le modèle choisi et ses cinq cartes après une
-intention de jouer, avec déduplication, étapes de fabrication courtes et jeton
-d'annulation des intentions dépassées. Le score, les vies et la physique du
-run commencent après la préparation du bon acteur. `__game.whenReady()` expose
-cette intention et `__game.boot()` distingue module, textures, building,
-compiling, ready et error. Avant Play, `inspectFrame().hero` peut être nul.
+PLAY importe le moteur puis prépare seulement les cinq cartes du personnage
+choisi, avec déduplication et annulation des intentions dépassées. Le score,
+les vies et la physique commencent après la préparation du bon acteur.
+`__game` peut être absent au menu froid ; après PLAY, `__game.whenReady()`
+expose l'intention et `__game.boot()` distingue module, textures, building,
+compiling, ready et error. Les tests doivent attendre l'accueil interactif et
+les vraies images décodées, puis l'acteur réel après la commande native.
+
+Le manifeste hors ligne distingue `welcome` et `assets` complets (version 2).
+L'installation du service worker ne met en cache que l'accueil. Après PLAY,
+`prepareOfflineGame()` lance sans bloquer le démarrage le téléchargement complet,
+dédupliqué, de la release ; un marker et un accusé confirment sa fin avec
+`documentElement.dataset.offlineGame === 'ready'`. L'accueil déjà installé
+reste rouvrable hors connexion avant cela ; une première partie hors connexion
+n'est garantie qu'après ce téléchargement volontaire terminé. Les dix cartes
+des deux acteurs sont alors conservées, avec la query de build runtime ; ne
+jamais servir de vieux atlas au nouveau modèle. Garder les anciens caches du
+jeu jusqu'à la disponibilité complète de la nouvelle release et ne jamais
+mélanger un ancien HTML avec le moteur d'une autre release.
 
 La demande actuelle double les spectacles à **20/28/36 traversées** et éloigne
 encore les barres de 18 à 20 % nominalement. Elle veut aussi un vrai timing de
@@ -33,7 +50,7 @@ Ne pas attendre automatiquement le bon créneau pour sauver tout appui. La
 charge reste rapide à 0,28 s. Le mode **FLOW / Auto-open**, activé par défaut,
 aide la fin du vol ; il ne doit pas supprimer le risque choisi au départ.
 OPEN reste volontaire et le réglage manuel reste disponible. Ces priorités
-complètent les photos fixes, le chargement différé et le monde animé ci-dessus.
+complètent l’accueil fixe et le chargement différé ci-dessus.
 
 Six commandes composables : **FLIP** (groupé), **LAYOUT** (tendu), **TWIST**
 (vrille axiale), **PIKE** (carpé), **STAR** (écart en rotation axiale) et **CORK**
@@ -121,8 +138,8 @@ Conserver les URL épinglées, les empreintes et les licences. Les modèles sont
 des assets MakeHuman adaptés ; ne pas les présenter comme des scans humains.
 Les photos fixes du menu ne dépendent pas du chargement des atlas. Un acteur
 choisi attend ses cinq cartes réelles : couleur/surface de visage, cheveux,
-haut et bas. Les dix cartes des deux acteurs restent précachées, avec la même
-query de build que leurs URL runtime pour échapper aux anciens atlas en cache. Le thorax, les cols,
+haut et bas. Après PLAY et le warmup terminé, les dix cartes des deux acteurs restent
+précachées, avec la même query de build que leurs URL runtime pour échapper aux anciens atlas en cache. Le thorax, les cols,
 les manches et les cheveux doivent rester raccordés dans les mouvements,
 y compris bras levés, carpé et vrille.
 
@@ -134,8 +151,8 @@ oriente le travail ; ne pas déclarer un niveau AAA ou GTA VI atteint.
 Les copies P1/P2 rejetées pour déformations ou visage masqué ne sont pas une
 validation de la copie suivante. La revue doit vérifier le bind des vêtements,
 leurs poids positifs normalisés, l'intérieur des cols et la natte visible.
-Tous les assets doivent être locaux, chargés avant les captures et précachés
-pour les installations hors connexion.
+Tous les assets doivent être locaux et chargés avant les captures de jeu.
+Le précache complet ne commence qu’après PLAY ; l’accueil seul reste léger.
 L'envergure doit rester proche de la hauteur debout (actuellement 1,031) ; les
 anciens bras de 0,54 + 0,54 produisaient un rapport de 1,269. Les segments
 actuels sont 0,43 + 0,38. Recalibrer portée et inertie sur le rig mesuré après
@@ -145,6 +162,16 @@ Les mouvements du lagon, des oiseaux, des piétons et des véhicules sont réels
 Les preuves comprennent des séquences du moteur, pas seulement des poses ou
 des tests numériques. Les captures à temps de simulation fixe ne sont pas
 une mesure des performances d’un téléphone physique.
+
+Les photos de réception sont bornées : première prise, une composition améliorée,
+finale, au plus trois captures par partie. HOME et un nouveau run annulent le
+travail en attente. Le chemin WebGL2 utilise PBO/fence puis lecture/encodage
+hors de la frame ; conserver les mesures d'enqueue, d'attente, de readback et
+de PNG. Ne jamais déduire de cette architecture que le pilote ne bloque pas.
+Le renderer garde `preserveDrawingBuffer:false` ; le test natif `test:render`
+doit produire un vrai PNG lisible avec les bons paramètres GL. Le repli Canvas
+et les pertes de contexte restent testés. Voir la
+[note de cette passe](docs/LIGHT-NATURAL-2026-11-29.md).
 
 Conserver un seul jeu et l’interface minimale. Son aide, ses scores et les
 réglages secondaires restent accessibles uniquement sur demande.
@@ -168,6 +195,7 @@ existants ; ne jamais réécrire l’historique pour simplifier une restauration
 npm ci --prefix game3d
 npm ci --prefix tools
 npm run verify:deploy
+# test:render vérifie un PNG natif ; il ne remplace pas les tests purs.
 # Le test de rig Three.js se lance après installation de game3d.
 ```
 
@@ -186,8 +214,10 @@ captures finales du décor, attendre aussi `gameAssets`, `coastalTextures`,
 `coastalLighting` et `coastalFacade` à `ready`, sans bloquer le menu sur cette
 finition. Les textures téléchargées mais absentes du matériau ne satisfont
 pas la provenance. Les chunks lazy, toutes les tailles de photos et les
-décodeurs émis par Vite doivent être précachés ; tester le premier Play de
-Claire hors ligne même si elle n'a jamais été chargée en ligne. Relever 404, erreurs GLSL et
+décodeurs émis par Vite doivent être précachés après PLAY et warmup terminé ;
+avant PLAY, seul le sous-ensemble accueil est autorisé. Tester le premier Play
+de Claire hors ligne même si elle n'a jamais été chargée en ligne, après
+`offlineGame` à `ready`. Relever 404, erreurs GLSL et
 requêtes externes ; vérifier rechargement hors ligne et mises à jour de cache.
 Les captures sont à relire visuellement. Un test vert ne suffit pas à déclarer
 un jeu agréable ; distinguer les critères mesurés et le jugement de qualité.

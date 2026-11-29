@@ -54,8 +54,10 @@ jobs:
         run: node --test tools/public_manifest.test.mjs
       - name: Check the single game, responsive layout and compatibility redirects
         run: npm run test:site -- --screenshots game3d/test/out/pages
-      - name: Start playing while decorative HDR lighting is still loading
+      - name: Check the lightweight welcome, deferred engine, retry and stopped Home loop
         run: npm run test:startup
+      - name: Check real mobile render presets and decode the native catch photo
+        run: npm run test:render
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
       - name: Preserve screenshots for independent visual review

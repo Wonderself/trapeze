@@ -4,18 +4,24 @@ import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar
 import {createPlayerBoot} from './player-boot.js';
 import {evaluateLaunchTiming,planTimedLaunch} from './launch-timing.js';
 import {createTimingGauge} from './timing-gauge.js';
-import { createWorld } from './world.js';
+import {createPhotoCapture} from './photo-capture.js';
+import {createPhotoPolicy} from './photo-policy.js';
+import {createWorldAsync} from './world.js';
 import { createCourse, RING_ARC_HEIGHT, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
 import { createSupportOcclusion } from './support-occlusion.js';
 import {STANCES,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,chooseStance,isStanceAvailable,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
 import {createShowProgramme} from './show-programme.js';
-import {createShowUI} from './show-ui.js';
+import {getMenuShell} from './menu-shell.js';
 import { createMonkeyGuide } from './monkey-guide.js';
 import { createWaterFall } from './water-fall.js';
 import {GRIP_Y,COM_Y,characterScale} from './player-metadata.js';
 import { initAudio, updateAudio, setWorld as setAudioWorld, setMuted, audioState, sfx, flightAudio, crowdReact, updateCrowd } from './audio.js';
 import { netConfigured, netSetConfig, fetchWorldTop, submitWorldScore, netNewRun, SCORE_MAX } from './net.js';
+
+// The lightweight shell awaits this promise before handing over its latest
+// play intent. Keeping async setup inside a function preserves ES2020 support.
+export const ready=(async function prepareEngine(){
 
 /* ══════════════ TUNING ══════════════ */
 const PY0 = 6.2;          // base pivot height
@@ -163,10 +169,18 @@ for (let w = 0; w < NWORLDS; w++) {
   worldSegs.push({ x0, x1 });
 }
 
+const menuShell=getMenuShell();
 const app = document.getElementById('app');
+// No engine loop exists on the welcome screen, including after a played run.
+let last=performance.now(),physicsAccumulator=0,frameRequest=0,frameExecuting=false,framesRun=0,renderedFrames=0;
+function stopLoop(){if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;physicsAccumulator=0;}
+function startLoop(){if(frameRequest||frameExecuting)return;last=performance.now();physicsAccumulator=0;frameRequest=requestAnimationFrame(frame);}
 const stage = createStage(app);
 const { scene, camera } = stage;
-const world = createWorld(scene, worldSegs);
+const worldBuildStats={};
+performance.mark('trapeze-world-build-start');
+const world=await createWorldAsync(scene,worldSegs,{budgetMs:8,stats:worldBuildStats});
+performance.mark('trapeze-world-build-ready');
 const flightFeel = createFlightFeel(stage);
 const monkeyGuide = createMonkeyGuide(stage);
 const waterFall = createWaterFall(stage);
@@ -664,8 +678,9 @@ function refreshDaily() {
   button.setAttribute('aria-label','Daily '+name+(d?' — best '+d.s.toLocaleString('en'):''));
 }
 function enterMenu() {
-  G.mode = 'menu';document.getElementById('receiverCue')?.classList.remove('on');
-  updateCrowd({mode:'menu'});
+  G.mode = 'menu';stopLoop();document.body.classList.remove('in-game');document.getElementById('receiverCue')?.classList.remove('on');
+  updateAudio('menu');
+  pendingPhoto=false;photoCapture.cancel();
   timingGauge.update({visible:false});
   playerBoot.cancel();
   clearHeldInputs();
@@ -679,7 +694,6 @@ function enterMenu() {
   ui.pause.classList.add('hidden'); ui.pauseBtn.classList.add('hidden'); ui.introBtn.classList.add('hidden');
   ui.timingCue.style.display = 'none';
   intro.active = false; intro.done = true;
-  menuCamera(true);
   ui.over.classList.add('hidden'); ui.entry.classList.add('hidden');
   if (!intro.active) ui.menu.classList.remove('hidden');
   lastInputT = G.t;
@@ -689,6 +703,7 @@ function enterMenu() {
   if (netConfigured()) refreshWorldBoard();   // 3D-8: fetch only at the menu, never mid-game
   refreshDaily();
   showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});
+  menuShell.returnToMenu();
 }
 
 function rebuildHero() {
@@ -765,9 +780,7 @@ function flash(v) { flashV = Math.max(flashV, Math.min(0.035, reduceFlashes() ? 
 const tapBtn=$('tapBtn'),flipBtn=$('flipBtn'),layoutBtn=$('layoutBtn'),twistBtn=$('twistBtn'),pikeBtn=$('pikeBtn'),starBtn=$('starBtn'),corkscrewBtn=$('corkscrewBtn');
 const figureButtons=[[flipBtn,'tuck','Flip'],[layoutBtn,'layout','Layout'],[twistBtn,'twist','Twist'],[pikeBtn,'pike','Pike'],[starBtn,'star','Star'],[corkscrewBtn,'corkscrew','Cork']];
 const timingGauge=createTimingGauge({container:$('jumpTiming')});
-$('playBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(false); });
 $('diveBtn')?.addEventListener('click',startDive);
-$('dailyBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(true); });     // daily challenge (3D-7)
 $('introBtn').addEventListener('click', () => { initAudio(); sfx.click(); playIntro(); });         // replay the cinematic intro
 $('againBtn').addEventListener('click', () => { sfx.click(); enterMenu(); });
 $('replayBtn').addEventListener('click', () => { initAudio(); sfx.click(); startGame(G.daily); });  // instant replay — no menu detour
@@ -788,7 +801,7 @@ function resumeGame() {
   updateCrowd({mode:'playing'});
   ui.pause.classList.add('hidden'); ui.pauseBtn.classList.remove('hidden');
   tapBtn.classList.toggle('on',['swing','fly'].includes(G.state)); lastInputT = G.t;
-  app.focus({ preventScroll: true });
+  app.focus({ preventScroll: true });startLoop();
 }
 ui.pauseBtn.addEventListener('click', () => pauseGame());
 $('resumeBtn').addEventListener('click', () => { sfx.click(); resumeGame(); });
@@ -800,21 +813,9 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('blur', () => pauseGame('hidden'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame('hidden'); });
-ui.muteBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
-ui.muteBtn.addEventListener('click', (e) => {
-  e.stopPropagation(); initAudio();
-  REC.mute = !REC.mute; setMuted(REC.mute); saveRec(); refreshMute(); if (!REC.mute) sfx.click();
-});
-refreshMute();
-ui.fxBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
-ui.fxBtn.addEventListener('click', (e) => {
-  e.stopPropagation(); initAudio();
-  REC.reduceFx = !REC.reduceFx; saveRec(); refreshFx(); sfx.click();
-});
-refreshFx();
+refreshMute();refreshFx();
 function refreshAutoOpen(){const button=$('autoOpenBtn');button?.setAttribute('aria-pressed',String(REC.autoOpen));button?.setAttribute('aria-label','Auto-open');}
 function setAutoOpen(value){REC.autoOpen=!!value;try{localStorage.setItem('ts3d_autoopen',REC.autoOpen?'1':'0');}catch{}refreshAutoOpen();renderShowHUD();if(G.mode==='menu')showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});}
-$('autoOpenBtn')?.addEventListener('click',e=>{e.stopPropagation();initAudio();sfx.click();setAutoOpen(!REC.autoOpen);});
 refreshAutoOpen();
 function selectChar(c) {
   if (c !== 'marc' && c !== 'claire') return;
@@ -822,16 +823,9 @@ function selectChar(c) {
   if(G.char!==c)playerBoot.cancel();
   document.querySelectorAll('.pick').forEach((p) => { p.classList.toggle('sel', p.dataset.char === c); p.setAttribute('aria-pressed', String(p.dataset.char === c)); });
   G.char = c;
+  menuShell.syncSelection({character:c});
   updateMenuSelection();
 }
-document.querySelectorAll('.pick').forEach((el) => {
-  el.addEventListener('click', () => selectChar(el.dataset.char));
-  // keyboard focus support: divs with role="button" don't auto-activate on Enter/Space
-  el.addEventListener('keydown', (e) => {
-    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); selectChar(el.dataset.char); }
-  });
-});
-
 /* name-entry: plain text field — Enter confirms, gamepad A confirms (see gpA below) */
 $('entryOk').addEventListener('click', () => entryConfirm());
 addEventListener('keydown', (e) => {
@@ -843,6 +837,7 @@ function selectShow(id,variant=0){
   if(!PROGRAMME.definitions().some(show=>show.id===id))return false;
   if(G.selectedShow!==id||G.selectedVariant!==variant)playerBoot.cancel();
   G.selectedShow=id;G.selectedVariant=Math.max(0,Math.floor(Number(variant)||0))%3;
+  menuShell.syncSelection({showId:G.selectedShow,variant:G.selectedVariant});
   refreshAutoOpen();showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});refreshDaily();return true;
 }
 function nextShow(){const next=PROGRAMME.result()?.next;if(next){selectShow(next.id,next.variant);startGame(false);}}
@@ -860,7 +855,7 @@ function routineState(){
   lastReleaseTiming:G.lastJumpTiming,figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
   autoOpen:inFlight?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.mode==='playing'&&(G.state==='swing'||inFlight&&figure.figureAvailable),braking:inFlight&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
 }
-const showUI=createShowUI({onSelectShow:(selection,variant)=>selectShow(typeof selection==='string'?selection:selection.id,typeof selection==='string'?variant:selection.variant),onNextShow:nextShow});
+const showUI=menuShell.view;
 function renderShowHUD(){showUI.hud({show:PROGRAMME.snapshot(),routine:routineState()});}
 function finishShow(success=false){
  if(G.mode==='over')return;
@@ -890,7 +885,7 @@ function beginGame(daily) {
   G.runToken++;G.runStartedAt=G.t;G.runFinished=false;G.primaryCharging=false;G.lastHoldDuration=G.launchEffort=0;G.queuedFigure=G.launchQueuedFigure=null;G.twistAngle=0;G.figurePose=G.openingPose=null;G.flightItems=[];G.pendingCollectible=0;G.stylesBanked=[];G.lastLandedStyles=[];G.styleChain=0;G.lastBank=null;G.rescueAvailable=true;G.retryT=0;
   G.lastJumpTiming=null;G.lastJumpTimingAt=-1e6;G.fallCount=0;
   G.score = 0; lastScore = -1; G.combo = 0; G.comboT = 0; G.lives = 3;
-  G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();
+  G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();primeGamepad();
   G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = .85;
   Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
   G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0;G.launchDurationFallback=false;G.launchRequestedAir=0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
@@ -910,7 +905,7 @@ function beginGame(daily) {
   G.starsGot = 0; G.flipsTot = 0; G.maxCombo = 0;
   lastBoardIdx = -1;
   netNewRun();   // 3D-8: re-arm the one-submit-per-run throttle
-  pendingPhoto = false;
+  pendingPhoto = false;photoCapture.cancel();photoPolicy.reset();
   if (lastPhotoURL) { URL.revokeObjectURL(lastPhotoURL); lastPhotoURL = null; lastPhotoBlob = null; }
   ui.entry.classList.add('hidden');ui.photoWrap.classList.remove('show');ui.shareBtn.classList.add('hidden');ui.photoImg.removeAttribute('src');
   ui.worldTag.textContent = WORLD_NAMES[0].toUpperCase();
@@ -930,9 +925,11 @@ function beginGame(daily) {
   ui.pause.classList.add('hidden'); ui.pauseBtn.classList.remove('hidden'); ui.introBtn.classList.add('hidden');
   ui.hud.style.display = 'flex';
   tapBtn.classList.add('on');
+  document.body.classList.add('in-game');
   lastInputT = G.t;
   app.focus({ preventScroll: true });
   refreshHUD();updateControlCue();renderShowHUD();
+  startLoop();
 }
 function awardMedals() {
   for (let w = 0; w < NWORLDS; w++) {
@@ -1092,6 +1089,13 @@ function gpA(pressed) {                   // A pressed/released, routed by scree
   } else if (G.mode === 'playing') handleUp('gamepad');
 }
 let gpAxPrimed = true;
+function primeGamepad(){
+  const pads=navigator.getGamepads?navigator.getGamepads():[];let pad=null;
+  for(const candidate of pads)if(candidate){pad=candidate;break;}
+  gpPrevA=!!pad?.buttons[0]?.pressed;
+  for(let i=0;i<16;i++)gpPrev[i]=!!pad?.buttons[i]?.pressed;
+  gpAxPrimed=!pad||(Math.abs(pad.axes[0]||0)<.3&&Math.abs(pad.axes[1]||0)<.3);
+}
 function pollGamepad() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let pad = null;
@@ -1313,10 +1317,11 @@ function doCatch(ci) {
   G.lastBank={flightId:G.releaseCount,points:gain,trickScore:pending.trickScore,collectibleScore:pending.collectibleScore,figures:bank.figures,rings:ringIds,score:G.score};G.flightItems=[];G.pendingCollectible=0;
   PROGRAMME.event({type:'catch',flightId:G.releaseCount,bar:ci,figures:bank.figures,rings:ringIds,score:G.score,elapsed:G.t-G.runStartedAt});
   showCombo('+'+gain);const options={impact,quality:G.grade,velocity:G.comVelocity,speed:G.comVelocity.length()};
-  if(G.grade==='perfect')sfx.perfect(options);else sfx.catch(options);capturePhotoFinish();
+  const showFinished=PROGRAMME.snapshot().finished;
+  if(G.grade==='perfect')sfx.perfect(options);else sfx.catch(options);capturePhotoFinish({flightId:G.releaseCount,styles:bank.styles.length,figures:bank.figures.length,perfect:G.grade==='perfect',final:showFinished});
   crowdReact('catch',bank.events.length ? .75 : .42,`catch:${G.runToken}:${G.releaseCount}`);
   vibrate(flightFeel.haptic?.('catch')??12);refreshHUD();renderShowHUD();
-  if(PROGRAMME.snapshot().finished){finishShow(true);return;}
+  if(showFinished){finishShow(true);return;}
   if(caught.w!==fromW)enterWorld(caught.w);
 
 }
@@ -1502,7 +1507,7 @@ function updateControlCue(){
  tapBtn.classList.toggle('on',ground||(fly&&(figure.phase!=='open'||G.launchQueuedFigure))||retry);tapBtn.classList.toggle('charging',ground&&G.primaryCharging);tapBtn.classList.toggle('air',fly);tapBtn.classList.toggle('opening',fly&&figure.phase==='opening');tapBtn.classList.toggle('open-safe',fly&&figure.canOpenSafely);tapBtn.classList.toggle('open-risk',fly&&!figure.canOpenSafely);tapBtn.classList.toggle('retry',retry);
  for(const name of['catch-mode','catch-ready','catch-armed','catch-late','queued','ready'])tapBtn.classList.remove(name);
  if(!ground&&!fly)document.getElementById('receiverCue')?.classList.remove('on');
- const label=retry?'RETRY':fly?(figure.phase==='opening'?'OPENING':'OPEN'):G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text)text.textContent=label;
+ const label=retry?'RETRY':fly?(figure.phase==='opening'?'OPENING':'OPEN'):G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text&&text.textContent!==label)text.textContent=label;
  tapBtn.style.setProperty('--charge',String(ground&&G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort));tapBtn.style.setProperty('--opening',String(figure.opening));
  tapBtn.setAttribute('aria-label',retry?'Retry this jump':fly?'Open and prepare to land':G.primaryCharging?'Release to jump':'Jump — hold for more airtime');tapBtn.setAttribute('aria-disabled','false');tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
  tapBtn.title=retry?'Retry — Space / Enter':fly?'Open — Space / Enter':'Hold, then release — Space / Enter';
@@ -1521,27 +1526,37 @@ function updateControlCue(){
 const camTarget = new THREE.Vector3();
 const PLAY_FOV = 50;
 const fitCamera = new THREE.PerspectiveCamera(PLAY_FOV, camera.aspect, 0.1, 1000);
-const cameraBodyBounds = new THREE.Box3();
+// Camera fitting keeps the exact same framing and 11-step search, but its
+// sixteen corners, projection scratch and boxes are reused instead of creating
+// hundreds of short-lived vectors on every rendered frame.
+const cameraBodyBounds=new THREE.Box3(),cameraFitBody=new THREE.Box3(),cameraFitSafety=new THREE.Box3(),cameraFitReceiver=new THREE.Box3(),cameraFitPair=new THREE.Box3();
+const cameraFitCenter=new THREE.Vector3(),cameraFitTarget=new THREE.Vector3(),cameraFitBodyFocus=new THREE.Vector3(),cameraFitPairFocus=new THREE.Vector3(),cameraFitProjected=new THREE.Vector3(),cameraFitOffset=new THREE.Vector3();
+const cameraFitCorners=Array.from({length:16},()=>new THREE.Vector3());
+const fittedFrame={focus:new THREE.Vector3(),position:new THREE.Vector3()};
 function playCameraFrame(){
  hero.updateMatrixWorld(true);cameraBodyBounds.setFromObject(hero);
- const stature=2.26*heroScale(),center=G.com.clone().add(new THREE.Vector3(0,.20,0));
- const bodyBox=cameraBodyBounds.clone().union(new THREE.Box3(center.clone().add(new THREE.Vector3(-.55,-stature*.53,-.55)),center.clone().add(new THREE.Vector3(.55,stature*.53,.55))));
- bodyBox.expandByScalar(.07);
- const next=bars[Math.min(NBARS-1,G.active+1)],target=bobPos(next);
+ const stature=2.26*heroScale(),center=cameraFitCenter.copy(G.com);center.y+=.20;
+ cameraFitSafety.min.copy(center).add(cameraFitOffset.set(-.55,-stature*.53,-.55));
+ cameraFitSafety.max.copy(center).add(cameraFitOffset.set(.55,stature*.53,.55));
+ const bodyBox=cameraFitBody.copy(cameraBodyBounds).union(cameraFitSafety);bodyBox.expandByScalar(.07);
+ const next=bars[Math.min(NBARS-1,G.active+1)],target=cameraFitTarget.set(next.x+L*Math.sin(next.theta),next.py-L*Math.cos(next.theta),0);
  let receiverWeight=0;
- // Reveal the more distant receiver during the arc, before the body starts
- // opening. A late zoom used to hide the destination until the final instant.
  if(G.state==='fly'){const u=THREE.MathUtils.clamp((1.15-(G.flyDur-G.flyT))/.70,0,1);receiverWeight=u*u*(3-2*u);}
- const receiverBox=new THREE.Box3(target.clone().add(new THREE.Vector3(-.14,-.16,-.55)),target.clone().add(new THREE.Vector3(.14,.16,.55)));
- const corners=[bodyBox.min.x,bodyBox.max.x].flatMap(x=>[bodyBox.min.y,bodyBox.max.y].flatMap(y=>[bodyBox.min.z,bodyBox.max.z].map(z=>new THREE.Vector3(x,y,z))));
- const bodyFocus=bodyBox.getCenter(new THREE.Vector3()),pairFocus=bodyBox.clone().union(receiverBox).getCenter(new THREE.Vector3()),focus=bodyFocus.clone().lerp(pairFocus,receiverWeight*.65);
- for(const x of[receiverBox.min.x,receiverBox.max.x])for(const y of[receiverBox.min.y,receiverBox.max.y])for(const z of[receiverBox.min.z,receiverBox.max.z])corners.push(bodyFocus.clone().lerp(new THREE.Vector3(x,y,z),receiverWeight));
+ const receiverBox=cameraFitReceiver;
+ receiverBox.min.copy(target).add(cameraFitOffset.set(-.14,-.16,-.55));receiverBox.max.copy(target).add(cameraFitOffset.set(.14,.16,.55));
+ let index=0;
+ for(const x of[bodyBox.min.x,bodyBox.max.x])for(const y of[bodyBox.min.y,bodyBox.max.y])for(const z of[bodyBox.min.z,bodyBox.max.z])cameraFitCorners[index++].set(x,y,z);
+ const bodyFocus=bodyBox.getCenter(cameraFitBodyFocus),pairFocus=cameraFitPair.copy(bodyBox).union(receiverBox).getCenter(cameraFitPairFocus),focus=fittedFrame.focus.copy(bodyFocus).lerp(pairFocus,receiverWeight*.65);
+ for(const x of[receiverBox.min.x,receiverBox.max.x])for(const y of[receiverBox.min.y,receiverBox.max.y])for(const z of[receiverBox.min.z,receiverBox.max.z])cameraFitCorners[index++].copy(bodyFocus).lerp(cameraFitOffset.set(x,y,z),receiverWeight);
  const portrait=camera.aspect<.8,yaw=THREE.MathUtils.degToRad(portrait?52:32),targetHeight=portrait?.37:.58;
  const nominal=Math.max(portrait?5:3.4,stature/(2*Math.tan(THREE.MathUtils.degToRad(PLAY_FOV/2))*targetHeight));
  fitCamera.aspect=camera.aspect;fitCamera.updateProjectionMatrix();let near=nominal,far=55;
- for(let i=0;i<11;i++){const d=(near+far)/2;fitCamera.position.copy(focus).add(new THREE.Vector3(Math.sin(yaw)*d,.16,Math.cos(yaw)*d));fitCamera.lookAt(focus);fitCamera.updateMatrixWorld();
-  const fits=corners.every(point=>{const p=point.clone().project(fitCamera);return Math.abs(p.x)<.91&&p.y<.83&&p.y>-.73;});if(fits)far=d;else near=d;}
- return {focus,position:focus.clone().add(new THREE.Vector3(Math.sin(yaw)*far,.16,Math.cos(yaw)*far))};
+ for(let i=0;i<11;i++){
+  const d=(near+far)/2;fitCamera.position.copy(focus).add(cameraFitOffset.set(Math.sin(yaw)*d,.16,Math.cos(yaw)*d));fitCamera.lookAt(focus);fitCamera.updateMatrixWorld();
+  let fits=true;for(const point of cameraFitCorners){const p=cameraFitProjected.copy(point).project(fitCamera);if(!(Math.abs(p.x)<.91&&p.y<.83&&p.y>-.73)){fits=false;break;}}
+  if(fits)far=d;else near=d;
+ }
+ fittedFrame.position.copy(focus).add(cameraFitOffset.set(Math.sin(yaw)*far,.16,Math.cos(yaw)*far));return fittedFrame;
 }
 function updateReceiverCue(){
  const cue=document.getElementById('receiverCue');if(!cue)return;
@@ -1595,23 +1610,22 @@ function updateMenu() {
   for (const nm in menuHeroes) poseHero(menuHeroes[nm], G.t, 'idle', 0, { phase: 'idle', holding: false });
 }
 
-/* ══════════════ PHOTO FINISH — capture the run's best PERFECT catch, then let it be shared ══════════════ */
+/* ══════════════ PHOTO FINISH — bounded snapshots, asynchronous WebGL2 readback ══════════════ */
+const photoCapture=createPhotoCapture(stage.renderer,{timeoutMs:15000}),photoPolicy=createPhotoPolicy();
 let lastPhotoBlob = null, lastPhotoURL = null, pendingPhoto = false;
-function capturePhotoFinish() { pendingPhoto = true; }   // grabbed right after the next render (see frame loop)
+function capturePhotoFinish(landing) { if(photoPolicy.consider(landing))pendingPhoto = true; }   // grabbed right after the next render (see frame loop)
 function renderResultPhoto(){
   if(lastPhotoURL){ui.photoImg.src=lastPhotoURL;ui.photoWrap.classList.add('show');ui.shareBtn.classList.remove('hidden');}
   else{ui.photoWrap.classList.remove('show');ui.shareBtn.classList.add('hidden');}
 }
 function grabPhotoFrame() {
   const token=G.runToken;
-  const canvas = stage.renderer.domElement;
-  if (!canvas.toBlob) return;
-  canvas.toBlob((blob) => {
+  photoCapture.capture().then(blob=>{
     if(!blob||token!==G.runToken)return;
-    if (lastPhotoURL) URL.revokeObjectURL(lastPhotoURL);
-    lastPhotoBlob = blob;
-    lastPhotoURL = URL.createObjectURL(blob);if(G.mode==='over')renderResultPhoto();
-  }, 'image/png');
+    if(lastPhotoURL)URL.revokeObjectURL(lastPhotoURL);
+    lastPhotoBlob=blob;lastPhotoURL=URL.createObjectURL(blob);
+    if(G.mode==='over')renderResultPhoto();
+  });
 }
 async function sharePhoto() {
   if (!lastPhotoBlob) return;
@@ -1640,6 +1654,8 @@ window.__game = {
   boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char}),
   whenReady:()=>playerBoot.whenReady(),
   renderPipeline:()=>stage.postprocessing(),
+  quality:()=>stage.quality(),
+  setQuality:preset=>stage.setQualityPreset(preset),
   playerAssets:()=>{
     const sources=[];
     hero?.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material?.userData?.surfaceKind){
@@ -1652,6 +1668,8 @@ window.__game = {
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
   inspectFrame: () => ({hero,scene,camera,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  construction:()=>({...worldBuildStats}),
+  loop:()=>({scheduled:!!frameRequest,frames:framesRun,renders:renderedFrames,mode:G.mode}),
   perf: () => ({ scene: stage.calls ? stage.calls() : stage.renderer.info.render.calls, total: stage.callsTotal ? stage.callsTotal() : stage.renderer.info.render.calls }),
   resourceStats: () => {let objects=0,meshes=0,visibleMeshes=0;scene.traverse(o=>{objects++;if(o.isMesh){meshes++;let shown=true;for(let p=o;p;p=p.parent)if(!p.visible){shown=false;break;}if(shown)visibleMeshes++;}});return {sceneObjects:objects,meshes,visibleMeshes,geometries:stage.renderer.info.memory.geometries,textures:stage.renderer.info.memory.textures,pooledPlayableActors:playableHeroes.size,monkey:monkeyGuide.debug(),waterFall:waterFall.debug(),coast:world.lifeState?.()};},
   marquee: () => ({ present: !!world.marquee, bulbs: world.bulbCount || 0 }),
@@ -1688,8 +1706,8 @@ window.__game = {
   a11y: () => ({ osReducedMotion, reduceFx: REC.reduceFx, effective: reduceMotion() }),
   setReduceFx: (v) => { REC.reduceFx = !!v; saveRec(); refreshFx(); },
   setAutoOpen,
-  // photo finish (3D-6): the best (highest-combo) PERFECT catch of the run, captured via canvas.toBlob()
-  photo: () => ({ hasPhoto: !!lastPhotoBlob, size: lastPhotoBlob ? lastPhotoBlob.size : 0, type: lastPhotoBlob ? lastPhotoBlob.type : null, url: !!lastPhotoURL }),
+  // Photo finish: bounded real landings, with asynchronous WebGL2 readback.
+  photo: () => ({ hasPhoto: !!lastPhotoBlob, size: lastPhotoBlob ? lastPhotoBlob.size : 0, type: lastPhotoBlob ? lastPhotoBlob.type : null, url: !!lastPhotoURL,queued:pendingPhoto,capture:photoCapture.stats(),policy:photoPolicy.snapshot() }),
   sharePhoto: () => sharePhoto(),
   setRender: (enabled) => { renderEnabled = !!enabled; },
   over: () => { if (G.mode === 'playing') endGame(); },
@@ -1779,18 +1797,39 @@ window.__game = {
   }),
 };
 
+function applyMenuSettings(settings={}){
+  if('mute'in settings){REC.mute=!!settings.mute;setMuted(REC.mute);}
+  if('reduceFx'in settings)REC.reduceFx=!!settings.reduceFx;
+  if('autoOpen'in settings)REC.autoOpen=!!settings.autoOpen;
+  saveRec();refreshMute();refreshFx();refreshAutoOpen();
+}
 enterMenu();
+menuShell.connect({
+  start:async intent=>{
+    selectChar(intent.character);selectShow(intent.showId,intent.variant);applyMenuSettings(intent.settings);
+    const result=await startGame(intent.daily);
+    if(!result&&playerBoot.snapshot().phase==='error')throw new Error(playerBoot.snapshot().error||'Unable to prepare player');
+    return !!result;
+  },
+  applySettings:applyMenuSettings,
+  cancelStart:()=>playerBoot.cancel(),
+  nextShow,
+});
 
 /* ══════════════ MAIN LOOP ══════════════ */
-let last = performance.now(), physicsAccumulator = 0;
 function frame(now) {
+  frameRequest=0;if(G.mode==='menu')return;
+  frameExecuting=true;try{updateFrame(now);}finally{frameExecuting=false;}
+  if(G.mode!=='menu'&&!frameRequest)frameRequest=requestAnimationFrame(frame);
+}
+function updateFrame(now){
+  framesRun++;
   let dt = (now - last) / 1000; last = now;
   dt = Math.max(0, Math.min(dt, 0.05));
   pollGamepad();
   if (G.mode === 'paused') {
     updateAudio('paused');
     flightAudio({ phase: 'paused', speed: 0, intensity: 0, dt });
-    requestAnimationFrame(frame);
     return;
   }
   G.t += dt;
@@ -1798,7 +1837,6 @@ function frame(now) {
     pauseGame('idle');
     updateAudio('paused');
     flightAudio({ phase: 'paused', speed: 0, intensity: 0, dt });
-    requestAnimationFrame(frame);
     return;
   }
 
@@ -1877,18 +1915,9 @@ function frame(now) {
   if (flashV > 0) { flashV = Math.max(0, flashV - dt * 1.4); ui.flash.style.opacity = String(flashV); }
 
   supportOcclusion.update(hero,dt,{enabled:G.mode==='playing'});
-  if (renderEnabled || pendingPhoto) stage.render();
-  if (pendingPhoto) { pendingPhoto = false; grabPhotoFrame(); }
-  requestAnimationFrame(frame);
+  const takePhoto=pendingPhoto&&!photoCapture.stats().busy;
+  if (renderEnabled || takePhoto){stage.render();renderedFrames++;if(renderedFrames===1)performance.mark('trapeze-first-game-render');}
+  if (takePhoto) { pendingPhoto = false; grabPhotoFrame(); }
 }
-requestAnimationFrame(frame);
 
-/* ══════════════ PWA ══════════════ */
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  // Vite replaces __TRAPEZE_BUILD_ID__ with a deterministic source hash.
-  // A changed build therefore gets a fresh cache namespace automatically.
-  const swUrl = `./sw.js?v=${encodeURIComponent(__TRAPEZE_BUILD_ID__)}`;
-  const registerWorker=()=>navigator.serviceWorker.register(swUrl).catch(() => {});
-  if(document.readyState==='complete')registerWorker();
-  else window.addEventListener('load',registerWorker,{once:true});
-}
+})();

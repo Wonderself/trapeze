@@ -200,7 +200,7 @@ try{
  for(const character of['marc','claire']){
   const game=currentGame=await suite.open(character,true);
   try{
-   assert.equal((await game.read()).routine.autoOpen,true,'a fresh install must default to accessible Flow');
+   assert.equal((await game.menuState()).autoOpenPreference,true,'a fresh install must default to accessible Flow');
    if(integrationOnly){
     for(const types of[['tuck','pike','layout'],['layout','pike','tuck']])await record(`${character}/Flow shape direction ${types.join('/')}`,()=>shapeDirection(game,types));
     if(character==='marc'){
@@ -246,11 +246,11 @@ try{
     return{kind:'six distinguishable articulated silhouettes',character,shapes:Object.fromEntries(TYPES.map(type=>[type,shapeOf(type)])),status:'PASS'};
    });
    await game.menu();await game.setAutoOpen(false);const saved=await game.page.evaluate(()=>localStorage.getItem('ts3d_autoopen'));assert(saved!=null,'Manual choice was not stored');
-   assert.equal((await game.reload()).routine.autoOpen,false,'native Manual choice did not survive reload');
+   await game.reload();assert.equal((await game.menuState()).autoOpenPreference,false,'native Manual choice did not survive reload');
    for(const type of TYPES)for(const remaining of quick?[.45]:[.45,null])await record(`${character}/Manual/${type}/${remaining}`,()=>manualStyle(game,type,remaining));
    if(quick){for(const type of['tuck','corkscrew'])await record(`${character}/Manual/${type}/no-open`,()=>manualStyle(game,type,null));}
    else for(const type of['tuck','star','corkscrew'])await record(`${character}/Manual late/${type}`,()=>manualStyle(game,type,.06));
-   await game.menu();await game.setAutoOpen(true);assert.equal((await game.reload()).routine.autoOpen,true,'Flow choice did not survive reload');
+   await game.menu();await game.setAutoOpen(true);await game.reload();assert.equal((await game.menuState()).autoOpenPreference,true,'Flow choice did not survive reload');
    assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);
   }catch(error){suite.report.failures.push(`${character}: ${error.message}`);}
   finally{await game.context.close();}
