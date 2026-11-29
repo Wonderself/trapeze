@@ -16,30 +16,40 @@ function dataTexture(bytes,width,height=width,colour=false){
   map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
   map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;return map;
 }
-function faceRecord(character){
-  const key=character==='claire'?'claire':'marc';if(faces.has(key))return faces.get(key);
-  const c=new THREE.Color(tones[key]),colour=c.clone().convertLinearToSRGB();
-  const record={key,ready:false,failed:[],users:new Set(),assetCount:2,
-    color:dataTexture(new Uint8Array([colour.r*252,colour.g*252,colour.b*252,255]),1,1,true),
-    surface:dataTexture(new Uint8Array([128,128,255,146]),1),promise:null};
+function faceRecord(character,retryFailed=false){
+  const key=character==='claire'?'claire':'marc';let record=faces.get(key);
+  if(record&&(!retryFailed||record.ready||record.loading||!record.failed.length))return record;
+  if(!record){
+    const colour=new THREE.Color(tones[key]).convertLinearToSRGB();
+    record={key,ready:false,failed:[],users:new Set(),assetCount:2,
+      color:dataTexture(new Uint8Array([colour.r*252,colour.g*252,colour.b*252,255]),1,1,true),
+      surface:dataTexture(new Uint8Array([128,128,255,146]),1),promise:null,loading:false};
+  }
+  // Reuse the failed record and its still-attached placeholders/users. Ready
+  // records and in-flight requests are never replaced by a retry.
+  record.failed=[];
   faces.set(key,record);
   if(typeof document!=='undefined'){
+    record.loading=true;
     const loader=new THREE.TextureLoader();
     const paths=[characterTextureUrl(`${key}-face-color.webp`),characterTextureUrl(`${key}-face-surface.webp`)];
     record.promise=Promise.all(paths.map(url=>loader.loadAsync(url).catch(()=>{record.failed.push(url);return null;}))).then(([map,surface])=>{
       if(!map||!surface){map?.dispose();surface?.dispose();return record;}
       map.colorSpace=THREE.SRGBColorSpace;surface.colorSpace=THREE.NoColorSpace;
       for(const texture of[map,surface]){texture.wrapS=texture.wrapT=THREE.ClampToEdgeWrapping;texture.anisotropy=4;}
-      record.color.dispose();record.surface.dispose();record.color=map;record.surface=surface;record.ready=true;
+      const previous=[record.color,record.surface];record.color=map;record.surface=surface;record.ready=true;
       for(const material of record.users){material.map=map;material.normalMap=surface;material.roughnessMap=surface;material.needsUpdate=true;}
+      for(const texture of previous)texture.dispose();
       return record;
-    });
+    }).finally(()=>{record.loading=false;});
   }else record.promise=Promise.resolve(record);
   return record;
 }
-export async function prepareCharacterSurfaces(){
-  const records=await Promise.all(['marc','claire'].flatMap(key=>[faceRecord(key).promise,nativeHairRecord(key).promise]));
-  return {loaded:records.reduce((n,record)=>n+(record.ready?record.assetCount:0),0),failed:records.flatMap(record=>record.failed)};
+export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}={}){
+  const keys=[...new Set(selectedChars===undefined?['marc','claire']:Array.isArray(selectedChars)?selectedChars:[selectedChars])];
+  if(keys.some(key=>key!=='marc'&&key!=='claire'))throw new TypeError('Unknown selected character');
+  const records=await Promise.all(keys.flatMap(key=>[faceRecord(key,retryFailed).promise,nativeHairRecord(key,retryFailed).promise]));
+  return {loaded:records.reduce((n,record)=>n+(record.ready?record.assetCount:0),0),expected:keys.length*3,failed:records.flatMap(record=>record.failed)};
 }
 // Median exposed neck pigment from the native albedos, for the untextured body.
 export const characterSkinTone=character=>neckTones[character]||neckTones.marc;
@@ -156,19 +166,23 @@ export function makeHairStrandMaterial(color,overrides={}){
     anisotropy:.68,anisotropyRotation:Math.PI/2,...overrides});
   material.name='Fine hair fibres';material.userData.surfaceKind='hair-strands';return material;
 }
-function nativeHairRecord(character){
-  const key=character==='claire'?'claire':'marc';if(nativeHairs.has(key))return nativeHairs.get(key);
-  const record={key,ready:false,failed:[],assetCount:1,users:new Set(),promise:null,
+function nativeHairRecord(character,retryFailed=false){
+  const key=character==='claire'?'claire':'marc';let record=nativeHairs.get(key);
+  if(record&&(!retryFailed||record.ready||record.loading||!record.failed.length))return record;
+  if(!record)record={key,ready:false,failed:[],assetCount:1,users:new Set(),promise:null,loading:false,
     map:dataTexture(new Uint8Array([111,87,64,255]),1,1,true)};
+  record.failed=[];
   nativeHairs.set(key,record);
   if(typeof document!=='undefined'){
+    record.loading=true;
     const url=characterTextureUrl(`${key}-hair.webp`);
     record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
       map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
-      record.map.dispose();record.map=map;record.ready=true;
+      const previous=record.map;record.map=map;record.ready=true;
       for(const material of record.users){material.map=map;material.needsUpdate=true;}
+      previous.dispose();
       return record;
-    }).catch(()=>{record.failed.push(url);return record;});
+    }).catch(()=>{record.failed.push(url);return record;}).finally(()=>{record.loading=false;});
   }else record.promise=Promise.resolve(record);
   return record;
 }

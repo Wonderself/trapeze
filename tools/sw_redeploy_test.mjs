@@ -1,4 +1,4 @@
-import {cp,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {cp,mkdir,mkdtemp,readdir,readFile,rm,writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -8,6 +8,20 @@ import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const localFile=asset=>path.join(source,new URL(asset,'https://asset.test/').pathname.slice(1));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+async function playCharacter(page,character){
+ await page.locator(`.pick[data-char="${character}"]`).click();await page.locator('#playBtn').click();
+ await page.evaluate(async()=>{await window.__game.whenReady();});
+ await page.waitForFunction(character=>window.__game?.state().mode==='playing'&&window.__game.inspectFrame()?.hero?.userData.char===character,character,{timeout:60000});
+ const boot=await page.evaluate(()=>window.__game.boot());
+ assert.equal(boot.phase,'ready');assert.equal(boot.preparedCharacter,character);assert.equal(boot.characterAssets.expected,5);assert.equal(boot.characterAssets.loaded,5);assert.deepEqual(boot.characterAssets.failed,[]);
+ const maps=await page.evaluate(()=>{
+  const urls=new Set(),hero=window.__game.inspectFrame().hero;
+  hero.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material)for(const map of[material.map,material.normalMap]){
+   const src=map?.image?.currentSrc||map?.image?.src;if(src&&new URL(src,location.href).pathname.startsWith('/textures/characters/'))urls.add(src);
+  }});return[...urls];
+ });
+ assert.equal(maps.length,5,`${character} must attach only its five real character textures`);return maps;
+}
 const temporary=await mkdtemp(path.join(os.tmpdir(),'trapeze-single-sw-'));
 await cp(source,temporary,{recursive:true});
 const server=await startStaticServer(temporary);
@@ -20,8 +34,11 @@ try{
  await page.goto(`${server.origin}/?lowfx`,{waitUntil:'load'});
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
- await page.evaluate(()=>navigator.serviceWorker.ready);
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ // Dynamic bootstrap can import main after window.load. Bound the actual
+ // installation check so a missed registration fails instead of hanging.
+ await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:60000});
+ const eagerCharacters=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\/textures\/characters\/[^/]+\.webp/.test(new URL(entry.name).pathname)).map(entry=>entry.name));
+ assert.deepEqual(eagerCharacters,[],'the static-photo menu eagerly loaded a 3D character');
  // Preserve unrelated origin caches; retire both former games' namespaces.
  await page.evaluate(async()=>{
   localStorage.setItem('ts3d_high','12345');
@@ -45,7 +62,13 @@ try{
  const oldCharacterPaths=offlineManifest.assets.filter(asset=>/^\.\/textures\/characters\/[^/?]+\.webp/.test(asset));
  assert.equal(oldCharacterPaths.length,10,'the build must precache all ten character images once');
  for(const asset of oldCharacterPaths)assert.equal(new URL(asset,server.origin).searchParams.get('v'),oldId,'character precache and runtime build IDs disagree');
- offlineManifest.assets=offlineManifest.assets.map(asset=>asset.replaceAll(`?v=${oldId}`,`?v=${nextId}`));
+ const jsFiles=(await readdir(path.join(temporary,'assets'),{recursive:true})).filter(file=>file.endsWith('.js')).map(file=>'assets/'+file.split(path.sep).join('/'));
+ const renamed=new Map(jsFiles.map(file=>[file,file===`assets/${oldAsset}`?`assets/${newAsset}`:path.posix.join(path.posix.dirname(file),'redeploy-'+path.posix.basename(file))]));
+ const names=new Map([...renamed].map(([from,to])=>[path.posix.basename(from),path.posix.basename(to)]));
+ assert.equal(names.size,renamed.size,'redeploy fixture requires unique emitted JS basenames');
+ const pattern=new RegExp([...names.keys()].map(name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+ const rewrite=value=>value.replace(pattern,name=>names.get(name)).replaceAll(oldId,nextId);
+ offlineManifest.assets=offlineManifest.assets.map(rewrite);
  await writeFile(path.join(temporary,'precache-assets.json'),JSON.stringify(offlineManifest));
  // Keep the real old controller active while the new game first requests its
  // images. Only registration is deferred; image responses remain native.
@@ -61,23 +84,22 @@ try{
   const url=new URL(response.url());if(!captureUpgradeTextures||!/^\/textures\/characters\/[^/]+\.webp$/.test(url.pathname)||url.searchParams.get('v')!==nextId)return;
   responseReads.push(response.body().then(bytes=>firstTextures.set(url.pathname,{version:url.searchParams.get('v'),hash:digest(bytes),ok:response.ok()})));
  });
- const oldPath=path.join(temporary,'assets',oldAsset);
- const js=await readFile(oldPath,'utf8');assert(js.includes(oldId),'source fingerprint absent from bundle');
- await writeFile(path.join(temporary,'assets',newAsset),js.replaceAll(oldId,nextId));
- await rm(oldPath);
- await writeFile(path.join(temporary,'index.html'),html.replace(`assets/${oldAsset}`,`assets/${newAsset}`).replace('</body>','<div id="redeploy-marker" hidden>fresh</div></body>'));
+ const originals=await Promise.all([...renamed].map(async([from,to])=>({from,to,js:await readFile(path.join(temporary,from),'utf8')})));
+ assert(originals.some(file=>file.js.includes(oldId)),'source fingerprint absent from emitted JS');
+ for(const file of originals){await mkdir(path.dirname(path.join(temporary,file.to)),{recursive:true});await writeFile(path.join(temporary,file.to),rewrite(file.js));await rm(path.join(temporary,file.from));}
+ await writeFile(path.join(temporary,'index.html'),rewrite(html).replace('</body>','<div id="redeploy-marker" hidden>fresh</div></body>'));
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
- await page.waitForFunction(()=>['ready','fallback'].includes(document.documentElement.dataset.characterTextures),null,{timeout:60000});
- assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextures),'ready','the first upgraded game fell back to an old/invalid character atlas');
+ const firstMarcMaps=await playCharacter(page,'marc');
  await Promise.all(responseReads);
  assert.equal(await page.evaluate(()=>new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v')),oldId,'first-upgrade atlas check ran after worker activation');
- for(const asset of oldCharacterPaths){
+ for(const asset of oldCharacterPaths.filter(asset=>new URL(asset,server.origin).pathname.includes('/marc-'))){
   const pathname=new URL(asset,server.origin).pathname,received=firstTextures.get(pathname);
   assert(received?.ok&&received.version===nextId&&received.hash===digest(await readFile(localFile(asset))),`first upgraded game used an old/fallback atlas: ${pathname}`);
  }
- assert.equal(firstTextures.size,10,'the first upgraded page did not request all ten versioned character images');
+ assert.equal(firstTextures.size,5,'the first upgraded Marc run must not eagerly fetch Claire');
+ assert(firstMarcMaps.every(url=>new URL(url).searchParams.get('v')===nextId),'the upgraded Marc material still used an old atlas version');
  captureUpgradeTextures=false;
  await page.evaluate(()=>window.__releaseRedeployWorker());
  await page.waitForFunction(id=>caches.keys().then(keys=>keys.includes(`trapeze-stars-${id}`)),nextId,{timeout:30000});
@@ -91,11 +113,23 @@ try{
  const online=await page.evaluate(()=>({marker:!!document.getElementById('redeploy-marker'),score:localStorage.getItem('ts3d_high'),asset:[...document.scripts].some(s=>s.src.endsWith('index-redeploy-test.js'))}));
  assert(online.marker&&online.asset,'online reload did not use newly built root HTML/bundle');
  assert.equal(online.score,'12345','update lost the player record');
+ const installedAssets=offlineManifest.assets.filter(asset=>asset.startsWith('./assets/'));
+ assert(installedAssets.some(asset=>asset.endsWith('.js')&&!asset.endsWith(newAsset)),'the lazy player/shared chunks are absent from the offline manifest');
+ const cachedMissing=await page.evaluate(async({assets,id})=>{const cache=await caches.open(`trapeze-stars-${id}`);return(await Promise.all(assets.map(async asset=>(await cache.match(asset))?null:asset))).filter(Boolean);},{assets:installedAssets,id:nextId});
+ assert.deepEqual(cachedMissing,[],'activation omitted emitted lazy chunks or portrait images');
+ const cdp=await context.newCDPSession(page);await cdp.send('Network.clearBrowserCache');
  await context.setOffline(true);
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>!!window.__game);
  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
  assert(await page.locator('#redeploy-marker').count(),'offline reload lost latest build');
+ const claireMaps=await playCharacter(page,'claire');
+ for(const url of claireMaps){const parsed=new URL(url);assert(parsed.pathname.includes('/claire-')&&parsed.searchParams.get('v')===nextId,'first offline Claire used another character or an old atlas');}
+ for(const asset of installedAssets){
+  const expected=digest(await readFile(path.join(temporary,new URL(asset,server.origin).pathname.slice(1))));
+  const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return{ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
+  assert(actual.ok&&actual.hash===expected,`offline load lost an emitted chunk/photo ${asset}`);
+ }
  const offlineSky=await page.evaluate(async()=>{const response=await fetch('./sky/coastal-dusk.webp');const bytes=await response.arrayBuffer();const hash=await crypto.subtle.digest('SHA-256',bytes);return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};});
  assert(offlineSky.ok&&offlineSky.hash===expectedSkyHash,'offline reload lost the authored coastal panorama');
  for(const font of ['display','interface']){
@@ -159,5 +193,5 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

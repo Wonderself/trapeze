@@ -52,11 +52,16 @@ La caméra, la charge et les sons de corde, de tissu et de réception renforcent
 les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
 voir [provenance audio](docs/AUDIO-ASSETS.md).
 
-Le choix montre les visages du modèle 3D réel. Les têtes anatomiques dérivent
+Le choix affiche deux photos fixes exportées des modèles réels, avec des
+images adaptées au petit écran. Le décor reste animé pendant la sélection.
+Le modèle jouable choisi se prépare après PLAY ; le menu ne construit plus
+deux personnages et un studio de portrait WebGL. Les têtes anatomiques dérivent
 de données MakeHuman CC0, avec peau, cheveux et vêtements natifs adaptés au
 rig jouable : voir [les têtes et peaux](docs/HUMAN-ASSETS.md) et
-[les vêtements](docs/HUMAN-WARDROBE.md). Dix textures locales couvrent les deux
-personnages : six pour les têtes et cheveux, quatre pour les vêtements.
+[les vêtements](docs/HUMAN-WARDROBE.md). Les dix textures locales des deux
+personnages sont conservées hors ligne ; seules les cinq cartes du personnage
+choisi sont chargées pour sa première partie. Les URL versionnées empêchent
+une ancienne installation de fournir de vieux atlas au nouveau modèle.
 La côte reçoit neuf cartes de matériaux, un HDR local de crépuscule et des
 modules de façade CC0 avec textures issues de photographies. Cette direction
 vise un rendu plus naturel et cinématographique ; sa revue finale reste une
@@ -148,10 +153,13 @@ node tools/motion_capture.mjs _site game3d/test/out/no-open no-open --fullfx --p
 ```
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
-La stratégie, les sources gratuites et les critères de validation sont décrits
-dans [la passe des parcours longs et du rendu](docs/CINEMA-LONG-2026-11-29.md).
-Ce document distingue les contrôles CPU déjà passés, la revue des prototypes
-et les preuves natives et publiques encore à compléter pour cette passe.
+La direction actuelle, les recherches et les critères de validation sont
+décrits dans le [méga-prompt réalisme et mobile](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md).
+Ce document de travail ne vaut pas preuve de livraison. La
+[passe des parcours longs et du rendu](docs/CINEMA-LONG-2026-11-29.md) décrit
+la base précédente à portraits calculés au lancement.
+Les preuves datées de cette base ne valident pas automatiquement les nouvelles
+photos ni le chargement différé ; leur recette doit suivre l'artefact courant.
 La [passe de figures et personnages](docs/FREESTYLE-2026-11-29.md) décrit
 la base antérieure, avec charge plus lente et spectacles de 6/8/10 traversées.
 La [refonte précédente](docs/GAMEPLAY-2026-11-29.md) décrit la base à trois figures. Les rapports datés du

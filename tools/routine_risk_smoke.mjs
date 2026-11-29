@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createRoutineSuite,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'routine-risk');
-const quick=process.argv.includes('--quick'),preselectionOnly=process.argv.includes('--preselection-only'),responseOnly=process.argv.includes('--response-only'),responseWitnessOnly=process.argv.includes('--response-witness-only');
+const quick=process.argv.includes('--quick'),integrationOnly=process.argv.includes('--integration-only'),preselectionOnly=process.argv.includes('--preselection-only'),responseOnly=process.argv.includes('--response-only'),responseWitnessOnly=process.argv.includes('--response-witness-only');
 // Keep all14 pre-existing pure-flight phases AND the known native CI outlier.
 // A small8-sample population had accidentally turned the90th percentile into
 // its maximum. The failing phase must not disappear when sampling is restored.
@@ -11,6 +11,7 @@ const RESPONSE_PHASES=[0,.2,.4,.6,.8,.9,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4];
 const responsePhases=responseWitnessOnly?[.9]:RESPONSE_PHASES;
 suite.report.scope=responseWitnessOnly?'four known CI phase.9 release witnesses; no percentile inferred from this small targeted set':responseOnly?'fixed15-phase Marina release grid plus the Airshow phase2 regression, two hold lengths and both bodies':preselectionOnly?'targeted native preselection regression after correcting the release-gesture observation time':quick?'first native accessibility probe; full release-phase and late-risk matrix omitted':'complete Flow and explicit Manual acceptance';
 suite.report.responseProtocol={phases:RESPONSE_PHASES,actualPhases:responsePhases,holds:[TAP_HOLD,CHARGED_HOLD],percentile:responseWitnessOnly?'not inferred from four targeted witnesses':'nearest-rank90th per body on the fixed Marina grid',limitSeconds:.25,absoluteStallLimitSeconds:.50,regressionWitnesses:[{show:'airshow',phase:2,holds:[TAP_HOLD,CHARGED_HOLD]}]};
+if(integrationOnly){suite.report.scope='targeted lazy-start integration: four native shape-direction flights, four paused-mode changes with next-flight checks, and browser modifiers; full risk matrix NOT run';suite.report.responseProtocol=null;}
 let currentGame=null,activeEvidence=null;
 const TYPES=Object.keys(FIGURES),mean=values=>values.reduce((sum,v)=>sum+v,0)/values.length;
 const angle=(a,b,c)=>{const u=a.map((v,i)=>v-b[i]),v=c.map((w,i)=>w-b[i]);return Math.PI-Math.acos(Math.max(-1,Math.min(1,u.reduce((s,w,i)=>s+w*v[i],0)/(Math.hypot(...u)*Math.hypot(...v)))));};
@@ -74,7 +75,28 @@ async function flowChain(game,hold,{first='tuck',second='twist',secondAt=.75,req
  const end=await finishFlight(game,samples),events=completed(samples);
  if(requireBoth)for(const type of[first,second]){assert(events.some(e=>e.type===type&&e.qualified));assert(end.show.lastBank.figures.includes(type),`normal Flow flight cannot bank ${type} in its two-style chain`);}
  assert(events.every(e=>e.rotation>=Math.PI*2-.35-1e-5),'changing style credited an incomplete earlier pose');
- return{kind:requireBoth?'Flow two styles on a normal or charged flight, no OPEN input':'Flow cross-axis transition preserves and lands inherited rotation',character:game.character,first,second,secondAt,hold,duration:launch.flight.duration,events,end,openingMotion:openingMotion(samples,first+'→'+second,{...FIGURES[first].nominal,...FIGURES[second].nominal}),physical:checkCatch(launch.before,end,samples,'accessible two-style chain'),status:'PASS'};
+ const nominals={...FIGURES[first].nominal,...FIGURES[second].nominal};
+ // A later body shape inherits the first somersault's direction. Its positive
+ // default on a separate flight is not the direction of this ongoing flight.
+ if(FIGURES[first].nominal.pitch)nominals.pitch=Math.sign(FIGURES[first].nominal.pitch)*Math.max(Math.abs(FIGURES[first].nominal.pitch),Math.abs(FIGURES[second].nominal.pitch||0));
+ return{kind:requireBoth?'Flow two styles on a normal or charged flight, no OPEN input':'Flow cross-axis transition preserves and lands inherited rotation',character:game.character,first,second,secondAt,hold,duration:launch.flight.duration,events,end,openingMotion:openingMotion(samples,first+'→'+second,nominals),physical:checkCatch(launch.before,end,samples,'accessible two-style chain'),status:'PASS'};
+}
+async function shapeDirection(game,types){
+ const{launch,samples}=await begin(game,CHARGED_HOLD),sign=Math.sign(FIGURES[types[0]].nominal.pitch),commands=[];
+ for(const[type,at]of types.map((type,index)=>[type,[.08,.35,.60][index]])){
+  samples.push(...await game.advance(240,'age',at));const before=await game.read(),selected=await game.figure(type);samples.push(selected);
+  assert(selected.routine.figure.commandCount>before.routine.figure.commandCount,`${type} shape change was refused`);commands.push({type,at:selected.age});
+ }
+ const end=await finishFlight(game,samples),fly=samples.filter(s=>s.state==='fly'&&s.age>=.30);
+ let reverse=0;
+ for(let i=1;i<fly.length;i++){
+  const a=fly[i-1],b=fly[i],dt=b.age-a.age;if(dt<=0)continue;
+  reverse=Math.max(reverse,-sign*measuredBodyAxes([a,b]).pitch/dt);
+  if(Math.abs(b.routine.figure.nominalRates?.pitch||0)>.001)assert.equal(Math.sign(b.routine.figure.nominalRates.pitch),sign,'shape change inverted the declared somersault direction');
+ }
+ assert(reverse<=.2*10.8+.05,`changing shape reversed the actual mesh (${reverse}rad/s)`);
+ assert(sign*measuredBodyAxes(fly).pitch>3,'shape-only changes did not maintain a visible forward somersault');
+ return{kind:'three somersault shapes preserve the FIRST chosen direction',character:game.character,commands,expectedSign:sign,reverse,end,physical:checkCatch(launch.before,end,samples,'continuous somersault direction'),status:'PASS'};
 }
 async function flowLock(game){
  const{launch,samples}=await begin(game);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('corkscrew'));
@@ -161,6 +183,14 @@ try{
   const game=currentGame=await suite.open(character,true);
   try{
    assert.equal((await game.read()).routine.autoOpen,true,'a fresh install must default to accessible Flow');
+   if(integrationOnly){
+    for(const types of[['tuck','pike','layout'],['layout','pike','tuck']])await record(`${character}/Flow shape direction ${types.join('/')}`,()=>shapeDirection(game,types));
+    if(character==='marc'){
+     await record('native browser modifier commands',()=>modifierCommands(game));
+     for(const initialFlow of[true,false])for(const phase of['active','opening'])await record(`native paused mode change ${initialFlow}/${phase}`,()=>pausedModeChange(game,initialFlow,phase));
+    }
+    assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;
+   }
    if(preselectionOnly){await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);continue;}
    if(!quick||responseOnly||responseWitnessOnly){
    const response=[];
@@ -180,6 +210,7 @@ try{
    if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}
    for(const hold of quick?[TAP_HOLD]:[TAP_HOLD,CHARGED_HOLD])await record(`${character}/Flow chain/${hold}`,()=>flowChain(game,hold));
    for(const[first,second,secondAt]of[['twist','pike',.75],['layout','twist',.50],['star','tuck',.50]])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,TAP_HOLD,{first,second,secondAt,requireBoth:false}));
+   for(const types of[['tuck','pike','layout'],['layout','pike','tuck']])await record(`${character}/Flow shape direction ${types.join('/')}`,()=>shapeDirection(game,types));
    for(const type of quick?['star']:['star','corkscrew'])await record(`${character}/Flow late/${type}`,()=>flowStyle(game,type,{late:true}));
    await record(`${character}/Flow exploratory buttons`,()=>flowRapidChoices(game));
    await record(`${character}/Flow preselected figure`,()=>flowPreselected(game));
@@ -191,7 +222,7 @@ try{
     assert(shapeOf('layout').leg>shapeOf('tuck').leg+.25,'LAYOUT and FLIP have the same leg silhouette');
     assert(shapeOf('tuck').knees>shapeOf('pike').knees+.6,'PIKE is just another bent-knee tuck');
     assert(shapeOf('star').hands>shapeOf('twist').hands+.35&&shapeOf('star').feet>shapeOf('twist').feet+.25,'STAR does not visibly spread both arms and legs');
-    assert(identities.layout.axes.pitch*identities.tuck.axes.pitch<0,'long layout and tuck rotate in the same direction');
+    for(const type of['tuck','pike','layout'])assert(Math.sign(identities[type].axes.pitch)===Math.sign(FIGURES[type].nominal.pitch),`${type}: its first selected somersault ignored the intended initial direction`);
     return{kind:'six distinguishable articulated silhouettes',character,shapes:Object.fromEntries(TYPES.map(type=>[type,shapeOf(type)])),status:'PASS'};
    });
    await game.menu();await game.setAutoOpen(false);const saved=await game.page.evaluate(()=>localStorage.getItem('ts3d_autoopen'));assert(saved!=null,'Manual choice was not stored');

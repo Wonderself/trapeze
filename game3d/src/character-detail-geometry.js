@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import nativeHair from './data/human-hair.json' with { type: 'json' };
+import {createFrontSurfaceSampler} from './geometry-surface.js';
 
 const clamp = THREE.MathUtils.clamp;
 const eyebrowCache=new Map();
@@ -40,11 +41,8 @@ export function createEyebrowGeometry(landmark, side, female = false, head) {
   const cacheKey=`${female}:${side}:${landmark.join(',')}`;
   if(head&&eyebrowCache.has(cacheKey))return eyebrowCache.get(cacheKey).clone();
   const parts = [], [cx, cy, cz] = landmark;
-  const probe=head?new THREE.Mesh(head,new THREE.MeshBasicMaterial()):null,ray=new THREE.Raycaster();probe?.updateMatrixWorld(true);
-  const surface=(x,y)=>{
-    if(!probe)return cz;
-    ray.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));return ray.intersectObject(probe,false)[0]?.point.z??cz;
-  };
+  const sample=head?createFrontSurfaceSampler(head):null;
+  const surface=(x,y)=>sample?sample(x,y,cz):cz;
   const random=i=>{const n=Math.sin(i*127.1+(female?47:13)+side*9)*43758.5453;return n-Math.floor(n);};
   const root=t=>{const outer=side<0?1-t:t;return [cx+(t-.5)*.070,cy+.0065*Math.sin(t*Math.PI)-.003*outer-.0016];};
   // A tapered root bed joins the hairs into one natural mass at
@@ -75,7 +73,7 @@ export function createEyebrowGeometry(landmark, side, female = false, head) {
     }
     geometry.computeVertexNormals();parts.push(geometry.toNonIndexed());geometry.dispose();
   }
-  const merged = mergeGeometries(parts); for (const part of parts) part.dispose();probe?.material.dispose();
+  const merged = mergeGeometries(parts); for (const part of parts) part.dispose();
   if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,merged.clone());return merged;
 }
 

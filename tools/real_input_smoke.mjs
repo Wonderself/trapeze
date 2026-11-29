@@ -1,7 +1,7 @@
 // Real keyboard and CDP touchscreen inputs drive the full charge / figures /
 // OPEN loop. The shared fixed clock makes this input evidence, not phone FPS.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,validatePhysical} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,createRoutineSuite,validatePhysical} from './routine_browser.mjs';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3]||'game3d/test/out/real-input','real-input');
@@ -13,10 +13,8 @@ try{
   const h=await suite.open('marc',touch),input=touch?'native-touch':'keyboard';
   let assets=null;
   try{
-   assets=await h.page.evaluate(()=>({count:Number(document.documentElement.dataset.characterTextureCount),
-    canvases:[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({...canvas.dataset}))}));
-   assert.equal(assets.count,10,'all ten native face, hair and clothing maps must be loaded');
-   assert.equal(assets.canvases.length,2);assert(assets.canvases.every(c=>c.rendered==='true'&&c.faceSource&&c.surfaceSource&&c.hairSource),'both portraits must use the real native maps');
+   assets={portraits:verifyMenuPortraits(await h.page.evaluate(readMenuPortraits)),boot:await h.page.evaluate(()=>__game.boot())};
+   assert.equal(await h.page.evaluate(()=>!!__game.inspectFrame().hero),false,'input test must begin at the actor-free photo menu');
    async function check(kind,fn){
     console.log(`CHECK ${input} ${kind}`);
     try{suite.report.runs.push({kind,input,character:'marc',status:'PASS',...await fn()});}

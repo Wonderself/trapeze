@@ -36,13 +36,16 @@ async function precache() {
   // previous cache while the fresh HTML points at an asset not yet available
   // offline.
   const indexUrl = new URL('./index.html', self.location.href).href;
-  const response = await fetch(indexUrl, { cache: 'reload' });
+  // index.html was just fetched with cache:'reload' by addAll above.
+  const response = (await cache.match(indexUrl)) || await fetch(indexUrl, { cache: 'reload' });
   if (!response.ok) throw new Error(`Unable to precache ${indexUrl}: ${response.status}`);
   await cache.put(indexUrl, response.clone());
   const html = await response.text();
   const assetPaths = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"'?#]+\.(?:js|css))(?:[?#][^"']*)?["']/g)]
     .map(match => new URL(match[1], indexUrl).href);
-  await cache.addAll([...new Set(assetPaths)]);
+  const precached=new Set(publicAssets.map(asset=>new URL(asset,self.location.href).href));
+  const missing=[...new Set(assetPaths)].filter(url=>!precached.has(url));
+  if(missing.length)await cache.addAll(missing);
 }
 
 self.addEventListener('install', event => {

@@ -5,7 +5,7 @@ import {FIGURE_TYPES} from '../src/trick-choreography.js';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,COM_Y} from '../src/player.js';
 import {BODY_REST_LENGTH} from '../src/flight.js';
-import {STANCES,chargeEffort,CHARGE_FULL_TIME} from '../src/routine-controller.js';
+import {STANCES,chargeEffort,CHARGE_FULL_TIME,createRoutineController,beginRoutineFlight,chooseStance,stepRoutine,routineSnapshot} from '../src/routine-controller.js';
 
 const near=(a,b,tolerance=1e-8)=>assert(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
 const source=sampleMotion({state:'fly',phase:'rise',flightT:.2,duration:1.6,
@@ -134,6 +134,32 @@ test('fall, water and catch preserve the new three-dimensional joint state at tr
 });
 
 for(const character of ['marc','claire']){
+  test(`${character}: interrupted body-shape chains carry the established pitch direction through the actual rig`,()=>{
+    const hero=createHero(character);hero.rotation.y=Math.PI/2;
+    const com={x:2,y:3,z:0},rig=hero.userData.skeleton;
+    const nodes=[rig.body,...rig.hips,...rig.knees,...rig.ankles,...rig.shoulders,...rig.elbows,...hero.userData.hands];
+    for(const sequence of[['tuck','pike','layout'],['layout','pike','tuck'],['layout','corkscrew','twist']]){
+      const s=createRoutineController();beginRoutineFlight(s,{flightId:1,duration:2.325,pitch:0,targetPitch:0});let command=0;
+      const draw=()=>{hero.position.set(com.x,com.y-COM_Y,0);poseHero(hero,s.time,'fly',0,{state:'fly',phase:'rise',com,flightT:s.time,duration:s.duration,velocity:{x:6,y:3},reachAlpha:0,figure:routineSnapshot(s)});};
+      for(let step=0;step<144;step++){
+        draw();
+        if(command<sequence.length&&s.time>=[.08,.45,.80][command]){
+          const points=nodes.map(node=>node.getWorldPosition(new THREE.Vector3())),orientation=rig.body.quaternion.clone(),rate=s.rates.pitch;
+          assert(chooseStance(s,sequence[command],structuredClone(hero.userData.motionState)));draw();
+          near(s.rates.pitch,rate);near(Math.abs(orientation.dot(rig.body.quaternion)),1,1e-8);
+          nodes.forEach((node,i)=>assert(node.getWorldPosition(new THREE.Vector3()).distanceTo(points[i])<1e-6,'selecting a shape cannot reset a real joint or palm'));
+          command++;
+        }
+        stepRoutine(s,1/120);draw();
+        near(hero.userData.motionState.pitch,s.pitch);near(hero.userData.motionState.pitchRate,s.rates.pitch);near(hero.userData.motionState.twist,s.twist);
+        assert(getCOM(hero).distanceTo(new THREE.Vector3(com.x,com.y,com.z))<1e-6,'shape changes remain neutral around the physical COM');
+        assert(hero.userData.motionRig.handErrors.every(error=>error<1e-6));
+        if(command)assert(s.rates.pitch*Math.sign(STANCES[sequence[0]].pitchRate)>=-1e-8,'the real joint chain cannot ask the controller for a reversed somersault');
+        assert(s.rates.twist>=-1e-8,'forward pitch cannot invert the twist hand set');
+      }
+      assert.equal(command,sequence.length);
+    }
+  });
   test(`${character}: a quick full charge and its measured release keep the real bar, palms and COM continuous`,()=>{
     const hero=createHero(character),size=hero.userData.skeleton.size;hero.rotation.y=Math.PI/2;
     const bar={x:4,y:3,z:0},gripTargets=[new THREE.Vector3(4,3,.34*size),new THREE.Vector3(4,3,-.34*size)];

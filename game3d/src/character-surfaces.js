@@ -101,19 +101,23 @@ export function makeCharacterMaterial(kind,color,overrides={}) {
   return material;
 }
 
-function garmentRecord(key){
+function garmentRecord(key,retryFailed=false){
   if(!garmentKeys.includes(key))throw Error(`Unknown garment surface: ${key}`);
-  if(garments.has(key))return garments.get(key);
-  const record={key,ready:false,failed:[],users:new Set(),map:dataTexture(new Uint8Array([220,220,220,255]),true,1),promise:null};garments.set(key,record);
+  let record=garments.get(key);
+  if(record&&(!retryFailed||record.ready||record.loading||!record.failed.length))return record;
+  if(!record)record={key,ready:false,failed:[],users:new Set(),map:dataTexture(new Uint8Array([220,220,220,255]),true,1),promise:null,loading:false};
+  record.failed=[];garments.set(key,record);
   if(typeof document==='undefined')record.promise=Promise.resolve(record);
   else{
+    record.loading=true;
     const url=characterTextureUrl(`${key}.webp`);
     record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
       map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
-      record.map.dispose();record.map=map;record.ready=true;
+      const previous=record.map;record.map=map;record.ready=true;
       for(const material of record.users){material.map=map;material.needsUpdate=true;}
+      previous.dispose();
       return record;
-    }).catch(()=>{record.failed.push(url);return record;});
+    }).catch(()=>{record.failed.push(url);return record;}).finally(()=>{record.loading=false;});
   }
   return record;
 }
@@ -127,9 +131,12 @@ export function makeGarmentMaterial(key,color=0xffffff,overrides={}){
   material.name=`Native garment ${key}`;material.userData={surfaceKind:'native-garment',garment:key};record.users.add(material);return material;
 }
 
-export async function prepareCharacterSurfaces(){
-  const [heads,clothes]=await Promise.all([prepareHeadSurfaces(),Promise.all(garmentKeys.map(key=>garmentRecord(key).promise))]);
-  return {loaded:heads.loaded+clothes.filter(record=>record.ready).length,expected:10,failed:[...heads.failed,...clothes.flatMap(record=>record.failed)],heads:heads.loaded,garments:clothes.filter(record=>record.ready).length};
+export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}={}){
+  const keys=[...new Set(selectedChars===undefined?['marc','claire']:Array.isArray(selectedChars)?selectedChars:[selectedChars])];
+  if(keys.some(key=>key!=='marc'&&key!=='claire'))throw new TypeError('Unknown selected character');
+  const selectedGarments=garmentKeys.filter(key=>keys.some(character=>key.startsWith(character+'-')));
+  const [heads,clothes]=await Promise.all([prepareHeadSurfaces(keys,{retryFailed}),Promise.all(selectedGarments.map(key=>garmentRecord(key,retryFailed).promise))]);
+  return {loaded:heads.loaded+clothes.filter(record=>record.ready).length,expected:keys.length*5,failed:[...heads.failed,...clothes.flatMap(record=>record.failed)],heads:heads.loaded,garments:clothes.filter(record=>record.ready).length};
 }
 
 export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true,anatomical:anatomicalSurfaceStats(),garments:[...garments.values()].map(record=>({key:record.key,ready:record.ready,failed:[...record.failed]}))};}

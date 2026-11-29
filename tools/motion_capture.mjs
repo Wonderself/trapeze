@@ -5,6 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
+import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,waitForNativePlay,savePortraitEvidence} from './routine_browser.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
 const action=process.argv[4]||'ordinary',encounter=['encounter','chain'].includes(action),fall=action==='fall',dive=action==='dive',miss=['miss','no-open'].includes(action);
@@ -28,7 +29,8 @@ if(![15,30,60].includes(fps)||!Number.isInteger(catches)||catches<1||catches>47)
 const sourceBundle=(await readFile(path.join(source,'index.html'),'utf8')).match(/src="\.\/assets\/([^"\s]+\.js)"/)?.[1]||null;
 const sourceSHA=sourceBundle?createHash('sha256').update(await readFile(path.join(source,'assets',sourceBundle))).digest('hex'):null;
 const legacyAssets=sourceSHA==='ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea';
-const expectedCharacterMaps=legacyAssets?6:10;
+const eagerAssets=legacyAssets||sourceSHA==='f96fbe81e756a6da3ee89d6a8a57a249f7a7dde204b332553500da5069c8b8f6';
+const expectedCharacterMaps=legacyAssets?6:eagerAssets?10:5;
 const sceneAssetsReady=assets=>legacyAssets&&assets.gameAssets==null||assets.gameAssets==='ready'&&assets.coastalTextures==='ready'&&assets.coastalLighting==='ready'&&assets.coastalFacade==='ready';
 await mkdir(output,{recursive:true});
 const server=await startStaticServer(source);
@@ -58,13 +60,14 @@ try{
    const d=document.documentElement.dataset;
    return {fonts:document.fonts.status,textures:d.characterTextures,count:Number(d.characterTextureCount),portraits:d.portraits,
     gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,
-    canvases:[...document.querySelectorAll('canvas[data-portrait]')].map(c=>({...c.dataset}))};
+    heroPresent:!!__game.inspectFrame().hero,boot:__game.boot?.()};
   });
   if([assets.textures,assets.gameAssets,assets.coastalTextures,assets.coastalLighting,assets.coastalFacade].includes('fallback')||assets.portraits==='unavailable')throw new Error(`Capture assets failed: ${JSON.stringify(assets)}`);
-  if(assets.fonts==='loaded'&&assets.textures==='ready'&&assets.count===expectedCharacterMaps&&sceneAssetsReady(assets)&&assets.portraits==='ready'&&assets.canvases.length===2&&assets.canvases.every(c=>c.rendered==='true'&&c.faceSource&&c.surfaceSource&&c.hairSource))break;
+  if(assets.fonts==='loaded'&&sceneAssetsReady(assets)&&assets.portraits==='ready'&&(!eagerAssets||assets.textures==='ready'&&assets.count===expectedCharacterMaps))break;
   await new Promise(resolve=>setTimeout(resolve,20));
  }while(Date.now()<deadline);
- if(assets.fonts!=='loaded'||assets.textures!=='ready'||assets.count!==expectedCharacterMaps||!sceneAssetsReady(assets)||assets.portraits!=='ready'||assets.canvases.length!==2||assets.canvases.some(c=>c.rendered!=='true'||!c.faceSource||!c.surfaceSource||!c.hairSource))throw new Error(`Capture assets were not ready before Play: ${JSON.stringify(assets)}`);
+ if(assets.fonts!=='loaded'||!sceneAssetsReady(assets)||assets.portraits!=='ready')throw new Error(`Capture menu/scene assets were not ready before Play: ${JSON.stringify(assets)}`);
+ if(!eagerAssets){verifyMenuPortraits(await page.evaluate(readMenuPortraits));if(assets.heroPresent)throw new Error('Photo menu eagerly constructed an actor');}
  await page.evaluate(()=>document.fonts.ready);
  const flowControl=await page.locator('#autoOpenBtn').count();
  if(flowControl){
@@ -76,8 +79,11 @@ try{
  }
  await page.locator(`.pick[data-char="${character}"]`).click({force:true});
  if(process.argv.includes('--portrait-evidence')){
-  const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({name:canvas.dataset.portrait,width:canvas.width,height:canvas.height,url:canvas.toDataURL('image/png')})));
-  for(const portrait of portraits)await writeFile(path.join(output,`portrait-${portrait.name}.png`),Buffer.from(portrait.url.split(',')[1],'base64'));
+  if(!eagerAssets)await savePortraitEvidence(page,output);
+  else{
+   const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({name:canvas.dataset.portrait,url:canvas.toDataURL('image/png')})));
+   for(const portrait of portraits)await writeFile(path.join(output,`portrait-${portrait.name}.png`),Buffer.from(portrait.url.split(',')[1],'base64'));
+  }
   await page.evaluate(()=>{for(let i=0;i<16;i++)__captureClock.tick(1/60);__game.setRender(true);__captureClock.tick(1/60);__game.setRender(false)});
   await page.screenshot({path:path.join(output,'menu.png')});
   if(process.argv.includes('--desktop-menu-evidence')){
@@ -91,6 +97,8 @@ try{
   }
  }
  await page.locator('#playBtn').click({force:true});
+ if(legacyAssets){if(await page.evaluate(()=>__game.state().mode)!=='playing')throw new Error('Legacy baseline Play did not start');}
+ else{const readiness=await waitForNativePlay(page,{tick:'__captureClock.tick(1/60)',character});assets.runtime=readiness.runtime;}
  const cdp=await context.newCDPSession(page);
  const pointerDown=async(selector,label)=>{
   const box=await page.locator(selector).boundingBox();if(!box)throw new Error(`${label} button is not visible`);

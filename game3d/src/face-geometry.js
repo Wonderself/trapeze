@@ -3,7 +3,7 @@ import humanHeads from './data/human-heads.json' with { type: 'json' };
 
 // Anatomical hm08 + young male/female shapes, CC0. Pinned upstream provenance
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
-export function createFaceGeometry({ female = false } = {}) {
+export function* createFaceGeometrySteps({ female = false } = {}) {
   const source = humanHeads.heads[female ? 'claire' : 'marc'];
   const sourceP=[...source.positions], sourceUV=humanHeads.uv, cut=-.34;
   // Keep the real neck topology and the same native skin UVs through the
@@ -21,6 +21,7 @@ export function createFaceGeometry({ female = false } = {}) {
   const sourceN=originalGeometry.attributes.normal;
   const originalGroups=new Map();for(let i=0;i<sourceP.length/3;i++){const key=[0,1,2].map(a=>Math.round(sourceP[i*3+a]*1e6)).join(',');if(!originalGroups.has(key))originalGroups.set(key,[]);originalGroups.get(key).push(i);}
   for(const group of originalGroups.values())if(group.length>1){const n=new THREE.Vector3();for(const i of group)n.add(new THREE.Vector3().fromBufferAttribute(sourceN,i));n.normalize();for(const i of group)sourceN.setXYZ(i,n.x,n.y,n.z);}
+  yield 'head-source';
   const original=i=>({key:`v${i}`,p:sourceP.slice(i*3,i*3+3),uv:sourceUV.slice(i*2,i*2+2),n:[sourceN.getX(i),sourceN.getY(i),sourceN.getZ(i)],id:i});
   const crossing=(a,b)=>{
     const t=(cut-a.p[1])/(b.p[1]-a.p[1]);
@@ -43,6 +44,7 @@ export function createFaceGeometry({ female = false } = {}) {
     }
     for(let corner=1;corner<polygon.length-1;corner++)indices.push(add(polygon[0]),add(polygon[corner]),add(polygon[corner+1]));
   }
+  yield 'head-clip';
   const colors=new Float32Array(positions.length),regions=new Float32Array(positions.length/3*4), mouth=source.landmarks.mouth;
   const gaussian=(value,radius)=>Math.exp(-.5*(value/radius)**2);
   for(let i=0;i<positions.length;i+=3){
@@ -59,6 +61,7 @@ export function createFaceGeometry({ female = false } = {}) {
     }
     regions.set([lip,crease,lid,orbital],i/3*4);
   }
+  yield 'head-regions';
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
@@ -81,6 +84,7 @@ export function createFaceGeometry({ female = false } = {}) {
   geometry.computeBoundingSphere();geometry.userData.landmarks=structuredClone(source.landmarks);
   geometry.userData.neckBoundary=neck;
   geometry.userData.neckNormals=neck.map(point=>{const i=positions.findIndex((value,index)=>index%3===0&&Math.abs(value-point[0])<1e-7&&Math.abs(positions[index+1]-point[1])<1e-7&&Math.abs(positions[index+2]-point[2])<1e-7)/3;return i>=0?[normal.getX(i),normal.getY(i),normal.getZ(i)]:[0,0,1];});
+  yield 'head-normals';
   // The native eyelids actually close over the eyes. A region blend preserves
   // the surrounding orbital anatomy; there are no separate cartoon lid tubes.
   const blink = geometry.attributes.position.clone();
@@ -96,6 +100,7 @@ export function createFaceGeometry({ female = false } = {}) {
       blink.setZ(i,z+(Math.max(z,eye[2]+.026)-z)*weight);
     }
   }
+  yield 'head-blink';
   const expression=geometry.attributes.position.clone();
   for(let i=0;i<expression.count;i++){
     const x=expression.getX(i),y=expression.getY(i),z=expression.getZ(i),front=THREE.MathUtils.smoothstep(z,.10,.145);
@@ -104,16 +109,26 @@ export function createFaceGeometry({ female = false } = {}) {
     expression.setY(i,y+corners*.0030+cheek*.0011);
     expression.setZ(i,z+corners*.0007+cheek*.0006);
   }
+  yield 'head-expression';
   const morphNormals=attribute=>{
     const shaped=geometry.clone();shaped.setAttribute('position',attribute);shaped.computeVertexNormals();
     const normal=shaped.attributes.normal;
     for(const duplicates of groups.values())if(duplicates.length>1){const n=new THREE.Vector3();for(const i of duplicates)n.add(new THREE.Vector3().fromBufferAttribute(normal,i));n.normalize();for(const i of duplicates)normal.setXYZ(i,n.x,n.y,n.z);}
     const result=normal.clone();shaped.dispose();return result;
   };
-  geometry.morphAttributes.position=[blink,expression];geometry.morphAttributes.normal=[morphNormals(blink),morphNormals(expression)];
+  geometry.morphAttributes.position=[blink,expression];
+  const blinkNormal=morphNormals(blink);yield 'head-blink-normal';
+  const expressionNormal=morphNormals(expression);yield 'head-expression-normal';
+  geometry.morphAttributes.normal=[blinkNormal,expressionNormal];
   geometry.morphTargetsRelative=false;
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
   return geometry;
+}
+
+export function createFaceGeometry(options){
+  const steps=createFaceGeometrySteps(options);let step;
+  do{step=steps.next();}while(!step.done);
+  return step.value;
 }
 
 export function createNeckTransitionGeometry(boundary,scale,headY,boundaryNormals=[]) {

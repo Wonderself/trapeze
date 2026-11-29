@@ -1,28 +1,55 @@
 # Audit de Trapeze Stars
 
-## État courant — 29 novembre 2026, passe des parcours longs
+## État courant — 29 novembre 2026, portraits immédiats et stratégie mobile
 
-La direction active remplace les spectacles courts par **10/14/18 traversées**
-(MARINA 0→10, AIRSHOW 12→26, REGATTA 28→46). Les écarts progressent de +20 à
-+30 %, soit un rail de 235,303 unités contre 188,081 (+25,1 %), et la charge
-pleine prend 0,28 s. Le jeu unique garde ses six figures, FLOW par défaut,
-OPEN volontaire et NEXT/REPLAY immédiats. Les anciens progrès et Daily v1
-restent intacts ; les nouveaux parcours utilisent leurs clés v2 et affichent
-l'archive « Previous shows » dans Scores.
+La nouvelle demande exige d'abord une stratégie de réalisme approfondie, puis
+des portraits fixes avec un décor toujours animé. Le
+[méga-prompt sourcé](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md) examine le
+code livré, les limites visuelles, la mémoire, l'animation et les outils gratuits.
+Il propose notamment un master Blender, des LOD, KTX2 et un éclairage préparé
+hors ligne. Ces chantiers artistiques ne sont **pas** annoncés comme déjà réalisés.
 
-La nouvelle direction de rendu emploie les vrais vêtements et cheveux CC0 des
-modèles, dix cartes de personnages, neuf cartes PBR côtières, un HDR local et
-des façades CC0 avec textures issues de photographies. Les copies P1/P2 ont
-été rejetées sur images pour déformations ou visage masqué ; la revue P3 et
-ses correctifs de bind, poids, doublure et natte sont encore en cours.
-Cette recherche de rendu plus naturel ne vaut pas validation finale de qualité.
+La première passe concrète remplace le studio WebGL de sélection par quatre
+images WebP locales, 70 948 octets au total pour les deux résolutions des deux
+identités. Aucun acteur ni atlas de personnage n'est construit ou chargé au
+menu. PLAY prépare seulement les cinq textures du personnage choisi, construit
+son corps en étapes coopératives et le compile avant de lancer la physique.
+Les choix rapides sont annulables, les appuis répétés sont dédupliqués et une
+erreur de texture permet une nouvelle tentative. Le fond conserve son animation.
+Une première recette a révélé que l'initialisation de la scène retardait encore
+la peinture des images téléchargées. Un bootstrap léger laisse désormais une
+peinture du menu avant d'importer la scène ; l'attente est bornée si les images
+ou les frames sont retardées. Les commandes attendent l'installation de leurs
+gestionnaires avant de devenir actives.
 
-**État des preuves :** les 12 tests purs de programme et les 36 spectacles du
-prototype physique sans navigateur passent. Les contrôles CPU du prototype
-couplé passent également. La recette native finale, les 13 formats, la PWA et
-la comparaison publique restent à terminer sur un artefact commun figé ;
-aucune nouvelle publication n'est attestée par cette entrée.
-Voir [conception, provenance et étapes de validation](docs/CINEMA-LONG-2026-11-29.md).
+Le JavaScript pré-PLAY (bootstrap **et** scène) passe de 906 812 à 253 399 octets
+gzip avec le même outil Node (−72,1 %). Le module du joueur reste différé ; cette mesure n'est ni un
+temps de démarrage ni un résultat FPS sur téléphone. Les géométries visibles
+des deux personnages sont conservées, avec suppression des constructions jetées,
+projection de surface accélérée et bornes de vêtements skinnés moins coûteuses.
+La sortie couleur précède maintenant FXAA ; les cibles de bloom inutiles en
+profondeur/stencil n'en allouent plus. Passer de TUCK à PIKE ou LAYOUT conserve
+le sens du salto déjà engagé.
+
+**Base livrée conservée :** `2a5fd88`, trois jobs CI réussis et 76 contrôles
+publics indépendants. Les parcours 10/14/18, écarts +20 à +30 %, charge 0,28 s,
+six figures, FLOW/Manual, contacts réels et archives de sauvegardes restent actifs.
+Voir [conception de cette base](docs/CINEMA-LONG-2026-11-29.md).
+
+**Preuves locales de cette passe :** logique complète,
+58 tests de rig/rendu/portraits, 23 de chorégraphie, 13 d'événements et trois
+de publication réussis. Démarrage natif final réussi : la photo/FCP précède le
+début d'import de scène, le fond bouge avec les données joueur/HDR bloquées,
+un contexte WebGL et une seule partie malgré des choix/appuis concurrents.
+20 cas d'input et neuf de direction/pause/raccourcis passent ; trois cas cinéma
+du prototype passent les contacts et la chaîne de rendu. Ce sont des preuves
+Chromium/SwiftShader, sans benchmark de téléphone physique.
+L'artefact final figé a 66 fichiers contrôlés,
+dont les trois chunks JavaScript et les quatre photos. Le workflow de livraison
+refait les matrices natives et la migration hors ligne sur trois builds dont
+les manifestes doivent être identiques avant déploiement ; il compare ensuite
+les octets publics à cet artefact. Le succès du workflow de la révision est la
+preuve de publication. Ce constat ne certifie pas une qualité GTA VI.
 
 ## Historique des passes précédentes
 

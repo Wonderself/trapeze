@@ -37,7 +37,47 @@ function matchNativeNeckNormals(geometry,hero){
   geometry.userData.nativeNeckMatches=matches;
 }
 
-export function createNativeWardrobe(hero){
+function prepareBoneBounds(mesh){
+  const p=mesh.geometry.attributes.position,ids=mesh.geometry.attributes.skinIndex,weights=mesh.geometry.attributes.skinWeight;
+  const transforms=mesh.skeleton.boneInverses.map(inverse=>new THREE.Matrix4().multiplyMatrices(inverse,mesh.bindMatrix));
+  const boxes=transforms.map(()=>new THREE.Box3()),point=new THREE.Vector3();
+  let sumError=0;
+  for(let i=0;i<p.count;i++){
+    let sum=0;
+    for(let influence=0;influence<4;influence++){
+      const weight=weights.array[i*4+influence];sum+=weight;if(weight<=0)continue;
+      const bone=ids.array[i*4+influence];
+      point.fromBufferAttribute(p,i).applyMatrix4(transforms[bone]);boxes[bone].expandByPoint(point);
+    }
+    sumError=Math.max(sumError,Math.abs(1-sum));
+  }
+  mesh.userData.nativeWeightSumError=sumError;
+  mesh.userData.nativeBoneBounds=boxes.map((box,bone)=>({bone,box,posed:new THREE.Box3()})).filter(entry=>!entry.box.isEmpty());
+  mesh.boundingBox=new THREE.Box3();
+}
+
+function updateBoneBounds(mesh){
+  const matrix=mesh.userData.nativeBoundsMatrix||(mesh.userData.nativeBoundsMatrix=new THREE.Matrix4());
+  mesh.boundingBox.makeEmpty();
+  for(const entry of mesh.userData.nativeBoneBounds){
+    matrix.multiplyMatrices(mesh.bindMatrixInverse,mesh.skeleton.bones[entry.bone].matrixWorld);
+    mesh.boundingBox.union(entry.posed.copy(entry.box).applyMatrix4(matrix));
+  }
+  // Positive, normalized skinning is a convex combination of these bone-local
+  // points. Their transformed union therefore contains every skinned vertex,
+  // without visiting the geometry again at each pose. Native parts have no
+  // morph targets; the separate face/hands/hair retain their existing bounds.
+  // Float32 normalization can leave a tiny sum error. Three applies the bind
+  // inverse after blending, so bound its affine residual even far along the
+  // rail instead of assuming the weights sum to exactly one in Float64.
+  const inverse=mesh.bindMatrixInverse.elements,error=mesh.userData.nativeWeightSumError;
+  for(const [axis,index]of[['x',12],['y',13],['z',14]]){
+    const pad=error*Math.max(Math.abs(mesh.boundingBox.min[axis]-inverse[index]),Math.abs(mesh.boundingBox.max[axis]-inverse[index]))+1e-7;
+    mesh.boundingBox.min[axis]-=pad;mesh.boundingBox.max[axis]+=pad;
+  }
+}
+
+export function* createNativeWardrobeSteps(hero){
   const rig=hero.userData.skeleton,character=hero.userData.char;
   const objects={pelvis:rig.pelvis,torso:rig.torso,head:rig.head};
   for(const [suffix,side]of[['Negative',0],['Positive',1]])Object.assign(objects,{
@@ -60,10 +100,12 @@ export function createNativeWardrobe(hero){
     const mesh=new THREE.SkinnedMesh(geometry,material);
     mesh.name='Native '+part;mesh.castShadow=true;mesh.userData.asset=source.asset;rig.body.add(mesh);mesh.updateMatrixWorld(true);
     mesh.bind(skeleton,mesh.matrixWorld);mesh.normalizeSkinWeights();
-    // All possible acrobatic poses fit this conservative sphere. Box queries
-    // below measure the actually skinned vertices whenever a cache exists.
+    prepareBoneBounds(mesh);
+    // All possible acrobatic poses fit this conservative sphere. Camera boxes
+    // use the per-bone envelope; exact ring crossings still skin every vertex.
     mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.4,0),2.2);
     parts.push(mesh);
+    yield part==='chest'?'wardrobe-skin':'wardrobe-'+part;
   }
   const details=[],buttons=wardrobe.characters[character].buttons;
   if(buttons?.length){
@@ -76,9 +118,16 @@ export function createNativeWardrobe(hero){
     const detail=new THREE.Mesh(mergeGeometries(pieces),makeCharacterMaterial('metal',0x20282c,{metalness:.05,roughness:.48,specularIntensity:.42}));
     detail.name='Round polo buttons';detail.castShadow=true;rig.torso.add(detail);details.push(detail);for(const geometry of pieces)geometry.dispose();probe.material.dispose();
   }
+  yield 'wardrobe-buttons';
   return {skeleton,parts,details,bones:wardrobe.bones};
 }
 
+export function createNativeWardrobe(hero){
+  const steps=createNativeWardrobeSteps(hero);let step;
+  do{step=steps.next();}while(!step.done);
+  return step.value;
+}
+
 export function updateNativeWardrobe(wardrobe){
-  for(const mesh of wardrobe.parts)if(mesh.boundingBox)mesh.computeBoundingBox();
+  for(const mesh of wardrobe.parts)updateBoneBounds(mesh);
 }

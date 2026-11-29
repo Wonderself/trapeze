@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><base href="/"><link rel="icon" href="/favicon.svg"><title>Offline character photograph studio</title>
+<style>body{margin:0;background:#172839;display:flex}canvas{width:320px;height:400px}</style>
+<canvas data-portrait="marc"></canvas><canvas data-portrait="claire"></canvas>
+<script type="module">
+import {initCharacterSelect} from '/tools/portrait-studio.js';
+await initCharacterSelect();
+window.__portraitExport=()=>({state:document.documentElement.dataset.portraits,
+ images:[...document.querySelectorAll('canvas')].map(canvas=>({character:canvas.dataset.portrait,
+  width:canvas.width,height:canvas.height,metadata:{...canvas.dataset},dataURL:canvas.toDataURL('image/png')}))});
+</script></html>

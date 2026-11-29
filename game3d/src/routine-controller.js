@@ -31,19 +31,27 @@ function sampleCurve(plan,age){
 }
 export function createRoutineController({autoOpen=true}={}){
  return {flightId:0,duration:0,time:0,phase:'open',type:null,age:0,openAge:0,pitch:0,twist:0,rates:{pitch:0,twist:0},fold:0,opening:1,progress:0,
-  baselinePitch:0,baselineRate:0,targetPitch:0,episode:null,events:[],pendingPoints:0,openingPlan:null,openingStart:1,foldStart:0,
+  baselinePitch:0,baselineRate:0,targetPitch:0,pitchDirection:0,episode:null,events:[],pendingPoints:0,openingPlan:null,openingStart:1,foldStart:0,
   lastCommand:null,commandCount:0,openRequestedAt:null,figurePose:null,openingPose:null,autoOpen:!!autoOpen,autoOpenTriggered:false,autoOpenedAt:null,openReason:null,flowPlan:null,flowBrakingAt:null,carriedRates:{pitch:0,twist:0}};
 }
 export function beginRoutineFlight(s,{flightId,duration,pitch,pitchRate=0,twist=0,targetPitch,autoOpen=true}){
  Object.assign(s,createRoutineController({autoOpen}),{flightId,duration,pitch,twist,rates:{pitch:pitchRate,twist:0},baselinePitch:pitch,baselineRate:pitchRate,targetPitch:pitch+wrap(targetPitch-pitch)});
 }
 function axisValue(s,type){return type==='twist'?s.twist:s.pitch-(s.baselinePitch+s.baselineRate*s.time);}
+function stanceRates(s,type=s.type){
+ const stance=STANCES[type];
+ // A shape selects a speed, not a new somersault direction. The first pitch
+ // figure keeps its familiar default; later shapes carry that flight's sense.
+ return {pitch:stance?.pitchRate?Math.abs(stance.pitchRate)*(s.pitchDirection||Math.sign(stance.pitchRate)):0,twist:stance?.twistRate||0};
+}
 export function minimumFlowTime(type){const p=STANCES[type];if(!p)return Infinity;const rate=p.axis==='both'?Math.min(Math.abs(p.pitchRate),Math.abs(p.twistRate)):Math.abs(p.axis==='twist'?p.twistRate:p.pitchRate);return Math.max(.94,TAU/(1.35*rate)+.20);}
 export function isStanceAvailable(s,type){return !!STANCES[type]&&s.duration-s.time>FIGURE_LOCK_REMAINING+1e-8&&(!s.autoOpen||!s.flowPlan&&s.phase!=='opening'&&s.duration-s.time>=minimumFlowTime(type));}
 export function chooseStance(s,type,sourcePose=null){
  if(!isStanceAvailable(s,type)||s.phase==='active'&&s.type===type)return false;
- const previous=STANCES[s.type];
- s.carriedRates={pitch:STANCES[type].pitchRate===0?(previous?.pitchRate||s.carriedRates.pitch||0):0,twist:STANCES[type].twistRate===0?(previous?.twistRate||s.carriedRates.twist||0):0};
+ const previous=stanceRates(s);
+ if(!s.pitchDirection&&STANCES[type].pitchRate)s.pitchDirection=Math.sign(STANCES[type].pitchRate);
+ const next=stanceRates(s,type);
+ s.carriedRates={pitch:next.pitch===0?(previous.pitch||s.carriedRates.pitch||0):0,twist:next.twist===0?(previous.twist||s.carriedRates.twist||0):0};
  s.type=type;s.phase='active';s.age=0;s.progress=0;s.openingPlan=null;s.figurePose=sourcePose;
  s.episode={type,start:axisValue(s,type),rawStart:STANCES[type].axis==='twist'?s.twist:s.pitch,pitchStart:s.pitch,twistStart:s.twist,credited:0,activeTime:0};
  s.lastCommand={type,at:s.time};s.commandCount++;return true;
@@ -67,14 +75,15 @@ export function openRoutine(s,sourcePose=null,reason='manual'){
 }
 function buildFlowPlan(s){
  const stance=STANCES[s.type],horizon=s.duration-s.time-.025;if(!stance||horizon<.15)return null;
- const pitch=planAngularRecovery({angle:s.pitch,rate:s.rates.pitch,target:s.targetPitch,nominal:stance.pitchRate||s.carriedRates.pitch,horizon});
- const twist=planAngularRecovery({angle:s.twist,rate:s.rates.twist,target:0,nominal:stance.twistRate||s.carriedRates.twist,horizon});
+ const rates=stanceRates(s);
+ const pitch=planAngularRecovery({angle:s.pitch,rate:s.rates.pitch,target:s.targetPitch,nominal:rates.pitch||s.carriedRates.pitch,horizon});
+ const twist=planAngularRecovery({angle:s.twist,rate:s.rates.twist,target:0,nominal:rates.twist||s.carriedRates.twist,horizon});
  return pitch&&twist?{at:s.time,duration:Math.max(pitch.duration,twist.duration),pitch,twist}:null;
 }
 function advanceNominal(s,dt){
- const stance=STANCES[s.type],remaining=Math.max(.15,s.duration-s.time);
- const desiredPitch=stance.pitchRate||s.carriedRates.pitch||clamp(wrap(s.targetPitch-s.pitch)/remaining,-1.5,1.5);
- for(const [axis,target,limit]of[['pitch',desiredPitch,100],['twist',stance.twistRate||s.carriedRates.twist,120]]){const old=s.rates[axis],next=old+clamp((target-old)*14,-limit,limit)*dt;s[axis]+=(old+next)*.5*dt;s.rates[axis]=next;}
+ const rates=stanceRates(s),remaining=Math.max(.15,s.duration-s.time);
+ const desiredPitch=rates.pitch||s.carriedRates.pitch||clamp(wrap(s.targetPitch-s.pitch)/remaining,-1.5,1.5);
+ for(const [axis,target,limit]of[['pitch',desiredPitch,100],['twist',rates.twist||s.carriedRates.twist,120]]){const old=s.rates[axis],next=old+clamp((target-old)*14,-limit,limit)*dt;s[axis]+=(old+next)*.5*dt;s.rates[axis]=next;}
 }
 function advanceFlow(s,dt){
  if(!s.flowPlan){advanceNominal(s,dt);return;}
@@ -113,10 +122,11 @@ export function stepRoutine(s,dt,{openingPose=null}={}){
 }
 export function routineSnapshot(s){
  const safety=s.phase==='open'?{feasible:true,duration:0}:s.phase==='opening'?{feasible:s.duration-s.time>=s.openingPlan.duration-s.openAge+.025,duration:Math.max(0,s.openingPlan.duration-s.openAge)}:s.autoOpen?{feasible:true,duration:.40}:openingPlan(s);
+ const nominal=stanceRates(s);
  return {flightId:s.flightId,flightT:s.time,duration:s.duration,type:s.type,phase:s.phase,age:s.age,openAge:s.openAge,fold:s.fold,opening:s.opening,progress:s.progress,pitch:s.pitch,twist:s.twist,rates:{...s.rates},
   completed:s.events.map(e=>({...e})),pendingPoints:s.pendingPoints,styles:[...new Set(s.events.map(e=>e.type))],canOpenSafely:safety.feasible,safeOpenDuration:safety.duration,
   openRequestedAt:s.openRequestedAt,lastCommand:s.lastCommand,commandCount:s.commandCount,sourcePose:s.figurePose,openingPose:s.openingPose,
-  autoOpen:s.autoOpen,autoOpenAt:Math.max(0,s.duration-FLOW_OPEN_REMAINING),autoOpenTriggered:s.autoOpenTriggered,autoOpenedAt:s.autoOpenedAt,openReason:s.openReason,figureAvailable:Object.keys(STANCES).some(type=>isStanceAvailable(s,type)),braking:!!s.flowPlan,flowBrakingAt:s.flowBrakingAt,flowBrake:s.flowPlan,carriedRates:{...s.carriedRates}};
+  autoOpen:s.autoOpen,autoOpenAt:Math.max(0,s.duration-FLOW_OPEN_REMAINING),autoOpenTriggered:s.autoOpenTriggered,autoOpenedAt:s.autoOpenedAt,openReason:s.openReason,figureAvailable:Object.keys(STANCES).some(type=>isStanceAvailable(s,type)),braking:!!s.flowPlan,flowBrakingAt:s.flowBrakingAt,flowBrake:s.flowPlan,carriedRates:{...s.carriedRates},pitchDirection:s.pitchDirection,nominalRates:{pitch:nominal.pitch||s.carriedRates.pitch,twist:nominal.twist||s.carriedRates.twist}};
 }
 export function canCatchRoutine(s){return s.opening>=.94&&s.fold<=.15&&Math.abs(wrap(s.twist))<.20&&Math.abs(s.rates.twist)<1.2;}
 export function bankRoutine(s){

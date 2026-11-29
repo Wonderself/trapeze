@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createStage } from './scene.js';
 import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, planReachLaunch, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed, createSalto, sampleSalto, MIN_GRIP_TIME, JUMP_LOAD_TIME, launchProfile, sampleWaterEntry, diveClearsPlatform, figureInertia } from './flight.js';
-import { prepareCharacterSurfaces } from './character-surfaces.js';
+import {createPlayerBoot} from './player-boot.js';
 import { createWorld } from './world.js';
 import { createCourse, RING_ARC_HEIGHT, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
@@ -11,7 +11,7 @@ import {createShowProgramme} from './show-programme.js';
 import {createShowUI} from './show-ui.js';
 import { createMonkeyGuide } from './monkey-guide.js';
 import { createWaterFall } from './water-fall.js';
-import { createHero, poseHero, GRIP_Y, COM_Y, getCOM, getInertia } from './player.js';
+import {GRIP_Y,COM_Y,characterScale} from './player-metadata.js';
 import { initAudio, updateAudio, setWorld as setAudioWorld, setMuted, audioState, sfx, flightAudio } from './audio.js';
 import { netConfigured, netSetConfig, fetchWorldTop, submitWorldScore, netNewRun, SCORE_MAX } from './net.js';
 
@@ -424,6 +424,7 @@ scene.add(windPts);
 const windSeed = [];
 for (let i = 0; i < WIND_N; i++) windSeed.push({ ox: Math.random() * 28 - 14, y: Math.random() * 14 - 6, z: Math.random() * 12 - 6 });
 function updateWind(dt) {
+  if(!hero){windPts.visible=false;return;}
   const on = G.mode === 'playing' && Math.abs(G.wind) > 0.8;
   const m = windPts.material;
   m.opacity += ((on ? 0.14 : 0) - m.opacity) * Math.min(1, dt * 5);
@@ -441,21 +442,50 @@ function updateWind(dt) {
 }
 
 /* ══════════════ HERO & STATE ══════════════ */
-const characterAssetsReady=prepareCharacterSurfaces();
-const sceneAssetsReady=Promise.all([characterAssetsReady,stage.ready,world.ready]);
-let controlsReady=false;
+const sceneAssetsReady=Promise.all([stage.ready,world.ready]);
 document.documentElement.dataset.gameAssets='loading';
-for(const id of ['playBtn','dailyBtn'])document.getElementById(id).disabled=true;
-// The already built coast remains playable while its photographed surfaces
-// and reflection lighting arrive. Only the actual character maps gate Play.
-const enablePlay=()=>{controlsReady=true;for(const id of ['playBtn','dailyBtn'])document.getElementById(id).disabled=false;};
-characterAssetsReady.then(enablePlay,enablePlay);
-sceneAssetsReady.then(([characters,lighting,coast])=>{
-  document.documentElement.dataset.gameAssets=characters.loaded===characters.expected&&!(characters.failed?.length)&&coast&&lighting.every(Boolean)?'ready':'fallback';
+document.documentElement.dataset.characterTextures='idle';
+document.documentElement.dataset.characterTextureCount='0';
+sceneAssetsReady.then(([lighting,coast])=>{
+  document.documentElement.dataset.gameAssets=coast&&lighting.every(Boolean)?'ready':'fallback';
 }).catch(()=>{document.documentElement.dataset.gameAssets='fallback';});
-let hero = createHero('marc');
-const playableHeroes = new Map([['marc', hero]]);
-scene.add(hero);
+let hero=null,poseHero,getCOM,getInertia;
+const playableHeroes=new Map();
+const playerBoot=createPlayerBoot({
+  loadModule:()=>import('./player.js'),
+  compileActor:warmPlayer,
+  onState:state=>{
+    const d=document.documentElement.dataset;
+    d.actorState=state.phase;d.actorCharacter=state.selectedCharacter||'';
+    d.characterTextures=state.phase==='ready'?'ready':state.phase==='error'?'fallback':state.pendingPlay?'loading':'idle';
+    d.characterTextureCount=String(state.characterAssets?.loaded||0);
+    for(const id of ['playBtn','dailyBtn']){
+      const button=document.getElementById(id);button?.setAttribute('aria-busy',String(state.pendingPlay));
+      button?.classList.toggle('preparing',state.pendingPlay);
+      button?.style.setProperty('--prepare-progress',String(state.progress));
+    }
+  },
+  activate:(prepared,intent)=>{
+    if(hero)hero.visible=false;
+    ({poseHero,getCOM,getInertia}=prepared.module);
+    hero=prepared.actor;playableHeroes.set(intent.character,hero);
+    if(!hero.parent)scene.add(hero);
+    hero.rotation.y=Math.PI/2;hero.visible=false;
+    beginGame(intent.daily);
+  },
+});
+async function warmPlayer(actor,module,yieldControl){
+  const textures=new Set();
+  actor.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material)for(const value of Object.values(material))if(value?.isTexture)textures.add(value);});
+  let slice=performance.now();
+  for(const texture of textures){
+    stage.renderer.initTexture(texture);
+    if(performance.now()-slice>6){await yieldControl();slice=performance.now();}
+  }
+  // r160 supports compiling an unattached object using the existing scene's
+  // lighting. It never needs to flash the unfinished actor into the menu.
+  await stage.renderer.compileAsync(actor,camera,scene);
+}
 
 const AIR=createRoutineController(),PROGRAMME=createShowProgramme();
 const G = {
@@ -500,6 +530,7 @@ function clearHeldInputs() { heldInputs.clear(); activePointerId = null; pointer
 
 /* ══════════════ MENU PODIUM — legacy section marker; coastal pier staging ══════════════ */
 const PODX = -7, PODTOP = -3.5;
+const menuPosition=new THREE.Vector3(PODX,PODTOP,0);
 const menuGroup = new THREE.Group(); scene.add(menuGroup);
 const menuHeroes = {}; // Portrait cards own the character selection.
 menuGroup.visible = false;
@@ -628,10 +659,11 @@ function refreshDaily() {
 }
 function enterMenu() {
   G.mode = 'menu';document.getElementById('receiverCue')?.classList.remove('on');
+  playerBoot.cancel();
   clearHeldInputs();
   Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
   monkeyGuide.reset(); waterFall.reset();
-  hero.visible = false;
+  if(hero)hero.visible = false;
   menuGroup.visible = false;
   document.getElementById('settingsDialog')?.close();
   ui.attractBar.classList.remove('show');
@@ -652,11 +684,11 @@ function enterMenu() {
 }
 
 function rebuildHero() {
-  hero.visible = false;
-  if (!playableHeroes.has(G.char)) { const actor = createHero(G.char); playableHeroes.set(G.char, actor); scene.add(actor); }
+  if(hero)hero.visible = false;
+  if(!playableHeroes.has(G.char))throw new Error('Player is not prepared');
   hero = playableHeroes.get(G.char); hero.rotation.y = Math.PI / 2; hero.visible = G.mode !== 'menu';
 }
-function heroScale() { return G.char === 'claire' ? 1.06 : 0.92; }
+function heroScale() { return characterScale(G.char); }
 function syncHeroToCOM() { hero.position.set(G.com.x, G.com.y - COM_Y, 0); }
 function placeHeroOnBar(b) {
   const point = suspensionPoint(b, G.body, G.simT, L);
@@ -774,9 +806,10 @@ $('autoOpenBtn')?.addEventListener('click',e=>{e.stopPropagation();initAudio();s
 refreshAutoOpen();
 function selectChar(c) {
   if (c !== 'marc' && c !== 'claire') return;
+  if(G.mode==='playing'||G.mode==='paused')return;
+  if(G.char!==c)playerBoot.cancel();
   document.querySelectorAll('.pick').forEach((p) => { p.classList.toggle('sel', p.dataset.char === c); p.setAttribute('aria-pressed', String(p.dataset.char === c)); });
   G.char = c;
-  rebuildHero();
   updateMenuSelection();
 }
 document.querySelectorAll('.pick').forEach((el) => {
@@ -796,6 +829,7 @@ addEventListener('keydown', (e) => {
 
 function selectShow(id,variant=0){
   if(!PROGRAMME.definitions().some(show=>show.id===id))return false;
+  if(G.selectedShow!==id||G.selectedVariant!==variant)playerBoot.cancel();
   G.selectedShow=id;G.selectedVariant=Math.max(0,Math.floor(Number(variant)||0))%3;
   refreshAutoOpen();showUI.menu({definitions:PROGRAMME.definitions(),selected:{id:G.selectedShow,variant:G.selectedVariant},progress:PROGRAMME.progress(),autoOpen:REC.autoOpen});refreshDaily();return true;
 }
@@ -808,10 +842,11 @@ function pendingRoutine(){
  return {score:trickScore+G.pendingCollectible,trickScore,collectibleScore:G.pendingCollectible,landingBonus:100,figures:figure.completed,styles,items:G.flightItems.map(item=>({id:item.id,kind:item.kind,points:item.points})),chain,multiplier};
 }
 function routineState(){
- const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(G.state!=='fly'){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
+ const inFlight=(G.mode==='playing'||G.mode==='paused')&&G.state==='fly';
+ const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(!inFlight){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
  return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,durationFallback:!!G.launchDurationFallback,requestedAir:G.launchRequestedAir,flightId:G.releaseCount,
   figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
-  autoOpen:G.state==='fly'?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.state==='swing'||G.state==='fly'&&figure.figureAvailable,braking:G.state==='fly'&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
+  autoOpen:inFlight?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.mode==='playing'&&(G.state==='swing'||inFlight&&figure.figureAvailable),braking:inFlight&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
 }
 const showUI=createShowUI({onSelectShow:(selection,variant)=>selectShow(typeof selection==='string'?selection:selection.id,typeof selection==='string'?variant:selection.variant),onNextShow:nextShow});
 function renderShowHUD(){showUI.hud({show:PROGRAMME.snapshot(),routine:routineState()});}
@@ -827,7 +862,10 @@ function finishShow(success=false){
  if(success){sfx.applause();sfx.fanfare();}else sfx.fumble();
 }
 function startGame(daily) {
-  if(!controlsReady)return;
+  initAudio();
+  return playerBoot.request({character:G.char,show:G.selectedShow,variant:G.selectedVariant,daily:!!daily});
+}
+function beginGame(daily) {
   initAudio();
   G.daily = !!daily;
   G.dailyRunSeed = G.daily ? dailySeed() : null;
@@ -1138,6 +1176,7 @@ function motionContext() {
     setEffort: G.setEffort || 0, figureArmed: G.figureArmed, preparedRelease: G.preparedRelease, theta: b.theta, omega: b.omega };
 }
 function updateMonkeyGuide(dt){
+  if(!hero||G.mode==='menu'){monkeyGuide.update(dt,{mode:'menu',phase:'idle',encounter:null});return;}
   const current=bars[G.active],preview=bars[G.active+1]?.encounter?.type==='monkey'?bars[G.active+1]:null;
   const b=current.encounter?.type==='monkey'?current:preview,context=motionContext();
   const heroContact=hero.userData.skeleton.shoulders[0].getWorldPosition(new THREE.Vector3());
@@ -1564,19 +1603,30 @@ ui.shareBtn.addEventListener('click', () => { sfx.click(); sharePhoto(); });
 // still forces one rendered frame so the feature itself remains exercised.
 let renderEnabled = true;
 
-function measuredBodyWorldAngle(){hero.updateMatrixWorld(true);const up=new THREE.Vector3(0,1,0).transformDirection(hero.userData.skeleton.body.matrixWorld);return Math.atan2(-up.x,up.y);}
+function measuredBodyWorldAngle(){if(!hero)return null;hero.updateMatrixWorld(true);const up=new THREE.Vector3(0,1,0).transformDirection(hero.userData.skeleton.body.matrixWorld);return Math.atan2(-up.x,up.y);}
 /* ══════════════ TEST HARNESS ══════════════ */
 window.__game = {
+  boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char}),
+  whenReady:()=>playerBoot.whenReady(),
+  renderPipeline:()=>stage.postprocessing(),
+  playerAssets:()=>{
+    const sources=[];
+    hero?.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material?.userData?.surfaceKind){
+      const url=texture=>texture?.image?.currentSrc||texture?.image?.src||null;
+      sources.push({mesh:object.name,kind:material.userData.surfaceKind,surfaceKind:material.userData.surfaceKind,character:material.userData.character||hero.userData.char,garment:material.userData.garment||null,map:url(material.map),normalMap:url(material.normalMap),roughnessMap:url(material.roughnessMap),width:material.map?.image?.width||0,normalWidth:material.normalMap?.image?.width||0});
+    }});
+    return {character:hero?.userData.char||null,sources};
+  },
   supportOcclusion:()=>supportOcclusion.inspect(),
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
-  inspectFrame: () => ({hero,camera,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  inspectFrame: () => ({hero,scene,camera,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
   perf: () => ({ scene: stage.calls ? stage.calls() : stage.renderer.info.render.calls, total: stage.callsTotal ? stage.callsTotal() : stage.renderer.info.render.calls }),
   resourceStats: () => {let objects=0,meshes=0,visibleMeshes=0;scene.traverse(o=>{objects++;if(o.isMesh){meshes++;let shown=true;for(let p=o;p;p=p.parent)if(!p.visible){shown=false;break;}if(shown)visibleMeshes++;}});return {sceneObjects:objects,meshes,visibleMeshes,geometries:stage.renderer.info.memory.geometries,textures:stage.renderer.info.memory.textures,pooledPlayableActors:playableHeroes.size,monkey:monkeyGuide.debug(),waterFall:waterFall.debug(),coast:world.lifeState?.()};},
   marquee: () => ({ present: !!world.marquee, bulbs: world.bulbCount || 0 }),
   coastLife: () => world.lifeState?.(),
   encounter: () => ({current:bars[G.active]?.encounter,launch:G.launchEncounter,launchId:G.releaseCount,launchAt:G.releaseAt,power:G.launchPower,apexObserved:G.launchApex,apexPredicted:G.flyFrom.y+G.flightVelocity.y**2/(2*GF),targetCOM:G.launchTargetCOM,impulse:G.launchImpulse,wind:G.flightWindAccel,releaseCOM:G.flyFrom.toArray(),velocity:G.flightVelocity.toArray(),gravity:GF,duration:G.flyDur,physicalContactTime:G.monkeyContactTime,monkeyAtLaunch:G.launchMonkeyContact,monkey:monkeyGuide.debug(),ringPasses:G.ringPasses,ringAttempts:G.ringAttempts,lastRing:G.lastRing}),
-  waterFall: () => ({...waterFall.debug(),last:G.lastWaterFall,waterAge:G.state==='water'?G.simT-G.waterAt:0,entry:G.waterEntry?{position:G.waterEntry.position.toArray(),velocity:G.waterEntry.velocity.toArray(),angle:G.waterEntry.angle,omega:G.waterEntry.omega}:null,heroVisible:hero.visible,com:G.com.toArray(),velocity:G.comVelocity.toArray()}),
+  waterFall: () => ({...waterFall.debug(),last:G.lastWaterFall,waterAge:G.state==='water'?G.simT-G.waterAt:0,entry:G.waterEntry?{position:G.waterEntry.position.toArray(),velocity:G.waterEntry.velocity.toArray(),angle:G.waterEntry.angle,omega:G.waterEntry.omega}:null,heroVisible:!!hero?.visible,com:G.com.toArray(),velocity:G.comVelocity.toArray()}),
   feel: () => flightFeel.debug(),
   catchControl:()=>({required:false,automatic:true,ready:G.state==='fly'&&canCatchRoutine(AIR),armed:false,reason:'open-posture',catches:PROGRAMME.snapshot().progress.current}),
   routine:routineState,showProgramme:()=>({snapshot:PROGRAMME.snapshot(),result:PROGRAMME.result(),progress:PROGRAMME.progress()}),selectShow,nextShow,retry:requestRetry,open:requestOpen,figure:requestFigure,
@@ -1584,19 +1634,19 @@ window.__game = {
   dive: startDive,
   forceMissForTest: () => {if(G.mode==='playing')beginFall();},
   inertia: q => bodyInertia(q, heroScale()),
-  motion: () => ({ ...motionContext(), measuredCOM: getCOM(hero).toArray(), ballistic: { origin: G.flyFrom.toArray(), velocity: G.flightVelocity.toArray(), gravity: GF, wind: G.flightWindAccel || 0, age: G.flyT }, capture: { comBefore: G.catchCOMBefore, comAfter: G.catchCOMAfter, renderedBefore: G.catchVisualCOMBefore, renderedAfter: G.catchVisualCOMAfter }, releaseReaction: G.releaseReaction, releaseSpinImpulse: G.launchSpinImpulse, inertia: getInertia(hero), catchDisplacement: G.catchDisplacement, visualCatchCOMJump: G.visualCatchCOMJump || 0, catchHandGapAfter: G.catchHandGapAfter || 0, catchEnergyBefore: G.catchEnergyBefore, catchEnergyAfter: G.catchEnergyAfter, rotationSinceRelease: G.attitude - G.releaseAttitude, rootRotation: hero.rotation.z, rootYaw: hero.rotation.y, rig: { ...(hero.userData.motionRig || {}), bodyWorldAngle: measuredBodyWorldAngle() }, pose: hero.userData.motionState || hero.userData.lastMotion || null, feel: flightFeel.debug() }),
+  motion: () => !hero||G.mode==='menu'?null:({ ...motionContext(), measuredCOM: getCOM(hero).toArray(), ballistic: { origin: G.flyFrom.toArray(), velocity: G.flightVelocity.toArray(), gravity: GF, wind: G.flightWindAccel || 0, age: G.flyT }, capture: { comBefore: G.catchCOMBefore, comAfter: G.catchCOMAfter, renderedBefore: G.catchVisualCOMBefore, renderedAfter: G.catchVisualCOMAfter }, releaseReaction: G.releaseReaction, releaseSpinImpulse: G.launchSpinImpulse, inertia: getInertia(hero), catchDisplacement: G.catchDisplacement, visualCatchCOMJump: G.visualCatchCOMJump || 0, catchHandGapAfter: G.catchHandGapAfter || 0, catchEnergyBefore: G.catchEnergyBefore, catchEnergyAfter: G.catchEnergyAfter, rotationSinceRelease: G.attitude - G.releaseAttitude, rootRotation: hero.rotation.z, rootYaw: hero.rotation.y, rig: { ...(hero.userData.motionRig || {}), bodyWorldAngle: measuredBodyWorldAngle() }, pose: hero.userData.motionState || hero.userData.lastMotion || null, feel: flightFeel.debug() }),
   flight: () => { const plan = launchPlan(); return { planned: !!plan, quality: plan?.quality || null, duration: G.flyDur, progress: G.flyT / G.flyDur, catchGap: G.lastCatchGap, comJump: G.catchDisplacement, angleJump: G.lastCatchAngleDelta, target: G.flyNext }; },
-  start: (c) => { if (c) selectChar(c); startGame(); },
+  start: (c) => { if (c) selectChar(c); return startGame(); },
   down: handleDown,
   up: handleUp,
   action: () => { handleDown(); handleUp(); },
   state: () => ({
-    mode: G.mode, state: G.state, active: G.active, score: G.score, lives: G.lives, t: +G.t.toFixed(2),
+    mode: G.mode, state: G.state, active: G.active, score: G.score, lives: G.lives,runToken:G.runToken,t: +G.t.toFixed(2),
     grabReady:false,grabArmed:false,primaryAction:['fumble','water'].includes(G.state)?'retry':G.state==='fly'?'open':G.primaryCharging?'release':'jump',showId:G.selectedShow,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,pendingScore:pendingRoutine().score,
     combo: G.combo, grade: G.grade, holding: G.holding, jumpQueued:G.jumpQueued,jumpWait:G.jumpQueued?G.simT-G.jumpQueuedAtSim:0,releaseCount:G.releaseCount,jumpId:G.releaseCount,lastJumpWait:G.lastJumpWait,flipAvailable:!!availableSalto(),flipRequested:G.flipRequested,flipCompleted:G.flipCompleted, flyMode: G.flyMode, figureArmed: G.figureArmed, preparedRelease: G.preparedRelease, tuck: G.tuckFraction,
     flips: G.lastFlips, flipBonus: G.lastFlipBonus,
     theta: bars[G.active] ? bars[G.active].theta : 0, omega: bars[G.active] ? bars[G.active].omega : 0,
-    amp: G.pumpAmp, timeScale: G.timeScale, hero: hero.position.toArray(),
+    amp: G.pumpAmp, timeScale: G.timeScale, hero: hero?.position.toArray()||null,heroPresent:!!hero,selectedCharacter:G.char,preparedCharacter:hero?.userData.char||null,
     world: G.world, worldName: WORLD_NAMES[G.world], netSaves: G.netSaves,
     wind: +G.wind.toFixed(2), windOff: +G.windOff.toFixed(2),
     diveQueued:G.diveQueued,encounter:bars[G.active]?.encounter?.type,launchPower:G.launchPower,ringPasses:G.ringPasses,waterPhase:waterFall.state?.phase,
@@ -1645,6 +1695,7 @@ window.__game = {
   resume: () => resumeGame(),
   idleForTest: (seconds) => { lastInputT = G.t - Math.max(0, Number(seconds) || 0); },
   rig: () => {
+    if(!hero)return null;
     scene.updateMatrixWorld(true);
     const b = bars[G.active], barP = b.bar.getWorldPosition(new THREE.Vector3());
     const hands = hero.userData.hands.map((hand) => hand.getWorldPosition(new THREE.Vector3()));
@@ -1724,8 +1775,8 @@ function frame(now) {
   G.timeScale+=(desiredTimeScale-G.timeScale)*Math.min(1,dt*9);
   const sdt = dt * G.timeScale;
 
-  world.update(G.t,{hero:hero.position,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind});
-  world.applyMood(stage,G.mode==='menu'?PODX:hero.position.x);
+  world.update(G.t,{hero:hero?.position||menuPosition,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind});
+  world.applyMood(stage,G.mode==='menu'?PODX:(hero?.position.x??PODX));
   // Moving targets must be current before flight/catch physics, but visible
   // ropes and bars are laid out after the pendulum step to avoid a frame of lag.
   if (G.mode==='menu') for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(G.t * b.mvSpd + b.mvPh) * b.mv;
@@ -1765,11 +1816,11 @@ function frame(now) {
     physicsAccumulator = 0; trajectory.visible = false; landingHalo.visible = false;
     if(G.mode==='menu'){for(let i=0;i<NBARS;i++)stepBar(bars[i],dt,false);updateMenu(dt);menuCamera();}
     if(intro.active)updateIntro(dt);
-    flightFeel.update(dt, { phase: 'idle', position: hero.position, velocity: { x: 0, y: 0 }, reducedMotion: reduceMotion() });
+    flightFeel.update(dt, { phase: 'idle', position: hero?.position||menuPosition, velocity: { x: 0, y: 0 }, reducedMotion: reduceMotion() });
     flightAudio({ phase: 'idle', speed: 0, intensity: 0, dt });
   }
   updateMonkeyGuide(sdt);
-  const rigX=G.mode==='menu'?PODX:hero.position.x;
+  const rigX=G.mode==='menu'?PODX:(hero?.position.x??PODX);
   const perchedBar=world.perchBar?.()??-1;
   for (let index = 0; index < bars.length; index++) {
     const b = bars[index];
@@ -1806,5 +1857,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // Vite replaces __TRAPEZE_BUILD_ID__ with a deterministic source hash.
   // A changed build therefore gets a fresh cache namespace automatically.
   const swUrl = `./sw.js?v=${encodeURIComponent(__TRAPEZE_BUILD_ID__)}`;
-  window.addEventListener('load', () => navigator.serviceWorker.register(swUrl).catch(() => {}));
+  const registerWorker=()=>navigator.serviceWorker.register(swUrl).catch(() => {});
+  if(document.readyState==='complete')registerWorker();
+  else window.addEventListener('load',registerWorker,{once:true});
 }

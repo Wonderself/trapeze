@@ -2,6 +2,30 @@
 
 ## Direction actuelle
 
+La priorité utilisateur actuelle est **deux photos fixes immédiatement visibles
+au menu, avec le décor 3D toujours animé et une préparation différée du seul
+personnage choisi**. Ce choix remplace explicitement l'ancienne obligation de
+calculer les portraits 3D au lancement. Suivre le
+[méga-prompt de réalisme mobile](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md)
+pour les décisions, sources et critères de preuve ; ce prompt ne certifie pas
+une livraison déjà terminée.
+
+Les deux cartes sont des `<img>` du HTML initial, avec dimensions réservées,
+`srcset` 320/640, `loading="eager"` et `decoding="async"`. Chaque image devient
+visible indépendamment. Garder noms, sélection et clavier utilisables en cas
+d'erreur d'image. Les photos sont exportées des mêmes identités de modèles que
+le jeu ; conserver leur provenance. Aucun second renderer, héros, PMREM ou
+studio WebGL ne doit être créé au boot pour produire ces cartes.
+
+Le renderer principal continue d'animer le décor pendant le téléchargement,
+la sélection et la préparation du joueur. Le menu n'attend ni dix textures ni
+un corps. Charger seulement le modèle choisi et ses cinq cartes après une
+intention de jouer, avec déduplication, étapes de fabrication courtes et jeton
+d'annulation des intentions dépassées. Le score, les vies et la physique du
+run commencent après la préparation du bon acteur. `__game.whenReady()` expose
+cette intention et `__game.boot()` distingue module, textures, building,
+compiling, ready et error. Avant Play, `inspectFrame().hero` peut être nul.
+
 La demande du **29 novembre 2026, après 14 h UTC**, allonge nettement les
 niveaux, éloigne davantage les barres, accélère fortement la charge et demande
 un rendu plus naturel et cinématographique. Elle supplante les bornes 6/8/10
@@ -67,8 +91,8 @@ OPEN précoce/tardif, score provisoire perdu et Retry. Revoir des séquences du
 moteur et les silhouettes ; des métriques vertes ne prouvent pas le plaisir.
 
 Les personnages doivent ressembler à des acrobates adultes contemporains,
-sans cape de super-héros ni jupe conique. Les vrais modèles jouables, avec
-textures de peau et coiffures détaillées, servent aussi à la sélection.
+sans cape de super-héros ni jupe conique. Les photos de sélection conservent les identités et matériaux des modèles
+jouables, sans les reconstruire dans le navigateur au menu.
 Une revue de gros plans, de silhouettes entières et de séquences sur téléphone
 est obligatoire : des métriques vertes ne prouvent ni beauté ni plaisir.
 Conserver l'identité à deux lignes, les polices locales et très peu de texte.
@@ -91,8 +115,10 @@ Les têtes, cheveux et vêtements utilisent des données CC0 documentées dans
 `docs/HUMAN-ASSETS.md`, `docs/HUMAN-WARDROBE.md` et leurs manifestes de sources.
 Conserver les URL épinglées, les empreintes et les licences. Les modèles sont
 des assets MakeHuman adaptés ; ne pas les présenter comme des scans humains.
-Les dix textures doivent être prêtes avant les portraits : six tête/cheveux,
-quatre vêtements réellement attachés au même rig. Le thorax, les cols,
+Les photos fixes du menu ne dépendent pas du chargement des atlas. Un acteur
+choisi attend ses cinq cartes réelles : couleur/surface de visage, cheveux,
+haut et bas. Les dix cartes des deux acteurs restent précachées, avec la même
+query de build que leurs URL runtime pour échapper aux anciens atlas en cache. Le thorax, les cols,
 les manches et les cheveux doivent rester raccordés dans les mouvements,
 y compris bras levés, carpé et vrille.
 
@@ -149,10 +175,15 @@ Le worker racine utilise le namespace `trapeze-stars-*` et respecte les caches
 
 Le workflow `.github/workflows/deploy-pages.yml` vérifie le jeu, le responsive,
 les commandes, les migrations PWA et le bundle exact avant de publier Pages.
-Avant toute preuve native, attendre les indicateurs réels `gameAssets`,
-`coastalTextures`, `coastalLighting` et `coastalFacade` à `ready`, les dix textures de personnage,
-les portraits et les polices. Une texture téléchargée mais absente du matériau
-ne satisfait pas la provenance du portrait. Relever 404, erreurs GLSL et
+Séparer la preuve du menu de celle du jeu : images statiques et choix ne
+nécessitent aucun acteur. Après Play, attendre `whenReady()` et le bon héros,
+puis vérifier cinq cartes réelles attachées et l'animation du monde. Pour les
+captures finales du décor, attendre aussi `gameAssets`, `coastalTextures`,
+`coastalLighting` et `coastalFacade` à `ready`, sans bloquer le menu sur cette
+finition. Les textures téléchargées mais absentes du matériau ne satisfont
+pas la provenance. Les chunks lazy, toutes les tailles de photos et les
+décodeurs émis par Vite doivent être précachés ; tester le premier Play de
+Claire hors ligne même si elle n'a jamais été chargée en ligne. Relever 404, erreurs GLSL et
 requêtes externes ; vérifier rechargement hors ligne et mises à jour de cache.
 Les captures sont à relire visuellement. Un test vert ne suffit pas à déclarer
 un jeu agréable ; distinguer les critères mesurés et le jugement de qualité.

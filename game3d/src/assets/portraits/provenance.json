@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "kind": "offline-rendered-game-model-stills",
+  "sourceRevision": "2a5fd88615492f4a378135d181538f631e44c2c3",
+  "note": "Photographs of the exact playable identities, authored offline. No external person, image generation or runtime portrait renderer. No hardware frame-rate claim.",
+  "studio": {
+    "width": 640,
+    "height": 800,
+    "renderer": "Three.js r160 original photographic setup, ACES, VSM2048, softbox/PMREM",
+    "sourceSHA256": "0d17d873313e84912e984a7b7eb694e3bb41fe93cad571555827363ee854efd5"
+  },
+  "sourceHashes": {
+    "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
+    "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
+    "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
+    "src/player.js": "f84ded74889ef53014317f2f4de94b8ac40fba5b18109d9cc3d02b7574fc85ce",
+    "src/face-geometry.js": "f49cbbbbdb3e906b1f90eed0169541bf3edecfa303b57a288f55760720f0ab56",
+    "src/native-wardrobe.js": "e3174fef9278daaf04700e0f73472ae617a2ffcc9e9ba3f00acaa895f1fc2646",
+    "src/character-detail-geometry.js": "244d770be8691d09fe12ec3d354eaf43eb42ffd735cbaa60c87b7a052bd4a59c",
+    "src/anatomical-surfaces.js": "ef667458a3ca53e2eef0b9b3adc01c68199c41e346f86de30f1bdfa21f7a7665",
+    "src/character-surfaces.js": "414d4680799b2260f5fdc450d00c64659fe4672e188a4470a35171900a7cf322"
+  },
+  "portraits": {
+    "marc": {
+      "source": "game-model-still",
+      "character": "marc",
+      "identityHash": "364b6f23f63047ad4aa0bdd2e8b8388590cece8fb949126fbaa8fb7a351a87f4",
+      "identitySources": {
+        "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
+        "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
+        "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
+        "public/textures/characters/marc-face-color.webp": "59da44149448b8e6c2821cf229c3d447aace87149733cb3fb2a7805c362e7ba1",
+        "public/textures/characters/marc-face-surface.webp": "9a844eff3ee127b5df2b608fe6c7a92bccde1f66116b53079da5f070b5511d86",
+        "public/textures/characters/marc-hair.webp": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c",
+        "public/textures/characters/marc-top.webp": "7afc9caff5ff124b4544c6f413f08a7930b8cf7083ba323321fd30e9d449a35a",
+        "public/textures/characters/marc-bottom.webp": "ac160f5ac5049a24d5eac8ea94ca8f219fca2f2798c5dca4e402e04bfa3e5ee5"
+      },
+      "variants": [
+        {
+          "width": 320,
+          "height": 400,
+          "file": "marc-320.webp",
+          "bytes": 11176,
+          "sha256": "5bf335139cf1feb976bcae8a80c2f051cbcd9755baaa5fb975937df24f6616e7"
+        },
+        {
+          "width": 640,
+          "height": 800,
+          "file": "marc-640.webp",
+          "bytes": 19060,
+          "sha256": "29d321d729341c20dd8710daec76cd747aaee447dec89f55aa7706134ec901f9"
+        }
+      ],
+      "studioMetadata": {
+        "portrait": "marc",
+        "rendered": "true",
+        "source": "game-model",
+        "character": "marc",
+        "textureCount": "10",
+        "faceSource": "/textures/characters/marc-face-color.webp?v=offline-portrait",
+        "surfaceSource": "/textures/characters/marc-face-surface.webp?v=offline-portrait",
+        "hairSource": "/textures/characters/marc-hair.webp?v=offline-portrait",
+        "garmentSources": "{\"marc-top\":\"/textures/characters/marc-top.webp?v=offline-portrait\",\"marc-bottom\":\"/textures/characters/marc-bottom.webp?v=offline-portrait\"}"
+      }
+    },
+    "claire": {
+      "source": "game-model-still",
+      "character": "claire",
+      "identityHash": "ebfbed8bc456a4ecbe0c2049577a313d0a0e6210581e4b3a28ad312c83ec7647",
+      "identitySources": {
+        "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
+        "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
+        "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
+        "public/textures/characters/claire-face-color.webp": "7b19eff3d30cb59661ea075884598908dbd99bd5e75abd1c43ba91627be78b76",
+        "public/textures/characters/claire-face-surface.webp": "44bb00a5b4a395d1f72714c8a497f2123c3ffbce0118eb89bcd2d8ac04909702",
+        "public/textures/characters/claire-hair.webp": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c",
+        "public/textures/characters/claire-top.webp": "e55a318a0cdb36264abd055f9fdbb5153bbf4a74dd93e56572a684fc6bb48fa9",
+        "public/textures/characters/claire-bottom.webp": "0e95bdf6a0f1a3a3d72c09edc03f665a4309ae803e5a5bf88966c267ee5eb251"
+      },
+      "variants": [
+        {
+          "width": 320,
+          "height": 400,
+          "file": "claire-320.webp",
+          "bytes": 12634,
+          "sha256": "1ee8cb4185dfa9bc732ff10c7d98593e5959a047dc9f97a33bca534cb1df0c28"
+        },
+        {
+          "width": 640,
+          "height": 800,
+          "file": "claire-640.webp",
+          "bytes": 28078,
+          "sha256": "173ec4153a6053115d013c01b506e1d35f7cef9c3d3cf6ad689f2ff3f70a67d7"
+        }
+      ],
+      "studioMetadata": {
+        "portrait": "claire",
+        "rendered": "true",
+        "source": "game-model",
+        "character": "claire",
+        "textureCount": "10",
+        "faceSource": "/textures/characters/claire-face-color.webp?v=offline-portrait",
+        "surfaceSource": "/textures/characters/claire-face-surface.webp?v=offline-portrait",
+        "hairSource": "/textures/characters/claire-hair.webp?v=offline-portrait",
+        "garmentSources": "{\"claire-top\":\"/textures/characters/claire-top.webp?v=offline-portrait\",\"claire-bottom\":\"/textures/characters/claire-bottom.webp?v=offline-portrait\"}"
+      }
+    }
+  }
+}

@@ -3,12 +3,10 @@
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {createRoutineSuite,TAP_HOLD,compactTrace,measuredBodyAxes,validatePhysical} from './routine_browser.mjs';
+import {savePortraitEvidence,createRoutineSuite,TAP_HOLD,compactTrace,measuredBodyAxes,validatePhysical} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'figures-probe');let game;
-async function portraits(game){
- const all=await game.page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({character:canvas.dataset.portrait,url:canvas.toDataURL('image/png')})));
- for(const item of all)await writeFile(path.join(suite.out,`portrait-${item.character}.png`),Buffer.from(item.url.split(',')[1],'base64'));
-}
+async function portraits(game){return savePortraitEvidence(game.page,suite.out);}
+
 try{
  for(const [character,types]of[['marc',['tuck','layout','twist']],['claire',['pike','star','corkscrew']]]){
   game=await suite.open(character,true,{fullfx:true});await portraits(game);await game.capture('phone-menu');

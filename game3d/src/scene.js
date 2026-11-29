@@ -133,6 +133,7 @@ function reflectionEnvironment() {
 }
 
 const CoastalGrade = {
+  name: 'CoastalGrade',
   uniforms: {tDiffuse:{value:null},uAspect:{value:1}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform sampler2D tDiffuse;uniform float uAspect;varying vec2 vUv;
@@ -150,6 +151,43 @@ const CoastalGrade = {
       gl_FragColor=vec4(max(vec3(0.),c*vignette),1.);
     }`,
 };
+
+// Kept separate from stage/DOM setup so the actual r160 passes and target
+// configuration can also be checked without creating a WebGL context.
+export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,touchScreen=false,width,height}) {
+  const msaaSamples=!lowfx&&!touchScreen&&renderer.capabilities.isWebGL2?Math.min(2,renderer.capabilities.maxSamples):0;
+  const sceneTarget=msaaSamples?new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,samples:msaaSamples,depthBuffer:true}):undefined;
+  const composer=new EffectComposer(renderer,sceneTarget);
+  const scenePass=new RenderPass(scene,camera);composer.addPass(scenePass);
+  const bloom=new UnrealBloomPass(new THREE.Vector2(width,height),.16,.46,1.38);
+  const bloomTargets=[bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical];
+  // These eleven targets only receive full-screen quads. r160 otherwise gives
+  // them depth attachments by default; configure them before the first render.
+  for(const target of bloomTargets){target.depthBuffer=false;target.stencilBuffer=false;}
+  composer.addPass(bloom);
+  const grade=new ShaderPass(CoastalGrade);composer.addPass(grade);
+  // OutputPass applies ACES and linear-to-sRGB once. FXAA's luminance test
+  // expects that display-space image, including on the touch/no-MSAA path.
+  const output=new OutputPass();composer.addPass(output);
+  const fxaa=new ShaderPass(FXAAShader);fxaa.enabled=msaaSamples===0;composer.addPass(fxaa);
+  const labels=new Map([[scenePass,'RenderPass'],[bloom,'UnrealBloomPass'],[grade,'CoastalGrade'],[output,'OutputPass'],[fxaa,'FXAA']]);
+  function postprocessing(){
+    const targets=[composer.renderTarget1,composer.renderTarget2,...bloomTargets].map((target,index)=>({
+      name:index<2?`composer-${index+1}`:target.texture.name,
+      width:target.width,height:target.height,type:target.texture.type,samples:target.samples,
+      depthBuffer:target.depthBuffer,stencilBuffer:target.stencilBuffer,
+      // Texture storage only: excludes driver padding, depth, multisample
+      // renderbuffers and the default framebuffer. It is not queried VRAM.
+      estimatedColorTextureBytes:target.width*target.height*(target.texture.type===THREE.HalfFloatType?8:target.texture.type===THREE.FloatType?16:4),
+    }));
+    return {active:!lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',
+      passOrder:composer.passes.map(pass=>labels.get(pass)||pass.constructor.name),
+      enabledPasses:lowfx?[]:composer.passes.filter(pass=>pass.enabled).map(pass=>labels.get(pass)||pass.constructor.name),
+      outputColorSpace:renderer.outputColorSpace,toneMapping:renderer.toneMapping,exposure:renderer.toneMappingExposure,
+      targets,estimatedColorTextureBytes:targets.reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0)};
+  }
+  return {composer,bloom,grade,fxaa,msaaSamples,postprocessing};
+}
 
 export function createStage(container) {
   const touchScreen=matchMedia('(hover: none), (pointer: coarse)').matches;
@@ -195,15 +233,7 @@ export function createStage(container) {
 
   // Hardware coverage AA preserves eyelashes, fingers and fine fabric that a
   // broad post-process filter softens. Phones retain the lighter FXAA path.
-  const msaaSamples=!lowfx&&!touchScreen&&renderer.capabilities.isWebGL2?Math.min(2,renderer.capabilities.maxSamples):0;
-  const sceneTarget=msaaSamples?new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:msaaSamples,depthBuffer:true}):undefined;
-  const composer=new EffectComposer(renderer,sceneTarget);
-  composer.addPass(new RenderPass(scene,camera));
-  const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.16,.46,1.38);
-  composer.addPass(bloom);
-  const grade=new ShaderPass(CoastalGrade);composer.addPass(grade);
-  const fxaa=new ShaderPass(FXAAShader);fxaa.enabled=msaaSamples===0;composer.addPass(fxaa);
-  composer.addPass(new OutputPass());
+  const {composer,grade,fxaa,msaaSamples,postprocessing}=createStagePostprocessing(renderer,scene,camera,{lowfx,touchScreen,width:innerWidth,height:innerHeight});
   const coastalSky={sunDirection:SUN,waterHorizon:new THREE.Color(HORIZON),waterZenith:new THREE.Color(ZENITH),
     texture:null,texelSize:new THREE.Vector2(1/1774,1/887),panoramaMapping:{rotation:0,horizon:.64,strength:.96}};
   let district=0,districtTarget=0,sceneCalls=0;
@@ -300,7 +330,7 @@ export function createStage(container) {
   }
   return {renderer,scene,camera,composer,key,ambient,rim,fill,render,ready:Promise.all([lightingReady,panoramaReady]),
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
-    updateAtmosphere,setDistrict,setPanorama,coastalSky,
+    updateAtmosphere,setDistrict,setPanorama,coastalSky,postprocessing,
     quality:()=>({pixelRatio:qualityDpr,maxPixelRatio:maxDpr,touch:touchScreen,lowfx,antialias:lowfx?'native':msaaSamples?'MSAA2':'FXAA',pixelBudget,viewportSize:[innerWidth,innerHeight],canvasSize:[renderer.domElement.width,renderer.domElement.height],targetSize:[composer.readBuffer.width,composer.readBuffer.height]}),
     palette:{sunDirection:SUN,horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith}};
 }

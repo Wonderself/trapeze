@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../node_modules/three/build/three.module.js';
-import {createHero,poseHero,getCOM,getInertiaAboutAxis,COM_Y} from '../src/player.js';
+import {createHero,createHeroAsync,poseHero,getCOM,getInertia,getInertiaAboutAxis,COM_Y} from '../src/player.js';
+import {createFaceGeometry} from '../src/face-geometry.js';
+import {createFrontSurfaceSampler} from '../src/geometry-surface.js';
 import {BODY_REST_LENGTH,attachedAngleLimit} from '../src/flight.js';
 import chargedMonkeyGrip from './fixtures/charged-monkey-grip.json' with {type:'json'};
 import nativeWaistOcclusion from './fixtures/native-waist-occlusion.json' with {type:'json'};
@@ -26,6 +28,56 @@ function assertWardrobeSeams(hero){
 
 const world=object=>object.getWorldPosition(new THREE.Vector3());
 const com=new THREE.Vector3(3,4,-1);
+
+function assertSamePreparedActor(synchronous,asynchronous,character){
+  const collect=hero=>{const meshes=[];hero.traverseVisible(object=>{if(object.isMesh)meshes.push(object);});return meshes;};
+  const a=collect(synchronous),b=collect(asynchronous);assert.equal(a.length,b.length);
+  for(let i=0;i<a.length;i++){
+    assert.equal(a[i].name,b[i].name);assert.deepEqual(a[i].matrixWorld.elements,b[i].matrixWorld.elements);
+    const x=a[i].geometry,y=b[i].geometry;
+    assert.deepEqual(Object.keys(x.attributes),Object.keys(y.attributes));
+    for(const key of Object.keys(x.attributes))assert.deepEqual(x.attributes[key].array,y.attributes[key].array,`${character}: ${key} stays byte-identical`);
+    assert.deepEqual(x.index?.array,y.index?.array);
+    for(const key of Object.keys(x.morphAttributes))for(let target=0;target<x.morphAttributes[key].length;target++)assert.deepEqual(x.morphAttributes[key][target].array,y.morphAttributes[key][target].array);
+  }
+  assert.deepEqual(getCOM(synchronous).toArray(),getCOM(asynchronous).toArray());
+  assert.equal(getInertia(synchronous),getInertia(asynchronous));
+}
+
+test('cooperative actor preparation yields throughout assembly and preserves every visible geometry attribute',async()=>{
+  for(const character of['marc','claire']){
+    const synchronous=createHero(character),events=[],heartbeatStages=new Set();let stage='prepare';
+    const heartbeat=setInterval(()=>heartbeatStages.add(stage),0);
+    let asynchronous;
+    try{asynchronous=await createHeroAsync(character,{onProgress:event=>{events.push(event);stage=event.stage;}});}
+    finally{clearInterval(heartbeat);}
+    assert(heartbeatStages.size>8,'the event loop runs between actual head, limb and wardrobe construction chunks');
+    assert.equal(events[0].progress,0);assert.equal(events.at(-1).progress,1);
+    for(let i=1;i<events.length;i++){assert(events[i].progress>events[i-1].progress);assert.equal(events[i].completed,i);}
+    assertSamePreparedActor(synchronous,asynchronous,character);
+  }
+});
+
+test('simultaneous Marc and Claire preparation keeps every actor geometry and physical reference independent',async()=>{
+  const actors=await Promise.all(['marc','claire'].map(character=>createHeroAsync(character,{yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))})));
+  for(const actor of actors)assertSamePreparedActor(createHero(actor.userData.char),actor,actor.userData.char);
+  assert.notEqual(actors[0].userData.skeleton.body,actors[1].userData.skeleton.body);
+  assert.notEqual(actors[0].userData.wardrobe.skeleton,actors[1].userData.wardrobe.skeleton);
+});
+
+test('the projected brow sampler returns the exact original Three front-face ray intersection',()=>{
+  for(const female of[false,true]){
+    const geometry=createFaceGeometry({female}),sample=createFrontSurfaceSampler(geometry),mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial()),ray=new THREE.Raycaster();mesh.updateMatrixWorld(true);
+    for(const key of['leftBrow','rightBrow']){
+      const [cx,cy,cz]=geometry.userData.landmarks[key];
+      for(const dx of[-.033,-.015,0,.015,.033])for(const dy of[0,.006]){
+        ray.set(new THREE.Vector3(cx+dx,cy+dy,1),new THREE.Vector3(0,0,-1));
+        assert.equal(sample(cx+dx,cy+dy,cz),ray.intersectObject(mesh,false)[0]?.point.z??cz);
+      }
+    }
+    geometry.dispose();mesh.material.dispose();
+  }
+});
 function figure(hero,twist=0,type='twist'){
   hero.rotation.y=Math.PI/2;hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
   poseHero(hero,.4,'fly',0,{phase:'apex',flightT:.4,duration:1.9,grabArmed:false,velocity:{x:6,y:2},com,
@@ -226,7 +278,37 @@ test('cached bounds follow the real deformed limbs, sleeves and shirt after a po
   }
   for(const mesh of hero.userData.wardrobe.parts){
     const actual=new THREE.Box3();for(let i=0;i<mesh.geometry.attributes.position.count;i++)actual.expandByPoint(mesh.getVertexPosition(i,new THREE.Vector3()));
-    assert(mesh.boundingBox.min.distanceTo(actual.min)<1e-7&&mesh.boundingBox.max.distanceTo(actual.max)<1e-7,'cached clothing bounds use the current skinned vertices');
+    assert(mesh.boundingBox.containsBox(actual),'cached clothing bounds conservatively contain the current skinned vertices');
+  }
+});
+
+test('bone envelopes contain all native vertices through extreme figures without skinning them for camera queries',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),rig=hero.userData.skeleton;hero.rotation.y=Math.PI/2;hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
+    for(const type of['tuck','layout','twist','pike','star','corkscrew'])for(const turn of[0,Math.PI/2,Math.PI]){
+      const originals=hero.userData.wardrobe.parts.map(mesh=>mesh.getVertexPosition);
+      for(const mesh of hero.userData.wardrobe.parts)mesh.getVertexPosition=()=>{throw new Error('camera bounds must not reskin the full native mesh');};
+      poseHero(hero,.8,'fly',0,{phase:'apex',com,figure:{type,phase:'active',age:.6,pitch:turn,twist:turn,fold:type==='tuck'?1:.65}});
+      const cameraBounds=new THREE.Box3().setFromObject(hero);
+      for(const [i,mesh]of hero.userData.wardrobe.parts.entries()){
+        mesh.getVertexPosition=originals[i];
+        assert.equal(mesh.geometry.morphAttributes.position?.length||0,0,'native cloth and upper-body skin use only their real skeletal deformation');
+        const point=new THREE.Vector3();
+        for(let vertex=0;vertex<mesh.geometry.attributes.position.count;vertex++){
+          mesh.getVertexPosition(vertex,point);
+          assert(mesh.boundingBox.containsPoint(point),`${character} ${type}: every real native vertex stays inside its bone envelope`);
+        }
+      }
+      const precise=new THREE.Box3().setFromObject(hero,true);
+      assert(cameraBounds.containsBox(precise),'conservative camera bounds cannot clip a posed body, face, hand, hair or shoe morph');
+      assert(getCOM(hero).distanceTo(com)<5e-6);
+    }
+    for(const distance of[1000,100000]){
+      const far=new THREE.Vector3(distance,4,-distance);hero.position.copy(far).add(new THREE.Vector3(0,-COM_Y,0));
+      poseHero(hero,.8,'fly',0,{phase:'apex',com:far,figure:{type:'layout',phase:'active',age:.6,pitch:Math.PI/2,twist:.7,fold:0}});
+      for(const mesh of hero.userData.wardrobe.parts)for(let i=0;i<mesh.geometry.attributes.position.count;i++)assert(mesh.boundingBox.containsPoint(mesh.getVertexPosition(i,new THREE.Vector3())),'Float32 weight sums cannot escape the bounds when the root is translated');
+    }
+    assert.equal(rig.upperArm,.43);assert.equal(rig.forearm,.38);
   }
 });
 

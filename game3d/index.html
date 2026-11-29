@@ -39,13 +39,13 @@ button{transition:background .15s,transform .15s,opacity .15s}button:active{tran
 .portrait-view{position:relative;display:block;flex:1;min-height:0;width:100%;overflow:hidden;background:radial-gradient(ellipse at 52% 43%,#415f76,#1d3449 57%,#111e2c)}
 .pick.claire .portrait-view{background:radial-gradient(ellipse at 48% 43%,#8a5b69,#4d3447 57%,#211f30)}
 .portrait-view::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff06 0%,transparent 50%,#11182388 100%)}
-.portrait-canvas{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform .25s ease-out}
+.portrait-image{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform .25s ease-out}
 .pick-name{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;min-height:48px;padding:11px 16px;background:#10151fe8;color:#fffaf3;font-size:17px;font-weight:700;letter-spacing:1.6px}
 .pick-check{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;opacity:0;}
 .pick::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f291bb,#a2e7ed);transform:scaleX(0);}
 .pick.sel{border-color:#fffaf3;box-shadow:0 0 0 1px #fffaf3,0 14px 34px #06111e40}
 .pick.sel .pick-name{background:#fffaf3;color:#10151f}.pick.sel .pick-check{opacity:1}.pick.sel::after{transform:scaleX(1)}
-@media (hover:hover){.pick:hover .portrait-canvas{transform:scale(1.025)}}.pick:hover{border-color:#fffaf3}.pick:active{transform:scale(.99)}
+@media (hover:hover){.pick:hover .portrait-image{transform:scale(1.025)}}.pick:hover{border-color:#fffaf3}.pick:active{transform:scale(.99)}
 .btn{min-height:56px;padding:16px 28px;display:inline-flex;align-items:center;justify-content:center;gap:18px;background:var(--white);color:#111219;border:2px solid #111219;border-radius:0;font-size:22px;font-weight:800;letter-spacing:2px;box-shadow:4px 5px 0 #111219}
 .btn:hover{background:#fff}.btn.ghost{background:transparent;color:var(--white);box-shadow:none;border:1px solid #fff5;letter-spacing:1.5px;font-size:16px;min-height:48px}
 #playBtn{position:relative;width:100%;height:62px;justify-content:space-between;padding:16px 24px;box-shadow:4px 5px 0 #111219}#playBtn::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f295be 0%,#ffc989 45%,#86d5e0 100%)}
@@ -197,8 +197,8 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <button id="settingsBtn" class="icon-button" aria-label="Open settings" aria-haspopup="dialog" aria-controls="settingsDialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9.5 3-.6 2-1.7 1-2.1-.5-2.4 4.1 1.5 1.5v1.8l-1.5 1.5 2.4 4.1 2.1-.5 1.7 1 .6 2h5l.6-2 1.7-1 2.1.5 2.4-4.1-1.5-1.5v-1.8l1.5-1.5-2.4-4.1-2.1.5-1.7-1-.6-2Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <div class="menuBottom">
     <div class="pickRow" role="group" aria-label="Choose your acrobat">
-      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="marc" aria-hidden="true"></canvas></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
-      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="claire" aria-hidden="true"></canvas></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
+      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><img class="portrait-image" data-portrait="marc" data-source="game-model-still" data-character="marc" src="./src/assets/portraits/marc-640.webp" srcset="./src/assets/portraits/marc-320.webp 320w, ./src/assets/portraits/marc-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 274px, (min-width: 601px) 220px, calc((100vw - 50px) / 2)" width="640" height="800" loading="eager" decoding="async" fetchpriority="high" alt="" aria-hidden="true"></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
+      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><img class="portrait-image" data-portrait="claire" data-source="game-model-still" data-character="claire" src="./src/assets/portraits/claire-640.webp" srcset="./src/assets/portraits/claire-320.webp 320w, ./src/assets/portraits/claire-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 274px, (min-width: 601px) 220px, calc((100vw - 50px) / 2)" width="640" height="800" loading="eager" decoding="async" fetchpriority="auto" alt="" aria-hidden="true"></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
     </div>
     <div id="programmePanel"><div id="showChoices" role="group" aria-label="Choose a show">
       <button class="show-choice selected" data-show="marina" aria-pressed="true"><span>MARINA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
@@ -238,6 +238,6 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <button id="entryOk" class="btn">SAVE</button>
 </div>
 <div class="support-only" aria-hidden="true"><div id="journey"><span id="journeyLabel"></span><i id="journeyFill"></i></div><div id="worldTag"></div><div id="gpBadge"></div><div id="banner"><div id="bannerTxt"></div></div><div id="windTag"></div><div id="grade"></div><div id="comboHold"><span></span><div id="comboBar"><i id="comboFill"></i></div></div><div id="timingCue"></div><div id="introLogo"></div><div id="attractBar"></div><button id="introBtn" tabindex="-1"></button><div id="dailyBest"></div></div>
-<script type="module">import './src/main.js';import './src/ui.js';</script>
+<script type="module" src="./src/bootstrap.js"></script>
 </body>
 </html>

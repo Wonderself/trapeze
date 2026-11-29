@@ -15,6 +15,92 @@ export const TAP_HOLD=.02,CHARGED_HOLD=.28;
 // The immutable, previously published 1869208 baseline predates the aggregate
 // scene-ready flags. Missing flags must not silently pass on a new build.
 const LEGACY_ASSET_BUNDLES=new Set(['ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea']);
+const EAGER_MENU_BUNDLES=new Set([...LEGACY_ASSET_BUNDLES,'f96fbe81e756a6da3ee89d6a8a57a249f7a7dde204b332553500da5069c8b8f6']);
+// Static-photo identity is separate from runtime material readiness. None of
+// these observations creates a rig, loads an atlas or opens a WebGL context.
+export function readMenuPortraits(){
+  return [...document.querySelectorAll('img[data-portrait]')].map(image=>({
+    ...image.dataset,tag:image.tagName,src:image.getAttribute('src'),srcset:image.getAttribute('srcset'),currentSrc:image.currentSrc,
+    complete:image.complete,width:image.naturalWidth,height:image.naturalHeight,loading:image.loading,decoding:image.decoding,
+  }));
+}
+export function verifyMenuPortraits(portraits){
+  assert.equal(portraits.length,2,'both static character cards must exist');
+  assert.deepEqual(portraits.map(p=>p.portrait).sort(),['claire','marc']);
+  for(const p of portraits){
+    assert.equal(p.tag,'IMG','first-paint portraits must be HTML images');assert.equal(p.source,'game-model-still');
+    assert.equal(p.character,p.portrait);assert.equal(p.portraitState,'ready');
+    // w-descriptor srcset density-corrects naturalWidth to the slot size; it
+    // is not the encoded bitmap width. The documented variant SHA/bytes are
+    // checked separately, while positive intrinsic dimensions prove decoding.
+    assert(p.complete&&p.width>0&&p.height>0&&Number(p.imageWidth)>=320,`static ${p.character} portrait is not decoded`);
+    assert(/^[a-f0-9]{64}$/.test(p.identityHash||''),'portrait lacks the source-model identity SHA');
+    assert(p.src&&p.srcset&&p.loading!=='lazy','visible portrait must be discoverable, responsive and eager');
+    assert(!('textureCount'in p)&&!('rendered'in p),'static photos must not claim runtime GPU provenance');
+  }return portraits;
+}
+export function readRuntimeCharacter(){
+  const frame=__game.inspectFrame(),hero=frame.hero;if(!hero)return null;
+  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=[];
+  const mapPath=map=>{const image=map?.image,url=image?.currentSrc||image?.src;if(!url)return'';const u=new URL(url,document.baseURI),source=u.pathname+u.search;dimensions[source]=[image.naturalWidth||image.width,image.naturalHeight||image.height];return source;};
+  hero.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){
+    if(material.userData?.surfaceKind==='face'){sources.face=mapPath(material.map);sources.surface=mapPath(material.normalMap);}
+    else if(material.userData?.surfaceKind==='native-hair')sources.hair=mapPath(material.map);
+    else if(material.userData?.surfaceKind==='native-garment')sources.garments[material.userData.garment]=mapPath(material.map);
+  }});
+  paths.push(sources.face,sources.surface,sources.hair,...Object.values(sources.garments));
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,sources,dimensions,paths,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+}
+export function verifyRuntimeCharacter(runtime,character){
+  assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');
+  const expected=[`${character}-face-color.webp`,`${character}-face-surface.webp`,`${character}-hair.webp`,`${character}-top.webp`,`${character}-bottom.webp`];
+  assert.equal(runtime.paths.length,5,'chosen actor must use its five native maps');
+  assert.deepEqual(runtime.paths.map(p=>new URL(p,'http://local').pathname.split('/').pop()).sort(),expected.sort());
+  const versions=new Set(runtime.paths.map(p=>new URL(p,'http://local').searchParams.get('v')));
+  assert.equal(versions.size,1);assert(/^[a-f0-9]{12}$/.test([...versions][0]||''),'runtime character maps lack their common build version');
+  for(const p of runtime.paths)assert(runtime.dimensions[p]?.every(n=>n>1),`${p} is a fallback pixel instead of the decoded native map`);
+  return runtime;
+}
+export async function waitForNativePlay(page,{tick='__routineTick()',character,timeout=60000}={}){
+  // Awaiting whenReady directly would deadlock an async builder that yields to
+  // the controlled rAF. Observe its promise while pumping the actual callbacks.
+  await page.evaluate(()=>{window.__qaPlayReady={done:false,error:null};Promise.resolve(__game.whenReady?.()).then(()=>{__qaPlayReady.done=true;},e=>{__qaPlayReady.error=e?.stack||String(e);});});
+  const deadline=Date.now()+timeout;let state;
+  do{
+    state=await page.evaluate(()=>({mode:__game.state().mode,ready:window.__qaPlayReady,boot:__game.boot?.()}));
+    assert(!state.ready.error&&!state.boot?.error,`pending Play failed: ${state.ready.error||state.boot?.error}`);
+    if(state.mode==='playing'&&state.ready.done){
+      const runtime=await page.evaluate(readRuntimeCharacter),chosen=character||runtime?.character;
+      if(state.boot){assert.equal(state.boot.phase,'ready');assert.equal(state.boot.preparedCharacter,chosen);assert.equal(state.boot.characterAssets?.expected,5);assert.equal(state.boot.characterAssets.loaded,5);assert.deepEqual(state.boot.characterAssets.failed,[]);}
+      return{...state,runtime:verifyRuntimeCharacter(runtime,chosen)};
+    }
+    if(tick)await page.evaluate(code=>{Function(code)();},tick);
+    await page.waitForTimeout(20);
+  }while(Date.now()<deadline);
+  assert.fail(`chosen actor did not become playable: ${JSON.stringify(state)}`);
+}
+export async function savePortraitEvidence(page,out){
+  const images=await page.evaluate(readMenuPortraits);
+  if(!images.length&&await page.evaluate(()=>window.__qaEagerPortraitBaseline===true)){
+    const old=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>({character:canvas.dataset.portrait,url:canvas.toDataURL('image/png'),legacyRuntimePortrait:true})));
+    assert.equal(old.length,2);for(const p of old)await writeFile(path.join(out,`portrait-${p.character}.png`),Buffer.from(p.url.split(',')[1],'base64'));
+    return old.map(({url,...meta})=>meta);
+  }
+  const portraits=verifyMenuPortraits(images);
+  for(const p of portraits)await page.locator(`img[data-portrait="${p.character}"]`).screenshot({path:path.join(out,`portrait-${p.character}.png`)});
+  return portraits;
+}
+export function verifyRenderPipeline(pipeline){
+  assert(pipeline,'real renderer must expose its post-processing configuration');
+  assert.deepEqual(pipeline.passOrder,['RenderPass','UnrealBloomPass','CoastalGrade','OutputPass','FXAA']);
+  assert.equal(pipeline.targets.length,13);
+  assert(pipeline.targets.slice(0,2).every(target=>target.depthBuffer),'scene ping-pong targets lost their depth buffers');
+  assert(pipeline.targets.slice(2).every(target=>!target.depthBuffer&&!target.stencilBuffer),'full-screen bloom retained unnecessary depth/stencil');
+  assert(pipeline.targets.every(target=>target.width>0&&target.height>0&&Number.isFinite(target.estimatedColorTextureBytes)));
+  assert.equal(pipeline.estimatedColorTextureBytes,pipeline.targets.reduce((sum,target)=>sum+target.estimatedColorTextureBytes,0));
+  if(pipeline.active){assert(pipeline.enabledPasses.includes('OutputPass'),'the active pipeline bypassed its output conversion');if(pipeline.enabledPasses.includes('FXAA'))assert(pipeline.enabledPasses.indexOf('OutputPass')<pipeline.enabledPasses.indexOf('FXAA'),'FXAA ran before display-space conversion');}
+  return pipeline;
+}
 export function verifyShowProgramme(snapshot){
   const expected=SHOWS.find(show=>show.id===snapshot.id);assert(expected,'unknown authored show');
   assert.equal(snapshot.startIndex,expected.start,`${snapshot.id}: wrong first bar`);
@@ -85,6 +171,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
   const site=path.resolve(siteArg||'_site'),out=path.resolve(outArg||`game3d/test/out/${name}`);
   await mkdir(out,{recursive:true});const html=await readFile(path.join(site,'index.html'),'utf8');
   const bundle=html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];assert(bundle,'immutable built entry required');
+  const photoManifest=await readFile(path.join(site,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
   const report={name,definition:'Native inputs at declared times. Fixed60Hz simulation clock is not hardware FPS or a human playtest. Figure motion is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
   const started=Date.now(),server=await startStaticServer(site);let browser;
   try{browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});}
@@ -103,7 +190,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
       window.__routineFrame=0;window.__routineInputs=[];let lastCaptureToken='',lastCaptureGap=null;
       window.__routineTick=()=>{if(!now)now=performance.now();now+=1000/60;__routineFrame++;const list=[...callbacks.values()];callbacks.clear();for(const fn of list)fn(now);};
       window.__routineRead=()=>{
-        const s=__game.state(),m=__game.motion(),r=__game.routine(),programme=__game.showProgramme(),frame=__game.inspectFrame(),rig=frame.hero.userData.skeleton;
+        const s=__game.state(),r=__game.routine(),programme=__game.showProgramme(),frame=__game.inspectFrame();
+        if(!frame.hero||s.mode==='menu')return structuredClone({frame:__routineFrame,mode:s.mode,state:s.state,active:s.active,score:s.score,lives:s.lives,netSaves:s.netSaves,releaseCount:s.releaseCount,routine:r,show:programme.snapshot,result:programme.result,progress:programme.progress,boot:__game.boot?.(),rig:null});
+        const m=__game.motion(),rig=frame.hero.userData.skeleton;
         if(s.state==='swing'&&s.releaseCount>0){const token=`${programme.snapshot.runId}:${s.releaseCount}:${s.active}`;if(token!==lastCaptureToken){lastCaptureGap=__game.flight().catchGap;lastCaptureToken=token;}}
         frame.hero.updateWorldMatrix(true,true);const p=frame.hero.position.clone(),q=frame.hero.quaternion.clone();
         const points=nodes=>(nodes||[]).map(node=>node.getWorldPosition(p.clone()).toArray());
@@ -131,21 +220,34 @@ export async function createRoutineSuite(siteArg,outArg,name){
     async function waitReady(){
       await page.waitForFunction(()=>!!window.__game,null,{polling:20});
       await page.evaluate(()=>{__game.skipIntro();__game.setRender(false);});
-      let ready;const deadline=Date.now()+60000;
+      let ready;const deadline=Date.now()+60000,eager=EAGER_MENU_BUNDLES.has(report.bundleSHA256);
+      await page.evaluate(eager=>{window.__qaEagerPortraitBaseline=eager;},eager);
       do{
-        ready=await page.evaluate(()=>{__routineTick();__routineTick();const d=document.documentElement.dataset,facade=d.coastalFacade==='ready'?__game.inspectFrame().hero.parent.getObjectByName('native-coastal-facades')?.userData.asset:null;return{fonts:document.fonts.status,textures:d.characterTextures,textureCount:d.characterTextureCount,portraits:d.portraits,gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,facadeGeometry:facade};});
+        ready=await page.evaluate(()=>{__routineTick();__routineTick();const d=document.documentElement.dataset,frame=__game.inspectFrame(),scene=frame.scene||frame.hero?.parent;
+          return{fonts:document.fonts.status,portraits:d.portraits,gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,
+            boot:__game.boot?.(),heroPresent:!!frame.hero,textureCount:Number(d.characterTextureCount||0),facadeGeometry:scene?.getObjectByName('native-coastal-facades')?.userData.asset};});
         const legacy=LEGACY_ASSET_BUNDLES.has(report.bundleSHA256)&&ready.gameAssets==null;
         const sceneReady=legacy||ready.gameAssets==='ready'&&ready.coastalTextures==='ready'&&ready.coastalLighting==='ready'&&ready.coastalFacade==='ready';
-        if(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready'&&sceneReady)break;
-        assert(![ready.textures,ready.gameAssets,ready.coastalTextures,ready.coastalLighting,ready.coastalFacade].includes('fallback'),`native asset loading fell back: ${JSON.stringify({ready,errors})}`);
+        if(ready.fonts==='loaded'&&ready.portraits==='ready'&&sceneReady)break;
+        assert(![ready.gameAssets,ready.coastalTextures,ready.coastalLighting,ready.coastalFacade].includes('fallback')&&ready.portraits!=='unavailable',`native menu/scene assets fell back: ${JSON.stringify({ready,errors})}`);
         await page.waitForTimeout(20);
       }while(Date.now()<deadline);
       const legacy=LEGACY_ASSET_BUNDLES.has(report.bundleSHA256)&&ready.gameAssets==null;
-      assert(ready.fonts==='loaded'&&ready.textures==='ready'&&ready.portraits==='ready'&&(legacy||ready.gameAssets==='ready'&&ready.coastalTextures==='ready'&&ready.coastalLighting==='ready'&&ready.coastalFacade==='ready'),`real fonts, characters, coast PBR, HDR, native facade and portraits must be ready: ${JSON.stringify({ready,errors})}`);
-      assert.equal(Number(ready.textureCount),legacy?6:10,'the native character set is incomplete');
+      assert(ready.fonts==='loaded'&&ready.portraits==='ready'&&(legacy||ready.gameAssets==='ready'&&ready.coastalTextures==='ready'&&ready.coastalLighting==='ready'&&ready.coastalFacade==='ready'),`fonts, menu photos and complete scene must be ready: ${JSON.stringify({ready,errors})}`);
+      if(!eager){
+        assert(ready.boot,'new menu must expose explicit boot lifecycle');assert.equal(ready.heroPresent,false,'menu eagerly constructed a playable actor');
+        assert(photoManifest?.kind==='offline-rendered-game-model-stills','static portraits have no shipped provenance');
+        for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
+          const identity=photoManifest.portraits[photo.character];assert.equal(photo.identityHash,identity.identityHash);
+          const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait is not one of its documented photographs');
+          const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256,'displayed portrait bytes differ from their provenance');assert.equal(bytes.length,variant.bytes);
+        }
+      }
       const coast=[...loadedAssets].filter(url=>/\/textures\/coast\/[^/]+\.webp$/.test(url)),characters=[...loadedAssets].filter(url=>/\/textures\/characters\/[^/]+\.webp$/.test(url)),facades=[...loadedAssets].filter(url=>/\/models\/coastal-facade\/textures\/[^/]+\.webp$/.test(url));
-      if(!legacy){assert.equal(new Set(coast).size,9,'the three coastal PBR packs did not load their nine local maps');assert.equal(new Set(characters).size,10,'the six head/hair and four garment maps did not all load');assert([...loadedAssets].some(url=>url.endsWith('/textures/coast/dusk-light.hdr')),'the local HDR environment did not load');assert([...loadedAssets].some(url=>url.endsWith('/models/coastal-facade/facade-modules.glb')),'the local derived facade GLB did not load');assert.equal(new Set(facades).size,6,'the facade did not load its six local photographic maps');assert(ready.facadeGeometry?.bays>0,'loaded facade produced no actual geometry');assert.equal(ready.facadeGeometry.draws,3,'facade material batching changed');assert.equal(ready.facadeGeometry.photographicTextures,6);}
-      (report.startup??=[]).push({character,touch,...ready,legacyAssetBaseline:legacy,coastAssets:coast,characterAssets:characters,facadeAssets:facades});
+      if(!legacy){assert.equal(new Set(coast).size,9,'coast did not load its nine local maps');assert([...loadedAssets].some(url=>url.endsWith('/textures/coast/dusk-light.hdr')),'local HDR did not load');assert([...loadedAssets].some(url=>url.endsWith('/models/coastal-facade/facade-modules.glb')),'local facade GLB did not load');assert.equal(new Set(facades).size,6);assert(ready.facadeGeometry?.bays>0,'loaded facade produced no geometry');assert.equal(ready.facadeGeometry.draws,3);assert.equal(ready.facadeGeometry.photographicTextures,6);}
+      if(!eager)assert.equal(characters.length,0,'initial menu fetched character atlases before Play');
+      (report.startup??=[]).push({character,touch,...ready,legacyAssetBaseline:legacy,eagerAssetBaseline:eager,coastAssets:coast,characterAssets:characters,facadeAssets:facades});
     }
     await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await waitReady();
     const cdp=touch?await context.newCDPSession(page):null,read=()=>page.evaluate(()=>__routineRead());
@@ -170,7 +272,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
     };
     const up=async(key='Space')=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.keyboard.up(key);
     const press=async(selector='#tapBtn',key='Space')=>{await down(selector,key);await up(key);return read();};
-    const click=async selector=>touch?page.locator(selector).tap({force:true}):page.locator(selector).click({force:true});
+    const click=async selector=>{if(touch)await page.locator(selector).tap({force:true});else await page.locator(selector).click({force:true});if(['#nextShowBtn','#replayBtn','#dailyBtn'].includes(selector))await waitForNativePlay(page,{character});};
     async function menu(){
       const mode=await page.evaluate(()=>__game.state().mode);
       if(mode==='playing')await click('#pauseBtn');
@@ -182,6 +284,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
     }
     async function start(show='marina'){
       await menu();await click(`.pick[data-char="${character}"]`);await click(`#showChoices [data-show="${show}"]`);await click('#playBtn');
+      const readiness=await waitForNativePlay(page,{character});(report.actorReadiness??=[]).push(readiness.runtime);
       const sample=await read();assert.equal(sample.show.id,show,'native selected show ignored');assert.equal(sample.state,'swing');assert.equal(sample.show.status,'running');verifyShowProgramme(sample.show);return sample;
     }
     async function launch(hold=TAP_HOLD){
@@ -213,7 +316,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert.equal(sample.routine.autoOpen,began.state==='fly'?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');return sample;
     }
     const reload=async()=>{await page.reload({timeout:60000});await waitReady();return read();};
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy,setAutoOpen,reload};
+    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay:()=>waitForNativePlay(page,{character}),runtime:()=>page.evaluate(readRuntimeCharacter)};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

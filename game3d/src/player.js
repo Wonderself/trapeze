@@ -1,19 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMotion } from './motion.js';
-import { createFaceGeometry } from './face-geometry.js';
-import { createTorsoGeometry, createPelvisGeometry, createHandGeometry, createHandNailsGeometry } from './anatomy-geometry.js';
-import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, createGarmentPanelGeometry, createShortsGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
+import { createFaceGeometrySteps } from './face-geometry.js';
+import { createHandGeometry, createHandNailsGeometry } from './anatomy-geometry.js';
+import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
 import { poseCharacterDetails } from './character-articulation.js';
-import {createLimbSurface,poseLimbSurface,createTailoredTorsoGeometry,createRaglanSleeve,poseRaglanSleeve,bindWaistSurfaces,poseWaistSurfaces} from './body-surfaces.js';
-import {createNativeWardrobe,updateNativeWardrobe} from './native-wardrobe.js';
+import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
+import {createNativeWardrobeSteps,updateNativeWardrobe} from './native-wardrobe.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
 // All body scaling happens about the hands, not about the feet.
-export const GRIP_Y = 1.92;
-export const COM_Y = 0.55;
-export const SCAPULA_MAX = 0.035;
+import {GRIP_Y,COM_Y,SCAPULA_MAX,UPPER_ARM,FOREARM,characterScale} from './player-metadata.js';
+export {GRIP_Y,COM_Y,SCAPULA_MAX,UPPER_ARM,FOREARM,CHARACTER_SCALES,characterScale,gripSpan} from './player-metadata.js';
+export {prepareCharacterSurfaces} from './character-surfaces.js';
 
 const LOCAL_X=new THREE.Vector3(1,0,0),LOCAL_Y=new THREE.Vector3(0,1,0),LOCAL_Z=new THREE.Vector3(0,0,1);
 const angle=(value)=>Number.isFinite(value)?value:0;
@@ -44,7 +44,7 @@ function mergeDetails(group, protectedObjects = new Set()) {
   }
 }
 
-export function createHero(char) {
+function* assembleHero(char) {
   const claire = char === 'claire';
   const g = new THREE.Group();
   const body = new THREE.Group();
@@ -58,78 +58,35 @@ export function createHero(char) {
   const nailColor=new THREE.Color(characterSkinTone(char)).lerp(new THREE.Color('#f0d8c8'),.18);
   const nailMaterial=makeCharacterMaterial('skin',nailColor,{roughness:.66,specularIntensity:.32,normalScale:new THREE.Vector2(.08,.08)});
   const faceSkin = makeFaceMaterial(char);
-  const suit = makeCharacterMaterial('fabric', claire ? 0xa35f59 : 0x283c4b);
+  yield 'skin-materials';
   const darkSuit = makeCharacterMaterial('fabric', claire ? 0x392d38 : 0x1a242d);
   const panelSuit = makeCharacterMaterial('fabric', claire ? 0x7c4446 : 0x3b505c);
-  const tonalSuit=suit.clone();tonalSuit.color.lerp(darkSuit.color,.22);
-  const gold = makeCharacterMaterial('metal', 0x8d999c, { roughness: .4 });
   const ivory = makeCharacterMaterial('fabric', 0x9eaca9);
+  yield 'cloth-materials';
   const hairShade = makeCharacterMaterial('hair', claire ? 0x493229 : 0x392d25,{roughness:.84,specularIntensity:.14,envMapIntensity:.20,anisotropy:0,normalScale:new THREE.Vector2(.10,.10)});
+  yield 'hair-material';
   const boot = makeCharacterMaterial('leather', claire ? 0x42383a : 0x293036);
 
+  yield 'footwear-material';
   const mesh = (parent, geometry, material, x, y, z) => {
     const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z);
     m.castShadow = true; parent.add(m); return m;
   };
-  const trim = (parent, radius, y, mat = gold, thickness = 0.025) => {
-    const m = mesh(parent, new THREE.TorusGeometry(radius, thickness, 5, 16), mat, 0, y, 0);
-    m.rotation.x = Math.PI / 2; return m;
-  };
-
   const curve = (parent, points, material, radius = 0.01, segments = 12) => {
     const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
     return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
   };
-  // A shoulder/ribcage/waist sculpt, not a cylinder or a pair of shoulder balls.
-  const torsoGeometry = createTorsoGeometry(claire);
-  const shirtGeometry=createTailoredTorsoGeometry(torsoGeometry);
-  mesh(torsoArt, shirtGeometry, suit, 0, 0, 0);
-  mesh(torsoArt, createGarmentPanelGeometry(shirtGeometry, (x,y,z) => Math.min(Math.abs(x)-(.118+.055*Math.exp(-(((y-.84)/.20)**2))),.94-y,y-.33,.10-z)), tonalSuit, 0, 0, 0);
-  if(!claire)mesh(pelvisArt,createPelvisGeometry(),darkSuit,0,0,0);
-  const shorts=claire?[-1,1].map(side=>mesh(pelvisArt,createShortsGeometry(side),suit,0,0,0)):[];
-  const torsoProbe=new THREE.Mesh(torsoGeometry,new THREE.MeshBasicMaterial());torsoProbe.updateMatrixWorld(true);
-  const torsoRay=new THREE.Raycaster();
-  const surfaceZ=(x,y,offset=.002)=>{
-    torsoRay.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));
-    return (torsoRay.intersectObject(torsoProbe,false)[0]?.point.z||0)+offset;
-  };
-  const frontCurve=(points,material,radius=.002,segments=18)=>{
-    const xy=new THREE.CatmullRomCurve3(points.map(([x,y])=>new THREE.Vector3(x,y,0)));
-    const projected=xy.getPoints(segments).map(p=>[p.x,p.y,surfaceZ(p.x,p.y,.003+radius*.9)]);
-    return curve(torsoArt,projected,material,radius,segments*2);
-  };
-  // Native anatomical upper neck blends into this continuous collar raccord.
-
-  const belt = trim(torsoArt, 0.175, 0.34, darkSuit, 0.009); belt.scale.z = 0.73;
-  const collar=mesh(torsoArt,new THREE.CylinderGeometry(.082,.087,.024,48,1,true),panelSuit,0,1.055,-.003);collar.scale.z=.77;
-  const collarEdge=trim(torsoArt,.082,1.067,panelSuit,.002);collarEdge.scale.z=.77;collarEdge.position.z=-.003;
-  // Functional zip, placket and stitched panel lines replace superhero regalia.
-  frontCurve([[0,.355],[0,.43],[0,.53],[0,.63],[0,.73],[0,.82],[0,.90],[0,.97],[0,1.048]],darkSuit,.0035,40);
-  frontCurve([[.004,.365],[.004,.48],[.004,.57],[.004,.69],[.004,.80],[.004,.89],[.004,.96]],gold,.0008,34);
-  const pull = mesh(torsoArt, new THREE.BoxGeometry(.008,.021,.003), gold, .004,.881,surfaceZ(.004,.881,.008)); pull.rotation.z=.12;
-  const patch=mesh(torsoArt,new THREE.BoxGeometry(.037,.022,.003),darkSuit,-.118,.875,surfaceZ(-.118,.875,.002));patch.rotation.y=-.23;
-  // An original tiny woven emblem, readable as a clothing label at portrait size.
-  frontCurve([[-.130,.875],[-.124,.882],[-.117,.873],[-.110,.881]],ivory,.0012,6);
-  for (const side of [-1, 1]) {
-    frontCurve([[side*.070,1.042],[side*.130,.978],[side*.175,.946]],tonalSuit,.0012,24);
-    frontCurve([[side*.180,.845],[side*.148,.66],[side*.128,.46],[side*.136,.34]],panelSuit,.0020,24);
-    frontCurve([[side*.068,.60],[side*.105,.59],[side*.140,.615]],darkSuit,.0025,12);
-    for(let stitch=0;stitch<9;stitch++) {
-      const x=side*(.074+stitch*.0068), y=.595+Math.max(0,stitch-4)*.003;
-      frontCurve([[x,y],[x+side*.0025,y+.001]],ivory,.0006,1);
-    }
-  }
-  torsoProbe.material.dispose();
-
   // Unified face with a real jaw, orbital recesses, brow planes, nose and lips.
   // Its 0.364-unit cranium sits on a ~2.45-unit body: adult athletic proportions.
   const HEAD_Y = 1.23, HEAD_SCALE = 0.62;
-  const faceGeometry = createFaceGeometry({ female: claire });
+  const faceGeometry = yield* createFaceGeometrySteps({ female: claire });
   const landmarks = faceGeometry.userData.landmarks;
   const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
+  yield 'head';
   const eyeWhite = makeEyeMaterial('sclera',char);
   const iris = makeEyeMaterial('iris',char);
   const cornea = makeEyeMaterial('cornea',char);
+  yield 'eye-materials';
   const eyes=[];
   for (const [index, side] of [-1, 1].entries()) {
     const eye = landmarks[index === 0 ? 'leftEyeCenter' : 'rightEyeCenter'];
@@ -145,6 +102,7 @@ export function createHero(char) {
     eyes.push(gaze);
     const brow = landmarks[index === 0 ? 'leftBrow' : 'rightBrow'];
     const eyebrow=mesh(headArt,createEyebrowGeometry(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
+    yield side<0?'eye-left':'eye-right';
   }
   g.userData.eyes=eyes;
   const portraitTarget = new THREE.Object3D(); portraitTarget.position.set(0, HEAD_Y - .035, .045); headArt.add(portraitTarget); g.userData.portraitTarget = portraitTarget;
@@ -154,17 +112,14 @@ export function createHero(char) {
   // Their pigment, gaps and fine fibre edges replace the former solid helmet.
   const nativeHair=mesh(headArt,createNativeHairGeometry(char),makeNativeHairMaterial(char),0,HEAD_Y,0);
   nativeHair.scale.setScalar(HEAD_SCALE);g.userData.nativeHair=nativeHair;
+  yield 'hair';
 
   // The exact two-bone skeleton drives continuous skin/cloth surfaces.
   const arms = [], elbows = [], hands = [], wrists = [], handMeshes = [], handNails=[];
-  const limbSurfaces=[],raglanSleeves=[];
-  const UPPER_ARM = 0.43, FOREARM = 0.38;
+  const limbSurfaces=[],raglanSleeves=[],shorts=[],waistSurfaces=[],shirtSurface=null;
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.25, 0.54, 0);
-    const armSurface=mesh(shoulder,createLimbSurface('arm'),skin,0,0,0);
-    const raglan=mesh(torsoPivot,createRaglanSleeve(side,shirtGeometry),suit,0,0,0);raglanSleeves.push({mesh:raglan,shoulder});
     const elbow = new THREE.Group(); elbow.position.y = UPPER_ARM; shoulder.add(elbow);
-    limbSurfaces.push({mesh:armSurface,joint:elbow});
     mesh(elbow, new THREE.CylinderGeometry(.0355,.039,.050,28), darkSuit, 0, FOREARM - .055, 0);
     mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
     const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
@@ -172,17 +127,15 @@ export function createHero(char) {
     const hand = mesh(wrist, createHandGeometry(side), skin, 0, 0, 0);
     const nails=mesh(hand,createHandNailsGeometry(side),nailMaterial,0,0,0);nails.castShadow=false;handNails.push(nails);
     handMeshes.push(hand);
-    mergeDetails(elbow); mergeDetails(shoulder,new Set([armSurface]));
+    mergeDetails(elbow);
     torsoPivot.add(shoulder); arms.push(shoulder); elbows.push(elbow); hands.push(wrist); wrists.push(wrist);
+    yield side<0?'arm-left':'arm-right';
   }
 
   const legs = [], knees = [], ankles = [],shoeMeshes=[];
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
-    const legSurface=mesh(hip,createLimbSurface('leg',{covered:claire}),darkSuit,0,0,0);
-    curve(hip,[[side*.075,-.03,.045],[side*.091,-.15,.041],[side*.071,-.32,.033],[side*.053,-.43,.027]],panelSuit,.0022,20);
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
-    limbSurfaces.push({mesh:legSurface,joint:knee});
     const ankle = new THREE.Group(); ankle.position.y = -0.42; knee.add(ankle);
     mesh(ankle,new THREE.CylinderGeometry(.038,.049,.115,32),boot,0,-.033,0);
     mesh(ankle,createShoeGeometry(),boot,0,0,0);
@@ -196,14 +149,12 @@ export function createHero(char) {
     mesh(ankle,new THREE.BoxGeometry(.016,.038,.006),panelSuit,0,-.016,-.042);
     mergeDetails(ankle);
     for(const part of ankle.children)if(part.isMesh){addShoeFlexMorph(part.geometry);part.updateMorphTargets();shoeMeshes.push(part);}
-    mergeDetails(knee); mergeDetails(hip,new Set([legSurface]));
     pelvis.add(hip); legs.push(hip); knees.push(knee); ankles.push(ankle);
+    yield side<0?'foot-left':'foot-right';
   }
 
-  mergeDetails(torsoArt); mergeDetails(pelvisArt,new Set(shorts)); mergeDetails(headArt,new Set([face,nativeHair]));
-  const shirtSurface=torsoArt.children.find(child=>child.isMesh&&child.material===suit);
-  const waistSurfaces=bindWaistSurfaces(torsoArt);
-  const size = claire ? 1.06 : 0.92;
+  mergeDetails(headArt,new Set([face,nativeHair]));
+  const size = characterScale(char);
   body.scale.setScalar(size); body.position.y = GRIP_Y * (1 - size); g.add(body);
   const skeleton = { body, pelvis,pelvisArt, torso: torsoPivot, torsoArt, head: headPivot, shoulders: arms, elbows, wrists, handMeshes,handNails,
     hips: legs, knees, ankles, shorts,shoeMeshes,limbSurfaces,raglanSleeves,waistSurfaces,shirtSurface, size, upperArm: UPPER_ARM, forearm: FOREARM };
@@ -215,19 +166,34 @@ export function createHero(char) {
     arms[i].name=`${side}UpperArm`;elbows[i].name=`${side}ForeArm`;wrists[i].name=`${side}Hand`;
     legs[i].name=`${side}Thigh`;knees[i].name=`${side}Shin`;ankles[i].name=`${side}Foot`;
   }
-  // The original zip suit was a collection of independent procedural shells.
-  // Replace those surfaces with a continuous, authored CC0 wardrobe bound to
-  // this exact skeleton. Keep all analytical links; native body skin now also
-  // fills the deltoids and forearms continuously beneath the garment openings.
-  const removeSurface=part=>{part.removeFromParent();part.geometry.dispose();};
-  for(const group of[torsoArt,pelvisArt,...legs])for(const part of[...group.children])if(part.isMesh)removeSurface(part);
-  for(const sleeve of raglanSleeves)removeSurface(sleeve.mesh);
-  for(const surface of limbSurfaces)if(surface.mesh.parent)removeSurface(surface.mesh);
-  skeleton.limbSurfaces=[];
-  skeleton.raglanSleeves=[];skeleton.waistSurfaces=[];skeleton.shorts=[];skeleton.shirtSurface=null;
-  g.userData.wardrobe=createNativeWardrobe(g);
+  yield 'rig';
+  g.userData.wardrobe=yield* createNativeWardrobeSteps(g);
   poseHero(g, 0, 'idle', 0);
+  yield 'pose';
   return g;
+}
+
+// Both entry points consume the exact same assembly. The async path yields
+// real completed work between small model/material chunks, never just wraps
+// the full constructor in a promise or one idle callback.
+const HERO_STAGE_COUNT=27;
+export function createHero(char){
+  const steps=assembleHero(char);let step;
+  do{step=steps.next();}while(!step.done);
+  return step.value;
+}
+const yieldToEventLoop=()=>new Promise(resolve=>setTimeout(resolve,0));
+export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProgress=()=>{}}={}){
+  const steps=assembleHero(char);let completed=0;
+  onProgress({stage:'prepare',completed,total:HERO_STAGE_COUNT,progress:0});
+  await yieldControl();
+  for(;;){
+    const step=steps.next();
+    if(step.done)return step.value;
+    completed++;
+    onProgress({stage:step.value,completed,total:HERO_STAGE_COUNT,progress:completed/HERO_STAGE_COUNT});
+    await yieldControl();
+  }
 }
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);

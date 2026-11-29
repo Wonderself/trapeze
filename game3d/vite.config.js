@@ -41,10 +41,15 @@ export default defineConfig({
   base: './',
   plugins: [{
     name: 'trapeze-offline-assets',
-    generateBundle() {
-      const assets = walk('public').filter(file => file !== 'public/sw.js')
+    generateBundle(_options,bundle) {
+      const publicAssets = walk('public').filter(file => file !== 'public/sw.js')
         .map(file => './' + file.slice('public/'.length))
-        .map(file=>/^\.\/textures\/characters\/[^/]+\.webp$/.test(file)?`${file}?v=${encodeURIComponent(buildId)}`:file).sort();
+        .map(file=>/^\.\/textures\/characters\/[^/]+\.webp$/.test(file)?`${file}?v=${encodeURIComponent(buildId)}`:file);
+      // Dynamic imports and imported responsive photos are emitted by Vite,
+      // not copied from public/. Every emitted file must survive first Play
+      // offline, including a character that was never selected online.
+      const emitted=Object.keys(bundle).filter(file=>file!=='precache-assets.json').map(file=>'./'+file);
+      const assets=[...new Set([...publicAssets,...emitted])].sort();
       this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:1,assets},null,2)+'\n'});
     },
   }],

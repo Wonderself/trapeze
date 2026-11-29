@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
 
 const site=path.resolve(process.argv[2]||'_site'),screenshotIndex=process.argv.indexOf('--screenshots');
 const screenshots=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
@@ -30,7 +30,9 @@ async function image(game,name){
  await game.page.evaluate(()=>{__game.setRender(true);__routineTick();__routineTick();__game.setRender(false)});
  await game.page.screenshot({path:path.join(screenshots,name+'.png')});
 }
-const checksum=()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<pixels.length;i+=37)n=(Math.imul(n,31)+pixels[i])>>>0;return n;});
+// Selection/resize must retain the same photo nodes and source identity. A
+// responsive320→640 srcset switch is valid and need not have identical pixels.
+const checksum=()=>[...document.querySelectorAll('img[data-portrait]')].map(image=>{image.__qaNodeIdentity??=crypto.randomUUID();return{node:image.__qaNodeIdentity,identity:image.dataset.identityHash,src:image.getAttribute('src'),srcset:image.getAttribute('srcset')};});
 
 async function menuLayout(game,show,p,{capture=false}={}){
  await game.click(`#showChoices [data-show="${show.id}"]`);
@@ -140,20 +142,11 @@ try{
    page.on('response',response=>{if(response.status()>=400&&!response.url().endsWith('/definitely-missing'))fail(`HTTP ${response.status()} ${response.url()}`);});
    const meta=await page.evaluate(()=>({title:document.title,lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth-innerWidth,manifest:document.querySelector('link[rel=manifest]')?.getAttribute('href'),old:!!document.querySelector('#versions,[data-versions-link]'),ids:[...document.querySelectorAll('[id]')].map(e=>e.id),external:performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/^https?:/.test(url)&&new URL(url).origin!==location.origin)}));
    assert(meta.title&&meta.lang==='en'&&meta.manifest&&!meta.old&&meta.overflow<=1);assert.equal(new Set(meta.ids).size,meta.ids.length);assert.deepEqual(meta.external,[],'startup fonts/assets required an external service');
-   const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const pixels=c.getContext('2d').getImageData(c.width*.2,c.height*.16,c.width*.6,c.height*.55).data;let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)visible++;return{...c.dataset,coverage:visible/(pixels.length/4)}}));
-   assert.equal(portraits.length,2);assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'10');
-   const headSources=[],garmentSources=[];
-   for(const c of portraits){
-    const url=value=>new URL(value,page.url());
-    assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='10'&&url(c.faceSource).pathname.endsWith(`/${c.character}-face-color.webp`)&&url(c.surfaceSource).pathname.endsWith(`/${c.character}-face-surface.webp`)&&url(c.hairSource).pathname.endsWith(`/${c.character}-hair.webp`),'portrait is not the fully textured game character');
-    headSources.push(c.faceSource,c.surfaceSource,c.hairSource);
-    const garments=JSON.parse(c.garmentSources||'{}'),keys=[`${c.character}-bottom`,`${c.character}-top`];
-    assert.deepEqual(Object.keys(garments).sort(),keys,'the photographed rig is missing its two native garments');
-    for(const key of keys){assert(url(garments[key]).pathname.endsWith(`/textures/characters/${key}.webp`),`portrait garment ${key} has no matching real texture`);garmentSources.push(garments[key]);}
-   }
-   assert.equal(new Set(headSources).size,6,'the two real faces/hair must use six distinct local maps');assert.equal(new Set(garmentSources).size,4,'the two real outfits must use four distinct local maps');
-   const characterVersions=new Set([...headSources,...garmentSources].map(source=>new URL(source,page.url()).searchParams.get('v')));
-   assert.equal(characterVersions.size,1,'all ten portrait textures must share their build version');assert(/^[a-f0-9]{12}$/.test([...characterVersions][0]||''),'portrait texture URLs must carry a real build fingerprint');
+   const portraits=verifyMenuPortraits(await page.evaluate(readMenuPortraits));
+   assert.equal(await page.locator('canvas[data-portrait]').count(),0,'static selection recreated portrait canvases');
+   assert.equal(await page.evaluate(()=>!!__game.inspectFrame().hero),false,'menu eagerly built an actor');
+   const photoBytes=await Promise.all(portraits.map(async photo=>{const response=await page.request.get(photo.currentSrc);assert(response.ok());return{character:photo.character,identityHash:photo.identityHash,bytes:(await response.body()).length};}));
+   assert(photoBytes.every(photo=>photo.bytes>1000),'portrait file is empty or a placeholder');
    if(quickMenu){
     const original=await page.evaluate(checksum),layouts=[];for(const size of quickProfiles){
      await profile(page,size);for(const show of SHOWS)layouts.push({show:show.id,size:suffix(size),...await menuLayout(game,show,size,{capture:true})});
