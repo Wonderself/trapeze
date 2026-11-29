@@ -193,7 +193,12 @@ export function swingSetTorque(bar, body, attitude, momentum, inertia, holding, 
 export function attachedAngleLimit(body, scale = 1) {
   const r = body.length / scale, shoulder = .5302, armAndScapula = .845;
   const cosine = (r*r + shoulder*shoulder - armAndScapula*armAndScapula) / (2*r*shoulder);
-  return Math.max(.08, Math.acos(bounded(cosine,-1,1))-.115);
+  // In a deeply loaded short hang the flexed hips/knees shift the anatomical
+  // shoulder relative to the COM. The simple two-link triangle otherwise
+  // permits a few millimetres beyond native arm/scapular reach. Brace earlier
+  // through the physical constraint; long hangs and capture keep their limit.
+  const short = bounded((1.14-r)/.11,0,1), reserve = .115 + .04*short*short*(3-2*short);
+  return Math.max(.08, Math.acos(bounded(cosine,-1,1))-reserve);
 }
 export function stepAttached(bar, body, dt, time, { attitude, momentum, drive = 0, holding = false, scale = 1, tuck = 0 }) {
   const inertia = bodyInertia(tuck, scale), oldInertia = body.previousInertia || body.inertia || inertia;

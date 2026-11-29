@@ -204,6 +204,25 @@ test('the physical attached stop leaves real scapular reserve through the record
   }
 });
 
+test('the short-radius attached stop preserves real hand contact through a fully charged monkey suspension',()=>{
+  for(const character of['marc','claire']){
+    const hero=createHero(character),size=hero.userData.skeleton.size;hero.rotation.y=Math.PI/2;
+    for(const radius of[1.02,1.035,1.06,1.08,1.10,1.14,1.28])for(const theta of[-.8,0,.8])for(const sign of[-1,1]){
+      const length=radius*size,bar=new THREE.Vector3(200,4,0),center=bar.clone().add(new THREE.Vector3(length*Math.sin(theta),-length*Math.cos(theta),0));
+      hero.position.copy(center).add(new THREE.Vector3(0,-COM_Y,0));
+      const grips=[{x:bar.x,y:bar.y,z:.34*size},{x:bar.x,y:bar.y,z:-.34*size}];
+      poseHero(hero,50,'swing',0,{phase:'anticipation',com:center,bodyLength:length,bodySwingAngle:theta,bodySwingOmega:1.2,
+        attitudeAngle:theta+sign*attachedAngleLimit({length},size),theta,omega:1.2,gripTargets:grips,
+        holding:true,charging:true,chargeProgress:1,monkeyCharge:1,anticipation:1,setEffort:1,catchAge:1.1,
+        encounter:{type:'monkey'},lookTarget:{x:bar.x+.2,y:bar.y-.6,z:.55}});
+      const actual=hero.userData.motionRig,label=`${character} radius ${radius} angle ${theta} sign ${sign}`;
+      assert(Math.max(...actual.handErrors)<1e-5,`${label}: an admitted attached posture keeps both real palms on the bar`);
+      assert(actual.comError<5e-6,`${label}: hand contact cannot move the physical COM`);
+      assert(actual.scapularOffsets.every(offset=>(actual.scapularLimit-Math.hypot(...offset))*size>.001),`${label}: at least 1mm of real scapular reserve remains`);
+    }
+  }
+});
+
 test('continuous exposed elbows and native trousers follow the real rig through deep folds',()=>{
   for(const character of['marc','claire']){
     const hero=createHero(character),rig=hero.userData.skeleton,source=structuredClone(hero.userData.motionState);

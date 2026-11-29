@@ -33,6 +33,14 @@ Le singe ne donne sa propulsion renforcée qu'après contact réel et durée de
 contact suffisante ; lâcher avant cela produit un départ ordinaire immédiat.
 La lecture normale de la jauge n'effectue aucune simulation prospective.
 
+Le test prolongé a révélé une limite anatomique trop permissive pendant une
+forte compression du corps au singe 38 : les mains pouvaient dépasser leur
+portée de quelques millimètres. La butée physique réserve désormais un angle
+supplémentaire progressif, au maximum 0,04 rad, uniquement pour un rayon COM/prise
+normalisé inférieur à 1,14. Les bras et le COM ne sont pas modifiés ; les prises
+longues gardent exactement leur ancienne limite. Une grille des deux vrais
+rigs et le rejeu natif du préfixe de 35 prises contrôlent ce correctif.
+
 ## Parcours doublés et sauvegardes
 
 | Spectacle | Avant | Maintenant | Bornes |

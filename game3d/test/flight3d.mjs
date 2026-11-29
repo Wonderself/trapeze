@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import {createCourse,COURSE_SEED} from '../src/course.js';
 import {SHOW_DEFINITIONS} from '../src/show-programme.js';
-import {PHYSICS_DT as dt,REAL_GRAVITY as g,BODY_REST_LENGTH as rest,stepAttached,stepFreeBar,suspensionPoint,freeBarPoint,planReachLaunch,reachEnvelope,gripAlignmentAllowed,captureSuspension,applyReleaseReaction,bodyInertia,figureInertia,launchProfile} from '../src/flight.js';
+import {PHYSICS_DT as dt,REAL_GRAVITY as g,BODY_REST_LENGTH as rest,stepAttached,stepFreeBar,suspensionPoint,freeBarPoint,planReachLaunch,reachEnvelope,gripAlignmentAllowed,captureSuspension,applyReleaseReaction,bodyInertia,figureInertia,launchProfile,attachedAngleLimit} from '../src/flight.js';
 import {STANCES,createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,canCatchRoutine,bankRoutine,chargeEffort,routineSnapshot,CHARGE_FULL_TIME} from '../src/routine-controller.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Deep loaded hangs need an earlier physical stop, while a long incoming
+// grip keeps precisely the former geometric envelope and capture behaviour.
+const formerLimit=r=>Math.max(.08,Math.acos(Math.max(-1,Math.min(1,(r*r+.5302**2-.845**2)/(2*r*.5302))))-.115);
+for(const scale of[.92,1.06]){
+ for(const r of[1.14,1.18,1.26,1.30,1.34])assert.equal(attachedAngleLimit({length:r*scale},scale),formerLimit(r),'long suspension/admission cannot change for a short-hang repair');
+ for(const r of[1.03,1.04,1.06,1.08,1.10,1.12]){const extra=formerLimit(r)-attachedAngleLimit({length:r*scale},scale);assert(extra>0&&extra<=.04+1e-12,'short hangs gain a bounded reserve instead of longer arms');}
+ const h=1e-6,left=(attachedAngleLimit({length:(1.14-h)*scale},scale)-attachedAngleLimit({length:1.14*scale},scale))/h,right=(attachedAngleLimit({length:1.14*scale},scale)-attachedAngleLimit({length:(1.14+h)*scale},scale))/h;
+ assert(Math.abs(left-right)<1e-3,'the extra stop margin must enter without a derivative jump');
+}
 function run({show=SHOW_DEFINITIONS[0],variant=0,scale=.92,hz=60,hold=.02,stance=null,flow=true,leaveClosed=false,late=false,seed=COURSE_SEED,phase=0,onlyFirst=false}){
  const bars=createCourse(seed,show.variants[variant].route),air=createRoutineController();let active=show.startIndex,time=0,charge=.85,attitude=-.6,H=bodyInertia(0,scale),body={length:rest*scale,restLength:rest*scale,lengthV:0,angle:-.6,omega:1};bars[active].theta=-.65;bars[active].omega=1;
  let accumulator=0,flight=null,landedAt=0,releasedAt=null,requested=false,flights=0,completed=0,qualified=0,maxWait=0,maxJump=0,airtimes=[],apices=[],launches=[];

@@ -28,7 +28,11 @@ Les premières preuves natives du prototype donnent trois vraies prises vertes
 par corps et quatre vrais ratés EARLY/LATE en FLOW sans figure ni omission
 d'OPEN. La jauge est contrôlée contre le verdict réellement consommé.
 La grille physique compte 1 388 prises et 824 témoins de bords, sans augmentation
-des forces. La livraison reste conditionnée au succès des trois jobs sur le
+des forces. Un défaut réel de portée pendant une forte compression au singe 38
+a été corrigé par une réserve progressive de la butée physique aux petits
+rayons ; les bras et le COM restent conservés. Le rejeu natif du préfixe de 35 prises
+garde les paumes à la barre, avec le seuil de 1 mm inchangé. La livraison reste
+conditionnée au succès des trois jobs sur le
 même manifeste et à la comparaison exacte du site public ; les preuves de
 prototype seules n'attestent pas la publication.
 
