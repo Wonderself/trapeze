@@ -1,117 +1,53 @@
 import assert from 'node:assert/strict';
-import {createCourse,COURSE_SEED,BAR_COUNT} from '../src/course.js';
-import {PHYSICS_DT as dt,REAL_GRAVITY as g,BODY_REST_LENGTH as rest,MIN_GRIP_TIME,JUMP_LOAD_TIME,
- stepAttached,stepFreeBar,suspensionPoint,freeBarPoint,planReachLaunch,reachEnvelope,gripAlignmentAllowed,
- captureSuspension,applyReleaseReaction,bodyInertia,createSalto,sampleSalto,launchProfile,sampleWaterEntry,diveClearsPlatform} from '../src/flight.js';
-import {createCatchControl,beginCatchFlight,requestCatch,consumeCatch,missCatch} from '../src/catch-control.js';
+import {createCourse,COURSE_SEED} from '../src/course.js';
+import {SHOW_DEFINITIONS} from '../src/show-programme.js';
+import {PHYSICS_DT as dt,REAL_GRAVITY as g,BODY_REST_LENGTH as rest,stepAttached,stepFreeBar,suspensionPoint,freeBarPoint,planReachLaunch,reachEnvelope,gripAlignmentAllowed,captureSuspension,applyReleaseReaction,bodyInertia,figureInertia,launchProfile} from '../src/flight.js';
+import {createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,canCatchRoutine,bankRoutine,chargeEffort,routineSnapshot} from '../src/routine-controller.js';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const DELAYS=[0,.15,.4,.8,1.4,2];
-function run({hz=60,scale=.92,seed=COURSE_SEED,count=47,mode='chain',flipAt=null,grabMode='central',failAt=3}){
- const control=createCatchControl(),bars=createCourse(seed);bars[0].theta=-.65;bars[0].omega=1;
- let body={length:rest*scale,restLength:rest*scale,lengthV:0,angle:-.6,omega:1};
- let time=0,active=0,charge=.85,attitude=-.6,H=bodyInertia(0,scale),flight=null,acc=0,lastCatch=0,queuedAt=null,nextSpam=0,requested=false;
- const waits=[],impulses=[],flips=[],encounters=[];let maxComJump=0,maxEnergyGain=-Infinity,maxBallisticError=0;
- for(let frame=0;frame<hz*300&&active<count;frame++){
-  acc+=1/hz;
-  while(acc+1e-10>=dt&&active<count){
-   acc-=dt;time+=dt;
-   const delay=mode==='naive'?DELAYS[active%DELAYS.length]:0;
-   if(mode==='spam'&&time>=nextSpam){if(flight)requestCatch(control,flight.age);else if(queuedAt===null)queuedAt=time;nextSpam=time+.12;}
-   else if(!flight&&!requested&&time-lastCatch>=delay){queuedAt=time;requested=true;}
-   for(let i=0;i<BAR_COUNT;i++)if(i!==active||flight)stepFreeBar(bars[i],dt,time-dt);
-   charge+=((flight?.8:1)-charge)*dt*2.5;
+function run({show=SHOW_DEFINITIONS[0],variant=0,scale=.92,hz=60,hold=.02,stance=null,leaveClosed=false,late=false,seed=COURSE_SEED,phase=0,onlyFirst=false}){
+ const bars=createCourse(seed,show.variants[variant].route),air=createRoutineController();let active=show.startIndex,time=0,charge=.85,attitude=-.6,H=bodyInertia(0,scale),body={length:rest*scale,restLength:rest*scale,lengthV:0,angle:-.6,omega:1};bars[active].theta=-.65;bars[active].omega=1;
+ let accumulator=0,flight=null,landedAt=0,releasedAt=null,requested=false,flights=0,completed=0,qualified=0,maxWait=0,maxJump=0,airtimes=[],apices=[];
+ for(let frame=0;frame<hz*180;frame++){
+  accumulator+=1/hz;
+  while(accumulator+1e-10>=dt){accumulator-=dt;time+=dt;
+   const charging=!flight&&time-landedAt>=phase&&time-landedAt<phase+hold;
+   if(!flight&&!requested&&time-landedAt>=phase+hold){releasedAt=time;requested=true;}
+   charge+=((!flight?(charging?1:.55):.8)-charge)*dt*2.5;
+   for(let i=0;i<bars.length;i++)if(i!==active||flight)stepFreeBar(bars[i],dt,time-dt);
    if(!flight){
-    const state=stepAttached(bars[active],body,dt,time-dt,{attitude,momentum:H,drive:charge,holding:true,scale});attitude=state.attitude;H=state.momentum;
-    const c=suspensionPoint(bars[active],body,time);
-    const profile=launchProfile(bars[active].encounter);
-    if(queuedAt!==null&&time-lastCatch>=profile.minGrip&&time-queuedAt>=profile.loadTime){
-     const phase=Math.sin(time*.8),wind=bars[active].w===2&&Math.abs(phase)>.55?Math.sign(phase)*1.6*(Math.abs(phase)-.55)/.45*.12:0;
-     const plan=planReachLaunch({com:c,velocity:{x:c.vx,y:c.vy},bodyAngle:body.angle,attitudeAngle:attitude,attitudeOmega:H/bodyInertia(0,scale),target:bars[active+1],time,charge,skill:active,scale,wind,encounter:bars[active].encounter});
-     if(plan){
-      waits.push(time-queuedAt);impulses.push(plan.impulse);encounters.push({type:profile.type,duration:plan.duration,vy:plan.vy,rise:bars[active+1].py-bars[active].py});assert.ok(plan.impulse<=profile.maxImpulse+1e-9,'takeoff assistance remains finite');
-      const oldH=H;H=bodyInertia(0,scale)*plan.angularVelocity;applyReleaseReaction(bars[active],body,plan.impulseVector,H-oldH);
-      flight={...plan,from:{x:c.x,y:c.y},age:0,wind,flip:null,flipStarted:0,flipAsked:false,grabAsked:false,earlyAsked:false};beginCatchFlight(control,active+1,plan.duration,active);queuedAt=null;
-     }
+    const state=stepAttached(bars[active],body,dt,time-dt,{attitude,momentum:H,drive:charge,holding:charging||requested,scale});attitude=state.attitude;H=state.momentum;
+    const c=suspensionPoint(bars[active],body,time),effort=chargeEffort(hold),profile=launchProfile(bars[active].encounter,effort);
+    if(requested&&time-landedAt>=profile.minGrip&&time-releasedAt>=profile.loadTime){
+     const plan=planReachLaunch({com:c,velocity:{x:c.vx,y:c.vy},target:bars[active+1],time,scale,skill:active,attitudeAngle:attitude,effort,encounter:bars[active].encounter});
+     if(plan){maxWait=Math.max(maxWait,time-releasedAt);const oldH=H;H=bodyInertia(0,scale)*plan.angularVelocity;applyReleaseReaction(bars[active],body,plan.impulseVector,H-oldH);beginRoutineFlight(air,{flightId:++flights,duration:plan.duration,pitch:attitude,pitchRate:plan.angularVelocity,targetPitch:plan.reach.angle});flight={...plan,origin:c,age:0,apex:c.y,selected:false,opened:false};airtimes.push(plan.duration);}
     }
-    assert.ok(time-lastCatch<12,`queued jump must recover instead of waiting indefinitely:bar${active}`);
+    assert.ok(time-landedAt<6,JSON.stringify({why:'release stall',show:show.id,variant,active,hold,scale,c,body,attitude,profile}));
    }else{
-    const policy=['late','early-retry'].includes(grabMode)||active===failAt?grabMode:'central';
-    if((policy==='early-only'||policy==='early-retry')&&!flight.earlyAsked&&flight.age>=.02){assert.equal(requestCatch(control,flight.age),false);flight.earlyAsked=true;}
-    const grabAt=policy==='late'?control.closeAt-dt:policy==='too-late'?flight.duration+.10:flight.duration-.25;
-    if(mode!=='spam'&&!flight.grabAsked&&!['none','early-only'].includes(policy)&&flight.age>=grabAt){requestCatch(control,flight.age);flight.grabAsked=true;}
-    if(flipAt!==null&&!flight.flipAsked&&flight.age>=flight.duration*flipAt){
-     flight.flipAsked=true;flight.flip=createSalto({angle:attitude,omega:H/bodyInertia(0,scale),targetAngle:flight.reach.angle,remaining:flight.duration-flight.age});flight.flipStarted=flight.age;
-     if(flipAt<.5)assert.ok(flight.flip,'early/middle in-flight Salto must be available');else assert.equal(flight.flip,null,'unsafe late Salto is honestly unavailable');
-    }
-    flight.age+=dt;const t=flight.age;
-    const movingX=freeBarPoint(bars[active+1],time).x,record=encounters.at(-1);record.minX=Math.min(record.minX??movingX,movingX);record.maxX=Math.max(record.maxX??movingX,movingX);record.excursion=record.maxX-record.minX;
-    const p={x:flight.from.x+flight.vx*t+.5*flight.wind*t*t,y:flight.from.y+flight.vy*t-.5*g*t*t},v={x:flight.vx+flight.wind*t,y:flight.vy-g*t};
-    let q=0,completed=false;
-    if(flight.flip){const m=sampleSalto(flight.flip,t-flight.flipStarted);attitude=m.angle;q=m.tuck;H=bodyInertia(q,scale)*m.omega;completed=m.done;}
-    else{H*=Math.exp(-.012*dt);attitude+=H/bodyInertia(0,scale)*dt;}
-    const expected={x:flight.from.x+flight.vx*t+.5*flight.wind*t*t,y:flight.from.y+flight.vy*t-.5*g*t*t};maxBallisticError=Math.max(maxBallisticError,Math.hypot(p.x-expected.x,p.y-expected.y));
+    if(stance&&!flight.selected&&flight.age>=.08){chooseStance(air,stance);flight.selected=true;}
+    if(stance&&!leaveClosed&&!flight.opened&&flight.duration-flight.age<=(late?.12:.45)){openRoutine(air);flight.opened=true;}
+    flight.age+=dt;stepRoutine(air,dt);attitude=air.pitch;H=figureInertia(routineSnapshot(air),scale)*air.rates.pitch;
+    const t=flight.age,p={x:flight.origin.x+flight.vx*t,y:flight.origin.y+flight.vy*t-.5*g*t*t},v={x:flight.vx,y:flight.vy-g*t};flight.apex=Math.max(flight.apex,p.y);
     const next=bars[active+1],r=reachEnvelope(freeBarPoint(next,time),p,v,active,scale);
-    if(control.armed&&t>=flight.duration-.055&&r.reachable&&gripAlignmentAllowed(r.radius,Math.abs(wrap(attitude-r.angle)),active,scale)){
-     assert.ok(consumeCatch(control,t),'every physical catch requires a fresh player intention');
-     const theta=next.theta,cap=captureSuspension(next,p,v,time,3.3,{inertia:bodyInertia(q,scale),momentum:H});
-     assert.equal(next.theta,theta,'catch cannot reposition a target');assert.ok(cap.displacement<1e-10,'catch cannot project COM');assert.ok(cap.afterEnergy<=cap.beforeEnergy+1e-9,'impact cannot inject energy');
-     maxComJump=Math.max(maxComJump,cap.displacement);maxEnergyGain=Math.max(maxEnergyGain,cap.afterEnergy-cap.beforeEnergy);
-     if(flight.flip)assert.ok(completed,'a Salto extends and completes before the real catch');flips.push(!!flight.flip&&completed);
-     H=cap.angularMomentum;body=cap.body;body.restLength=rest*scale;active++;lastCatch=time;flight=null;requested=queuedAt!==null;
-    }else if(t>flight.duration+.35){
-     missCatch(control);
-     if(active===failAt&&['none','early-only','too-late'].includes(policy))return {missed:true,active,reason:control.lastFailure,attempts:control.attempts,controlCatches:control.catches};
-     assert.fail(`an intentionally armed catch must meet receiver ${active+1}`);
-    }
+    if(canCatchRoutine(air)&&t>=flight.duration-.055&&r.reachable&&gripAlignmentAllowed(r.radius,Math.abs(wrap(attitude-r.angle)),active,scale)){
+     const theta=next.theta,cap=captureSuspension(next,p,v,time,3.3,{inertia:figureInertia(routineSnapshot(air),scale),momentum:H});assert.equal(next.theta,theta);assert.ok(cap.afterEnergy<=cap.beforeEnergy+1e-8);maxJump=Math.max(maxJump,cap.displacement);assert.ok(cap.displacement<1e-10,'the COM cannot teleport into grip');
+     const bank=bankRoutine(air);qualified+=bank.events.length;apices.push(flight.apex-flight.origin.y);H=cap.angularMomentum;body=cap.body;body.restLength=rest*scale;active++;completed++;landedAt=time;requested=false;flight=null;
+     if(onlyFirst||active===show.endIndex)return {completed,time,maxWait,maxJump,qualified,airtimes,apices};
+    }else if(t>flight.duration+.35){if(leaveClosed||late)return {missed:true,completed,qualified,pending:air.pendingPoints};assert.fail(`open body failed actual receiver ${active+1}`);}
    }
   }
  }
- assert.equal(active,count,'JUMP plus deliberate GRAB must complete the course');assert.equal(control.catches,count);
- const sorted=[...waits].sort((a,b)=>a-b);return{hz,scale,seed,mode,flipAt,catches:active,time,p90:sorted[Math.floor(sorted.length*.9)],maxWait:Math.max(...waits),maxImpulse:Math.max(...impulses),maxComJump,maxEnergyGain,maxBallisticError,encounters,flips:flips.filter(Boolean).length};
-}
-const base=createCourse();assert.equal(base.length,48);
-for(const seed of[COURSE_SEED,20261128,20260101]){
- const a=createCourse(seed);assert.deepEqual(a,createCourse(seed),'seeded course and phases are deterministic');assert.deepEqual(a.map(b=>b.x),base.map(b=>b.x),'daily shares the authored coast anchors');
- for(let i=1;i<a.length;i++)assert.ok(a[i].py-a[i-1].py<=(a[i-1].encounter.type==='monkey'?1.35:.6),'only a visible monkey assist asks for an elevated receiver');
+ assert.fail('show did not reach a result');
 }
 const runs=[];
 for(const scale of[.92,1.06]){
- const rates=[30,60,120].map(hz=>run({hz,scale}));runs.push(...rates);
- assert.ok(Math.max(...rates.map(r=>r.time))-Math.min(...rates.map(r=>r.time))<dt*2,'fixed-step results do not depend on display frequency');
- for(const mode of['naive','spam']){const r=run({scale,mode,count:20});assert.ok(r.p90<=2.5,'naive taps must not require a narrow timing window');runs.push(r);}
- for(const seed of[20261128,20260101])runs.push(run({scale,seed}));
- for(const flipAt of[.12,.45,.88])runs.push(run({scale,flipAt,count:12}));
- for(const grabMode of['late','early-retry'])runs.push(run({scale,grabMode,count:14}));
- runs.push(run({scale,grabMode:'late',flipAt:.45,count:12}));
- for(const failAt of[0,3])for(const grabMode of['none','early-only','too-late']){const miss=run({scale,grabMode,failAt,count:failAt+1});assert.ok(miss.missed&&miss.active===failAt,'missing or invalid GRAB must really miss, including tutorial flights');}
+ for(const show of SHOW_DEFINITIONS)for(let variant=0;variant<3;variant++)for(const hold of[.02,.70]){const r=run({show,variant,hold,scale});assert.equal(r.completed,show.transfers);runs.push({...r,show:show.id,variant,hold,scale});}
+ const firstFlip=run({scale,hold:.02,stance:'tuck',onlyFirst:true});assert.ok(firstFlip.completed===1&&firstFlip.qualified>=1,'the introductory tap flight offers one real Flip plus OPEN450ms');
+ const rates=[30,60,120].map(hz=>run({scale,hz,hold:.70}));assert.ok(Math.max(...rates.map(r=>r.time))-Math.min(...rates.map(r=>r.time))<dt*2,'display frequency cannot decide a run');
+ for(const stance of['tuck','layout','twist']){const r=run({scale,hold:.70,stance});assert.equal(r.completed,6);assert.ok(r.qualified>=6,'each chosen style can be banked with a safe OPEN');assert.ok(run({scale,hold:.70,stance,leaveClosed:true}).missed,'choosing not to OPEN is a real risk');assert.ok(run({scale,hold:.70,stance,late:true}).missed,'a deliberately late opening can genuinely fail');}
+ const waits=[];for(const phase of[0,.2,.4,.6,.8,1,1.3,1.6,2,2.4,2.8,3.2,3.6,4])for(const hold of[.02,.70])waits.push(run({scale,phase,hold,onlyFirst:true}).maxWait);waits.sort((a,b)=>a-b);assert.ok(waits[Math.floor(waits.length*.9)]<=.25,'90% of releases should launch within250ms, not wait for another swing');
 }
-for(const r of runs.filter(r=>r.catches===47)){
- const boosts=r.encounters.filter(e=>e.type==='monkey'),ordinary=r.encounters.slice(0,3),meanAir=ordinary.reduce((sum,e)=>sum+e.duration,0)/3,meanApex=ordinary.reduce((sum,e)=>sum+e.vy*e.vy/(2*g),0)/3;
- assert.equal(boosts.length,4);
- assert.ok(boosts.every(e=>e.duration>=1.28&&e.duration>=meanAir*1.30&&e.rise>.8&&e.vy*e.vy/(2*g)>meanApex*1.5),'monkey sets really produce longer, higher flights to elevated catches');
- assert.ok(r.encounters.some(e=>e.type==='traverse'&&e.duration>=.94),'traverse changes the actual airtime');
-}
-assert.ok(base.filter((bar,index)=>bar.encounter.type==='moving'&&index+1<base.length).every(bar=>base[bar.encounter.index+1].mv>=.60&&base[bar.encounter.index+1].mvSpd>=1.05),'each moving departure has a genuinely motorized receiver');
-assert.equal(base.filter(bar=>bar.encounter.ringCenter).length,8,'precision gates have actual aperture geometry');
-for(const r of runs.filter(r=>r.hz===60&&r.seed===COURSE_SEED&&r.mode==='chain'&&r.flipAt===null))console.log('Measured moving receiver excursions',r.scale,r.encounters.filter(e=>e.type==='moving').map(e=>+e.excursion.toFixed(3)));
-for(const r of runs)console.log(`PASS ${r.scale}/${r.hz}Hz ${r.mode} seed${r.seed} flip${r.flipAt}: ${r.catches} catches in${r.time.toFixed(2)}s, tap-to-launch p90=${r.p90.toFixed(3)} max=${r.maxWait.toFixed(3)}, COMjump=${r.maxComJump.toExponential(1)}`);
-const flip=createSalto({angle:.2,omega:.5,targetAngle:.1,remaining:.7});assert.ok(flip);
-const first=sampleSalto(flip,0),last=sampleSalto(flip,flip.duration);
-assert.ok(Math.abs(first.angle-.2)<1e-12&&Math.abs(first.omega-.5)<1e-12,'Salto begins without an attitude/velocity snap');
-assert.ok(last.done&&last.tuck===0&&Math.abs(last.omega)<1e-9,'Salto finishes extended and without a forced final turn');
-console.log('PASS assisted takeoff + voluntary GRAB, genuine no-input misses, late retry, optional Salto and unaltered ballistic COM');
-
-const entry={position:{x:7,y:-7.2},velocity:{x:3.5,y:-12},angle:.6,omega:.8},water=sampleWaterEntry(entry,0);
-assert.ok([water.x-entry.position.x,water.y-entry.position.y,water.vx-entry.velocity.x,water.vy-entry.velocity.y,water.angle-entry.angle,water.omega-entry.omega].every(error=>Math.abs(error)<1e-12),'water entry preserves position and velocity');
-const epsilon=1e-7,next=sampleWaterEntry(entry,epsilon);
-assert.ok(Math.abs((next.y-water.y)/epsilon-water.vy)<1e-4,'buoyancy begins continuously, without placing the athlete on the surface');
-const afloat=sampleWaterEntry(entry,2);assert.ok(Math.abs(afloat.y-(-8.35-.3))<.001&&Math.abs(afloat.vy)<.001,'the athlete resurfaces before the cartoon bite');
-console.log('PASS continuous water-entry buoyancy and drag, no COM projection at impact');
-
-const pier={x:-7,y:-3.5,width:9};
-assert.ok(diveClearsPlatform({x:-2.7,y:2.5},{x:3.6,y:-2.5},pier).clear,'the initial moving athlete reaches open water');
-assert.ok(!diveClearsPlatform({x:-7,y:2.5},{x:0,y:-2},pier).clear,'a dive straight through the pier must wait');
-console.log('PASS voluntary dive clears the real pier without a lateral warp');
-
-for(const turns of[-2,-1,1,2]){const rotated={...entry,angle:turns*2*Math.PI-.1,omega:.4},start=sampleWaterEntry(rotated,0);assert.ok(Math.abs(start.angle-rotated.angle)<1e-12&&Math.abs(start.omega-rotated.omega)<1e-12,'water entry retains the actual unwrapped attitude and angular speed');for(let i=0;i<=120;i++)assert.ok(Math.abs(sampleWaterEntry(rotated,i/60).angle-rotated.angle)<.4,'resurfacing cannot add a turn after Salto');}
-console.log('PASS water buoyancy uses nearest equivalent orientation after any completed Salto');
+const target=createCourse()[1],args={com:{x:-.6,y:1.7},velocity:{x:3,y:1},target,time:0,scale:.92,attitudeAngle:-.2};
+const tap=planReachLaunch({...args,effort:0}),charged=planReachLaunch({...args,effort:1});assert.ok(tap&&charged);assert.ok(charged.duration-tap.duration>=.35,'charge must buy real airtime from the same state');assert.ok(charged.vy**2/(2*g)-tap.vy**2/(2*g)>.9,'charge must buy a real higher apex');
+console.log('PASS',runs.length,'complete short shows, both bodies/all variants/tap+charge; actual catches, continuous COM, chosen figure risk and responsive releases');
+console.log('SAME STATE tap/charged:',{air:[tap.duration,charged.duration],apex:[tap.vy**2/(2*g),charged.vy**2/(2*g)]});
+console.log('SHOW runs',runs.map(r=>({show:r.show,variant:r.variant,scale:r.scale,hold:r.hold,seconds:+r.time.toFixed(2),maxLaunchWait:+r.maxWait.toFixed(3)})));

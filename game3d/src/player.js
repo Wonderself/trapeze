@@ -14,6 +14,8 @@ export const COM_Y = 0.55;
 export const SCAPULA_MAX = 0.035;
 
 const sphere = new THREE.SphereGeometry(1, 20, 14);
+const LOCAL_X=new THREE.Vector3(1,0,0),LOCAL_Y=new THREE.Vector3(0,1,0),LOCAL_Z=new THREE.Vector3(0,0,1);
+const angle=(value)=>Number.isFinite(value)?value:0;
 
 // Static details are merged by material within each animated part. A face can
 // have eyebrows, eyes and a smile without making each detail a separate draw.
@@ -186,7 +188,13 @@ export function createHero(char) {
   for (const side of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
     const thighGeometry=createLimbGeometry('thigh',.46);
-    mesh(hip,thighGeometry,darkSuit,0,0,0);
+    // Claire's coral short already covers this upper leg. Keeping a second
+    // full leg shell underneath let its wider thigh penetrate the short.
+    // End the hidden underlay 11 mm above the hem; the visible leg, its joints
+    // and mass markers stay unchanged, including during three-axis hip poses.
+    const visibleThigh=claire?createGarmentPanelGeometry(thighGeometry,(x,y,z)=>-.168-y,0):thighGeometry;
+    if(claire)thighGeometry.dispose();
+    mesh(hip,visibleThigh,darkSuit,0,0,0);
     curve(hip,[[side*.075,-.03,.045],[side*.091,-.15,.041],[side*.071,-.32,.033],[side*.053,-.43,.027]],panelSuit,.0022,20);
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
     fleshSegment(knee, darkSuit, 'calf', 0.42);
@@ -215,6 +223,12 @@ export function createHero(char) {
     hips: legs, knees, ankles, shorts,shoeMeshes, size, upperArm: UPPER_ARM, forearm: FOREARM };
   Object.assign(g.userData, { legs, arms, hands, char, skeleton, gripSpan: .34 * size,
     portraitFocus: [0, 1.16, .02], portraitHead: [0, HEAD_Y, .02], portraitScale: 1 });
+  body.name='Body';pelvis.name='Hips';torsoPivot.name='Chest';headPivot.name='Head';
+  for(let i=0;i<2;i++){
+    const side=i?'Right':'Left';
+    arms[i].name=`${side}UpperArm`;elbows[i].name=`${side}ForeArm`;wrists[i].name=`${side}Hand`;
+    legs[i].name=`${side}Thigh`;knees[i].name=`${side}Shin`;ankles[i].name=`${side}Foot`;
+  }
   poseHero(g, 0, 'idle', 0);
   return g;
 }
@@ -223,7 +237,7 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // Analytic two-bone arm IK. Targets live in the stable hero root, so a leaning
 // torso and catch absorption cannot detach either palm from a horizontal bar.
-function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false) {
+function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false, elbowHint = null) {
   const rig = hero.userData.skeleton;
   const shoulder = rig.shoulders[side], elbow = rig.elbows[side];
   shoulder.quaternion.identity(); elbow.quaternion.identity();
@@ -249,17 +263,26 @@ function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false) {
   const d = Math.min(distance, a + b - 0.00001);
   const along = Math.max(0, Math.min(a, (d * d + a * a - b * b) / (2 * d)));
   const height = Math.sqrt(Math.max(0, a * a - along * along));
-  const preferred = new THREE.Vector3(side ? 0.38 : -0.38, 0, 0.90 + bend);
-  preferred.transformDirection(hero.matrixWorld);
+  const preferred=elbowHint
+    ?rig.body.localToWorld(new THREE.Vector3(...elbowHint)).sub(origin)
+    :new THREE.Vector3(side ? 0.38 : -0.38, 0, 0.90 + bend).transformDirection(rig.torso.matrixWorld);
   preferred.addScaledVector(direction, -preferred.dot(direction)).normalize();
-  if (preferred.lengthSq() < 0.01) preferred.set(0, 0, 1);
+  if (preferred.lengthSq() < 0.01) {
+    preferred.copy(LOCAL_X).transformDirection(rig.torso.matrixWorld);
+    if(Math.abs(preferred.dot(direction))>.85)preferred.copy(LOCAL_Y).transformDirection(rig.torso.matrixWorld);
+    preferred.addScaledVector(direction,-preferred.dot(direction)).normalize();
+  }
   const elbowPoint = origin.clone().addScaledVector(direction, along).addScaledVector(preferred, height);
-  const upperWorld = new THREE.Quaternion().setFromUnitVectors(Y_AXIS, elbowPoint.clone().sub(origin).normalize());
+  // One transported hinge plane supplies both bone frames. Choosing each
+  // quaternion independently from world-up loses arm roll during a 3D twist.
+  const hinge=new THREE.Vector3().crossVectors(direction,preferred).normalize();
+  const boneFrame=y=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(hinge,y,new THREE.Vector3().crossVectors(hinge,y).normalize()));
+  const upperWorld=boneFrame(elbowPoint.clone().sub(origin).normalize());
   const parentWorld = shoulder.parent.getWorldQuaternion(new THREE.Quaternion());
   shoulder.quaternion.copy(parentWorld.invert().multiply(upperWorld));
   hero.updateMatrixWorld(true);
   const actualElbow = elbow.getWorldPosition(new THREE.Vector3());
-  const foreWorld = new THREE.Quaternion().setFromUnitVectors(Y_AXIS, targetWorld.clone().sub(actualElbow).normalize());
+  const foreWorld=boneFrame(targetWorld.clone().sub(actualElbow).normalize());
   elbow.quaternion.copy(shoulder.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(foreWorld));
   hero.updateMatrixWorld(true);
   // A relaxed hand follows the forearm; the target itself is the palm centre.
@@ -268,24 +291,30 @@ function solveArm(hero, side, targetWorld, bend = 0, allowScapula = false) {
 
 // Segment fractions follow standard whole-body anthropometry. These measure
 // the posed anatomical links in world space, not the name of a render root.
-function massSegments(hero) {
+function massSegments(hero,axisDetails=false) {
   const r = hero.userData.skeleton, parts = [], scale2 = r.size * r.size;
   hero.updateMatrixWorld(true);
-  const point = (joint, local, weight, intrinsic = 0) => parts.push({ center: joint.localToWorld(new THREE.Vector3(...local)), weight, intrinsic: intrinsic * scale2 });
-  const span = (a, b, weight) => {
-    const from = a.getWorldPosition(new THREE.Vector3()), to = b.getWorldPosition(new THREE.Vector3());
-    parts.push({ center: from.clone().add(to).multiplyScalar(.5), weight, intrinsic: ((to.x-from.x)**2+(to.y-from.y)**2)/12 });
+  const point = (joint, local, weight, intrinsic = 0,radii=null) => {
+    const part={center:joint.localToWorld(new THREE.Vector3(...local)),weight,intrinsic:intrinsic*scale2};
+    if(axisDetails){part.orientation=joint.getWorldQuaternion(new THREE.Quaternion());part.radii=radii;}
+    parts.push(part);
   };
-  point(r.head, [0, .11, 0], .081, (.115**2+.162**2)/5);
-  point(r.torso, [0, .25, 0], .330, (.22**2+.28**2)/5);
-  point(r.pelvis, [0, .025, 0], .167, (.18**2+.13**2)/5);
+  const span = (a, b, weight,radius) => {
+    const from = a.getWorldPosition(new THREE.Vector3()), to = b.getWorldPosition(new THREE.Vector3());
+    const part={center:from.clone().add(to).multiplyScalar(.5),weight,intrinsic:((to.x-from.x)**2+(to.y-from.y)**2)/12};
+    if(axisDetails){part.link=to.sub(from);part.radius=radius*r.size;}
+    parts.push(part);
+  };
+  point(r.head, [0, .11, 0], .081, (.115**2+.162**2)/5,[.115,.162,.105]);
+  point(r.torso, [0, .25, 0], .330, (.22**2+.28**2)/5,[.22,.28,.14]);
+  point(r.pelvis, [0, .025, 0], .167, (.18**2+.13**2)/5,[.18,.13,.12]);
   for (let i = 0; i < 2; i++) {
-    span(r.shoulders[i], r.elbows[i], .028);
-    span(r.elbows[i], r.wrists[i], .016);
-    point(r.wrists[i], [0, .012, .008], .006, (.045**2+.060**2)/5);
-    span(r.hips[i], r.knees[i], .100);
-    span(r.knees[i], r.ankles[i], .0465);
-    point(r.ankles[i], [0, -.10, .045], .0145, (.10**2+.04**2)/5);
+    span(r.shoulders[i], r.elbows[i], .028,.060);
+    span(r.elbows[i], r.wrists[i], .016,.045);
+    point(r.wrists[i], [0, .012, .008], .006, (.045**2+.060**2)/5,[.045,.060,.022]);
+    span(r.hips[i], r.knees[i], .100,.090);
+    span(r.knees[i], r.ankles[i], .0465,.060);
+    point(r.ankles[i], [0, -.10, .045], .0145, (.10**2+.04**2)/5,[.050,.040,.100]);
   }
   return parts;
 }
@@ -300,6 +329,28 @@ export function getInertia(hero) {
   const parts = massSegments(hero), center = new THREE.Vector3();
   for (const part of parts) center.addScaledVector(part.center, part.weight);
   return parts.reduce((total, part) => total + part.weight * ((part.center.x-center.x)**2+(part.center.y-center.y)**2+part.intrinsic), 0);
+}
+
+// Unit-mass inertia about an arbitrary WORLD axis through the posed COM.
+// Rod/cylinder limb inertias and rotated ellipsoid principal inertias are
+// included. The old getInertia() keeps its calibrated world-Z approximation.
+export function getInertiaAboutAxis(hero,axisWorld) {
+  const axis=axisWorld?.isVector3?axisWorld.clone():Array.isArray(axisWorld)?new THREE.Vector3(...axisWorld):new THREE.Vector3(axisWorld?.x??0,axisWorld?.y??0,axisWorld?.z??0);
+  if(!axis.toArray().every(Number.isFinite)||axis.lengthSq()<1e-12)throw new RangeError('Inertia axis must be a finite non-zero world vector.');
+  axis.normalize();const parts=massSegments(hero,true),center=new THREE.Vector3();
+  for(const part of parts)center.addScaledVector(part.center,part.weight);
+  return parts.reduce((sum,part)=>{
+    let intrinsic=0;
+    if(part.link){
+      const length2=part.link.lengthSq(),projection=part.link.dot(axis),cos2=length2>1e-12?projection*projection/length2:0;
+      intrinsic=Math.max(0,length2-projection*projection)/12+part.radius**2*(.25+.25*cos2);
+    }else{
+      const local=axis.clone().applyQuaternion(part.orientation.clone().invert()),[x,y,z]=part.radii.map(value=>value*hero.userData.skeleton.size);
+      intrinsic=(local.x**2*(y*y+z*z)+local.y**2*(x*x+z*z)+local.z**2*(x*x+y*y))/5;
+    }
+    const offset=part.center.clone().sub(center),parallel=offset.dot(axis);
+    return sum+part.weight*(Math.max(0,offset.lengthSq()-parallel*parallel)+intrinsic);
+  },0);
 }
 function translateBodyWorld(hero, delta) {
   const origin = hero.getWorldPosition(new THREE.Vector3());
@@ -327,20 +378,23 @@ export function poseHero(hero, t, state, spin, context = {}) {
   const pose = sampleMotion({ ...context, character: hero.userData.char, t, state, spin, incomingPitch: rig.incomingPitch });
   const { body, pelvis, torso, head, size } = rig;
   body.position.set(0, GRIP_Y * (1 - size), 0);
-  body.rotation.set(-pose.pitch + pose.spin, pose.yaw, 0);
+  body.quaternion.setFromAxisAngle(LOCAL_X,-pose.pitch+pose.spin).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Y,angle(pose.twist)+pose.yaw));
   pelvis.position.set(0, 0.20 + pose.lift, pose.hipShift);
-  pelvis.rotation.set(0, 0, 0);
-  torso.rotation.set(-pose.spine, 0, 0);
+  pelvis.quaternion.setFromAxisAngle(LOCAL_Y,angle(pose.pelvisTwist));
+  torso.quaternion.setFromAxisAngle(LOCAL_X,-pose.spine).multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Y,angle(pose.spineTwist)));
   head.rotation.set(-pose.headPitch, pose.headYaw, 0);
   rig.torsoArt.scale.set(1 + (pose.breath || 0) * .4, 1, 1 + (pose.breath || 0));
   const releaseCarry=state==='fly'?Math.exp(-Math.max(0,context.flightT||0)/.10):0;
   rig.scapularOffsets=[0,1].map(i=>new THREE.Vector3(...(context.releasePose?.scapularOffsets?.[i]||[0,0,0])).multiplyScalar(releaseCarry).clampLength(0,SCAPULA_MAX));
   rig.shoulders.forEach((shoulder,i)=>shoulder.position.set((i?1:-1)*.25,.54+(pose.shoulderLift||0),0).add(rig.scapularOffsets[i]));
   for (let i = 0; i < 2; i++) {
-    rig.hips[i].rotation.set(-pose.thighs[i], 0, 0);
+    const side=i?1:-1;
+    rig.hips[i].quaternion.setFromAxisAngle(LOCAL_X,-pose.thighs[i])
+      .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Z,side*angle(pose.hipAbduction?.[i])))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(LOCAL_Y,side*angle(pose.hipTurnout?.[i])));
     rig.knees[i].rotation.set(-pose.knees[i], 0, 0);
     rig.ankles[i].rotation.set(-pose.ankles[i], 0, 0);
-    if(rig.shorts[i])poseShortsGeometry(rig.shorts[i].geometry,rig.hips[i].rotation.x);
+    if(rig.shorts[i])poseShortsGeometry(rig.shorts[i].geometry,rig.hips[i].quaternion);
   }
   hero.updateMatrixWorld(true);
   const worldGrips = suppliedGrips(hero, context);
@@ -360,8 +414,8 @@ export function poseHero(hero, t, state, spin, context = {}) {
       if(iteration>0&&correction.length()<5e-8)break;
       translateBodyWorld(hero, correction);
       targets = updateTargets();
-      solveArm(hero, 0, targets[0], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50);
-      solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50);
+      solveArm(hero, 0, targets[0], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50,pose.elbowHints?.[0]);
+      solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0), !!worldGrips&&pose.anchor>.50,pose.elbowHints?.[1]);
     }
     rig.comTarget = desiredCOM; rig.comError = getCOM(hero).distanceTo(desiredCOM);
   } else {
@@ -383,8 +437,8 @@ export function poseHero(hero, t, state, spin, context = {}) {
         body.position.y += .025 * size; hero.updateMatrixWorld(true);
       }
     }
-    solveArm(hero, 0, targets[0], pose.tuck + (pose.elbowBias || 0));
-    solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0));
+    solveArm(hero, 0, targets[0], pose.tuck + (pose.elbowBias || 0),false,pose.elbowHints?.[0]);
+    solveArm(hero, 1, targets[1], pose.tuck + (pose.elbowBias || 0),false,pose.elbowHints?.[1]);
     rig.comError = 0;
   }
   poseCharacterDetails(hero,t,state,pose,context,gripTargets());
@@ -405,5 +459,8 @@ export function poseHero(hero, t, state, spin, context = {}) {
     com: getCOM(hero).toArray(), comError: rig.comError, scapularOffsets: rig.scapularOffsets.map(v=>v.toArray()), scapularLimit:SCAPULA_MAX,
     handErrors, gripReachable:handErrors.every(error=>error<1e-5),
     kneeAngles: [...pose.knees], elbowAngles: rig.elbows.map(elbow => elbow.quaternion.angleTo(new THREE.Quaternion())),
+    twist:angle(pose.twist),bodyQuaternion:body.quaternion.toArray(),bodyWorldQuaternion:body.getWorldQuaternion(new THREE.Quaternion()).toArray(),
+    pelvisWorldQuaternion:pelvis.getWorldQuaternion(new THREE.Quaternion()).toArray(),torsoWorldQuaternion:torso.getWorldQuaternion(new THREE.Quaternion()).toArray(),
+    hipQuaternions:rig.hips.map(hip=>hip.quaternion.toArray()),hipAbduction:pose.hipAbduction?[...pose.hipAbduction]:[0,0],hipTurnout:pose.hipTurnout?[...pose.hipTurnout]:[0,0],
   };
 }

@@ -72,6 +72,13 @@ try{
   const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
   assert(actual.ok&&actual.hash===expected,`offline reload lost character detail ${asset}`);
  }
+ const audioPaths=JSON.parse(await readFile(path.join(source,'precache-assets.json'),'utf8')).assets.filter(asset=>asset.startsWith('./audio/foley/')&&asset.endsWith('.wav'));
+ assert.equal(audioPaths.length,6,'offline manifest must contain all six local Foley samples');
+ for(const asset of audioPaths){
+  const expected=createHash('sha256').update(await readFile(path.join(source,asset))).digest('hex');
+  const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
+  assert(actual.ok&&actual.hash===expected,`offline reload lost Foley sample ${asset}`);
+ }
 
  await context.setOffline(false);
  const finalCaches=await page.evaluate(()=>caches.keys());
@@ -112,5 +119,5 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',offlineFoleySamples:audioPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

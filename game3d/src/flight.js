@@ -101,7 +101,7 @@ export function reachEnvelope(barPoint, com, velocity, skill = 0, scale = 1) {
   const dx = com.x - barPoint.x, dy = com.y - barPoint.y, radius = Math.hypot(dx, dy);
   const angle = Math.atan2(dx, -dy), rate = radius ? ((velocity.x - barPoint.vx) * dx + (velocity.y - barPoint.vy) * dy) / radius : Infinity;
   const minimum = (skill < 4 ? BODY_REST_LENGTH - .04 : BODY_REACH_MIN) * scale;
-  return { radius, angle, radialSpeed: rate, reachable: radius >= minimum - 1e-7 && radius <= BODY_REACH_MAX * scale + 1e-7 && dy < -0.72 && Math.abs(angle) < 0.72 && rate > -1.1 && rate < 6.0 };
+  return { radius, angle, radialSpeed: rate, reachable: radius >= minimum - 1e-7 && radius <= BODY_REACH_MAX * scale + 1e-7 && dy < -0.72 && Math.abs(angle) < 0.72 && rate > -1.1 && rate < 12.5 };
 }
 
 export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=false) {
@@ -114,15 +114,13 @@ export function gripAlignmentAllowed(radius,alignment,skill=0,scale=1,forecast=f
 // Accessible jump assist acts only at takeoff, against the supporting bar.
 // A finite impulse selects a genuine ballistic arc. It never homes or moves a
 // receiving bar/COM into place; the visible loading phase precedes this set.
-export function launchProfile(encounter = null) {
- const type = encounter?.type || 'swing';
- return type === 'monkey' ? {type,minAir:1.28,maxAir:1.65,preferredAir:1.44,maxImpulse:10.5,maxSideImpulse:6.4,maxVy:11.5,minGrip:.72,loadTime:.22}
-  : type === 'precision' ? {type,minAir:.90,maxAir:1.35,preferredAir:1.02,maxImpulse:6.2,maxSideImpulse:5.3,maxVy:8.5,minGrip:.54,loadTime:.14}
-  : type === 'traverse' ? {type,minAir:.94,maxAir:1.42,preferredAir:1.08,maxImpulse:6.3,maxSideImpulse:5.4,maxVy:8.7,minGrip:.56,loadTime:.14}
-  : {type,minAir:.82,maxAir:1.3,preferredAir:.96,maxImpulse:5.8,maxSideImpulse:5.2,maxVy:8,minGrip:.52,loadTime:.14};
+export function launchProfile(encounter=null,effort=0){
+ const type=encounter?.type||'swing',power=bounded(effort,0,1),monkey=type==='monkey';
+ const minAir=monkey?1.90+.20*power:1.20+.40*power;
+ return {type,minAir,maxAir:minAir+.18,preferredAir:minAir+.025,maxImpulse:monkey?17:14,maxSideImpulse:monkey?14:12,maxVy:monkey?15:13,minGrip:monkey?.28:.20,loadTime:.025,effort:power};
 }
-export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0,encounter=null}) {
- const profile=launchProfile(encounter),forecast={...target};let best=null;
+export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=0,gravity=REAL_GRAVITY,scale=1,attitudeAngle=0,encounter=null,effort=0}) {
+ const profile=launchProfile(encounter,effort),forecast={...target};let best=null;
  for(let n=1;n<=Math.ceil(profile.maxAir/PHYSICS_DT);n++){
   stepFreeBar(forecast,PHYSICS_DT,time+(n-1)*PHYSICS_DT,gravity);const t=n*PHYSICS_DT;if(t<profile.minAir)continue;
   const bar=freeBarPoint(forecast,time+t);
@@ -130,13 +128,13 @@ export function planReachLaunch({com,velocity,target,time,charge=1,skill=0,wind=
    const r=BODY_REST_LENGTH*scale,p={x:bar.x+r*Math.sin(angle),y:bar.y-r*Math.cos(angle)};
    const vx=(p.x-com.x-.5*wind*t*t)/t,vy=(p.y-com.y+.5*gravity*t*t)/t;
    const impulseVector={x:vx-velocity.x,y:vy-velocity.y},impulse=Math.hypot(impulseVector.x,impulseVector.y);
-   if(impulse>profile.maxImpulse||Math.abs(impulseVector.x)>profile.maxSideImpulse||impulseVector.y<-.5||vx<.8||vx>9||vy<1.2||vy>profile.maxVy)continue;
+   if(impulse>profile.maxImpulse||Math.abs(impulseVector.x)>profile.maxSideImpulse||impulseVector.y<-3||vx<.2||vx>10||vy<1.2||vy>profile.maxVy)continue;
    const v={x:vx+wind*t,y:vy-gravity*t},reach=reachEnvelope(bar,p,v,skill,scale);if(!reach.reachable)continue;
-   const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>1.8)continue;
+   const angularVelocity=Math.atan2(Math.sin(angle-attitudeAngle),Math.cos(angle-attitudeAngle))/t;if(Math.abs(angularVelocity)>3)continue;
    const ring=encounter?.ringCenter,planeTime=ring?(Math.abs(wind)<1e-8?(ring.x-com.x)/vx:(Math.sqrt(Math.max(0,vx*vx+2*wind*(ring.x-com.x)))-vx)/wind):0;
    const ringError=ring&&planeTime>0&&planeTime<t?Math.abs(com.y+vy*planeTime-.5*gravity*planeTime*planeTime-ring.y):0;
    const cost=impulse*.25+Math.abs(t-profile.preferredAir)*2+Math.abs(reach.radialSpeed)*.15+Math.abs(angle)*.12+ringError*.8;
-   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,ringPredictedError:ringError,encounter:profile.type,launchPower:profile.type==='monkey'?1:0,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
+   if(!best||cost<best.cost)best={duration:t,vx,vy,impulse,impulseVector,angularVelocity,cost,reach,target:bar,ringPredictedError:ringError,encounter:profile.type,launchPower:profile.type==='monkey'?1:profile.effort,launchMode:profile.type==='monkey'?'monkey':profile.effort>.5?'charged':'tap',effort:profile.effort,quality:Math.abs(reach.radialSpeed)<3.5?'perfect':'good'};
   }
  }return best;
 }
@@ -157,6 +155,16 @@ export function bodyInertia(tuck = 0, scale = 1) {
   return (h00*BODY_INERTIA[index]+h10*tangent(index)+h01*BODY_INERTIA[index+1]+h11*tangent(index+1))*scale*scale;
 }
 
+// Measured native forms. The aerial motors are powered game assists, but their
+// momentum passed into physical capture uses each shape's actual pitch inertia.
+export function figureInertia(figure,scale=1){
+ const opening=bounded(figure?.opening??1,0,1),q=bounded(figure?.fold||0,0,1),type=figure?.type;
+ const values=[.3326656118,.2842938051,.2396667845,.1907317739,.1373120409];
+ const index=Math.min(3,Math.floor(q*4)),t=q*4-index;
+ const folded=type==='tuck'?values[index]+(values[index+1]-values[index])*t:type==='layout'?.2670252531:type==='twist'?.3023882250:.35363352;
+ return (folded*(1-opening)+.35363352*opening)*scale*scale;
+}
+
 // Athlete-controlled posture preparation. The reaction torque acts on the
 // suspension before release; airborne angular momentum needs no correction.
 export function swingSetTorque(bar, body, attitude, momentum, inertia, holding, figureCharge = 0) {
@@ -174,7 +182,7 @@ export function swingSetTorque(bar, body, attitude, momentum, inertia, holding, 
 export function attachedAngleLimit(body, scale = 1) {
   const r = body.length / scale, shoulder = .5302, armAndScapula = .845;
   const cosine = (r*r + shoulder*shoulder - armAndScapula*armAndScapula) / (2*r*shoulder);
-  return Math.max(.08, Math.acos(bounded(cosine,-1,1))-.10);
+  return Math.max(.08, Math.acos(bounded(cosine,-1,1))-.115);
 }
 export function stepAttached(bar, body, dt, time, { attitude, momentum, drive = 0, holding = false, scale = 1, tuck = 0 }) {
   const inertia = bodyInertia(tuck, scale), oldInertia = body.previousInertia || body.inertia || inertia;
@@ -236,8 +244,9 @@ export function diveClearsPlatform(position,velocity,platform){
 export function sampleWaterEntry(entry,age,seaY=-8.35){
  const t=Math.max(0,age),target=seaY-.30,a=entry.position.y-target,b=entry.velocity.y+7*a,e=Math.exp(-7*t);
  const angleTarget=entry.angle+wrapAngle(.20-entry.angle),aa=entry.angle-angleTarget,ab=entry.omega+6*aa,ae=Math.exp(-6*t);
+ const twist0=entry.twist||0,twistTarget=twist0+wrapAngle(-twist0),ta=twist0-twistTarget,tb=(entry.twistRate||0)+6*ta;
  return {x:entry.position.x+entry.velocity.x*(1-Math.exp(-4*t))/4,y:target+(a+b*t)*e,vx:entry.velocity.x*Math.exp(-4*t),vy:(b-7*(a+b*t))*e,
-  angle:angleTarget+(aa+ab*t)*ae,omega:(ab-6*(aa+ab*t))*ae};
+  angle:angleTarget+(aa+ab*t)*ae,omega:(ab-6*(aa+ab*t))*ae,twist:twistTarget+(ta+tb*t)*ae,twistRate:(tb-6*(ta+tb*t))*ae};
 }
 
 // An optional arcade maneuver, not a claim of torque-free human dynamics.

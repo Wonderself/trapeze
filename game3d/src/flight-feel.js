@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {describeLaunch,describeFlightPressure,inFlight} from './flight-sensation.js';
 
 const HANDS_Y = 1.92;
 const CAMERA_LIMIT = 0.60;
@@ -6,7 +7,6 @@ const LOOK_LIMIT = 0.55;
 const FOV_LIMIT = 6.0;
 const WIND_COUNT = 12;
 const CHALK_COUNT = 48;
-const airborne = phase => ['launch', 'rise', 'apex', 'reach', 'fly', 'fall'].includes(phase);
 const clamp = THREE.MathUtils.clamp;
 const smooth = (rate, dt) => 1 - Math.exp(-rate * dt);
 
@@ -62,31 +62,34 @@ export function createFlightFeel(stage) {
   const eventPosition = new THREE.Vector3(), eventVelocity = new THREE.Vector3();
   const counters = {releases:0,catches:0,maxFov:0,maxOffset:0,maxLookAhead:0};
   let reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let launchPulse = 0, catchPulse = 0, windTravel = 0, windOpacity = 0, phase = 'idle', lastSpeed = 0;
+  let launchAge = Infinity, catchAge = Infinity, catchPulse = 0, catchFov = 0, windTravel = 0, windOpacity = 0, phase = 'idle', lastSpeed = 0;
+  let launchProfile=describeLaunch(),pressure=describeFlightPressure(),lastImpact=0;
   const response = {
     cameraOffset:new THREE.Vector3(), lookAhead:new THREE.Vector3(), fovKick:0, bank:0,
     release, catch:receiveCatch, update,
     setReducedMotion(value){reduced=!!value;if(reduced)resetMotion();},
+    haptic(kind){return reduced?0:kind==='catch'?Math.round(clamp(lastImpact*1.1,7,19)):launchProfile.mode==='monkey'?[9,18,12]:launchProfile.mode==='high'?[7,16,10]:9;},
     debug(){return {...counters,phase,reducedMotion:reduced,speed:lastSpeed,
       cameraOffset:response.cameraOffset.toArray(),lookAhead:response.lookAhead.toArray(),
       fovKick:response.fovKick,bank:response.bank,windVisible:wind.visible,
-      windOpacity:windMaterial.opacity,liveChalk:motes.filter(m=>m.life>0).length};},
+      windOpacity:windMaterial.opacity,liveChalk:motes.filter(m=>m.life>0).length,
+      launchMode:launchProfile.mode,launchEffort:launchProfile.effort,launchAge,catchAge,pressure:{...pressure}};},
     dispose(){stage.scene.remove(group);windGeometry.dispose();windMaterial.dispose();chalkGeometry.dispose();chalkMaterial.dispose();},
   };
 
   function resetMotion(){
     springPosition.set(0,0,0);springVelocity.set(0,0,0);
     response.cameraOffset.set(0,0,0);response.lookAhead.set(0,0,0);
-    response.fovKick=0;response.bank=0;launchPulse=catchPulse=windOpacity=0;
+    response.fovKick=0;response.bank=0;catchPulse=catchFov=windOpacity=0;launchAge=catchAge=Infinity;
     wind.visible=false;windMaterial.opacity=0;
     for(const mote of motes)mote.life=0;
     chalk.visible=false;
   }
-  function puff(position,velocity,count,impact){
+  function puff(position,velocity,count,impact,isGrip=false){
     if(reduced)return;
     for(let i=0;i<count;i++){
       const mote=motes[cursor++%CHALK_COUNT];
-      mote.position.copy(position);mote.position.y+=HANDS_Y;
+      mote.position.copy(position);if(!isGrip)mote.position.y+=HANDS_Y;
       mote.position.x+=(random()-.5)*.15;mote.position.z+=(random()-.5)*.5;
       mote.velocity.copy(velocity).multiplyScalar(.16);
       mote.velocity.x+=(random()-.5)*(impact?1.3:.85);
@@ -96,28 +99,31 @@ export function createFlightFeel(stage) {
     }
     chalk.visible=true;
   }
-  function release({velocity,quality='good',position}={}){
+  function release({velocity,quality='good',position,gripPosition,launchMode,effort,boost,impulse}={}){
     counters.releases++;
     readVector(velocity??lastVelocity,eventVelocity);readVector(position??lastPosition,eventPosition);
+    launchProfile=describeLaunch({velocity:eventVelocity,quality,launchMode,effort,boost,impulse});
+    launchAge=0;catchAge=Infinity;catchPulse=0;
     if(reduced)return;
-    const strength=quality==='fumble'?.72:quality==='perfect'?1.05:1;
-    springVelocity.x-=clamp(eventVelocity.x*1.7,-10.0,10.0)*strength;
-    springVelocity.y-=clamp(eventVelocity.y*1.3,-6.8,6.8)*strength;
-    springVelocity.z+=5.8*strength;
-    launchPulse=1;
-    puff(eventPosition,eventVelocity,12,false);
+    springVelocity.x-=clamp(eventVelocity.x*1.7,-10.0,10.0)*launchProfile.lag;
+    springVelocity.y-=clamp(eventVelocity.y*1.3,-6.8,6.8)*launchProfile.liftLag;
+    springVelocity.z+=5.2*launchProfile.power;
+    if(gripPosition)readVector(gripPosition,eventPosition);
+    puff(eventPosition,eventVelocity,12,false,!!gripPosition);
   }
-  function receiveCatch({impact,position}={}){
+  function receiveCatch({impact,position,gripPosition,quality}={}){
     counters.catches++;
     if(reduced)return;
     // Impact is the incoming velocity change in world units per second.
     const amount=clamp(Number(impact)||lastSpeed||5,1,14);
+    lastImpact=amount;catchAge=0;catchFov=response.fovKick;launchAge=Infinity;
     readVector(position??lastPosition,eventPosition);
     springVelocity.y-=clamp(amount*.26,.8,2.9);
     springVelocity.x+=clamp(lastVelocity.x*.12,-.85,.85);
     springVelocity.z-=.65;
     catchPulse=clamp(amount/9,.35,1);
-    puff(eventPosition,lastVelocity,8,true);
+    if(gripPosition)readVector(gripPosition,eventPosition);
+    puff(eventPosition,lastVelocity,quality==='perfect'?10:8,true,!!gripPosition);
   }
   function stepSpring(dt){
     const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps,frequency=13,damping=2*.76*frequency;
@@ -144,7 +150,7 @@ export function createFlightFeel(stage) {
     chalkGeometry.attributes.position.needsUpdate=true;chalkGeometry.attributes.aAlpha.needsUpdate=true;
   }
   function updateWind(dt,isAir){
-    const goal=!reduced&&isAir?clamp((lastSpeed-2.5)/7.5,0,1)*.23:0;
+    const goal=!reduced&&isAir?clamp(pressure.wind,0,1)*.26*(1-pressure.apex*.22):0;
     windOpacity+=(goal-windOpacity)*smooth(goal>windOpacity?9:5,dt);
     wind.visible=windOpacity>.003;windMaterial.opacity=windOpacity;
     if(!wind.visible)return;
@@ -168,22 +174,28 @@ export function createFlightFeel(stage) {
   }
   function update(dt,context={}){
     dt=clamp(Number(dt)||0,0,.05);
+    if(dt===0)return response;
     if(typeof context.reducedMotion==='boolean')reduced=context.reducedMotion;
     phase=context.phase||'idle';
     readVector(context.position??lastPosition,lastPosition);readVector(context.velocity??lastVelocity,lastVelocity);
     lastSpeed=Number.isFinite(context.speed)?Math.max(0,context.speed):lastVelocity.length();
+    pressure=describeFlightPressure({...context,velocity:lastVelocity,speed:lastSpeed});
     if(reduced||['idle','menu','over'].includes(phase)){resetMotion();return response;}
     if(phase==='paused'){wind.visible=false;chalk.visible=false;return response;}
-    const isAir=airborne(phase);
-    launchPulse*=Math.exp(-2.5*dt);catchPulse*=Math.exp(-6.5*dt);
+    const isAir=inFlight(phase);launchAge+=dt;catchAge+=dt;
+    catchPulse*=Math.exp(-6.5*dt);
     stepSpring(dt);
     response.cameraOffset.copy(springPosition);
     if(isAir)response.cameraOffset.y-=clamp(lastVelocity.y*.014,-.10,.10);
+    else if(pressure.attached){response.cameraOffset.y-=pressure.effort*.025;response.cameraOffset.z-=pressure.effort*.035;}
     response.cameraOffset.clampLength(0,CAMERA_LIMIT);
     aheadTarget.copy(lastVelocity).multiplyScalar(isAir?.058:phase==='swing'?.016:0).clampLength(0,LOOK_LIMIT);
+    if(isAir)aheadTarget.y+=pressure.apex*.06;
+    aheadTarget.clampLength(0,LOOK_LIMIT);
     response.lookAhead.lerp(aheadTarget,smooth(8,dt));
-    const speedFov=isAir?clamp((lastSpeed-3)/8,0,1)*1.05:0;
-    const targetFov=Math.min(FOV_LIMIT,launchPulse*7.5+catchPulse*.8+speedFov);
+    const departure=(1-Math.exp(-launchAge/0.025))*Math.exp(-launchAge/launchProfile.decay);
+    const speedFov=isAir?clamp((lastSpeed-3)/8,0,1)*.8*(1-pressure.apex*.5):0;
+    const targetFov=Math.min(FOV_LIMIT,(isAir?departure*launchProfile.fov*1.20+speedFov:0)+catchFov*Math.exp(-catchAge/.16));
     response.fovKick+=(targetFov-response.fovKick)*smooth(targetFov>response.fovKick?20:7,dt);
     const bankTarget=isAir?clamp(-lastVelocity.x*.00085-springPosition.x*.004,-.008,.008):0;
     response.bank+=(bankTarget-response.bank)*smooth(7,dt);

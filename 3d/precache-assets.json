@@ -2,6 +2,13 @@
   "version": 1,
   "assets": [
     "./.nojekyll",
+    "./audio/foley/LICENSE.txt",
+    "./audio/foley/bar-tick.wav",
+    "./audio/foley/body-catch.wav",
+    "./audio/foley/cloth-release.wav",
+    "./audio/foley/grip-leather.wav",
+    "./audio/foley/rope-tension-a.wav",
+    "./audio/foley/rope-tension-b.wav",
     "./favicon.svg",
     "./fonts/SOURCES.md",
     "./fonts/display-OFL.txt",

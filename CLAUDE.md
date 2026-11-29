@@ -2,37 +2,45 @@
 
 ## Direction actuelle
 
-La dernière demande du **28 novembre 2026** trouve le jeu trop automatique :
-il faut davantage d'interactions et une vraie possibilité de tomber, modérée
-et contrôlée par le joueur. Le primaire devient **JUMP → WAIT → GRAB → READY**.
-Le départ reste assisté ; toute réception exige une nouvelle pression GRAB dans
-une fenêtre généreuse. Les trois premières prises ont une fenêtre plus large,
-sans réception automatique cachée. Maintenir JUMP, répéter une touche ou un
-click synthétique après pointerdown ne doit pas armer la prise. Un GRAB validé
-ne programme jamais le saut suivant. Un oubli ou un appui nettement mal placé
-peut entraîner la vraie chute, l'eau et les requins ; le premier secours par
-monde reste gratuit. Les bons timings annoncés doivent prendre des deux tailles.
-Tester séparément réussite volontaire, vrais ratés, correction d'un appui précoce,
-maintien, pause et bords de fenêtre ; rapporter honnêtement les taux des grilles
-d'appuis, sans exiger que tout appui aléatoire réussisse.
+La demande du **29 novembre 2026** rejette la boucle précédente et autorise une
+refonte complète. La boucle courante est **maintenir JUMP → relâcher → choisir
+une figure → OPEN → réception**. Un simple tap lance un vol plus court ; une
+charge donne plus de hauteur et de temps. Le départ reste assisté et borné,
+sans attente silencieuse de plusieurs secondes. Le vol ordinaire reste ouvert
+et peut réceptionner sans action supplémentaire : il n'y a plus de QTE GRAB.
 
-La demande précédente du même jour veut un jeu moins plat : rencontres
-variées, singe qui aide réellement à lancer plus haut, mouvements plus naturels,
-oiseaux et détails amusants. Une chute doit aller jusqu'à l'eau, puis montrer
-le personnage en surface et un requin qui le mange, sans sang. Garder un échec
-généreux : la première récupération reste gratuite, les suivantes coûtent une vie.
-L'option secondaire DIVE en pause permet de voir cette scène sans rendre les
-sauts ordinaires plus difficiles. Le contact du singe doit précéder son impulsion ;
-les anneaux sont des bonus facultatifs fondés sur le passage réel du corps.
-Les prises élevées et mobiles doivent être réellement atteignables des deux tailles.
-Les animaux et effets utilisent des pools bornés, avec une revue native sur téléphone.
+Trois commandes composables sont disponibles : **FLIP** (groupé), **LAYOUT**
+(salto tendu), **TWIST** (vrille longitudinale 3D). La posture se maintient tant
+que le joueur ne change pas de figure ou ne demande pas OPEN. OPEN freine et
+réoriente progressivement, sans remettre l'angle à zéro ; trop tard ou absent,
+il peut réellement faire rater. Les figures doivent être distinguables dans
+une vidéo, avec préparation, impulsion, déploiement et absorption articulés.
+Les aides angulaires sont assumées comme aides de jeu, pas comme de la mocap.
 
-La demande précédente du même jour refuse encore les personnages
-« gadget » et un saut trop difficile. La priorité est un appui JUMP intuitif,
-un balancement plus vif et une option SALTO réellement accessible en vol.
-Le jeu entretient l'élan et tamponne la demande jusqu'à un départ atteignable ;
-le joueur n'a plus à relâcher dans une fenêtre de 233 ms. Tester des appuis
-naïfs à des instants variés, sans attendre le signal interne du planner.
+Un seul jeu propose trois spectacles courts : MARINA (6 traversées), AIRSHOW
+(8) et REGATTA (10), trois variantes chacun. Terminer et réussir les deux
+objectifs annexes donne jusqu'à trois étoiles. Les figures et objets restent
+provisoires en vol ; seule une réception réelle les valide. La diversité et les
+enchaînements ont une valeur, répéter mécaniquement la même figure est moins
+rentable. NEXT et REPLAY sont immédiats, sans saisie de nom obligatoire.
+Conserver les anciens records à part ; le nouveau progrès utilise
+`ts3d_show_progress_v1` et les records Daily courts utilisent
+`ts3d_show_daily_v1` par date/spectacle/variante, en préservant `ts3d_daily`. Une chute offre RETRY rapide, avec un premier secours
+gratuit par partie puis un coût en vies. La scène eau/nage/requin reste visible
+si le joueur la regarde. Retry garde le parcours exact de la partie.
+
+La sensation d'envol repose sur la charge visible, l'allongement réel du vol,
+la caméra continue, le rythme sonore et l'impact. La caméra doit donner de la
+présence au corps et montrer le receveur avant la prise ; pas de rotation de
+caméra avec la vrille. Respecter reduced motion et la coupure du son. Les sons
+CC0 locaux et leur provenance sont documentés dans `docs/AUDIO-ASSETS.md`.
+
+Les anneaux sont facultatifs et exigent le passage réel du corps. Le singe
+agit par contact avant une impulsion plus haute. Les prises mobiles, anneaux et
+objectifs doivent être réellement faisables avec les deux personnages. Tester
+par les vraies commandes, y compris maintien, répétition, pause, ratés choisis,
+OPEN précoce/tardif, score provisoire perdu et Retry. Revoir des séquences du
+moteur et les silhouettes ; des métriques vertes ne prouvent pas le plaisir.
 
 Les personnages doivent ressembler à des acrobates adultes contemporains,
 sans cape de super-héros ni jupe conique. Les vrais modèles jouables, avec
@@ -45,11 +53,9 @@ Le saut suit un centre de masse physique explicite. Barre et corps forment une
 suspension couplée. L'aide au départ est une impulsion bornée, avec sa réaction
 sur la barre, pas une attraction vers le receveur. L'envol reste balistique et
 la prise change les vitesses sans repositionner le COM. Mesurer les deux vraies
-paumes avant admission. Le bouton SALTO en vol commande une manœuvre angulaire
-assistée et continue, avec groupé puis extension ; documenter cette aide de jeu
-sans la présenter comme une conservation parfaite du moment angulaire.
-Un appui SALTO trop tardif reste ignoré. Une prise GRAB manquée peut faire tomber.
-Aucun salto imposé au vol normal.
+paumes avant admission. Les figures commandent une manœuvre angulaire
+assistée et continue ; documenter cette aide de jeu sans la présenter comme une
+conservation parfaite du moment angulaire. Aucun salto imposé au vol normal.
 La portée doit rester respectée pendant tout l'attachement, y compris un cycle
 après une figure. Une prise juste au premier contact ne valide pas la suspension ;
 ne pas remplacer la contrainte par un gainage visuel qui expire après un délai.
@@ -78,7 +84,7 @@ réglages secondaires restent accessibles uniquement sur demande.
 
 - Source du jeu : `game3d/src/` et `game3d/index.html`. Interface anglaise.
 - Cadeau pour Marc & Claire : échec généreux, récupération après la scène d'eau, commandes lisibles.
-- Boucle centrale : balancer → lâcher → voler → rattraper. Une action principale.
+- Boucle centrale : charger → lâcher → composer → ouvrir → rattraper. Une action principale et trois figures.
 - Cible mobile, avec un décor lisible, une caméra adaptée et peu de draw calls.
 - Conserver `window.__game`, l’architecture modulaire et les sauvegardes `ts3d_*`.
 - Les anciennes variantes restent récupérables dans Git ; elles ne sont plus

@@ -1,30 +1,35 @@
 # Trapeze Stars
 
-Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule :
-lagon animé, palmiers, marina, hôtels Art déco et skyline. Le balancement est
-automatique : toucher **JUMP** ou appuyer sur **Espace** demande le prochain saut.
-Le jeu garde la demande jusqu'à un départ atteignable. Pendant le vol, **SALTO**
-ou **F** lance une figure si le temps restant permet sa réception.
-Le même bouton passe de **WAIT** à **GRAB** : toucher **GRAB** (ou appuyer de
-nouveau sur Espace) quand la main devient verte prépare la réception.
-Un appui validé affiche **READY**. Oublier la prise ou agir seulement trop tôt
-peut faire tomber ; une pression précoce peut être retentée. La fenêtre reste
-large, avec davantage de marge sur les trois premières prises. Après un salto,
-il faut aussi demander GRAB. Chaque nouvelle barre attend son propre JUMP.
+Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule.
+Trois spectacles courts — **MARINA**, **AIRSHOW**, **REGATTA** — proposent six,
+huit puis dix traversées, des anneaux, des prises mobiles et des objectifs à
+terminer pour gagner jusqu'à trois étoiles. Chaque spectacle a trois variantes.
 
-Le parcours alterne désormais anneaux de précision facultatifs, traversées,
-prises mobiles et lancements plus hauts avec un singe accroché au trapèze.
-Pélicans, perroquet, poissons bondissants, canard et crabe sur une planche
-animent la côte. Une chute se poursuit dans l'eau : nage, arrivée du requin,
-morsure cartoon et reprise. Le premier sauvetage de chaque monde reste gratuit.
-**Pause → DIVE** permet aussi de tenter volontairement le plongeon.
+**Maintenir JUMP puis relâcher** charge un envol plus haut et plus long ; un tap
+suffit pour un saut court. En vol, composer avec **FLIP**, **LAYOUT** et **TWIST**,
+puis **OPEN** pour se déployer avant la prise. Le vol ordinaire reste ouvert.
+Pour les anneaux serrés de REGATTA, passer groupé avec FLIP puis se déployer
+avec OPEN. Une figure prolongée ou une ouverture trop tardive peut faire rater ; les points
+du vol ne sont acquis qu'après la vraie réception. Enchaîner et varier les
+figures rapporte davantage que répéter la même. NEXT et REPLAY relancent
+immédiatement une partie, sans saisie de nom obligatoire.
 
-La trajectoire suit le centre de masse réel du personnage. Le balancement couple
-le corps et la barre ; une réception projette leurs vitesses sans déplacer le
-corps. Les deux paumes doivent atteindre la vraie barre. Le départ utilise une
-impulsion d'aide bornée, avec sa réaction sur la barre ; le salto est une
-manœuvre angulaire assistée. Ces aides de jeu ne déplacent pas le corps vers
-la cible et ne remplacent pas le contact articulé des mains.
+Au clavier : **Espace** pour charger/relâcher ou ouvrir ; **1 / F** pour FLIP,
+**2 / L** pour LAYOUT, **3 / T** pour TWIST. Les mêmes quatre actions ont leurs
+boutons tactiles. Après une chute, **RETRY** permet de repartir rapidement ;
+laisser la scène se dérouler montre la nage et les requins. Le premier secours
+est gratuit, les suivants coûtent une vie. **Pause → DIVE** permet aussi de
+regarder cette séquence. Le singe, lorsqu'il aide, donne une vraie impulsion de
+contact plus haute.
+
+La trajectoire suit le centre de masse du personnage. Le balancement couple le
+corps et la barre ; les deux paumes doivent atteindre le receveur. Le départ et
+les figures utilisent des aides bornées de jeu, avec rotation continue et
+vrille sur l'axe longitudinal du corps. Groupé, salto tendu et vrille ont des
+postures distinctes ; les bras s'ouvrent et les articulations absorbent la prise.
+La caméra, la charge et les sons de corde, de tissu et de réception renforcent
+les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
+voir [provenance audio](docs/AUDIO-ASSETS.md).
 
 Le choix montre les visages du modèle 3D réel. Les têtes anatomiques dérivent
 de données MakeHuman CC0, avec vrais cheveux texturés, peau native détaillée et
@@ -67,8 +72,7 @@ Ouvrir le lien canonique dans le navigateur :
 Le jeu dispose d’un manifest et d’un service worker. Après un premier chargement
 en ligne, le dernier build mis en cache peut être rouvert hors ligne. Les
 anciennes installations 2D/3D sont dirigées vers le jeu unique lors de leur
-prochaine mise à jour en ligne. Les scores 3D stockés sur la même origine sont
-conservés. L’émulation tactile automatisée ne remplace pas un essai sur iPhone ou
+prochaine mise à jour en ligne. Les scores historiques sont conservés séparément du progrès des nouveaux spectacles. L’émulation tactile automatisée ne remplace pas un essai sur iPhone ou
 Android physique.
 
 ## Développement
@@ -85,37 +89,37 @@ puis prépare le site isolé `_site/`. Le workflow GitHub Pages publie uniquemen
 `_site/`, après les contrôles. `docs/` ne sert jamais de build.
 
 ```sh
-npm run test:logic        # sauvegardes, transitions, réseau et physique
+npm run test:logic        # sauvegardes, transitions, physique, routines et spectacles
 npm run build            # jeu + artefact public unique
-npm run test:rig          # contacts réels des mains et continuité des articulations
-npm run test:catch        # intention GRAB, fenêtre généreuse et vrais refus de timing
-npm run test:events       # contact du singe, eau, morsure et reprise sans fuite d'objets
+npm run test:rig          # contacts, portée et axes 3D du corps
+npm run test:choreography # silhouettes et continuité des trois figures
+npm run test:events       # contact du singe, eau et sensations de vol
 npm run test:publication # contrat de vérification des octets publiés
-npm run test:site         # menu mobile/desktop, commandes et anciens liens
-npm run test:sw           # mise à jour, migration des anciennes PWA, hors ligne
-npm run test:input        # vraies entrées clavier/tactile, trois prises chacune
-npm run test:risk         # GRAB volontaire, vrais ratés, correction et grilles de timing
-npm run test:experience   # prises volontaires, vrais ratés, grille de timings et salto
-npm run test:encounters   # parcours varié, bonus et vrais plongeons depuis l'interface
-npm run test:controls     # parcours complet des quatre mondes en WebGL
+npm run test:site         # menu, résultats et tailles téléphone/desktop
+npm run test:sw           # mises à jour PWA, migrations et hors ligne
+npm run test:input        # vraies entrées clavier/tactile
+npm run test:audio        # vrais sons décodés, mute/pause et secours synthétique
+npm run test:risk         # OPEN, ratés, charge et score provisoire
+npm run test:experience   # spectacles, objectifs et progrès
+npm run test:encounters   # anneaux et rencontres réelles
+npm run test:controls     # parcours complets en WebGL
 npm run verify:deploy     # tous les contrôles ci-dessus
 ```
 
 Les revues de mouvement utilisent le vrai moteur à temps de simulation contrôlé :
 
 ```sh
-node tools/motion_capture.mjs _site game3d/test/out/ordinary ordinary --fullfx
-node tools/motion_capture.mjs _site game3d/test/out/salto salto --fullfx --claire --phone
-node tools/motion_capture.mjs _site game3d/test/out/encounter encounter --fullfx --phone
-node tools/motion_capture.mjs _site game3d/test/out/dive dive --fullfx --phone
-node tools/motion_capture.mjs _site game3d/test/out/miss miss --fullfx --phone
+node tools/motion_capture.mjs _site game3d/test/out/tuck tuck --fullfx --phone
+node tools/motion_capture.mjs _site game3d/test/out/layout layout --fullfx --phone
+node tools/motion_capture.mjs _site game3d/test/out/twist twist --fullfx --claire --phone
+node tools/motion_capture.mjs _site game3d/test/out/chain chain --fullfx --phone
+node tools/motion_capture.mjs _site game3d/test/out/no-open no-open --fullfx --phone
 ```
 
 Ces vidéos servent à lire les poses et les contacts, pas à mesurer les FPS d'un téléphone.
-La conception et les preuves de cette nouvelle passe sont décrites dans
-[le rapport des rencontres](docs/ENCOUNTERS-2026-11-28.md).
-La prise volontaire et sa validation sont décrites dans
-[le rapport des interactions](docs/INTERACTION-2026-11-28.md).
+La stratégie, les sources gratuites et les critères de validation sont décrits
+dans [la refonte du gameplay](docs/GAMEPLAY-2026-11-29.md). Les rapports datés du
+28 novembre décrivent les versions précédentes, remplacées par cette boucle.
 
 Le miroir Coolify historique est un hébergement distinct ; un push sur GitHub
 Pages ne prouve pas qu’il a été redéployé. Seule l’adresse canonique fait foi pour

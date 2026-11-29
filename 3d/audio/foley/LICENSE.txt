@@ -1,0 +1,18 @@
+Movement Foley — source clips by Kenney / Kenney Vleugels
+https://kenney.nl/
+
+From the official RPG Audio and Impact Sounds asset packs:
+https://kenney.nl/assets/rpg-audio
+https://kenney.nl/assets/impact-sounds
+
+License: Creative Commons Zero, CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The upstream packs explicitly permit personal and commercial use. Credit is
+appreciated but is not mandatory. No upstream executable code is included.
+
+RPG Audio originals: creak1.ogg, creak2.ogg, cloth4.ogg, beltHandle1.ogg.
+Impact Sounds originals: impactSoft_medium_000.ogg, impactWood_light_000.ogg.
+Converted to mono PCM16 WAV, 22050 Hz, peak normalized to -6 dBFS.
+Original/final SHA-256 and full provenance: docs/FOLEY-ASSETS.json and
+docs/AUDIO-ASSETS.md in the source repository.

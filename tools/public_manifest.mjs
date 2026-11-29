@@ -17,7 +17,7 @@ export async function buildPublicManifest(root, commit = process.env.GITHUB_SHA 
   const bundle = html.match(/src="\.\/assets\/([^"\s/]+\.js)"/)?.[1];
   if (!bundle) throw new Error('Entry bundle is missing from built artifact');
   const bundles = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"\s/]+\.(?:js|css))"/g)].map(m => m[1]);
-  const assets = [...new Set([...bundles, ...await textureAssets(root), 'precache-assets.json', 'sky/coastal-dusk.webp', 'fonts/display.woff2', 'fonts/interface.woff2', 'licenses/makehuman-CC0.txt', 'sw.js', 'manifest.json', '3d/sw.js', '2d/sw.js', '3d/manifest.json', '2d/manifest.json'])];
+  const assets = [...new Set([...bundles, ...await textureAssets(root), ...await textureAssets(root,'audio'), 'precache-assets.json', 'sky/coastal-dusk.webp', 'fonts/display.woff2', 'fonts/interface.woff2', 'licenses/makehuman-CC0.txt', 'sw.js', 'manifest.json', '3d/sw.js', '2d/sw.js', '3d/manifest.json', '2d/manifest.json'])];
   const files = [...PUBLIC_ROUTES.map(route=>({route,file:!route?'index.html':route.endsWith('/')?`${route}index.html`:route,status:200})),
     ...assets.map(route=>({route,file:route,status:200})),{route:'definitely-missing',file:'404.html',status:404}];
   return {version:2,commit,routes:PUBLIC_ROUTES.length,assets:assets.length,files:await Promise.all(files.map(async row=>({route:row.route,status:row.status,sha256:sha256(await readFile(path.join(root,row.file)))})))};

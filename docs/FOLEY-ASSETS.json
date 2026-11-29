@@ -1,0 +1,62 @@
+[
+  {
+    "file": "audio/foley/rope-tension-a.wav",
+    "sourcePack": "rpg",
+    "sourceFile": "Audio/creak1.ogg",
+    "sourceSha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+    "sha256": "cc0c179f825c2921106edb69536419ce38785131fac117920bc83298f05f14ea",
+    "duration": 0.6610430839002267,
+    "bytes": 29196,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  },
+  {
+    "file": "audio/foley/rope-tension-b.wav",
+    "sourcePack": "rpg",
+    "sourceFile": "Audio/creak2.ogg",
+    "sourceSha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+    "sha256": "5a8edd44e67191f6a29bb4f407ffccff6a8b8b66890cfe2d199e45cda5c39339",
+    "duration": 0.8301587301587302,
+    "bytes": 36654,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  },
+  {
+    "file": "audio/foley/cloth-release.wav",
+    "sourcePack": "rpg",
+    "sourceFile": "Audio/cloth4.ogg",
+    "sourceSha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+    "sha256": "39f9e16aea7716c637c3c01cece07c29fad44772b4f53825864653a4ac25f528",
+    "duration": 0.3843537414965986,
+    "bytes": 16994,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  },
+  {
+    "file": "audio/foley/grip-leather.wav",
+    "sourcePack": "rpg",
+    "sourceFile": "Audio/beltHandle1.ogg",
+    "sourceSha256": "2ef665bd8b65dbe669f4560be38a6d8f04a162e618b15a49e3e71b58e558aab0",
+    "sha256": "57855e2d05a3bfce4a57b775389a043b7814124b3f4cc99b3ee4be48ba4b1d0c",
+    "duration": 0.276734693877551,
+    "bytes": 12248,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  },
+  {
+    "file": "audio/foley/body-catch.wav",
+    "sourcePack": "impact",
+    "sourceFile": "Audio/impactSoft_medium_000.ogg",
+    "sourceSha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+    "sha256": "9638e15853cef23fb5766204a0ba0a12d741e777a7af3db2ec5bbd699e3560d6",
+    "duration": 0.11510204081632654,
+    "bytes": 5120,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  },
+  {
+    "file": "audio/foley/bar-tick.wav",
+    "sourcePack": "impact",
+    "sourceFile": "Audio/impactWood_light_000.ogg",
+    "sourceSha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
+    "sha256": "2eebc0c553e95ed90f57609b191b765855f35219924b0278f5791ff156467ed0",
+    "duration": 0.2627210884353742,
+    "bytes": 11630,
+    "transform": "ffmpeg decode to mono PCM16 22050Hz; peak normalized to -6dBFS; no duration change"
+  }
+]

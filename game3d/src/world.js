@@ -422,6 +422,17 @@ export function createWorld(scene, segs) {
   const interactions=createCoastInteractions();
   const details=createCoastalDetails(group,segs,SEA_Y);
   let lifeTime = 0;
+  let programme=null,finalePending=false,finaleAt=-Infinity,celebrating=false;
+  // The physical routes keep their real coastal coordinates. Selecting a show
+  // changes its authored course in main, without rebuilding this pooled world.
+  function setProgramme(snapshot){
+    if(!snapshot?.id){programme=null;finalePending=false;finaleAt=-Infinity;celebrating=false;return;}
+    const token=`${snapshot.id}:${snapshot.variant||0}:${snapshot.runId||0}`;
+    const same=programme?.token===token;
+    if(!same){finaleAt=-Infinity;finalePending=false;celebrating=false;}
+    if(snapshot.status==='completed'&&(!same||programme.status!=='completed'))finalePending=true;
+    programme={token,id:snapshot.id,variant:snapshot.variant||0,environment:snapshot.environment,startIndex:snapshot.startIndex,endIndex:snapshot.endIndex,status:snapshot.status};
+  }
   const movingBoats = [];
 
   // Menu dock: the acrobats stand on a real platform above the same lagoon.
@@ -471,6 +482,14 @@ export function createWorld(scene, segs) {
   function update(t,context={}) {
     lifeTime = t;
     const events=interactions.update(t,context);
+    if(finalePending&&context.hero){
+      finalePending=false;finaleAt=t;
+      if(!events.some(event=>event.type==='catch'&&event.active===programme.endIndex))events.push({type:'catch',id:`show:${programme.token}`,time:t,active:programme.endIndex,position:{x:context.hero.x,y:context.hero.y,z:context.hero.z||0},source:'completed-show'});
+    }
+    // Celebration lives behind immediately usable results/retry controls. It
+    // never holds the run open or changes the athlete/physics/camera.
+    celebrating=!!(programme?.status==='completed'&&t-finaleAt<2.2&&context.mode!=='menu');
+    const decorContext=celebrating?{...context,mode:'playing'}:context;
     waterMat.uniforms.uTime.value = t;
     movingBoats.length = 0;
     let trail = 0;
@@ -485,10 +504,10 @@ export function createWorld(scene, segs) {
       }
     }
     fleet.update();
-    flock.update(t,context,events);
-    surprises.update(t,context,boats,events);
-    details.update(t,context,events);
-    city.update?.(t,context,events);
+    flock.update(t,decorContext,events);
+    surprises.update(t,decorContext,boats,events);
+    details.update(t,decorContext,events);
+    city.update?.(t,decorContext,events);
   }
   function applyMood(stage, x) {
     focusX = x;
@@ -511,5 +530,5 @@ export function createWorld(scene, segs) {
     pierGroup.visible = x < segs[1].x1 + 35;
     platform.visible = x < segs[0].x1;
   }
-  return { group, update, applyMood, perchBar:surprises.perchBar, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3), movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), birdReactions:flock.reactions(), interactions:interactions.state(), details:details.state(), city: city.lifeState?.(), surprises:surprises.state() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances }, surprises:surprises.stats } };
+  return { group, update, applyMood, setProgramme, perchBar:surprises.perchBar, spots: [], marquee: null, bulbCount: 0, menuPlatform: MENU_PLATFORM, water: ocean, lifeState: () => ({ time: +lifeTime.toFixed(3),programme:programme?{...programme,celebrating}:null, movingBoats: movingBoats.map(boat => Object.fromEntries(Object.entries(boat).map(([k, v]) => [k, +v.toFixed(3)]))), birds: flock.positions(), birdReactions:flock.reactions(), interactions:interactions.state(), details:details.state(), city: city.lifeState?.(), surprises:surprises.state() }), batches: { marina: marinaBatches, platform: platformBatches, boats: { materials: fleet.parts, instances: fleet.instances }, surprises:surprises.stats } };
 }

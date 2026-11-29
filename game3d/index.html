@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#162b42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="Trapeze. An open-air flying adventure with Marc and Claire.">
+<meta name="description" content="Trapeze. Charge your jump, create an aerial routine, and land your next great show.">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -135,17 +135,51 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 }
 @media (min-width:601px) and (orientation:portrait){.menuTop{--brand-size:65px;left:max(44px,var(--ui-safe-left));top:max(58px,var(--ui-safe-top))}.menuBottom{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100vw - 80px));bottom:max(54px,var(--ui-safe-bottom))}.pick{height:380px}}
 @media (max-width:650px) and (max-height:500px) and (orientation:landscape){.menuTop{--brand-size:32px;left:max(26px,var(--ui-safe-left));width:184px}.sunset-crest{width:78px;height:104px}.menuBottom{right:max(20px,var(--ui-safe-right));bottom:max(14px,var(--ui-safe-bottom));width:286px}.pick{height:min(176px,calc(100dvh - 124px - var(--ui-safe-top) - var(--ui-safe-bottom)))}.pickRow{margin-bottom:10px}.pick-name{min-height:40px;font-size:15px}#playBtn{height:48px;min-height:48px}}
+
+/* One arcade game, three short shows and a stable flight-control dock. */
+#programmePanel{margin:0 0 12px}#showChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.show-choice{min-width:0;min-height:54px;padding:9px 5px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:#f9efe7;background:#102337cf;border:1px solid #fff5;border-radius:6px;font-size:14px;letter-spacing:1px}
+.show-choice.selected{color:#142f36;background:#c4eada;border-color:#c4eada}.show-rating{font-size:11px;letter-spacing:3px;color:#ffd19c;line-height:1}.show-choice.selected .show-rating{color:#4b7165}
+#showGoalBrief{font-size:13px;line-height:1.3;margin:8px 0 0;min-height:30px;color:#fff6e4;text-align:center;text-shadow:0 1px 6px #0b1939}
+.control-brief{font-size:11px;letter-spacing:1px;color:#f7e7dd;text-align:center;margin-top:11px;text-shadow:0 1px 8px #07141e}.control-brief span{padding:0 6px;color:#a5dacd}
+#hud{flex-direction:column;align-items:flex-start;gap:5px;padding:24px 24px;max-width:calc(100% - 64px)}.hud-main{display:flex;align-items:center;gap:16px}.hud-sub{display:flex;gap:16px;align-items:center;font-size:14px;letter-spacing:.8px;line-height:1.1}#runProgress{color:#ffe3bc}#pendingScore{color:#b8f3d9}#trickFeed{font-size:13px;color:#ffd0e0;min-height:16px;letter-spacing:.7px}
+#gameActions{right:max(20px,var(--ui-safe-right));bottom:max(20px,var(--ui-safe-bottom));left:auto;gap:12px;align-items:flex-end}.trick-bank{display:flex;gap:8px;align-items:flex-end;pointer-events:none}.primary-slot{width:116px;height:70px;flex:0 0 116px;pointer-events:none}
+#gameActions .figure-button{position:relative;width:68px;height:64px;padding:7px 4px;flex-direction:column;gap:4px;margin:0;background:#193749eb;color:#fff6e8;border:1px solid #e5e8d6b8;border-radius:10px;box-shadow:0 4px 0 #10202c,0 6px 20px #08121b33;font-size:13px;letter-spacing:.7px;pointer-events:auto}
+#gameActions .figure-button .action-icon{width:24px;height:24px;stroke-width:1.6}#gameActions .figure-button kbd{position:absolute;top:4px;right:5px;font-size:9px;opacity:.55;font-family:inherit}
+#gameActions .figure-button.danger{border-color:#e9ad88;color:#ffd3af}#gameActions .figure-button.danger::after{content:"!";position:absolute;top:4px;left:5px;font-size:10px;color:#f9b586}#gameActions .figure-button:disabled{color:#b6c7cc;background:#183143c9;opacity:.55;cursor:default;transform:none}#gameActions .figure-button.selected,#gameActions .figure-button.figure-active,#gameActions .figure-button.flip-active{background:#f6b9d0;color:#25303b;border-color:#ffdfdf;opacity:1}
+#tapBtn{width:116px;height:70px;padding:10px 8px;font-size:20px;gap:8px;border-radius:12px;background:#fff5df;color:#182536;box-shadow:0 5px 0 #142130,0 8px 22px #08131d33}#tapBtn .action-icon{width:22px;height:22px}#tapBtn .open-hand,#tapBtn .retry-arrow{display:none}
+#tapBtn::after{left:10px;right:10px;height:4px;bottom:7px;background:linear-gradient(90deg,#97d7cd,#efadc8);transform:scaleX(0);transform-origin:left;opacity:1;animation:none}
+#tapBtn.charging{background:#f8c3d1;transform:translateY(2px)}#tapBtn.charging::after{transform:scaleX(var(--charge,0))}#tapBtn.air,#tapBtn.opening,#tapBtn.open-safe{background:#d7f0dc;color:#163b37}#tapBtn.air .jump-arrow,#tapBtn.opening .jump-arrow,#tapBtn.retry .jump-arrow{display:none}#tapBtn.air .open-hand,#tapBtn.opening .open-hand{display:block}
+#tapBtn.open-risk{background:#f2c1a8;color:#4d3031}#tapBtn.opening::after{background:#2e8175;transform:scaleX(var(--opening,1))}#tapBtn.retry{background:#fff5df;color:#223847}#tapBtn.retry .retry-arrow{display:block}#tapBtn:disabled{opacity:.55;cursor:default;transform:none}
+#retryFade{position:fixed;inset:0;z-index:9;background:#102332;opacity:0;pointer-events:none;transition:opacity .08s ease}#retryFade.on{opacity:1;pointer-events:auto}
+#receiverCue{position:fixed;z-index:4;width:26px;height:26px;border-radius:50%;background:#142e4199;border:1px solid #bde2d7b3;color:#ddf3d9;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--direction,0deg))}#receiverCue svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2}
+#over{gap:12px;padding:28px 24px;background:linear-gradient(145deg,#102338e8,#33283ee0);backdrop-filter:blur(10px)}#resultStars{display:flex;gap:12px;font-size:42px;line-height:1;color:#ffce8e;text-shadow:0 2px 8px #0b192e}#resultStars .off{color:#ffffff25}
+#resultObjectives{list-style:none;width:min(340px,100%);display:grid;gap:8px;margin:7px 0 12px}#resultObjectives li{display:flex;align-items:center;gap:10px;text-align:left;min-height:34px;font-size:15px;color:#e5e9e2}#resultObjectives .goal-mark{display:grid;place-items:center;flex:0 0 22px;height:22px;border:1px solid #ffffff4a;border-radius:50%;font-size:13px;color:transparent}#resultObjectives .done .goal-mark{background:#c5ecd7;border-color:#c5ecd7;color:#143937}#resultObjectives .goal-label{flex:1}#resultObjectives .goal-progress{font-size:12px;letter-spacing:.6px;color:#d5c3a6}
+#nextShowBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}#photoWrap{margin:10px auto}.btnRow .btn{padding:12px 18px}.run-details{margin-top:5px}
+@media(max-width:600px) and (orientation:portrait){.menuTop{top:max(40px,var(--ui-safe-top))}.menuBottom{left:max(18px,var(--ui-safe-left));right:max(18px,var(--ui-safe-right));bottom:max(22px,var(--ui-safe-bottom))}.pick{height:clamp(184px,calc(100dvh - 570px),300px)}.pickRow{margin-bottom:12px}.show-choice{min-height:52px}#showGoalBrief{font-size:12px;min-height:30px}#hud{padding:20px 18px}.hud-main{gap:13px}#score{font-size:34px}#gameActions{right:max(12px,var(--ui-safe-right));left:max(12px,var(--ui-safe-left));bottom:max(18px,var(--ui-safe-bottom));justify-content:space-between;gap:8px}.trick-bank{gap:6px}#gameActions .figure-button{width:58px;height:62px;font-size:12px}#gameActions .figure-button kbd{display:none}.primary-slot{width:108px;height:68px;flex-basis:108px}#tapBtn{width:108px;height:68px;font-size:19px}.control-brief{font-size:10px}}
+@media(max-width:600px) and (max-height:700px) and (orientation:portrait){.menuTop{--brand-size:34px;top:max(26px,var(--ui-safe-top));height:128px}.sunset-crest{height:112px;width:90px}.pick{height:184px}.pick-name{min-height:42px}.menuBottom{bottom:max(16px,var(--ui-safe-bottom))}#programmePanel{margin-bottom:8px}.show-choice{min-height:48px;padding:6px 4px}#showGoalBrief{margin-top:6px;min-height:28px}.control-brief{margin-top:9px}#over{padding:20px 18px;gap:9px}#resultStars{font-size:36px}#resultObjectives{gap:5px;margin:3px 0 6px}}
+@media(max-width:350px){#gameActions .figure-button{width:54px;font-size:11px}#gameActions .figure-button .action-icon{width:22px;height:22px}.primary-slot{width:96px;flex-basis:96px}#tapBtn{width:96px;font-size:17px;gap:5px}#tapBtn .action-icon{width:19px;height:19px}.trick-bank{gap:6px}#showChoices{gap:6px}.show-choice{font-size:13px}.control-brief{letter-spacing:.5px}.pick{height:180px}}
+@media(max-height:500px) and (orientation:landscape){#programmePanel{position:fixed;left:max(34px,var(--ui-safe-left));top:200px;width:256px;margin:0}.control-brief{position:fixed;left:max(34px,var(--ui-safe-left));top:302px;width:256px;margin:0}.menuBottom .pick{height:210px}.menuBottom{bottom:max(20px,var(--ui-safe-bottom))}.show-choice{min-height:46px;padding:6px 3px;font-size:12px}#showGoalBrief{font-size:12px;min-height:28px;margin-top:7px}#gameActions{bottom:max(14px,var(--ui-safe-bottom));right:max(20px,var(--ui-safe-right));gap:10px}.trick-bank{gap:6px}#gameActions .figure-button{width:60px;height:55px;font-size:11px}#gameActions .figure-button .action-icon{width:20px;height:20px}.primary-slot{width:108px;height:62px;flex-basis:108px}#tapBtn{width:108px;height:62px;font-size:18px}#hud{padding:18px 22px}#score{font-size:32px}#resultStars{font-size:30px}#over{gap:8px;padding:18px 24px}#resultObjectives{gap:4px;margin:2px 0 4px;grid-template-columns:1fr}#resultObjectives li{min-height:26px;font-size:13px}.btnRow .btn{min-height:44px;font-size:18px}}
+@media(max-width:650px) and (max-height:500px) and (orientation:landscape){#programmePanel{left:max(26px,var(--ui-safe-left));top:162px;width:224px}.control-brief{left:max(26px,var(--ui-safe-left));top:260px;width:224px;font-size:9px}.menuBottom .pick{height:min(160px,calc(100dvh - 146px))}}
+
+@media(min-width:1001px) and (min-height:501px) and (max-height:680px){#settingsBtn{right:max(8px,calc(clamp(30px,5.4vw,88px) - 54px),var(--ui-safe-right))}}
+@media(min-width:601px) and (max-width:1000px) and (min-height:501px) and (orientation:landscape){.menuBottom .pick{height:min(256px,calc(100dvh - 330px))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app" tabindex="-1" aria-label="Trapeze game"></div>
-<div id="hud"><div id="score" aria-label="Score">0</div><div id="lives" role="img" aria-label="3 lives">❤❤❤</div></div>
+<div id="hud"><div class="hud-main"><div id="score" aria-label="Banked score">0</div><div id="lives" role="img" aria-label="3 lives">●●●</div></div><div class="hud-sub"><span id="runProgress" aria-label="Show progress">0 / 6</span><span id="pendingScore"></span></div><div id="trickFeed" aria-live="off"></div></div>
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-<div id="gameActions" role="group" aria-label="Game actions">
-  <button id="flipBtn" class="action-button" aria-label="Salto — somersault" aria-keyshortcuts="F ArrowUp" title="Salto — F / ↑"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 7a8 8 0 1 0 1 8M19 7V2m0 5h-5"/><path d="m10 9 4 3-4 3"/><path class="flip-closed" d="m4 4 16 16"/></svg><span class="action-label">SALTO</span></button>
-  <button id="tapBtn" class="action-button" aria-label="Jump" aria-keyshortcuts="Space Enter" title="Jump — Space / Enter"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><g class="jump-arrow"><path d="M5 18 18 5M8 5h10v10"/><path d="M5 22h14"/></g><g class="jump-wait"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></g><g class="grab-hand"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8c0 3-2.5 5-5.5 5H12c-2 0-3.5-1.2-4.5-2.8L4 13a1.5 1.5 0 0 1 2.5-1.6L9 14"/></g><g class="grab-check"><path d="m5 12 4 4L19 6"/></g><g class="grab-miss"><path d="m6 6 12 12M18 6 6 18"/></g></svg><span class="action-label">JUMP</span></button>
+<div id="gameActions" role="group" aria-label="Flight controls">
+  <div class="trick-bank" role="group" aria-label="Choose a figure">
+    <button id="flipBtn" class="action-button figure-button" aria-label="Flip — tucked somersault" aria-keyshortcuts="1 F" title="Tucked flip — 1 / F"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="13" cy="7" r="2.3"/><path d="m13 10-5 3 2 5 6-3-1-4m-5 7 6 1 3-4M5 8a8 8 0 1 0 14-2M5 8V3m0 5h5"/></svg><span class="action-label">FLIP</span><kbd>1</kbd></button>
+    <button id="layoutBtn" class="action-button figure-button" aria-label="Layout — long body somersault" aria-keyshortcuts="2 L" title="Long layout — 2 / L"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2"/><path d="m16 8-5 6-6 7m6-7 2 7m2-12-7-3m6 4 6 3"/></svg><span class="action-label">LAYOUT</span><kbd>2</kbd></button>
+    <button id="twistBtn" class="action-button figure-button" aria-label="Twist — full body axial turn" aria-keyshortcuts="3 T" title="Axial twist — 3 / T"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 8v8m0 0-3 6m3-6 3 6m-3-12-5 2m5-2 5 2M4 14c-3-4 17-6 17-2M21 12l-3-3m3 3-4 1"/></svg><span class="action-label">TWIST</span><kbd>3</kbd></button>
+  </div>
+  <div class="primary-slot"><button id="tapBtn" class="action-button" aria-label="Hold then release to jump" aria-keyshortcuts="Space Enter" title="Hold to charge, release to jump — Space / Enter"><svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><g class="jump-arrow"><path d="M5 18 18 5M8 5h10v10M5 22h14"/></g><g class="open-hand"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8c0 3-2.5 5-5.5 5H12c-2 0-3.5-1.2-4.5-2.8L4 13a1.5 1.5 0 0 1 2.5-1.6L9 14"/></g><g class="retry-arrow"><path d="M5 8a8 8 0 1 1-1 8M5 8V3m0 5h5"/></g></svg><span class="action-label">JUMP</span></button></div>
 </div>
+<div id="retryFade" aria-hidden="true"></div><div id="receiverCue" class="hidden" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></svg></div>
 <div id="combo" aria-hidden="true"></div><div id="flash"></div>
 
 <main id="menu" class="screen">
@@ -159,7 +193,13 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
       <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="marc" aria-hidden="true"></canvas></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
       <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><canvas class="portrait-canvas" data-portrait="claire" aria-hidden="true"></canvas></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
     </div>
+    <div id="programmePanel"><div id="showChoices" role="group" aria-label="Choose a show">
+      <button class="show-choice selected" data-show="marina" aria-pressed="true"><span>MARINA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
+      <button class="show-choice" data-show="airshow" aria-pressed="false"><span>AIRSHOW</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
+      <button class="show-choice" data-show="regatta" aria-pressed="false"><span>REGATTA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>
+    </div><p id="showGoalBrief">6 catches · Land a figure · Thread a ring</p></div>
     <button id="playBtn" class="btn">PLAY<svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 1 11 7-11 7Z"/></svg></button>
+    <p class="control-brief">HOLD &amp; RELEASE <span>·</span> TRICK → OPEN</p>
   </div>
 </main>
 
@@ -169,19 +209,20 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
   <div class="setting-row"><span>Reduce flashes</span><button id="fxBtn" class="switch" aria-label="Reduce flashes" aria-pressed="false"></button></div>
   <button id="dailyBtn" class="drawer-action">Daily run<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
   <details id="recordsDetails"><summary>Scores<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div id="best" class="hidden"></div><div id="menuBoard" class="board"></div></details>
-  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Tap JUMP</b><span>Take off from the bar</span></p><p><b>Then tap GRAB</b><span>When the hand turns green</span></p><p><b>Try SALTO</b><span>Flip, then catch the bar</span></p><small>Space / Enter · JUMP / GRAB&nbsp; · &nbsp;F / ↑ · SALTO</small></div></details>
+  <details id="controlsDetails"><summary>How to play<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4 6 6-6 6"/></svg></summary><div class="controls-guide"><p><b>Hold, then release</b><span>More charge, more airtime</span></p><p><b>FLIP · LAYOUT · TWIST</b><span>Mix styles in the air</span></p><p><b>OPEN after a figure</b><span>Extend to meet the bar</span></p><p><b>Land your routine</b><span>Secure the points</span></p><small>A tap makes a simple jump. Tricks keep their shape until you OPEN. Too much risk can lose your air score. RETRY skips a fall and returns you to your last bar.</small><small>Space / Enter · JUMP / OPEN<br>1 / F · FLIP &nbsp; 2 / L · LAYOUT &nbsp; 3 / T · TWIST</small></div></details>
 </dialog>
 
 <div id="pause" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">PAUSED</h2><button id="resumeBtn" class="btn">RESUME</button><div class="pauseSecondary"><button id="pauseMenuBtn" class="btn ghost">HOME</button><button id="diveBtn" class="btn ghost" aria-label="Dive into the water"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 16c2-2 3 2 5 0s3 2 5 0 3 2 4 0"/></svg>DIVE</button></div>
   <button id="pauseSettingsBtn" class="icon-button" aria-label="Open settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
-  <div id="pauseHelp" class="support-only">Mouse or Space / Enter · Touch: tap JUMP to take off, then tap GRAB when the hand turns green to catch the next bar. WAIT means the bar is still too far away. SALTO or F / Arrow Up adds a flip; you still need to GRAB. The first water rescue in each district is free.</div>
+  <div id="pauseHelp" class="support-only">Hold Space, Enter or JUMP to charge, then release. A tap makes a simple jump. In the air, use 1/F for FLIP, 2/L for LAYOUT, or 3/T for TWIST. Tap OPEN or press Space to extend before the next bar. Only a landed routine banks its points. RETRY returns to your last bar during a fall.</div>
 </div>
-<div id="over" class="screen hidden">
-  <h2 id="bigmsg">Nice flying!</h2><div id="bigsub">0</div><div id="newBest" class="hidden">NEW BEST</div>
-  <div id="photoWrap"><img id="photoImg" alt="Your best catch"></div>
-  <div class="btnRow"><button id="replayBtn" class="btn">REPLAY</button><button id="shareBtn" class="btn ghost hidden">SHARE</button><button id="againBtn" class="btn ghost">HOME</button></div>
-  <details class="run-details"><summary>RUN DETAILS</summary><div id="overStats"></div><div id="overMedals"></div><div id="overBoard" class="board hidden"></div></details>
+<div id="over" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="bigmsg">
+  <div id="resultStars" aria-label="Show rating"><span>★</span><span>★</span><span>★</span></div>
+  <h2 id="bigmsg">SHOW COMPLETE</h2><div id="bigsub">0</div><div id="newBest" class="hidden">NEW BEST</div>
+  <ul id="resultObjectives" aria-label="Show objectives"></ul>
+  <div class="btnRow"><button id="nextShowBtn" class="btn">NEXT<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button><button id="replayBtn" class="btn ghost">REPLAY</button><button id="shareBtn" class="btn ghost hidden">SHARE</button><button id="againBtn" class="btn ghost">HOME</button></div>
+  <details class="run-details"><summary>RUN DETAILS</summary><div id="photoWrap"><img id="photoImg" alt="Your best catch"></div><div id="overStats"></div><div id="overMedals"></div><div id="overBoard" class="board hidden"></div></details>
 </div>
 <div id="entry" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
   <h2 id="entryTitle">New best</h2><div id="entryRank"></div><div id="entryScore"></div>

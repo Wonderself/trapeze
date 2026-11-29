@@ -1,221 +1,165 @@
-import {mkdir,readFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {launchChromium,startStaticServer} from './browser_helpers.mjs';
+import {createRoutineSuite,SHOWS,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
 
-const site=path.resolve(process.argv[2]||'_site');
-const screenshotIndex=process.argv.indexOf('--screenshots');
-const screenshotDirectory=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
-if(screenshotDirectory)await mkdir(screenshotDirectory,{recursive:true});
-const server=await startStaticServer(site);
-const browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const failures=[]; const results=[];
+const site=path.resolve(process.argv[2]||'_site'),screenshotIndex=process.argv.indexOf('--screenshots');
+const screenshots=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
+const quickMenu=process.argv.includes('--menu-quick');
 const viewports=[{width:320,height:568,touch:true},{width:390,height:844,touch:true},{width:844,height:390,touch:true},{width:1280,height:720,touch:false}];
+const viewportCases=quickMenu?[{width:1280,height:600,touch:false}]:viewports;
+const additional=[{width:1280,height:600},{width:1024,height:600},{width:960,height:540},{width:800,height:600},{width:768,height:1024},{width:568,height:320},{width:1280,height:800},
+ {width:390,height:844,safe:{top:47,right:0,bottom:34,left:0}},{width:844,height:390,safe:{top:0,right:44,bottom:21,left:44}}];
+const profiles=[...viewports,...additional],actions=['#flipBtn','#layoutBtn','#twistBtn','#tapBtn'];
+const quickProfiles=profiles;
 const aliases=['2d/','2d/index.html','3d/','3d/index.html','3d/showcase.html','showcase.html','trapeze-stars-v1.html','trapeze-stars-v2.html','trapeze-city-v3.html'];
+const board=JSON.stringify(Array.from({length:10},(_,i)=>({i:`PLAYER ${i+1}`,s:10000-i*500,m:2,l:0})));
+const suite=await createRoutineSuite(site,screenshots||'game3d/test/out/site-smoke',quickMenu?'site-menu-quick':'site-smoke');
+let currentGame;
+const suffix=p=>`${p.width}x${p.height}${p.safe?'-safe':''}`;
+const fail=message=>suite.report.failures.push(message);
+async function profile(page,p){
+ await page.setViewportSize({width:p.width,height:p.height});
+ await page.evaluate(safe=>{for(const side of['top','right','bottom','left'])document.documentElement.style.setProperty('--ui-safe-'+side,(safe?.[side]||0)+'px');__routineTick();},p.safe);
+}
+async function image(game,name){
+ if(!screenshots)return;
+ // A native resize can clear WebGL after setViewportSize returns. Wait for
+ // resize/CSS transitions first, then draw the actual scene for its proof.
+ await game.page.waitForTimeout(180);
+ await game.page.evaluate(()=>{__game.setRender(true);__routineTick();__routineTick();__game.setRender(false)});
+ await game.page.screenshot({path:path.join(screenshots,name+'.png')});
+}
+const checksum=()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<pixels.length;i+=37)n=(Math.imul(n,31)+pixels[i])>>>0;return n;});
+
+async function menuLayout(game,show,p,{capture=false}={}){
+ await game.click(`#showChoices [data-show="${show.id}"]`);
+ const data=await game.page.evaluate(()=>{
+  const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
+  const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return s.display!=='none'&&s.visibility!=='hidden'&&r.width>0&&r.height>0};
+  const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  const controls=[...document.querySelectorAll('#menu button')].filter(visible).map(e=>({name:e.getAttribute('aria-label')||e.innerText,rect:rect(e)}));
+  const logo=[...document.querySelectorAll('.logo-line,.sunset-crest')].map(rect),cards=[...document.querySelectorAll('.pick')].map(rect),row=rect(document.querySelector('.pickRow')),gear=rect(document.getElementById('settingsBtn')),panel=rect(document.getElementById('programmePanel')),play=rect(document.getElementById('playBtn')),hint=rect(document.querySelector('.control-brief'));
+  const clipped=[...logo,...cards,panel,play,hint,...controls.map(c=>c.rect)].filter(r=>r.x<-.5||r.y<-.5||r.x+r.w>innerWidth+.5||r.y+r.h>innerHeight+.5);
+  return{clipped,collisions:cards.some(card=>logo.some(part=>overlap(card,part))||overlap(card,panel)||overlap(card,play))||overlap(panel,play)||overlap(hint,play)||overlap(row,gear),gearOverlap:overlap(row,gear),gear,row,controls,
+   brief:document.getElementById('showGoalBrief').innerText,selected:[...document.querySelectorAll('#showChoices [aria-pressed="true"]')].map(b=>b.dataset.show),hint:document.querySelector('.control-brief').innerText,words:document.getElementById('menu').innerText.trim().split(/\s+/).length,sheetOpen:document.getElementById('settingsDialog').open};
+ });
+ assert.deepEqual(data.selected,[show.id],'show selection is not reflected in its pressed state');assert(data.brief.startsWith(`${show.end-show.start} catches`),`${show.id} preview has the wrong length`);
+ assert(/HOLD.*RELEASE/.test(data.hint)&&data.hint.includes('OPEN'),'the routine has no concise visible introduction');
+ if(data.clipped.length||data.collisions)fail(`menu ${show.id}/${suffix(p)} clipped or overlapping: ${JSON.stringify(data)}`);
+ if(data.words>48||data.sheetOpen)fail(`menu ${show.id} contains clutter or an open drawer`);
+ for(const c of data.controls)if(!c.name?.trim()||c.rect.w<44||c.rect.h<44)fail(`menu target too small/unnamed ${show.id}/${suffix(p)}: ${JSON.stringify(c)}`);
+ if(capture)await image(game,`menu-${show.id}-${suffix(p)}`);return data;
+}
+async function controlLayout(game,label,{all=true}={}){
+ const data=await game.page.evaluate(selectors=>{
+  const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
+  const boxes=selectors.map(selector=>{const e=document.querySelector(selector),s=getComputedStyle(e);return{selector,rect:rect(e),visible:s.display!=='none'&&s.visibility!=='hidden',name:e.getAttribute('aria-label'),keys:e.getAttribute('aria-keyshortcuts'),hint:e.title,label:rect(e.querySelector('.action-label'))}});
+  const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  return{boxes,overlap:boxes.some((a,i)=>boxes.slice(i+1).some(b=>overlap(a.rect,b.rect))),width:innerWidth,height:innerHeight,progress:document.getElementById('runProgress').innerText};
+ },all?actions:actions.slice(0,3));
+ for(const b of data.boxes){const r=b.rect;if(!b.visible||!b.name||!b.keys||!b.hint||r.w<44||r.h<44||r.x<-.5||r.y<-.5||r.x+r.w>data.width+.5||r.y+r.h>data.height+.5||b.label.x<r.x+1||b.label.x+b.label.w>r.x+r.w-1)fail(`flight control ${label}: ${JSON.stringify(b)}`);}
+ if(data.overlap)fail(`flight controls overlap ${label}`);assert(/\d+\s*\/\s*\d+/.test(data.progress),'HUD has no numeric finite-show progress');return data;
+}
+async function resultLayout(game,id,p,{capture=false}={}){
+ const actual=await game.read();assert(actual.result?.finished&&actual.result.id===id,'results must follow the real final grip');
+ assert.equal(await game.page.locator('#resultObjectives li').count(),3);assert.equal(await game.page.locator('#resultStars .off').count(),3-actual.result.stars);
+ assert.equal(await game.page.locator('#resultStars').getAttribute('aria-label'),`${actual.result.stars} of 3 stars`);assert(await game.page.locator('#entry').evaluate(e=>e.classList.contains('hidden')),'a forced name dialog interrupted the result');
+ const scroll=await game.page.locator('#over').evaluate(e=>({needed:e.scrollHeight>e.clientHeight+1,overflow:getComputedStyle(e).overflowY,width:e.scrollWidth-e.clientWidth}));
+ if(scroll.width>1||scroll.needed&&!['auto','scroll'].includes(scroll.overflow))fail(`results not reachable ${id}/${suffix(p)}: ${JSON.stringify(scroll)}`);
+ await game.page.locator('#over').evaluate(e=>{e.scrollTop=0});if(capture)await image(game,`result-${id}-${suffix(p)}`);
+ for(const selector of['#resultStars','#bigmsg','#bigsub','#resultObjectives li:nth-child(1)','#resultObjectives li:nth-child(2)','#resultObjectives li:nth-child(3)','#nextShowBtn','#replayBtn','#againBtn']){
+  const element=game.page.locator(selector);await element.scrollIntoViewIfNeeded();const r=await element.boundingBox();
+  if(!r||r.x<-.5||r.y<-.5||r.x+r.width>p.width+.5||r.y+r.height>p.height+.5)fail(`result element unreachable ${id}/${suffix(p)} ${selector}: ${JSON.stringify(r)}`);
+  if(selector.endsWith('Btn')&&(!r||r.width<44||r.height<44))fail(`result touch target too small ${id}/${suffix(p)} ${selector}`);
+ }
+ const rows=await game.page.locator('#resultObjectives li').evaluateAll(items=>items.map(li=>({label:li.querySelector('.goal-label').textContent,progress:li.querySelector('.goal-progress').textContent,done:li.classList.contains('done')})));
+ for(let i=0;i<3;i++){const goal=actual.result.objectives[i];assert.equal(rows[i].label,goal.label);assert.equal(rows[i].done,goal.done);assert.equal(rows[i].progress,`${goal.current} / ${goal.target}`);}
+ await game.page.locator('#over').evaluate(e=>{e.scrollTop=0});return rows;
+}
+async function transfer(game,{figure=false}={}){
+ if(!game.touch)await game.page.locator('#tapBtn').focus();
+ const launched=await game.launch(.02),trace=[...launched.trace,launched.flight];
+ assert.equal(launched.flight.releaseCount,launched.before.releaseCount+1);assert.equal(launched.flight.routine.figure.type,null,'a tap started an unrequested figure');
+ await controlLayout(game,'open-body flight',{all:false});
+ if(figure){
+  trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));trace.push(...await game.advance(1));
+  await controlLayout(game,'active figure');assert.equal((await game.page.locator('#tapBtn .action-label').innerText()).trim(),'OPEN','a figure has no visible OPEN action');
+  trace.push(...await game.advance(240,'remaining',SAFE_OPEN_REMAINING));
+  const pending=await game.read();assert(pending.routine.pending.trickScore>0,'a real figure earned no provisional points');assert(/AIR/.test(await game.page.locator('#pendingScore').innerText()),'provisional air score is not visible');
+  const opened=await game.openBody();trace.push(opened);assert.equal(opened.routine.figure.phase,'opening','a fresh OPEN did not extend the athlete');
+ }
+ trace.push(...await game.advance(300,'land'));const landed=await game.read();
+ assert.equal(landed.state,'swing');assert.equal(landed.active,launched.before.active+1);assert.equal(landed.lives,launched.before.lives);assert.equal(landed.netSaves,launched.before.netSaves);assert.equal(landed.routine.pending.score,0,'catch did not bank/clear air points');
+ const physical=validatePhysical(trace,'site native transfer'),rotation=measuredTurns(trace.filter(s=>s.state==='fly'));
+ if(figure){
+  assert(landed.show.lastBank.figures.includes('tuck'),'landed figure was not banked');assert(rotation.travel>=Math.PI*1.8,'figure counter advanced without a near-full body rotation');
+  const compact=s=>s.joints.hips.reduce((sum,hip,i)=>sum+distance(hip,s.joints.ankles[i]),0)/2;
+  assert(compact(launched.flight)-Math.min(...trace.filter(s=>s.state==='fly').map(compact))>.08,'FLIP did not fold the actual articulated legs');
+ }
+ return{from:launched.before.active,to:landed.active,physical,rotation:rotation.travel,figure,bank:landed.show.lastBank};
+}
+async function finish(game,show,{firstFigure=false}={}){
+ const flights=[];for(let i=0;i<show.end-show.start;i++)flights.push(await transfer(game,{figure:firstFigure&&i===0}));
+ const last=await game.read();assert(last.result?.finished);assert.equal(last.show.id,show.id);assert.equal(last.active,show.end);assert.equal(last.show.progress.current,show.end-show.start);assert(last.result.stars>=1);return{flights,result:last.result};
+}
+
 try{
- for(const {width,height,touch} of viewports){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch});
-  await context.addInitScript(()=>{localStorage.setItem('ts3d_board',JSON.stringify(Array.from({length:10},(_,i)=>({i:`PLAYER ${i+1}`,s:10000-i*500,m:2,l:0}))));localStorage.setItem('ts3d_high','10000');localStorage.setItem('ts3d_medals','[4,4,4,4]');});
-  const page=await context.newPage();
-  page.on('pageerror',error=>failures.push(`${width}x${height}: ${error.message}`));
-  page.on('request',request=>{if(/^https?:/.test(request.url())&&!request.url().startsWith(server.origin))failures.push(`unexpected external request: ${request.url()}`);});
-  page.on('response',response=>{if(response.status()>=400)failures.push(`HTTP ${response.status()} ${response.url()}`);});
-  await page.goto(`${server.origin}/?lowfx`,{waitUntil:'load'});
-  await page.waitForFunction(()=>!!window.__game);
-  await page.evaluate(()=>document.fonts.ready);
-  await page.waitForFunction(()=>document.documentElement.dataset.portraits==='ready',null,{timeout:60000});
-  assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextures),'ready','portrait textures fell back instead of loading');
-  assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'6','portraits did not await all six face/hair images');
-  await page.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false);});
-  await page.waitForTimeout(600);
-  const layout=await page.evaluate(()=>{
-   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
-   const visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&r.width&&r.height;};
-   const controls=[...document.querySelectorAll('#menu button, #menu [role="button"]')].filter(visible);
-   const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
-   return {title:document.title,lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth-innerWidth,
-    oldSelector:!!document.querySelector('#versions,[data-versions-link]'),duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),
-    controls:controls.map(e=>({id:e.id||e.dataset.char,rect:rect(e),named:!!(e.getAttribute('aria-label')||e.textContent).trim()})),
-    brand:[...document.querySelectorAll('.logo-line,.sunset-crest')].map(rect),
-    fonts:document.fonts.check('400 48px "Trapeze Display"')&&document.fonts.check('600 18px "Trapeze Interface"'),
-    manifest:document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
-   };
-  });
-  if(!layout.title||layout.lang!=='en'||layout.overflow>1||layout.duplicateIds.length||layout.oldSelector)failures.push(`invalid root game layout ${width}x${height}: ${JSON.stringify(layout)}`);
-  if(!layout.manifest)failures.push('root game has no PWA manifest');
-  const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(canvas=>{
-   const pixels=canvas.getContext('2d').getImageData(canvas.width*.2,canvas.height*.16,canvas.width*.6,canvas.height*.55).data;
-   let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)visible++;
-   return{char:canvas.dataset.character,source:canvas.dataset.source,textureCount:canvas.dataset.textureCount,face:canvas.dataset.faceSource,surface:canvas.dataset.surfaceSource,hair:canvas.dataset.hairSource,coverage:visible/(pixels.length/4)};
-  }));
-  if(portraits.length!==2||new Set(portraits.map(p=>p.char)).size!==2||portraits.some(p=>p.source!=='game-model'||p.coverage<.15))failures.push(`missing real model face portraits: ${JSON.stringify(portraits)}`);
-  for(const p of portraits)if(p.textureCount!=='6'||!p.face.endsWith(`/textures/characters/${p.char}-face-color.webp`)||!p.surface.endsWith(`/textures/characters/${p.char}-face-surface.webp`)||!p.hair.endsWith(`/textures/characters/${p.char}-hair.webp`))failures.push(`portrait uses fallback or wrong character maps: ${JSON.stringify(p)}`);
-
-  if(!layout.fonts)failures.push('licensed game typography failed to load');
-  for(const r of layout.brand)if(r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5)failures.push(`brand clipped ${width}x${height}: ${JSON.stringify(r)}`);
-  const quietMenu=await page.evaluate(()=>({words:document.getElementById('menu').innerText.trim().split(/\s+/).filter(Boolean),sheetOpen:document.getElementById('settingsDialog').open}));
-  if(quietMenu.words.length>5||quietMenu.sheetOpen)failures.push(`initial menu is cluttered: ${JSON.stringify(quietMenu)}`);
-  await page.locator('#settingsBtn').click();
-  assert(await page.locator('#settingsDialog').evaluate(dialog=>dialog.open),'gear did not open settings');
-  const beforeSound=await page.locator('#muteBtn').getAttribute('aria-pressed');
-  await page.locator('#muteBtn').click();
-  assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),beforeSound,'sound setting did not toggle');
-  await page.locator('#muteBtn').click();
-  await page.locator('#recordsDetails summary').click();
-  assert.equal(await page.locator('#menuBoard .bRow').count(),10,'saved scores are not accessible in settings');
-  await page.locator('#settingsClose').click();
-  assert(!(await page.locator('#settingsDialog').evaluate(dialog=>dialog.open)),'settings failed to close');
-  await page.locator('.pick[data-char="claire"]').click();
-  assert.equal(await page.evaluate(()=>window.__game.menu().char),'claire','character selection failed');
-  assert.equal(await page.locator('.pick.claire').getAttribute('aria-pressed'),'true','selected portrait aria state did not update');
-  assert.equal(await page.locator('.pick.marc').getAttribute('aria-pressed'),'false','previous portrait retained selected state');
-
-  for(const control of layout.controls){const r=control.rect;if(!control.named||r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5)failures.push(`menu control clipped/unnamed ${width}x${height}: ${JSON.stringify(control)}`);}
-  if(screenshotDirectory){
-   await page.evaluate(()=>window.__game.setRender(true));
-   await page.waitForTimeout(200);
-   await page.screenshot({path:path.join(screenshotDirectory,`single-menu-${width}x${height}.png`)});
-   await page.evaluate(()=>window.__game.setRender(false));
-  }
-  await page.locator('#playBtn').click();
-  await page.waitForFunction(()=>window.__game.state().mode==='playing');
-  assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'JUMP','jump action has no visible label');
-  assert(!(await page.locator('#flipBtn').isVisible()),'Salto must stay hidden before flight');
-  await page.evaluate(()=>{
-   const button=document.getElementById('tapBtn');window.__sitePrimaryFrames={};
-   const record=()=>{
-    const label=button.querySelector('.action-label'),name=label.textContent.trim();if(window.__sitePrimaryFrames[name])return;
-    const rect=element=>{const r=element.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
-    window.__sitePrimaryFrames[name]={button:rect(button),label:rect(label),disabled:button.getAttribute('aria-disabled'),ready:button.classList.contains('catch-ready'),armed:button.classList.contains('catch-armed')};
-   };
-   window.__sitePrimaryObserver=new MutationObserver(record);window.__sitePrimaryObserver.observe(button,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','aria-disabled']});record();
-  });
-  const beforeJump=await page.evaluate(()=>window.__game.state());
-  const jumpBox=await page.locator('#tapBtn').boundingBox();
-  assert(jumpBox&&jumpBox.width>=44&&jumpBox.height>=44,'jump action must be a real touch target');
-  let touchSession;
-  if(touch){
-   touchSession=await context.newCDPSession(page);
-   const point={x:jumpBox.x+jumpBox.width/2,y:jumpBox.y+jumpBox.height/2};
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-   await page.waitForTimeout(150);
-  }else{await page.locator('#tapBtn').focus();await page.keyboard.down('Space');}
-  const accepted=await page.evaluate(()=>{const state=window.__game.state();return state.jumpQueued||state.state==='fly'||state.active>0});
-  assert(accepted,'an ordinary early Jump press was ignored');
-  // Lifting the finger/key must not cancel a queued jump or become the launch trigger.
-  if(touch)await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  else await page.keyboard.up('Space');
-  await page.waitForFunction(()=>window.__game.state().state==='fly',null,{timeout:8000});
-  await page.waitForFunction(()=>document.getElementById('flipBtn').classList.contains('on'));
-  const flipBox=await page.locator('#flipBtn').boundingBox();
-  assert(flipBox&&flipBox.width>=44&&flipBox.height>=44,'airborne Salto is not a touch target');
-  assert.equal((await page.locator('#flipBtn .action-label').innerText()).trim(),'SALTO','Salto has no visible label');
-  assert(!(await page.locator('#flipBtn').isDisabled()),'Salto was unavailable at the start of flight');
-  if(touch){
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:flipBox.x+flipBox.width/2,y:flipBox.y+flipBox.height/2}]});
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  }else{await page.locator('#flipBtn').focus();await page.keyboard.press('Enter');}
-  await page.waitForFunction(()=>document.getElementById('flipBtn').classList.contains('flip-active'),null,{timeout:1000});
-  // Read the actual visible cue. The UI test never calls an automatic catch
-  // helper or uses a hidden planner time to make the second native action.
-  await page.waitForFunction(()=>document.querySelector('#tapBtn .action-label').textContent==='GRAB'&&document.getElementById('tapBtn').classList.contains('catch-ready'),null,{timeout:8000});
-  assert.equal(await page.locator('#tapBtn').getAttribute('aria-label'),'Grab','ready action is not named Grab');
-  const grabBox=await page.locator('#tapBtn').boundingBox();
-  assert(grabBox&&grabBox.width>=44&&grabBox.height>=44,'Grab is not a real touch target');
-  if(touch){
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:grabBox.x+grabBox.width/2,y:grabBox.y+grabBox.height/2}]});
-   await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  }else{await page.locator('#tapBtn').focus();await page.keyboard.press('Space');}
-  await page.waitForFunction(()=>document.getElementById('tapBtn').classList.contains('catch-armed')&&document.querySelector('#tapBtn .action-label').textContent==='READY',null,{timeout:1000});
-  assert(await page.evaluate(()=>window.__game.state().grabArmed),'native Grab did not arm the physical catch');
-  await page.waitForFunction(active=>window.__game.state().active>active,beforeJump.active,{timeout:8000});
-  const afterJump=await page.evaluate(()=>window.__game.state());
-  assert.equal(afterJump.lives,beforeJump.lives,'the first Jump plus optional Salto consumed a life');
-  assert.equal(afterJump.netSaves,beforeJump.netSaves,'the first Jump plus optional Salto fell into the net instead of catching');
-  assert(!afterJump.jumpQueued,'Grab also queued an extra unwanted jump');
-  assert.equal(afterJump.primaryAction,'jump','the catch did not restore the Jump action');
-  const primaryFrames=await page.evaluate(()=>{window.__sitePrimaryObserver.disconnect();return window.__sitePrimaryFrames});
-  for(const name of ['WAIT','GRAB','READY']){
-   const frame=primaryFrames[name];assert(frame,`${name} cue was never displayed`);
-   const r=frame.button,label=frame.label;
-   assert(r.w>=44&&r.h>=44&&r.x>=0&&r.y>=0&&r.x+r.w<=width&&r.y+r.h<=height,`${name} action clipped at ${width}x${height}`);
-   assert(label.x>=r.x+2&&label.x+label.w<=r.x+r.w-2,`${name} label is cut off at ${width}x${height}`);
-   assert.equal(frame.disabled,name==='GRAB'?'false':'true',`${name} accessibility state is unclear`);
-  }
-  assert(primaryFrames.GRAB.ready&&primaryFrames.READY.armed,'Grab window and accepted feedback were not distinct');
-  if(touch)await touchSession.detach();
-  await page.locator('#pauseBtn').click();
-  assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','pause action failed');
-  const diveBox=await page.locator('#diveBtn').boundingBox();
-  assert(diveBox&&diveBox.width>=44&&diveBox.height>=44&&diveBox.x>=0&&diveBox.y>=0&&diveBox.x+diveBox.width<=width&&diveBox.y+diveBox.height<=height,'optional Dive action is clipped or too small');
-  assert(!(await page.locator('#tapBtn').isVisible())&&!(await page.locator('#flipBtn').isVisible()),'game actions remain active over pause');
-  await page.locator('#pauseSettingsBtn').click();
-  await page.keyboard.press('Escape');
-  assert.equal(await page.evaluate(()=>window.__game.state().mode),'paused','closing settings resumed the game unexpectedly');
-  await page.locator('#resumeBtn').click();
-  if((await page.evaluate(()=>window.__game.state().mode))!=='playing')failures.push(`resume failed ${width}x${height}`);
-  const gameplayCopy=await page.evaluate(()=>document.body.innerText.replace(/JUMP|SALTO|GRAB|WAIT|READY|LATE/g,'').replace(/[\d❤●\s,.+x×—-]/g,''));
-  if(gameplayCopy)failures.push(`unrequested gameplay text ${width}x${height}: ${gameplayCopy}`);
-  await page.evaluate(()=>window.__game.toMenu());
-  await page.locator('#settingsBtn').click();
-  await page.locator('#dailyBtn').click();
-  assert(await page.evaluate(()=>window.__game.state().mode==='playing'&&window.__game.daily().active&&!document.getElementById('settingsDialog').open),'daily run did not close settings and start');
-  await page.evaluate(()=>window.__game.toMenu());
-  results.push({viewport:`${width}x${height}`,menu:'PASS',jumpSaltoGrabPauseResume:'PASS',primaryStates:['WAIT','GRAB','READY']});
-  await context.close();
+ for(const asset of['display','interface']){
+  const [font,license]=await Promise.all([readFile(path.join(site,'fonts',asset+'.woff2')),readFile(path.join(site,'fonts',asset+'-OFL.txt'),'utf8')]);
+  assert.equal(font.toString('ascii',0,4),'wOF2');assert(/SIL OPEN FONT LICENSE/.test(license),'font redistribution license is missing');
  }
- // Intermediate screens and orientation changes reuse the same portrait bitmaps.
- // This catches layout collisions without paying for another renderer per size.
- const layoutCases=[
-  {width:1280,height:600},{width:1024,height:600},{width:960,height:540},
-  {width:800,height:600},{width:768,height:1024},{width:568,height:320},{width:1280,height:800},
-  {width:390,height:844,safe:{top:47,right:0,bottom:34,left:0}},
-  {width:844,height:390,safe:{top:0,right:44,bottom:21,left:44}},
- ];
- const layoutContext=await browser.newContext({viewport:{width:1280,height:720}});
- const layoutPage=await layoutContext.newPage();
- await layoutPage.goto(`${server.origin}/?lowfx`);
- await layoutPage.waitForFunction(()=>!!window.__game);
- await layoutPage.evaluate(()=>document.fonts.ready);
- await layoutPage.waitForFunction(()=>document.documentElement.dataset.portraits==='ready',null,{timeout:60000});
- await layoutPage.evaluate(()=>{window.__game.skipIntro();window.__game.setRender(false)});
- const portraitChecksum=()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<p.length;i+=37)n=(Math.imul(n,31)+p[i])>>>0;return n;});
- const originalPortraits=await layoutPage.evaluate(portraitChecksum);
- for(const profile of layoutCases){
-  await layoutPage.setViewportSize({width:profile.width,height:profile.height});
-  await layoutPage.evaluate(safe=>{for(const side of ['top','right','bottom','left'])document.documentElement.style.setProperty('--ui-safe-'+side,(safe?.[side]||0)+'px');},profile.safe);
-  const layout=await layoutPage.evaluate(()=>{
-   const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}};
-   const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-   const logo=[...document.querySelectorAll('.logo-line,.sunset-crest')].map(rect);
-   const cards=[...document.querySelectorAll('.pick')].map(rect);
-   const play=rect(document.getElementById('playBtn')),gear=rect(document.getElementById('settingsBtn'));
-   return{clipped:[...logo,...cards,play,gear].filter(r=>r.x<-.5||r.y<-.5||r.x+r.w>innerWidth+.5||r.y+r.h>innerHeight+.5),overlap:cards.some(card=>logo.some(part=>intersects(card,part))||intersects(card,gear)||intersects(card,play))};
-  });
-  if(layout.clipped.length||layout.overlap)failures.push(`casting layout ${profile.width}x${profile.height}: ${JSON.stringify(layout)}`);
-  await layoutPage.locator('.pick.claire').click();assert.equal(await layoutPage.evaluate(()=>window.__game.menu().char),'claire','portrait click was lost');
-  await layoutPage.locator('.pick.marc').focus();await layoutPage.keyboard.press('Space');assert.equal(await layoutPage.evaluate(()=>window.__game.menu().char),'marc','portrait Space selection failed');
-  await layoutPage.locator('.pick.claire').focus();await layoutPage.keyboard.press('Enter');assert.equal(await layoutPage.evaluate(()=>window.__game.menu().char),'claire','portrait Enter selection failed');
-  assert.deepEqual(await layoutPage.evaluate(portraitChecksum),originalPortraits,'resize regenerated/reset the face images');
-  if(screenshotDirectory&&!profile.safe){await layoutPage.evaluate(()=>window.__game.setRender(true));await layoutPage.waitForTimeout(180);await layoutPage.screenshot({path:path.join(screenshotDirectory,`casting-layout-${profile.width}x${profile.height}.png`)});await layoutPage.evaluate(()=>window.__game.setRender(false));}
+ for(let index=0;index<viewportCases.length;index++){
+  const p=viewportCases[index],game=await suite.open('claire',p.touch,{viewport:{width:p.width,height:p.height},initialStorage:{ts3d_board:board}});currentGame=game;
+  try{
+   const page=game.page;
+   page.on('request',request=>{if(/^https?:/.test(request.url())&&new URL(request.url()).origin!==new URL(page.url()).origin)fail(`unexpected external request ${request.url()}`);});
+   page.on('response',response=>{if(response.status()>=400&&!response.url().endsWith('/definitely-missing'))fail(`HTTP ${response.status()} ${response.url()}`);});
+   const meta=await page.evaluate(()=>({title:document.title,lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth-innerWidth,manifest:document.querySelector('link[rel=manifest]')?.getAttribute('href'),old:!!document.querySelector('#versions,[data-versions-link]'),ids:[...document.querySelectorAll('[id]')].map(e=>e.id),external:performance.getEntriesByType('resource').map(e=>e.name).filter(url=>/^https?:/.test(url)&&new URL(url).origin!==location.origin)}));
+   assert(meta.title&&meta.lang==='en'&&meta.manifest&&!meta.old&&meta.overflow<=1);assert.equal(new Set(meta.ids).size,meta.ids.length);assert.deepEqual(meta.external,[],'startup fonts/assets required an external service');
+   const portraits=await page.evaluate(()=>[...document.querySelectorAll('canvas[data-portrait]')].map(c=>{const pixels=c.getContext('2d').getImageData(c.width*.2,c.height*.16,c.width*.6,c.height*.55).data;let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>32)visible++;return{...c.dataset,coverage:visible/(pixels.length/4)}}));
+   assert.equal(portraits.length,2);assert.equal(await page.evaluate(()=>document.documentElement.dataset.characterTextureCount),'6');
+   for(const c of portraits)assert(c.source==='game-model'&&c.coverage>.15&&c.textureCount==='6'&&c.faceSource.endsWith(`/${c.character}-face-color.webp`)&&c.surfaceSource.endsWith(`/${c.character}-face-surface.webp`)&&c.hairSource.endsWith(`/${c.character}-hair.webp`),'portrait is not the textured game character');
+   if(quickMenu){
+    const original=await page.evaluate(checksum),layouts=[];for(const size of quickProfiles){
+     await profile(page,size);for(const show of SHOWS)layouts.push({show:show.id,size:suffix(size),...await menuLayout(game,show,size,{capture:true})});
+     await game.click('#settingsBtn');assert(await page.locator('#settingsDialog').evaluate(e=>e.open),`settings tap was blocked at ${suffix(size)}`);await game.click('#settingsClose');
+     assert.deepEqual(await page.evaluate(checksum),original,'menu resize recreated the actual portrait images');
+    }
+    assert.deepEqual(game.errors,[]);suite.report.runs.push({kind:'responsive programme menus',character:'claire',status:suite.report.failures.length?'FAIL':'PASS',layouts});continue;
+   }
+   await game.click('#settingsBtn');assert(await page.locator('#settingsDialog').evaluate(e=>e.open));const sound=await page.locator('#muteBtn').getAttribute('aria-pressed');await game.click('#muteBtn');assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),sound);await game.click('#muteBtn');
+   await game.click('#recordsDetails summary');assert.equal(await page.locator('#menuBoard .bRow').count(),10);await game.click('#settingsClose');
+   await page.keyboard.press('Tab');const focus=await page.evaluate(()=>({tag:document.activeElement.tagName,outline:getComputedStyle(document.activeElement).outlineStyle}));assert(focus.tag==='BUTTON'&&focus.outline!=='none','keyboard focus has no visible cue');
+   for(const show of SHOWS)await menuLayout(game,show,p,{capture:true});
+   if(index===viewports.length-1){
+    for(const show of SHOWS.slice(1)){await game.start(show.id);assert.equal((await game.read()).active,show.start,'menu PLAY ignored the chosen show');await game.menu();}
+    const original=await page.evaluate(checksum);for(const extra of additional){await profile(page,extra);for(const show of SHOWS)await menuLayout(game,show,extra,{capture:!extra.safe&&show.id==='marina'});assert.deepEqual(await page.evaluate(checksum),original,'resize recreated the portraits');}await profile(page,p);
+   }
+   await game.start('marina');await game.advance(1);assert.equal(await page.locator('.pick.claire').getAttribute('aria-pressed'),'true');await controlLayout(game,'initial swing');
+   const completed=await finish(game,SHOWS[0],{firstFigure:true});await resultLayout(game,'marina',p,{capture:true});
+   const run={kind:`UI ${suffix(p)}`,character:'claire',status:'PASS',firstShow:completed,programmes:[]};suite.report.runs.push(run);
+   if(index===viewports.length-1){
+    for(const resultShow of SHOWS){
+     if(resultShow.id!=='marina'){await profile(page,p);await game.click('#nextShowBtn');await game.advance(1);assert.equal((await game.read()).show.id,resultShow.id,'NEXT selected the wrong show');run.programmes.push(await finish(game,resultShow));}
+     for(const size of profiles){await profile(page,size);await resultLayout(game,resultShow.id,size,{capture:!size.safe&&[320,390,844,1280].includes(size.width)&&[568,844,390,720].includes(size.height)});}
+    }
+    await profile(page,p);const retryRoute=(await game.read()).show.routeKey;await game.click('#replayBtn');await game.advance(1);assert.equal((await game.read()).show.routeKey,retryRoute,'REPLAY changed the authored route');
+    for(const size of profiles){await profile(page,size);await controlLayout(game,suffix(size));}await profile(page,p);
+    await game.launch(.02);await game.advance(120,'age',.08);await game.figure('tuck');await game.advance(300,'land');const missed=await game.read();assert(['fumble','water'].includes(missed.state),'an unopened figure never exposed RETRY');
+    assert.equal((await page.locator('#tapBtn .action-label').innerText()).trim(),'RETRY');const retryBox=await page.locator('#tapBtn').boundingBox();assert(retryBox&&retryBox.width>=44&&retryBox.height>=44);
+    await game.press();await game.advance(30);const retried=await game.read();assert.equal(retried.state,'swing');assert.equal(retried.active,missed.active);assert.equal(retried.routine.pending.score,0,'RETRY retained provisional air points');
+   }else{await game.click('#replayBtn');await game.advance(1);}
+   await game.click('#pauseBtn');assert.equal((await game.read()).mode,'paused');assert(!(await page.locator('#tapBtn').isVisible()));await game.click('#pauseSettingsBtn');await page.keyboard.press('Escape');assert.equal((await game.read()).mode,'paused');await game.click('#resumeBtn');assert.equal((await game.read()).mode,'playing');
+   await game.menu();await game.click('#settingsBtn');await game.click('#dailyBtn');await game.advance(1);assert(await page.evaluate(()=>__game.state().mode==='playing'&&__game.daily().active&&!document.getElementById('settingsDialog').open));await game.menu();
+   assert.deepEqual(await game.legacy(),LEGACY_RECORDS);assert.deepEqual(game.errors,[]);await game.context.setOffline(true);assert(await page.evaluate(()=>document.fonts.check('400 48px "Trapeze Display"')&&document.fonts.check('600 18px "Trapeze Interface"')),'local licensed fonts stopped working offline');await game.context.setOffline(false);
+   if(index===viewports.length-1){const origin=new URL(page.url()).origin;for(const alias of aliases){await page.goto(`${origin}/${alias}?lowfx&compat=1#continue`,{waitUntil:'domcontentloaded'});await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('compat')==='1');assert(page.url().endsWith('#continue'),`alias dropped hash ${alias}`);}assert.equal((await page.goto(`${origin}/definitely-missing`)).status(),404);}
+  }catch(error){await image(game,'FAIL-'+suffix(p)).catch(()=>{});suite.report.runs.push({kind:'failure',character:'claire',status:'FAIL',error:error.message,last:await game.read().catch(()=>null)});throw error;}
+  finally{await game.context.close();currentGame=null;}
  }
- await layoutContext.close();
- const context=await browser.newContext({viewport:{width:960,height:560},serviceWorkers:'block'});
- const page=await context.newPage();
- for(const alias of aliases){
-  await page.goto(`${server.origin}/${alias}?lowfx&compat=1#continue`,{waitUntil:'domcontentloaded'});
-  await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('compat')==='1');
-  if(!page.url().endsWith('#continue'))failures.push(`alias dropped hash: ${alias}`);
- }
- const missing=await page.goto(`${server.origin}/definitely-missing`);
- if(missing.status()!==404)failures.push('unknown routes must return HTTP 404');
- await context.close();
- const sitemap=await readFile(path.join(site,'sitemap.xml'),'utf8');
- const locations=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
- assert.deepEqual(locations,['https://wonderself.github.io/trapeze/']);
- const manifest=JSON.parse(await readFile(path.join(site,'manifest.json'),'utf8'));
- if(manifest.start_url!=='./'||manifest.scope!=='./')failures.push('PWA must launch the single root game');
- for(const scope of ['2d','3d']){const legacy=JSON.parse(await readFile(path.join(site,scope,'manifest.json'),'utf8'));if(legacy.id!=='./'||legacy.start_url!=='../'||legacy.scope!=='../')failures.push(`legacy ${scope} manifest must preserve identity and expand to root`);}
- console.log(JSON.stringify({results,aliases:aliases.length,additionalCastingLayouts:layoutCases.length,sitemapUrls:locations.length,manifest:manifest.name}));
-}finally{await browser.close();await server.close();}
-if(failures.length){console.error(failures.join('\n'));process.exit(1);}
+ const sitemap=await readFile(path.join(site,'sitemap.xml'),'utf8');assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]),['https://wonderself.github.io/trapeze/']);
+ const manifest=JSON.parse(await readFile(path.join(site,'manifest.json'),'utf8'));assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
+ for(const scope of['2d','3d']){const legacy=JSON.parse(await readFile(path.join(site,scope,'manifest.json'),'utf8'));assert.deepEqual([legacy.id,legacy.start_url,legacy.scope],['./','../','../']);}
+ suite.report.layoutProfiles=quickMenu?quickProfiles.length:profiles.length;suite.report.programmes=SHOWS.map(s=>s.id);suite.report.aliases=quickMenu?0:aliases.length;
+}catch(error){fail(error.stack||error.message);}
+finally{if(currentGame)await currentGame.context.close().catch(()=>{});await suite.finish();}

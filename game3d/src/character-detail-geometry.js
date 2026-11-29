@@ -92,14 +92,15 @@ export function createShortsGeometry(side) {
   geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.18,0),.45);return geometry;
 }
 
-export function poseShortsGeometry(geometry,angle) {
+export function poseShortsGeometry(geometry,orientation) {
   const cloth=geometry.userData.cloth;if(!cloth)return;
-  const c=Math.cos(angle),s=Math.sin(angle),p=geometry.attributes.position,n=geometry.attributes.normal;
+  const q=typeof orientation==='number'?new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),orientation):orientation;
+  const p=geometry.attributes.position,n=geometry.attributes.normal,origin=new THREE.Vector3(cloth.side*.108,.17,0),rotated=new THREE.Vector3(),normal=new THREE.Vector3();
   for(let vertex=0;vertex<p.count;vertex++) {
-    const i=vertex*3,x=cloth.positions[i],y=cloth.positions[i+1],z=cloth.positions[i+2],w=cloth.weights[vertex],dy=y-.17;
-    p.setXYZ(vertex,x,y+(.17+dy*c-z*s-y)*w,z+(dy*s+z*c-z)*w);
-    const nx=cloth.normals[i],ny=cloth.normals[i+1],nz=cloth.normals[i+2],by=ny+(ny*c-nz*s-ny)*w,bz=nz+(ny*s+nz*c-nz)*w,len=Math.hypot(nx,by,bz)||1;
-    n.setXYZ(vertex,nx/len,by/len,bz/len);
+    const i=vertex*3,x=cloth.positions[i],y=cloth.positions[i+1],z=cloth.positions[i+2],w=cloth.weights[vertex];
+    rotated.set(x,y,z).sub(origin).applyQuaternion(q).add(origin);
+    p.setXYZ(vertex,x+(rotated.x-x)*w,y+(rotated.y-y)*w,z+(rotated.z-z)*w);
+    normal.fromArray(cloth.normals,i);rotated.copy(normal).applyQuaternion(q);normal.lerp(rotated,w).normalize();n.setXYZ(vertex,normal.x,normal.y,normal.z);
   }
   p.needsUpdate=n.needsUpdate=true;
 }

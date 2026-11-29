@@ -21,7 +21,7 @@ for (let i = 1; i < BAR_COUNT; i++) {
   const gap = (lo + gapRandom() * (hi - lo)) * .85;
   anchorX.push(anchorX[i - 1] + gap + (from.type === 'traverse' ? .65 : from.type === 'monkey' ? .30 : 0));
 }
-export function createCourse(seed = COURSE_SEED) {
+export function createCourse(seed = COURSE_SEED,route=null) {
   const rnd = random(seed), bars = [];
   let baseHeight = 6.2;
   for (let i = 0; i < BAR_COUNT; i++) {
@@ -41,6 +41,11 @@ export function createCourse(seed = COURSE_SEED) {
       mvSpd: moving ? (finaleReceiver ? 1.05 : .35) + rnd()*.15 : 0, mvPh: rnd() * Math.PI * 2,
       theta: (i % 2 ? 1 : -1) * (i < 12 ? .06 : .11) * rnd(), omega: 0, encounter: encounterAt(i) });
   }
-  for(let i=0;i<bars.length-1;i++)if(bars[i].encounter.ring)bars[i].encounter.ringCenter={x:(bars[i].x+bars[i+1].x)/2,y:(bars[i].py+bars[i+1].py)/2-3.3-1.3402+1.15,z:0,radius:1.50};
+  if(route){
+    for(const [key,delta]of Object.entries(route.heightOffsets||{})){const i=Number(key);if(bars[i])bars[i].py+=Number(delta)||0;}
+    if(Array.isArray(route.ringLaunches))for(const b of bars)b.encounter.ring=route.ringLaunches.includes(b.encounter.index);
+    if(Array.isArray(route.movingTargets))for(const i of route.movingTargets)if(bars[i]){bars[i].mv=Math.max(.35,bars[i].mv)*(route.movingScale||1);bars[i].mvSpd=Math.max(.65,bars[i].mvSpd);}
+  }
+  for(let i=0;i<bars.length-1;i++)if(bars[i].encounter.ring)bars[i].encounter.ringCenter={x:(bars[i].x+bars[i+1].x)/2,y:(bars[i].py+bars[i+1].py)/2-3.3-1.3402+1.85,z:0,radius:1.50};
   return bars;
 }

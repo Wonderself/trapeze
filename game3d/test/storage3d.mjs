@@ -17,27 +17,37 @@ const rendering = section('const NAME_MAX = 20;', '/* ── world leaderboard s
   section('function refreshBest()', 'function refreshMute()') +
   section('function renderBoard(', 'function refreshBoard()') +
   section('function refreshDaily()', 'function enterMenu()');
-const element = () => ({ innerHTML: '', textContent: '', classList: { add() {}, remove() {} }, querySelectorAll: () => [] });
-function read(data = {}, blocked = false) {
+const element = () => ({ innerHTML: '', textContent: '', attributes: {}, firstChild: { nodeType: 3, textContent: 'Daily' },
+  setAttribute(name,value) { this.attributes[name]=value; }, classList: { add() {}, remove() {} }, querySelectorAll: () => [] });
+const seed=20261129,now=Date.parse('2026-11-29T12:00:00Z'),dailyKey='ts3d_show_daily_v1';
+class FixtureDate extends Date { constructor(...args) { super(...(args.length?args:[now])); } }
+const daily=(scores={'marina:0':700},day=seed)=>JSON.stringify({version:1,d:day,scores});
+function read(data = {}, blocked = false, selection={selectedShow:'marina',selectedVariant:0}) {
+  const values={...data},button=element();
   const context = vm.createContext({
-    localStorage: { getItem(key) { if (blocked) throw new Error('blocked'); return data[key] ?? null; } },
+    Date:FixtureDate,G:selection,Node:{TEXT_NODE:3},$:id=>{assert.equal(id,'dailyBtn');return button;},
+    localStorage: { getItem(key) { if (blocked) throw new Error('blocked'); return values[key] ?? null; },
+      setItem(key,value) { if(blocked)throw new Error('blocked');values[key]=String(value); } },
     ui: { best: element(), dailyBest: element() },
     WORLD_ICON: ['C', 'J', 'B', 'S'], MEDAL_ICON: ['.', 'B', 'S', 'G', 'D'],
     netConfigured: () => false,
   });
   vm.runInContext(readers + '\nlet REC = loadRec(); let BOARD = loadBoard();\n' + rendering, context);
   vm.runInContext('refreshBest(); renderBoard(ui.best, -1); refreshDaily();', context);
-  return JSON.parse(vm.runInContext('JSON.stringify({ rec: REC, board: BOARD, daily: loadDaily(), html: ui.best.innerHTML })', context));
+  return {...JSON.parse(vm.runInContext('JSON.stringify({ rec: REC, board: BOARD, daily: loadDaily(), html: ui.best.innerHTML })', context)),
+    storage:values,dailyLabel:button.firstChild.textContent,dailyAria:button.attributes['aria-label']};
 }
-const seed = vm.runInNewContext('const d = new Date(); d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()');
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log(`PASS ${name}`); };
 check('valid records and legacy initials survive unchanged', () => {
   const board = [{ i: 'ACE', s: 1250, m: 3, l: 1 }, { i: 'SUPER CHAMPION', s: 500, m: 1, l: 0 }];
-  const result = read({ ts3d_high: '1250', ts3d_combo: '12', ts3d_medals: '[1,2,3,4]', ts3d_mute: '1', ts3d_reducefx: '1', ts3d_board: JSON.stringify(board), ts3d_daily: JSON.stringify({ d: seed, s: 700 }) });
+  const legacy=JSON.stringify({d:seed,s:9900});
+  const result = read({ ts3d_high: '1250', ts3d_combo: '12', ts3d_medals: '[1,2,3,4]', ts3d_mute: '1', ts3d_reducefx: '1', ts3d_board: JSON.stringify(board), ts3d_daily:legacy,[dailyKey]:daily() });
   assert.deepEqual(result.rec, { high: 1250, combo: 12, medals: [1,2,3,4], mute: true, reduceFx: true });
   assert.deepEqual(result.board, board);
   assert.deepEqual(result.daily, { d: seed, s: 700 });
+  assert.equal(result.storage.ts3d_daily,legacy,'the old global Daily record must remain byte-for-byte intact');
+  assert.equal(result.dailyLabel,'Daily MARINA');assert.equal(result.dailyAria,'Daily MARINA — best 700');
 });
 check('null and object medal saves cannot crash the menu', () => {
   for (const medals of ['null', '{}', '"bad"']) assert.deepEqual(read({ ts3d_high: '10', ts3d_medals: medals }).rec.medals, [0,0,0,0]);
@@ -61,7 +71,7 @@ check('nonfinite or negative numeric records use safe defaults', () => {
   assert.equal(rec.high, 0); assert.equal(rec.combo, 0);
 });
 check('daily record without a usable score cannot crash the menu', () => {
-  for (const s of [undefined, null, 'oops', -1]) assert.equal(read({ ts3d_daily: JSON.stringify({ d: seed, s }) }).daily, null);
+  for (const s of [undefined, null, 'oops', -1, Infinity, NaN, {}, []]) assert.equal(read({[dailyKey]:daily({'marina:0':s})}).daily,null);
 });
 check('saved names are rendered as bounded plain text', () => {
   const result = read({ ts3d_board: JSON.stringify([{i: '<img src=x onerror=alert(1)>', s: 10}, {i: 'A'.repeat(500), s: 5}]) });
@@ -69,10 +79,27 @@ check('saved names are rendered as bounded plain text', () => {
   assert.ok(!result.html.includes('A'.repeat(21)));
   assert.ok(result.html.includes('A'.repeat(20)));
 });
-check('expired daily records are ignored', () => assert.equal(read({ ts3d_daily: '{"d":20000101,"s":500}' }).daily, null));
+check('expired daily records are ignored', () => assert.equal(read({[dailyKey]:daily({'marina:0':500},20000101)}).daily,null));
 check('invalid JSON and unavailable storage remain playable', () => {
-  for (const result of [read({ ts3d_medals: '{', ts3d_board: '{', ts3d_daily: '{' }), read({}, true)]) {
+  for (const result of [read({ ts3d_medals: '{', ts3d_board: '{', [dailyKey]: '{' }), read({}, true)]) {
     assert.deepEqual(result.rec.medals, [0,0,0,0]); assert.deepEqual(result.board, []); assert.equal(result.daily, null);
+  }
+});
+check('Daily records and their menu label follow the selected show and variant',()=>{
+  const data={[dailyKey]:daily({'marina:0':700,'marina:1':900,'airshow:0':1200})};
+  assert.equal(read(data).daily.s,700);
+  assert.equal(read(data,false,{selectedShow:'marina',selectedVariant:1}).daily.s,900);
+  const airshow=read(data,false,{selectedShow:'airshow',selectedVariant:0});
+  assert.equal(airshow.daily.s,1200);assert.equal(airshow.dailyLabel,'Daily AIRSHOW');assert.equal(airshow.dailyAria,'Daily AIRSHOW — best 1,200');
+  assert.equal(read(data,false,{selectedShow:'regatta',selectedVariant:0}).daily,null);
+});
+check('legacy global Daily is preserved and cannot become a short-show record',()=>{
+  const legacy=JSON.stringify({d:seed,s:99999}),result=read({ts3d_daily:legacy});
+  assert.equal(result.daily,null);assert.equal(result.storage.ts3d_daily,legacy);assert.equal(result.dailyAria,'Daily MARINA');
+});
+check('malformed Daily containers use a safe empty record',()=>{
+  for(const value of [null,[],true,1,'bad',{d:seed,scores:null},{d:seed,scores:[]},{d:String(seed),scores:{'marina:0':700}}]){
+    assert.equal(read({[dailyKey]:JSON.stringify(value)}).daily,null);
   }
 });
 console.log(`${passed} storage/menu checks passed`);

@@ -1,0 +1,576 @@
+{
+  "source": "Native Marc Airshow bar17 charge, v7 index-D-qagP34, frames691\u2013696; only pose/physical inputs retained. Original max palm gap0.0025238006942077777m with acos\u22120.10 stop.",
+  "character": "marc",
+  "frames": [
+    {
+      "frame": 691,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.5815310798717994,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.5077837102423677,
+        "bodySwingOmega": -2.1781612315813157,
+        "bodyLength": 1.0921577724138112,
+        "attitudeAngle": 13.656237004280305,
+        "attitudeOmega": -2.0785387486314666,
+        "charging": true,
+        "chargeProgress": 0.8095238095237636,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.5029508128078175,
+        "catchAge": 0.5666666666666345,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.06384206444622,
+          "y": 1.7251912331419592,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.5327893089777,
+            "y": 2.6795452401818967,
+            "z": 0.3128
+          },
+          {
+            "x": 64.5327893089777,
+            "y": 2.6795452401818967,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.5327893089777,
+          "y": 2.6795452401818967,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9244667995882181,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.005668540182455416,
+        "omega": 0.8929967444356721,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    },
+    {
+      "frame": 692,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.595410430370169,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.4703993719705048,
+        "bodySwingOmega": -2.394003978564525,
+        "bodyLength": 1.0920188835249207,
+        "attitudeAngle": 13.618983764111507,
+        "attitudeOmega": -2.295481752095149,
+        "charging": true,
+        "chargeProgress": 0.833333333333286,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.5034468445538548,
+        "catchAge": 0.5833333333333002,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.07760618085655,
+          "y": 1.706797754126406,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.58265701227694,
+            "y": 2.680209569596797,
+            "z": 0.3128
+          },
+          {
+            "x": 64.58265701227694,
+            "y": 2.680209569596797,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.58265701227694,
+          "y": 2.680209569596797,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9376197978891532,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.02085118465619598,
+        "omega": 0.9554976337640699,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    },
+    {
+      "frame": 693,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.6079449794377358,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.42952292893065724,
+        "bodySwingOmega": -2.5970741516365092,
+        "bodyLength": 1.091879994636029,
+        "attitudeAngle": 13.578212109437318,
+        "attitudeOmega": -2.505476696022034,
+        "charging": true,
+        "chargeProgress": 0.8571428571428085,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.503942876299897,
+        "catchAge": 0.5999999999999659,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.09058436988907,
+          "y": 1.6890590941101045,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.63588501636777,
+            "y": 2.681757648855545,
+            "z": 0.3128
+          },
+          {
+            "x": 64.63588501636777,
+            "y": 2.681757648855545,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.63588501636777,
+          "y": 2.681757648855545,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9504722077057257,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.03705594585230886,
+        "omega": 1.015437799417948,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    },
+    {
+      "frame": 694,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.6190379787701255,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.38540768408684856,
+        "bodySwingOmega": -2.776202983295694,
+        "bodyLength": 1.0917411057471427,
+        "attitudeAngle": 13.534134883986557,
+        "attitudeOmega": -2.7017242626136677,
+        "charging": true,
+        "chargeProgress": 0.880952380952331,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.5044389080459193,
+        "catchAge": 0.6166666666666316,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.10268461671689,
+          "y": 1.6726856277963662,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.6922587990542,
+            "y": 2.684342333489515,
+            "z": 0.3128
+          },
+          {
+            "x": 64.6922587990542,
+            "y": 2.684342333489515,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.6922587990542,
+          "y": 2.684342333489515,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9626790647287141,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.0542234438007967,
+        "omega": 1.0690709234802136,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    },
+    {
+      "frame": 695,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.6285926800629636,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.3384894687070232,
+        "bodySwingOmega": -2.9156731574289316,
+        "bodyLength": 1.0916022168582553,
+        "attitudeAngle": 13.48712382978254,
+        "attitudeOmega": -2.874280840115976,
+        "charging": true,
+        "chargeProgress": 0.9047619047618534,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.5049349397919456,
+        "catchAge": 0.6333333333332973,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.11382946447955,
+          "y": 1.6584351693346717,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.75134913763992,
+            "y": 2.6880969645393376,
+            "z": 0.3128
+          },
+          {
+            "x": 64.75134913763992,
+            "y": 2.6880969645393376,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.75134913763992,
+          "y": 2.6880969645393376,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9738346195072545,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.07223062670405911,
+        "omega": 1.1111020227696669,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    },
+    {
+      "frame": 696,
+      "context": {
+        "phase": "anticipation",
+        "twistAngle": 18.84955592153876,
+        "encounter": {
+          "type": "monkey",
+          "kind": "monkey",
+          "index": 17,
+          "district": 1,
+          "ring": false,
+          "assisted": true
+        },
+        "monkeyCharge": 0.6365123350118758,
+        "flightT": 1.6249999999999967,
+        "duration": 1.625,
+        "bodySwingAngle": 0.28854089993994847,
+        "bodySwingOmega": -3.058795710525814,
+        "bodyLength": 1.090491105747144,
+        "attitudeAngle": 13.437548670478105,
+        "attitudeOmega": -3.0079191309828857,
+        "charging": true,
+        "chargeProgress": 0.9285714285713759,
+        "holding": true,
+        "autoBalance": true,
+        "anticipation": 0.5089031937602001,
+        "catchAge": 0.649999999999963,
+        "impact": 0.6845696888246477,
+        "incomingVelocity": {
+          "x": 1.0258875173937072,
+          "y": -8.331456596817103
+        },
+        "incomingPitch": 12.246370614359176,
+        "com": {
+          "x": 65.12370440614295,
+          "y": 1.647784411378284,
+          "z": 0
+        },
+        "gripTargets": [
+          {
+            "x": 64.81340107537363,
+            "y": 2.6931947110344057,
+            "z": 0.3128
+          },
+          {
+            "x": 64.81340107537363,
+            "y": 2.6931947110344057,
+            "z": -0.3128
+          }
+        ],
+        "gripBar": {
+          "x": 64.81340107537363,
+          "y": 2.6931947110344057,
+          "z": 0
+        },
+        "reachAlpha": 1,
+        "setEffort": 0.9835521102125698,
+        "rootYaw": 1.5707963267948966,
+        "theta": 0.09116080476245372,
+        "omega": 1.1544666205916583,
+        "incomingPose": {
+          "pitch": 12.246370614359176,
+          "pitchRate": 0,
+          "yaw": 0.015,
+          "lift": -0.011999999999999997,
+          "hipShift": 0.012000000000000004,
+          "spine": -0.05499999999999999,
+          "thighs": [
+            0.06,
+            0.06
+          ],
+          "knees": [
+            -0.10999999999999999,
+            -0.10999999999999999
+          ],
+          "ankles": [
+            0.11,
+            0.11
+          ],
+          "shoulderLift": 0.015,
+          "elbowBias": -0.03,
+          "handGrip": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "hipAbduction": [
+            0.025,
+            0.025
+          ],
+          "hipTurnout": [
+            0.015,
+            0.015
+          ]
+        }
+      }
+    }
+  ]
+}

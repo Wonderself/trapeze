@@ -41,7 +41,9 @@ jobs:
           npx --prefix tools playwright-core install --with-deps chromium
       - name: Check articulated hands, joints and landing continuity
         run: npm run test:rig
-      - name: Check monkey contact, water entry and shark recovery
+      - name: Check three distinct full body figures and continuous opening
+        run: npm run test:choreography
+      - name: Check flight sensations, monkey contact and water recovery
         run: npm run test:events
       - name: Build deployable site
         run: npm run build:artifact
@@ -54,11 +56,13 @@ jobs:
         run: npm run test:site -- --screenshots game3d/test/out/pages
       - name: Check PWA upgrades and migrate old installations
         run: npm run test:sw
-      - name: Play jump and voluntary grabs with real keyboard and touch inputs
+      - name: Play tap, charged jumps, three figures and opening with real inputs
         run: npm run test:input
-      - name: Check deliberate grab timing, genuine misses and correction
+      - name: Check native Foley output, mute, pause and decoder fallback
+        run: npm run test:audio
+      - name: Check chosen aerial risks, safe opening and score banking
         run: npm run test:risk
-      - name: Check voluntary catches, real misses and in-flight somersaults
+      - name: Finish short shows, objectives, medals and immediate replay
         run: npm run test:experience
       - name: Play varied encounters and water recovery without regressions
         run: npm run test:encounters

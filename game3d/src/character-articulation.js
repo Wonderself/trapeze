@@ -12,10 +12,12 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   const rig=hero.userData.skeleton,grip=clamp(number(pose.handGrip,pose.anchor),0,1);
   const reach=clamp(number(pose.reachIntent,pose.anchor),0,1),load=clamp(number(pose.catchLoad),0,1);
   const idle=state==='idle'||state==='salute'||pose.phase==='idle'||pose.phase==='salute';
+  const twistResidual=Math.atan2(Math.sin(number(pose.twist)),Math.cos(number(pose.twist)));
+  const palmPreparation=reach*(1-smooth(.28,.60,Math.abs(twistResidual)));
   const bodyAcross=new THREE.Vector3(1,0,0).transformDirection(rig.body.matrixWorld);
   const barAcross=barTargets?.length===2?barTargets[1].clone().sub(barTargets[0]).normalize():bodyAcross.clone();
   if(barAcross.dot(bodyAcross)<0)barAcross.negate();
-  const across=bodyAcross.clone().lerp(barAcross,clamp(reach+grip,0,1)).normalize();
+  const across=bodyAcross.clone().lerp(barAcross,clamp(palmPreparation+grip,0,1)).normalize();
   const handRotations=[];
   for(let i=0;i<2;i++){
     const hand=rig.handMeshes[i],wrist=rig.wrists[i],side=i?1:-1;
@@ -25,7 +27,7 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
     const z=new THREE.Vector3().crossVectors(across,y).normalize(),x=new THREE.Vector3().crossVectors(y,z).normalize();
     const frame=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
     const relaxed=idle&&!(pose.phase==='salute'&&i===1)?Math.PI/2:.12;
-    const twist=-side*relaxed*(1-grip)*(1-reach);
+    const twist=-side*relaxed*(1-grip)*(1-palmPreparation);
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),twist));
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),load*.028));
     hand.quaternion.copy(wrist.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(frame));

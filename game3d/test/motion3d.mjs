@@ -62,13 +62,15 @@ test('the real counter-rotation effort loads the shoulder and hip chain before r
   near(automatic.shoulderLift, effort.shoulderLift);
 });
 
-test('gravity changes translation, not a canned torso rotation or apex squat', () => {
+test('ordinary flight follows through with coordinated joints, not gravity-driven rotation or an apex squat', () => {
   const rising = air(.44, { velocity: { x: 6, y: 4 } });
   const falling = air(.44, { velocity: { x: 6, y: -4 } });
   near(rising.pitch, falling.pitch);
   for (const t of [.23, .40, .56, .69]) {
-    assert(Math.abs(air(t).knees[0]) < .10, 'body remains long and braced through the apex');
+    assert(Math.abs(air(t).knees[0]) < .27, 'recovery stays athletic rather than becoming a seated squat');
   }
+  assert(Math.abs(air(.40).knees[0]-air(.69).knees[0])>.07,'the legs recover and extend instead of freezing at five degrees');
+  assert(air(.40).hands[0][2]-air(.80).hands[0][2]>.20,'free arms follow momentum before rising toward the receiver');
   const pose = air(.44), upper = .54 + pose.shoulderLift;
   const shoulderY = .42 + pose.lift + upper * Math.cos(pose.spine);
   const shoulderZ = pose.hipShift - upper * Math.sin(pose.spine);
@@ -260,24 +262,24 @@ test('surface sculling and a shark glance articulate native limbs without transl
   }
 });
 
-test('GRAB intention prepares open palms without inventing or delaying their geometric contact', () => {
+test('receiver intention prepares open palms without inventing or delaying their geometric contact', () => {
   const base = { attitudeAngle: .2, attitudeOmega: .4, reachAlpha: .8, grabReady: true,
     com: { x: 4.3, y: 2, z: 0 }, gripBar: { x: 4.5, y: 3.2, z: 0 } };
-  const searching = air(.76, { ...base, grabArmed: false });
-  const requested = air(.76, { ...base, grabArmed: true, grabAge: 0 });
+  const searching = air(.76, { ...base, catchRequested: false });
+  const requested = air(.76, { ...base, catchRequested: true });
   near(searching.anchor, .8); near(requested.anchor, .8);
   near(searching.handGrip, 0); near(requested.handGrip, 0);
-  assert.deepEqual(requested.hands, searching.hands, 'a valid late press must not introduce a slower palm trajectory');
+  assert.deepEqual(requested.hands, searching.hands, 'reception eligibility must not introduce a slower palm trajectory');
   assert(requested.reachIntent >= searching.reachIntent);
   near(requested.pitch, .2); assert.deepEqual(requested.offset, [0, 0, 0]);
-  const distant = air(.76, { ...base, reachAlpha: 0, grabArmed: true, grabAge: .2 });
+  const distant = air(.76, { ...base, reachAlpha: 0, catchRequested: true });
   near(distant.anchor, 0, 0); near(distant.handGrip, 0, 0);
 });
 
 test('finger closure and load begin at the actual catch, while hips and legs follow the shoulders', () => {
-  const incoming = air(.89, { grabReady: true, grabArmed: true, grabAge: .3, reachAlpha: 1,
+  const incoming = air(.89, { catchRequested: true, reachAlpha: 1,
     attitudeAngle: .2, attitudeOmega: .4 });
-  const base = { state: 'swing', phase: 'catch', incomingPose: incoming, grabArmed: false,
+  const base = { state: 'swing', phase: 'catch', incomingPose: incoming, catchRequested: true,
     attitudeAngle: .2, attitudeOmega: .4, bodySwingAngle: .22, bodySwingOmega: 1.4,
     anticipation: .6, autoBalance: true, impact: .7 };
   const contact = sampleMotion({ ...base, catchAge: 0 });
