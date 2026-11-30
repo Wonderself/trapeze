@@ -6,6 +6,8 @@ import hair from '../src/data/human-hair.json' with {type:'json'};
 import {createFaceGeometry} from '../src/face-geometry.js';
 import {createNativeHairGeometry} from '../src/character-detail-geometry.js';
 import {applyCharacterSculpt} from '../src/character-sculpt.js';
+import {createHero,poseHero} from '../src/player.js';
+import sculpture from '../src/data/human-sculpt.json' with {type:'json'};
 
 function nativeFace(female){
  const previous=globalThis.__TRAPEZE_SCULPT_DISABLED__;
@@ -65,4 +67,50 @@ test('Claire hairstyle keeps both eyes, nose and mouth clear from frontal portra
   assert.equal(ray.intersectObject(mesh,false).length,0,`hair geometry covers ${key} from portrait angle ${x}`);
  }
  geometry.dispose();material.dispose();face.dispose();
+});
+
+for(const character of['marc','claire'])test(`${character}: final-source RGB8 face pigment stays neutral at seams and stable through actual acting morphs`,()=>{
+ const hero=createHero(character),face=hero.userData.face,g=face.geometry,p=g.attributes.position,colour=g.attributes.color;
+ const before=colour.array.slice(),meta=structuredClone(g.userData.facePigmentation),version=colour.version;
+ assert(colour.array instanceof Uint8Array,'pigment is actual RGB8, not Float32 or a metadata claim');
+ assert.equal(colour.itemSize,3);assert.equal(colour.normalized,true);assert.equal(colour.count,p.count);
+ assert.equal(colour.array.byteLength,p.count*3);assert(colour.array.byteLength<=48*1024);
+ assert.equal(meta.policy,'sunny05-subtle-neutral-neck-rgb8-v1');assert.equal(meta.character,character);
+ assert.equal(meta.sourceSHA256,sculpture.sources[character].blendSHA256,'pigment must be generated after the current authored sculpt');
+ assert.equal(meta.vertexCount,p.count);assert.equal(meta.byteLength,colour.array.byteLength);assert.equal(meta.normalized,true);
+ let neutral=0,changed=0,seams=0;const byPosition=new Map();
+ for(let i=0;i<p.count;i++){
+  const rgb=Array.from(before.subarray(i*3,i*3+3));assert.equal(rgb[0],255,'red channel is a neutral multiplicative reference');
+  if(rgb[1]<255||rgb[2]<255)changed++;
+  // Independent seam contract: changing helper parameters cannot silently
+  // tint the neck/back by changing both implementation and expected values.
+  if(p.getY(i)<=-.135||p.getZ(i)<=.065){neutral++;assert.deepEqual(rgb,[255,255,255],'neck/back must be exactly neutral');}
+  const key=[p.getX(i),p.getY(i),p.getZ(i)].join(','),uv=[g.attributes.uv.getX(i),g.attributes.uv.getY(i)];
+  if(byPosition.has(key)){
+   const previous=byPosition.get(key);assert.deepEqual(rgb,previous.rgb,'spatially identical UV splits cannot have a pigment seam');
+   if(uv[0]!==previous.uv[0]||uv[1]!==previous.uv[1])seams++;
+  }else byPosition.set(key,{rgb,uv});
+ }
+ assert(neutral>100,'the protected seam check must cover actual geometry');
+ assert(changed>100,'a constant white fallback is not face pigmentation');assert(seams>0,'actual UV splits must be exercised');
+ const faceMaterials=Array.isArray(face.material)?face.material:[face.material],bodyMaterials=[];
+ hero.traverse(object=>{if(!object.isMesh)return;for(const material of(Array.isArray(object.material)?object.material:[object.material]))if(material.userData.surfaceKind==='native-body-skin')bodyMaterials.push(material);});
+ for(const material of faceMaterials){assert.equal(material.isMeshStandardMaterial,true);assert.equal(material.isMeshPhysicalMaterial===true,false);assert.equal(material.vertexColors,true);}
+ assert(bodyMaterials.length>0);for(const material of bodyMaterials)assert.equal(material.vertexColors,false,'head-only RGB8 must not alter the body material');
+ assert.equal(face.morphTargetInfluences.length,4);assert.equal(g.morphAttributes.position.length,4);
+ for(let morph=0;morph<4;morph++){
+  poseHero(hero,.4+morph*.23,morph?'fly':'swing',0,morph?{phase:'apex',flightT:.6,duration:1.9,figure:{type:['tuck','layout','twist'][morph-1],phase:'active',age:.6,pitch:.4,twist:.6}}:{phase:'swing'});
+  face.morphTargetInfluences.fill(0);face.morphTargetInfluences[morph]=.8;
+  let displaced=false;
+  for(let i=0;i<p.count&&!displaced;i++){
+   const actual=face.getVertexPosition(i,new THREE.Vector3());
+   displaced=actual.distanceTo(new THREE.Vector3().fromBufferAttribute(p,i))>1e-8;
+  }
+  assert(displaced,`actual source morph ${morph} must move vertices`);
+  assert.equal(g.attributes.color,colour,'acting cannot allocate a new pigment buffer');
+  assert.equal(colour.version,version,'acting cannot request per-frame pigment uploads');
+  assert.deepEqual(colour.array,before,'all acting shapes retain the same source-bound pigment bytes');
+  assert.deepEqual(g.userData.facePigmentation,meta);
+ }
+ hero.traverse(object=>{if(object.isMesh)object.geometry.dispose();});
 });

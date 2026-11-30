@@ -1,0 +1,14 @@
+{
+  "marc": {
+    "minimumTriangleAreaRaw": 2.6691304859059446e-07,
+    "minimumOldNewTriangleNormalDot": 0.5587096932610744,
+    "normalDotBelowZeroTriangles": 0,
+    "changedHeadVertices": 1079
+  },
+  "claire": {
+    "minimumTriangleAreaRaw": 3.8510591486929836e-07,
+    "minimumOldNewTriangleNormalDot": 0.6016005335066501,
+    "normalDotBelowZeroTriangles": 0,
+    "changedHeadVertices": 1137
+  }
+}

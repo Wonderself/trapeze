@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "status": "LOCAL_NATIVE_CHARACTER_REVIEW_PASSED",
+  "recordedAt": "2026-11-30T19:30:34.773273+00:00",
+  "cinema": {
+    "cases": 6,
+    "PNGs": 106,
+    "status": "PASS",
+    "sha256": "f2fbc2ff7199c80330aecac62a9ae0f150afd957328c877d786bd7311f0aecc2"
+  },
+  "films": {
+    "marc": {
+      "character": "marc",
+      "frameCount": 258,
+      "fps": 15,
+      "scope": "Deterministic actual game simulation, phone viewport/fullFX; not hardware FPS",
+      "sixQualifiedAndBanked": true,
+      "figures": [
+        "tuck",
+        "layout",
+        "twist",
+        "pike",
+        "star",
+        "corkscrew"
+      ],
+      "errors": [],
+      "framesSHA256": "ed42d3d9dc87f6af19635c377c34c7968973af00b13f785e41743e031867b69f",
+      "videoSHA256": "0cb7eef9abec6a0613a36e0fd0cbceed20ec69b9f9aa744b6230fba5d809de4b",
+      "sourceBundleSHA256": "30e036de2175ac5988611351f9ecd218ad5bafb4e521d7f53d8af6ba7d579a92",
+      "runtimePigmentNormalized": true
+    },
+    "claire": {
+      "character": "claire",
+      "frameCount": 251,
+      "fps": 15,
+      "scope": "Deterministic actual game simulation, phone viewport/fullFX; not hardware FPS",
+      "sixQualifiedAndBanked": true,
+      "figures": [
+        "tuck",
+        "layout",
+        "twist",
+        "pike",
+        "star",
+        "corkscrew"
+      ],
+      "errors": [],
+      "framesSHA256": "4b7f605f4b839b7ad0533ca1431c68e862b12332004a54b5eda208ed7e17f575",
+      "videoSHA256": "36f371efa3f09241a01fe158243ac2ffc92bb75475f23097592ba6d4d2037b32",
+      "sourceBundleSHA256": "30e036de2175ac5988611351f9ecd218ad5bafb4e521d7f53d8af6ba7d579a92",
+      "runtimePigmentNormalized": true
+    }
+  },
+  "review": "Root inspected studio portraits, actual sunny faces/menu, sampled frame contacts and CORK frames; independent artist inspected 16 sunny PNGs. Six movements/catches are verified in each continuous recorded sequence. No claim of watching every frame.",
+  "limits": [
+    "Still stylized child models, not scans or AAA fidelity",
+    "No phone hardware FPS or total loading-time claim",
+    "CI, archive and public/offline publication proofs are separate"
+  ]
+}

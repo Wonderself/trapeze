@@ -1,37 +1,37 @@
 {
   "marina": {
-    "sky": "./textures/environments/marina-sky-c128eb13fb8c.webp",
-    "lighting": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
+    "sky": "./textures/environments/marina-sky-f8f7aa87cda3.webp",
+    "lighting": "./textures/environments/marina-ibl-20e900c40bb4.hdr",
     "sunDirection": [
-      -0.3313439954655649,
-      0.741980411720831,
-      -0.582817488834628
+      0.819215856393524,
+      0.31513792875252244,
+      0.4791382540509525
     ],
-    "sourceAsset": "kloofendal_48d_partly_cloudy_puresky",
+    "sourceAsset": "syferfontein_18d_clear_puresky",
     "projection": "equirectangular",
     "encoding": "rgbm",
     "rgbmRange": 16
   },
   "airshow": {
-    "sky": "./textures/environments/airshow-sky-3f2a379224f1.webp",
-    "lighting": "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
+    "sky": "./textures/environments/airshow-sky-9861005357c6.webp",
+    "lighting": "./textures/environments/airshow-ibl-20227ce765c1.hdr",
     "sunDirection": [
-      -0.4807471609962669,
-      0.6994733446402838,
-      -0.5287903245443928
+      0.7542876474983264,
+      0.6450045368155439,
+      0.12255322239258316
     ],
-    "sourceAsset": "kloofendal_misty_morning_puresky",
+    "sourceAsset": "qwantani_mid_morning_puresky",
     "projection": "equirectangular",
     "encoding": "rgbm",
     "rgbmRange": 16
   },
   "regatta": {
-    "sky": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
-    "lighting": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
+    "sky": "./textures/environments/regatta-sky-00e391dc2513.webp",
+    "lighting": "./textures/environments/regatta-ibl-526569dd3f04.hdr",
     "sunDirection": [
-      0.32994192233902747,
+      0.48210226380908455,
       0.6817240741716497,
-      -0.6529859221897776
+      0.5502996401279605
     ],
     "sourceAsset": "kloofendal_43d_clear_puresky",
     "projection": "equirectangular",

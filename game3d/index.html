@@ -184,9 +184,9 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 
 /* A decoded still is the whole welcome scene. Only these four composited
    bird silhouettes animate; no scene canvas or game frame is needed here. */
-#welcomeBackdrop{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:#24384c}
+#welcomeBackdrop{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:#7bd1e6}
 #welcomeBackdrop picture,#welcomeBackdrop img{display:block;width:100%;height:100%}
-#welcomeBackdrop img{object-fit:cover;object-position:50% 50%;filter:saturate(1.23) brightness(1.07)}
+#welcomeBackdrop img{object-fit:cover;object-position:50% 50%;filter:none}
 #welcomeBackdrop::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#10213208 12%,#091b3210 54%,#09162355)}
 #app{visibility:hidden}body.in-game #app{visibility:visible}body.in-game #welcomeBackdrop{display:none}
 .welcome-bird{position:absolute;left:-12%;top:var(--bird-top);width:var(--bird-size);height:24px;color:#283948;opacity:var(--bird-opacity);animation:coastal-cross var(--bird-duration) linear infinite;animation-delay:var(--bird-delay);will-change:transform}

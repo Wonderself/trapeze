@@ -12,16 +12,16 @@ export const normalizeEnvironmentId=id=>id==='boardwalk'?'airshow':ENVIRONMENT_I
 const COURSE=createCourse();
 const ROUTES={marina:[0,20],airshow:[24,52],regatta:[56,92]};
 const P={
- marina:{deep:'#206c86',shallow:'#64cfc6',waves:.72,stone:'#d9ccb1',wood:'#af8155',leaf:'#598a47',metal:'#6f8a8a',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
- airshow:{deep:'#236f70',shallow:'#75cbb2',waves:.46,stone:'#d9d0af',wood:'#827052',leaf:'#58a35d',metal:'#687c74',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
- regatta:{deep:'#205a84',shallow:'#45aebc',waves:1.15,stone:'#465d70',wood:'#8c7c65',leaf:'#6f8f6a',metal:'#718da0',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
+ marina:{deep:'#206c86',shallow:'#64cfc6',waves:.72,stone:'#d9ccb1',wood:'#af8155',leaf:'#65a04f',metal:'#6cc1b1',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
+ airshow:{deep:'#236f70',shallow:'#75cbb2',waves:.46,stone:'#d9d0af',wood:'#827052',leaf:'#62ad58',metal:'#7d998a',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
+ regatta:{deep:'#205a84',shallow:'#45aebc',waves:1.15,stone:'#465d70',wood:'#8c7c65',leaf:'#789764',metal:'#a39d7b',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
 };
 export function environmentRoute(id){const range=ROUTES[normalizeEnvironmentId(id)];return{startIndex:range[0],endIndex:range[1],startX:COURSE[range[0]].x,endX:COURSE[range[1]].x};}
 const viewX=(x,z)=>x+z*1.22;
 function makeMaterials(id,kit){
  const palette=P[id],pending=[],loaded=[],failed=[],assets=[];
  const standard=(name,color,extra={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.88,...extra});m.name=`${id}-${name}`;kit.materials.add(m);return m;};
- const rock=standard('geology','#ffffff',{vertexColors:true,roughness:.94});rock.userData.vertexFallback=palette.stone;
+ const rock=standard('geology',id==='airshow'?'#fff7e9':id==='regatta'?'#fff4e3':'#ffffff',{vertexColors:true,roughness:.94});rock.userData.vertexFallback=palette.stone;
  // Authored normal data only: grain is sub-centimetre relief; the actual cliff
  // shapes and strata are mesh vertices, rather than noisy displacements.
  const n=128,normal=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4);
@@ -33,11 +33,11 @@ function makeMaterials(id,kit){
  const map=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;kit.textures.add(t);return t;};
  rock.normalMap=map(normal);rock.normalScale=new THREE.Vector2(.25,.25);rock.roughnessMap=map(rough);
  const m={rock,stone:standard('cut-stone',palette.stone),wood:standard('marine-timber',palette.wood),metal:standard('patinated-metal',palette.metal,{metalness:.65,roughness:.42}),
-  cream:standard('mineral-ivory','#ead9b5'),terracotta:standard('terracotta','#cd795f'),sage:standard('sage-stucco','#91b9a4'),
+  cream:standard('mineral-ivory',id==='marina'?'#fff0cf':'#ead9b5'),terracotta:standard('terracotta',id==='marina'?'#ef9a80':'#cd795f'),sage:standard('sage-stucco',id==='marina'?'#71c6ad':'#91b9a4'),
   glass:standard('recessed-glazing','#3a5a60',{metalness:.58,roughness:.20,envMapIntensity:1.1}),
   leaf:standard('broadleaf',palette.leaf,{side:THREE.DoubleSide,roughness:.93,vertexColors:false}),
-  sail:standard('woven-sail','#f0e4c8',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#df795e':'#e5ede5',{roughness:.36,metalness:.12}),
-  soffit:standard('shaded-soffits','#726f62'),room:standard('room-curtains','#d1c6b0'),seam:standard('sail-seams','#9aa9aa',{roughness:1}),foam:standard('waterfall','#b4ced1',{roughness:.32,metalness:.1,side:THREE.DoubleSide}),poolFoam:standard('cascade-foam','#a4bebc',{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
+  sail:standard('woven-sail','#f0e4c8',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#df795e':id==='marina'?'#ed826b':'#e5ede5',{roughness:.36,metalness:.12}),
+  soffit:standard('shaded-soffits',id==='marina'?'#9b8b78':'#726f62'),room:standard('room-curtains','#d1c6b0'),seam:standard('sail-seams','#9aa9aa',{roughness:1}),foam:standard('waterfall','#b4ced1',{roughness:.32,metalness:.1,side:THREE.DoubleSide}),poolFoam:standard('cascade-foam','#a4bebc',{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
   warm:standard('practical-lamps','#e4b67a',{emissive:'#d6a35f',emissiveIntensity:id==='regatta'?.85:.15,roughness:.7})};
  interiorGlass(m.glass,{warm:true});
  for(const key of['rock','cream','sage','terracotta','wood','stone'])m[key].userData.castShadow=true;

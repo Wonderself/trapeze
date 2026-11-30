@@ -1,8 +1,8 @@
 {
-  "schema": 2,
+  "schema": 3,
   "license": "CC0-1.0",
-  "licenseScope": "Runtime MakeHuman-derived geometry/hair/skin and original asset pigment adaptations only. Excludes shader code and generated menu illustrations.",
-  "title": "Child toon casting04 — four 512 albedos and coupled editable geometry",
+  "licenseScope": "Runtime MakeHuman-derived geometry/hair/skin and original asset pigment adaptations only. Excludes project/Three code and OpenAI menu illustrations.",
+  "title": "Sunny child casting05 — simple Standard and four retained512albedos",
   "notAScan": true,
   "upstreamSkin": {
     "marc": {
@@ -74,139 +74,6 @@
       }
     ]
   },
-  "sourceGeometry": {
-    "masters": {
-      "marc": {
-        "master": {
-          "file": "art/characters/sculpt/marc/source.blend",
-          "bytes": 4900024,
-          "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
-        },
-        "fullSource": {
-          "blend": "art/characters/sculpt/marc/source.blend",
-          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
-          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
-          "blender": "4.3.2",
-          "geometryExportMode": "full-native-v1",
-          "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
-          "renderRigVersion": 21
-        },
-        "headSource": {
-          "blend": "art/characters/sculpt/marc/source.blend",
-          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
-          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
-          "blender": "4.3.2"
-        }
-      },
-      "claire": {
-        "master": {
-          "file": "art/characters/sculpt/claire/source.blend",
-          "bytes": 5491964,
-          "sha256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
-        },
-        "fullSource": {
-          "blend": "art/characters/sculpt/claire/source.blend",
-          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
-          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
-          "blender": "4.3.2",
-          "geometryExportMode": "full-native-v1",
-          "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
-          "renderRigVersion": 21
-        },
-        "headSource": {
-          "blend": "art/characters/sculpt/claire/source.blend",
-          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
-          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
-          "blender": "4.3.2"
-        }
-      }
-    },
-    "full": {
-      "file": "game3d/src/data/human-sport.json",
-      "bytes": 4138164,
-      "sha256": "6dd87cc1b8d43ed7771820d2825beb1059209474b1e183457a6d98b210a7b6d5"
-    },
-    "head": {
-      "file": "game3d/src/data/human-sculpt.json",
-      "bytes": 2185691,
-      "sha256": "bec532c1782eb2b5371ded3129cf39f6a9aebf1de6c2f9a8078a5c3ad1d46691"
-    },
-    "renderRigVersion": {
-      "marc": 21,
-      "claire": 21
-    },
-    "sourceType": "Editable MakeHuman-derived CC0 geometry, not a human scan"
-  },
-  "renderProfile": {
-    "mode": "toon",
-    "profile": {
-      "file": "game3d/src/character-render-profile.json",
-      "bytes": 194,
-      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
-    },
-    "textureKinds": [
-      "face-color",
-      "hair"
-    ],
-    "selectedActorFiles": 2,
-    "allActorFiles": 4,
-    "textureSize": 512,
-    "skin": "MeshToonMaterial",
-    "cloth": "Solid MeshToonMaterial, no carrier map",
-    "hair": "MeshToonMaterial, native alpha map",
-    "gradient": {
-      "values": [
-        92,
-        92,
-        94,
-        96,
-        99,
-        103,
-        108,
-        113,
-        119,
-        125,
-        132,
-        139,
-        146,
-        154,
-        162,
-        169,
-        177,
-        185,
-        193,
-        201,
-        208,
-        215,
-        222,
-        228,
-        234,
-        239,
-        244,
-        248,
-        251,
-        253,
-        255,
-        255
-      ],
-      "width": 32,
-      "height": 1,
-      "filter": "LinearFilter",
-      "colourSpace": "NoColorSpace",
-      "shared": true
-    },
-    "eyes": {
-      "sclera": "Untextured MeshToonMaterial",
-      "iris": "64px procedural pigment with two designed catchlights, MeshBasicMaterial",
-      "pupil": "MeshBasicMaterial",
-      "cornea": "Subtle MeshPhongMaterial"
-    },
-    "detailMaps": false,
-    "hairAnisotropy": false,
-    "pores": false,
-    "posedNormals": "Existing live posedNormal hook retained for garments",
-    "codeLicensing": "Three.js r160 is MIT. Project shader code is recorded by hash; this asset ledger does not relicense code as CC0."
-  },
   "maps": {
     "marc-face-color.webp": {
       "file": "game3d/public/textures/characters/marc-face-color.webp",
@@ -228,7 +95,8 @@
         ],
         "served": false
       },
-      "alpha": "Opaque colour"
+      "alpha": "Opaque colour",
+      "changedBySunny05": false
     },
     "marc-hair.webp": {
       "file": "game3d/public/textures/characters/marc-hair.webp",
@@ -250,7 +118,8 @@
         ],
         "served": false
       },
-      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity",
+      "changedBySunny05": false
     },
     "claire-face-color.webp": {
       "file": "game3d/public/textures/characters/claire-face-color.webp",
@@ -272,7 +141,8 @@
         ],
         "served": false
       },
-      "alpha": "Opaque colour"
+      "alpha": "Opaque colour",
+      "changedBySunny05": false
     },
     "claire-hair.webp": {
       "file": "game3d/public/textures/characters/claire-hair.webp",
@@ -294,56 +164,528 @@
         ],
         "served": false
       },
-      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity",
+      "changedBySunny05": false
     }
   },
-  "reproduction": {
-    "status": "EXACT_FOUR_FILES_MATCHED",
-    "generator": {
-      "file": "tools/bake_toon_character_maps.py",
-      "sha256": "d882f35377d0d82ac899343e59f532768e932ae80a0df40cc9eab2be24bf66c1"
+  "renderProfile": {
+    "mode": "standard",
+    "profile": {
+      "file": "game3d/src/character-render-profile.json",
+      "bytes": 202,
+      "sha256": "d7b53110cd7da7733999cf94a9d3dfda39498b01c23c424c158d3577c550a94d"
     },
-    "configuration": {
-      "file": "art/characters/toon-light-04/texture-resize.json",
-      "sha256": "50cd4674768e62e141a52b6a78591a29eef005f3822ab7b2fd26eed6ae2b3ef8"
+    "declared": {
+      "id": "sunny-real-05-standard01",
+      "mode": "standard",
+      "textureKinds": [
+        "face-color",
+        "hair"
+      ],
+      "texturesPerActor": 2,
+      "totalTextures": 4,
+      "textureSize": 512,
+      "skin": "MeshStandardMaterial",
+      "fabric": "MeshStandardMaterial",
+      "hair": "MeshStandardMaterial",
+      "eyes": {
+        "sclera": "MeshStandardMaterial",
+        "iris": "MeshStandardMaterial",
+        "pupil": "MeshBasicMaterial",
+        "cornea": "MeshPhongMaterial"
+      },
+      "lighting": "Direct lights plus existing scene IBL; no toon wrap or ramp",
+      "colourSpace": "sRGB albedo; no normal/roughness data maps",
+      "normalMaps": false,
+      "roughnessMaps": false,
+      "clothMaps": false,
+      "eyeCatchlights": "Live restrained specular response; no painted iris catchlights",
+      "opticalGeometry": "Authored source eyeScale; factory never resizes or rebinds eyes",
+      "skinNormals": "Native skinned normals",
+      "garmentNormals": "Existing posedNormal attribute hook retained"
     },
-    "inputManifest": {
-      "file": "art/characters/toon-light-04/inputs/manifest.json",
-      "sha256": "7533fc1849206917a86f904f8f4810f5160522ac372130fffe4ce2bf9efb838b"
+    "actualCPUCreatedRoles": {
+      "marc": {
+        "skin": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": true,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "bodySkin": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "fabric": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.88,
+          "envMapIntensity": 0.22,
+          "color": [
+            0.006512090790025684,
+            0.5906188409113381,
+            0.6444796819634361
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": true
+        },
+        "hair": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.74,
+          "envMapIntensity": 0.26,
+          "color": [
+            0.88,
+            0.8,
+            0.64
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0.33,
+          "posedNormal": null
+        },
+        "eye-sclera": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.36,
+          "envMapIntensity": 0.34,
+          "color": [
+            0.8069522576650873,
+            0.7991027380100881,
+            0.7083757798856457
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-iris": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.33,
+          "envMapIntensity": 0.36,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-pupil": {
+          "type": "MeshBasicMaterial",
+          "vertexColors": false,
+          "standard": false,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": null,
+          "roughness": null,
+          "envMapIntensity": null,
+          "color": [
+            0.005181516700061659,
+            0.00972121731707524,
+            0.011612245176281512
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-cornea": {
+          "type": "MeshPhongMaterial",
+          "vertexColors": false,
+          "standard": false,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": null,
+          "envMapIntensity": null,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "opacity": 0.035,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        }
+      },
+      "claire": {
+        "skin": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": true,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "bodySkin": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "fabric": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.88,
+          "envMapIntensity": 0.22,
+          "color": [
+            0.006512090790025684,
+            0.5906188409113381,
+            0.6444796819634361
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": true
+        },
+        "hair": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.74,
+          "envMapIntensity": 0.26,
+          "color": [
+            0.92,
+            0.84,
+            0.69
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0.33,
+          "posedNormal": null
+        },
+        "eye-sclera": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.36,
+          "envMapIntensity": 0.34,
+          "color": [
+            0.8069522576650873,
+            0.7991027380100881,
+            0.7083757798856457
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-iris": {
+          "type": "MeshStandardMaterial",
+          "vertexColors": false,
+          "standard": true,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": 0.33,
+          "envMapIntensity": 0.36,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-pupil": {
+          "type": "MeshBasicMaterial",
+          "vertexColors": false,
+          "standard": false,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": null,
+          "roughness": null,
+          "envMapIntensity": null,
+          "color": [
+            0.005181516700061659,
+            0.00972121731707524,
+            0.011612245176281512
+          ],
+          "opacity": 1,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        },
+        "eye-cornea": {
+          "type": "MeshPhongMaterial",
+          "vertexColors": false,
+          "standard": false,
+          "physical": false,
+          "normalMap": false,
+          "roughnessMap": false,
+          "emissive": 0,
+          "roughness": null,
+          "envMapIntensity": null,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "opacity": 0.035,
+          "gradient": false,
+          "alphaTest": 0,
+          "posedNormal": null
+        }
+      }
     },
-    "method": "Face RGB Lanczos512 quality96; hair premultipliedRGBa Lanczos512 then straightRGBA quality94; WebP method 6 exact=True",
-    "note": "Exact encoded reproduction is pinned to the Pillow/libwebp versions in the resize proof. Resampling changes hair alpha coverage.",
-    "toolchain": {
-      "python": "3.12.14",
-      "Pillow": "13.0.0",
-      "libwebp": "1.6.0"
-    }
+    "facePigmentation": {
+      "marc": {
+        "policy": "sunny05-subtle-neutral-neck-rgb8-v1",
+        "character": "marc",
+        "vertexCount": 4498,
+        "byteLength": 13494,
+        "normalized": true,
+        "storage": "Uint8 RGB, linear-albedo multipliers",
+        "run": "Once after final sculpt; constant across morphs and gameplay",
+        "sourceSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+        "arrayType": "Uint8Array",
+        "itemSize": 3,
+        "count": 4498,
+        "neutralProtectedVertices": 1639,
+        "changedVertices": 1940,
+        "colorSHA256": "de24561981ffe30098f206a0b226adf30d8ffc8d451b1c45a2710788a0317458"
+      },
+      "claire": {
+        "policy": "sunny05-subtle-neutral-neck-rgb8-v1",
+        "character": "claire",
+        "vertexCount": 4548,
+        "byteLength": 13644,
+        "normalized": true,
+        "storage": "Uint8 RGB, linear-albedo multipliers",
+        "run": "Once after final sculpt; constant across morphs and gameplay",
+        "sourceSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+        "arrayType": "Uint8Array",
+        "itemSize": 3,
+        "count": 4548,
+        "neutralProtectedVertices": 1629,
+        "changedVertices": 2261,
+        "colorSHA256": "30a769719f4f9a811ae21b81988c2e47a2d70b86dc0b9c99cf698fa4055665d4"
+      }
+    },
+    "textureKinds": [
+      "face-color",
+      "hair"
+    ],
+    "selectedActorFiles": 2,
+    "allActorFiles": 4,
+    "textureSize": 512,
+    "detailMaps": false,
+    "clothMaps": false,
+    "ramp": false,
+    "skin": "MeshStandardMaterial",
+    "cloth": "Solid MeshStandardMaterial; no textile carrier",
+    "hair": "MeshStandardMaterial; retained native alpha atlas",
+    "eyes": {
+      "sclera": "MeshStandardMaterial",
+      "iris": "MeshStandardMaterial",
+      "pupil": "MeshBasicMaterial",
+      "cornea": "MeshPhongMaterial"
+    },
+    "eyePigment": "Procedural64 iris pigment; no painted catchlights; restrained live Standard/Phong specular",
+    "posedNormals": "Existing live garment hook after skin, before normalMatrix; ShaderLib.standard",
+    "addedAtlasFiles": 0,
+    "addedScreenPasses": 0,
+    "addedRenderTargets": 0,
+    "addedMeshes": 0,
+    "environment": "Existing stage IBL borrowed; no actor PMREM",
+    "performanceScope": "Standard evaluates more lighting than Toon. No hardware FPS/VRAM or lower driver cost inferred from this ledger.",
+    "codeLicensing": "Three.js r160 MIT; project code recorded by SHA, not relicensed CC0 by this asset declaration."
+  },
+  "runtimeSculptContext": {
+    "masters": {
+      "marc": {
+        "master": {
+          "file": "art/characters/sculpt/marc/source.blend",
+          "bytes": 4901099,
+          "sha256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2"
+        }
+      },
+      "claire": {
+        "master": {
+          "file": "art/characters/sculpt/claire/source.blend",
+          "bytes": 5489272,
+          "sha256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2"
+        }
+      }
+    },
+    "full": {
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "d95d7f63af02e1b172cc7288b1fa843a9e85dccae206506fa93ddf80448d8de8"
+    },
+    "head": {
+      "file": "game3d/src/data/human-sculpt.json",
+      "bytes": 2189008,
+      "sha256": "a76ee4d326da88f0332011585f054b917297f7c54149d4ab1a66c77c86b4afe7"
+    },
+    "renderRigVersion": {
+      "marc": 21,
+      "claire": 21
+    },
+    "sourceType": "MakeHuman-derived CC0 geometry, artist-adapted child casting; not a scan"
   },
   "runtimeMaterialSources": [
     {
       "file": "game3d/src/character-render-profile.json",
-      "bytes": 194,
-      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
+      "bytes": 202,
+      "sha256": "d7b53110cd7da7733999cf94a9d3dfda39498b01c23c424c158d3577c550a94d"
     },
     {
       "file": "game3d/src/character-render-profile.js",
-      "bytes": 2654,
-      "sha256": "9aab28c772e617ff5d26574e954ea630ab6b885491ba6a949b93b9c801f8a743"
+      "bytes": 2775,
+      "sha256": "a3e7f1c7a1c9f299b489001bff1608cef1ec1f64fae0ae0be941e8008f68a1c0"
     },
     {
-      "file": "game3d/src/character-toon-material.js",
-      "bytes": 2566,
-      "sha256": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982"
+      "file": "game3d/src/character-render-profile-contract.js",
+      "bytes": 1146,
+      "sha256": "11dd9f1cfcff4dc2143eca0b0dec8f7b7eaf9481da81fb011df64353dd9275ac"
+    },
+    {
+      "file": "game3d/src/character-standard-material.js",
+      "bytes": 1551,
+      "sha256": "6f0ed289065bb59b15bfdf77ff8c59b8017b6461bcabc9da9e09b074abbe4edd"
     },
     {
       "file": "game3d/src/anatomical-surfaces.js",
-      "bytes": 9434,
-      "sha256": "615de15fbd49192a424258f232775a592d925a0cecd23ea69799aea4b5198dfc"
+      "bytes": 9094,
+      "sha256": "735e62d4c88ca5e84f7151538a4bd195d77b585ea4c2cf3d64f47ab3406c8643"
     },
     {
       "file": "game3d/src/character-surfaces.js",
-      "bytes": 2537,
-      "sha256": "523044df41751bd2c2dd324e712ed2c4ac96dd1bea50399c5b211562ac4133c7"
+      "bytes": 2885,
+      "sha256": "a797e355b5bcc12d412b759be7d456363d3dbbf633892259892b7cb4ba790d6b"
     },
     {
       "file": "game3d/src/posed-garment-normals.js",
@@ -359,24 +701,81 @@
       "file": "game3d/src/player.js",
       "bytes": 30484,
       "sha256": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553"
+    },
+    {
+      "file": "game3d/src/face-geometry.js",
+      "bytes": 15651,
+      "sha256": "f2205cf6aa7eb1be1735e1370c2b8801e8368b905bb9c3a68c4435a64ced3304"
+    },
+    {
+      "file": "game3d/src/face-pigmentation.js",
+      "bytes": 2857,
+      "sha256": "fce2d1514a70cfdcafc5e7a88a48a36b1066f6fd63a5e5d113ab8da72a6980e4"
     }
   ],
-  "historicalChild03": {
-    "file": "art/characters/toon-light-04/inputs/provenance/child-before-toon04.json",
-    "sha256": "8778d944862897480d4ee28b19e21eac07326113f723bd866e89aeb1ca0affbd",
-    "bytes": 15179,
-    "served": false
+  "reproduction": {
+    "status": "EXACT_FOUR_FILES_MATCHED",
+    "generator": {
+      "file": "tools/bake_toon_character_maps.py",
+      "bytes": 2797,
+      "sha256": "d882f35377d0d82ac899343e59f532768e932ae80a0df40cc9eab2be24bf66c1"
+    },
+    "configuration": {
+      "file": "art/characters/toon-light-04/texture-resize.json",
+      "bytes": 533,
+      "sha256": "50cd4674768e62e141a52b6a78591a29eef005f3822ab7b2fd26eed6ae2b3ef8"
+    },
+    "inputManifest": {
+      "file": "art/characters/toon-light-04/inputs/manifest.json",
+      "bytes": 2449,
+      "sha256": "7533fc1849206917a86f904f8f4810f5160522ac372130fffe4ce2bf9efb838b"
+    },
+    "toolchain": {
+      "python": "3.12.14",
+      "Pillow": "13.0.0",
+      "libwebp": "1.6.0"
+    },
+    "method": {
+      "schema": 1,
+      "id": "toon-light-04-resize-512-v1",
+      "sourceDirectory": "art/characters/toon-light-04/inputs/maps",
+      "size": 512,
+      "characters": [
+        "marc",
+        "claire"
+      ],
+      "textureKinds": [
+        "face-color",
+        "hair"
+      ],
+      "filter": "Lanczos",
+      "hairFiltering": "premultiplied RGBa -> Lanczos -> straight RGBA",
+      "faceQuality": 96,
+      "hairQuality": 94,
+      "webpMethod": 6,
+      "exactTransparentRGB": true,
+      "alphaPolicy": "Coverage resampled from1024; decoded512alpha equals resized coverage, not original pixels"
+    },
+    "note": "Same retained512files, not a new sunny texture bake. Premultiplied filtering resamples hair coverage; not original1024alpha identity."
   },
-  "historicalAdult02": {
-    "file": "art/characters/toon-light-04/inputs/provenance/adult-before-toon04.json",
-    "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43",
-    "bytes": 10182,
-    "served": false
-  },
-  "normalDetail": "No skin surface atlas is used in this toon mode; older CC0 detail source records remain archived.",
-  "menuIllustrations": "Original generated artwork under its own public/licenses/character-portraits.json declaration; no CC0 claim is made for it.",
   "reviewScope": {
-    "kind": "PROVENANCE_ONLY_NOT_NEW_NATIVE_ACCEPTANCE",
-    "note": "Historical PBR/child03 reviews do not automatically certify this toon04 source/material combination, every route, microscopic fit or physical-phone performance."
+    "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
+    "note": "Provenance consistency only. Native appearance/performance/gameplay acceptance recorded separately by Root."
+  },
+  "historicalToon04": {
+    "file": "art/characters/sunny-real-05/inputs/provenance/toon04/child-cast.json",
+    "sha256": "8f0a49c6c3886f27de6b8fb082b7384e2757643e0239c5697f9dcae57a120803",
+    "bytes": 14696,
+    "served": false
+  },
+  "normalDetail": "No surface/normal/roughness atlas is active; old detail sources remain historical.",
+  "menuIllustrations": {
+    "record": {
+      "file": "game3d/public/licenses/character-portraits.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3"
+    },
+    "changed": false,
+    "license": "Separate original generated2Dart terms, not CC0."
   }
 }

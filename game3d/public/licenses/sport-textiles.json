@@ -1,18 +1,18 @@
 {
-  "schema": 3,
-  "kind": "historical-sport-textile-patterns-and-current-solid-toon",
+  "schema": 4,
+  "kind": "historical-sport-patterns-current-solid-standard",
   "license": "CC0-1.0",
   "licenseScope": "Original archived procedural textile artwork; garment geometry retains its separately documented CC0 ancestry.",
   "runtime": {
-    "mode": "toon",
+    "mode": "standard",
     "servedTextileImages": 0,
-    "material": "Solid MeshToonMaterial",
+    "material": "Solid MeshStandardMaterial",
     "pigmentSource": {
       "file": "game3d/src/character-render-profile.js",
-      "bytes": 2654,
-      "sha256": "9aab28c772e617ff5d26574e954ea630ab6b885491ba6a949b93b9c801f8a743"
+      "bytes": 2775,
+      "sha256": "a3e7f1c7a1c9f299b489001bff1608cef1ec1f64fae0ae0be941e8008f68a1c0"
     },
-    "posedNormals": "Retained source-aware live posedNormal attribute"
+    "posedNormals": "Retained live source-aware posedNormal hook"
   },
   "assets": {
     "claire-bottom": {
@@ -56,10 +56,10 @@
       ]
     }
   },
-  "historicalCompleteAuthoringLedger": {
-    "file": "art/characters/toon-light-04/inputs/provenance/sport-before-toon04.json",
-    "sha256": "3da42134a2c3a8311f4fd57ea6ebe3058672f6f7a10f2900243261a46ae525f1",
-    "bytes": 59154,
+  "historicalToon04": {
+    "file": "art/characters/sunny-real-05/inputs/provenance/toon04/sport-textiles.json",
+    "sha256": "f84efd16f26da5c3a0e9baa848fff1ac08eac8ac6391e86222ab12403fe8cb1f",
+    "bytes": 2468,
     "served": false
   },
   "upstreamGeometry": {
@@ -67,5 +67,9 @@
     "bytes": 5360,
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
-  "note": "The original four 1024 textile images are preserved as unserved history. No top/bottom image is attached, fetched or counted ready in toon mode. No old native textile acceptance is transferred automatically."
+  "reviewScope": {
+    "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
+    "note": "Provenance consistency only. Native appearance/performance/gameplay acceptance recorded separately by Root."
+  },
+  "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope."
 }

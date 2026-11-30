@@ -2,19 +2,21 @@
 
 ## Direction actuelle
 
-La dernière demande utilisateur remplace le rendu anatomique précédent :
-**cartoon plus franc, beau, léger, couleurs vives**, portraits **dessinés** à
-l’accueil, caméra un peu plus éloignée pendant le jeu et cheveux de Claire
-un peu plus longs. Garder deux enfants blonds. Retirer du graphe runtime les
-cartes et effets coûteux sans valeur visuelle ; mesurer les octets réellement
-chargés et préserver les prises et les mouvements. Le profil actif déclare
-les cartes réellement utilisées (cartoon : couleur de visage et cheveux),
-sans annoncer cinq textures prêtes lorsque seules deux sont nécessaires.
-Les anciennes preuves de photos 3D et de rendu PBR restent historiques.
+La demande active Sunny05 veut **beaucoup plus de soleil et de couleur**, avec
+**des personnages enfants mieux modelés et plus naturels**. Elle remplace la
+préférence précédente pour un cartoon très plat. Garder les deux enfants blonds,
+les cheveux longs de Claire, les portraits dessinés et le chargement léger.
+Travailler de vrais ciels clairs, la lumière et les reflets couplés, les couleurs
+du décor, les volumes du visage et la coiffure. Le rendu Standard simple sans
+cartes de pores/relief/tissu lourdes est évalué face à l'ancien Toon ; ne retenir
+la nouvelle combinaison qu'après de vraies vues comparables et des séquences
+natives. Les compteurs et gardes suivent le profil réel, sans faire passer
+Standard pour Toon. Garder deux petites cartes512 par acteur et le chunk choisi
+en priorité ; les anciennes preuves Toon/PBR restent historiques.
 
 La refonte courante suit le
 [méga-prompt personnages et mondes lumineux](docs/MEGAPROMPT-VAGUES-PERSONNAGES-DESIGN-LUMINEUX-2026-11-30.md).
-Marina est une baie Riviera Art déco ensoleillée, Airshow une gorge karstique jade/calcaire après la brume,
+Marina est une baie Riviera Art déco ensoleillée, Airshow une gorge karstique jade/calcaire sous un ciel clair,
 Regatta un archipel basaltique maritime lumineux de jour. `environmentId` provient du
 spectacle, avec `boardwalk` comme alias historique d’Airshow ; il ne remplace
 jamais `bar.w` ou `G.world`, qui restent les quatre secteurs physiques du rail.
@@ -29,7 +31,7 @@ personnages, une image du spectacle choisi adaptée au format et seulement des o
 légers en mouvement**. Cette demande remplace le décor WebGL animé au menu.
 La demande explicite suivante autorise le préchargement pendant le choix du
 joueur : après les images peintes et les commandes prêtes, télécharger en idle
-les octets communs et les cartes actives du joueur choisi déclarées par le profil cartoon aux URL de la release
+les octets communs et les cartes actives du joueur choisi déclarées par le profil actif aux URL de la release
 exacte. Respecter SaveData, réseau contraint, page masquée, déduplication et
 concurrence bornée ; annuler les atlas devenus inutiles lors d'un choix rapide.
 Ce travail optionnel n'exécute aucun module moteur, ne construit aucun acteur
@@ -145,7 +147,7 @@ OPEN précoce/tardif, score provisoire perdu et Retry. Revoir des séquences du
 moteur et les silhouettes ; des métriques vertes ne prouvent pas le plaisir.
 
 La dernière demande utilisateur remplace la direction adulte : **Marc et Claire sont
-deux enfants blonds**, avec une stylisation cartoon soignée, des visages chaleureux
+deux enfants blonds**, avec une stylisation soignée et naturelle, des visages chaleureux
 et des proportions enfantines cohérentes. Viser environ 10–12 ans, avec des
 vêtements de sport couvrants et simples. Retravailler les vrais volumes de tête,
 les traits et les silhouettes ; une simple recoloration des adultes ne suffit pas.
@@ -178,7 +180,8 @@ des assets MakeHuman adaptés ; ne pas les présenter comme des scans humains.
 Les illustrations fixes du menu ne dépendent pas des atlas. Le profil JSON
 actif est autoritatif : un acteur choisi attend son chunk géométrique et ses
 deux cartes réelles, couleur de visage et cheveux, en 512×512. Peau, cheveux
-et vêtements emploient des matériaux cartoon ; les vêtements sont unis.
+et vêtements suivent les types exacts déclarés par le profil actif ; les
+vêtements restent sans atlas.
 Les six anciens atlas PBR/textiles restent hors public. Après le premier PLAY,
 le cache complet peut télécharger les quatre cartes et les deux chunks, sans
 en déduire leur décodage ou leur résidence GPU. Les atlas gardent la même

@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "encodingContract": "rgbm-sky2k-linear-ibl512-v1",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "generator": "tools/build_environment_atmospheres.py",
+  "pillowVersion": "13.0.0",
+  "numpyVersion": "2.3.5",
+  "generatorSHA256": "ac6eb7a9fb66c4caf120a937f032820b9b78d56cce96652b7f648a9af074a4e4",
+  "sourceManifestSHA256": "4bdb52cea3834683f548368e191da46fea4d19d6c2588a828422ae45b2992b3c",
+  "previousGeneration": {
+    "provenanceSHA256": "f4e90d408c36e80256ea091f7965f44faa054d586748a2f2fb1eb60510165780",
+    "files": {
+      "marina": {
+        "sky": {
+          "file": "marina-sky-c128eb13fb8c.webp",
+          "sha256": "c128eb13fb8c357eac2684e5897a5273c795ab328af834221c3bb18bf496e3cc",
+          "bytes": 451986
+        },
+        "lighting": {
+          "file": "marina-ibl-dc780d43a0fb.hdr",
+          "sha256": "dc780d43a0fb24baa94cced602e3309ec2f5b5c4f82443b4055259ece999cd78",
+          "bytes": 377486
+        }
+      },
+      "airshow": {
+        "sky": {
+          "file": "airshow-sky-3f2a379224f1.webp",
+          "sha256": "3f2a379224f1efcf37f2a475bdd4698d71525c91208c9c6e10acece0c723101f",
+          "bytes": 139866
+        },
+        "lighting": {
+          "file": "airshow-ibl-88caeb98ed87.hdr",
+          "sha256": "88caeb98ed877405e344ed0a90dc49f0d18ae99745f8093fc68dfc3775f032ff",
+          "bytes": 220346
+        }
+      },
+      "regatta": {
+        "sky": {
+          "file": "regatta-sky-0c8fc1cc8b30.webp",
+          "sha256": "0c8fc1cc8b30b86df15799ea0557dcb41251f1e7656f689d828612c1db2fa1ae",
+          "bytes": 230642
+        },
+        "lighting": {
+          "file": "regatta-ibl-a02410d7967f.hdr",
+          "sha256": "a02410d7967feaa631d953e7e46ef2ba40f16c896fdbebd8200fd40bbfd0faa4",
+          "bytes": 317216
+        }
+      }
+    }
+  },
+  "environments": {
+    "marina": {
+      "id": "marina",
+      "source": {
+        "asset": "kloofendal_48d_partly_cloudy_puresky",
+        "assetUrl": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+        "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+        "bytes": 5451493,
+        "license": "CC0-1.0",
+        "authors": "Greg Zaal, Jarod Guest",
+        "officialAssetCC0VerifiedThisStudy": true
+      },
+      "processing": {
+        "sourceSize": [
+          2048,
+          1024
+        ],
+        "linearExposure": 0.75,
+        "linearRGBGain": [
+          1.02,
+          1.0,
+          0.98
+        ],
+        "longitudeShiftPixels": -875,
+        "solarCompression": {
+          "enabled": true,
+          "kind": "chroma-preserving scalar exponential solar shoulder",
+          "kneeMaxRGB": 8.0,
+          "ceilingMaxRGB": 16.0,
+          "affectedPixelFraction": 0.0008044242858886719,
+          "rawPeakRadiance": 54912.0,
+          "authoredPeakRadiance": 16.0,
+          "rawSourceEnergyRemovedPercent": 50.80158898085988,
+          "codecComparisonReference": "authored compressed radiance, not raw source",
+          "directSun": "bounded authored DirectionalLight; PMREM solar energy intentionally reduced"
+        },
+        "lighting": "exact4x4 area average from the same adapted2k linear radiance; no display curve",
+        "sky": "linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake",
+        "clipping": "bright sun only; count, fraction, sourcepeak and error included below"
+      },
+      "validation": {
+        "alphaExact": true,
+        "clippedPixelFraction": 0.0,
+        "clippedPixelCount": 0,
+        "sourcePeakRadiance": 16.0,
+        "linearLuminanceMSEIncludingClipping": 1.344715592418398e-05,
+        "linearLuminanceMSEInRange": 1.344715592418398e-05,
+        "linearRGBMSEInRange": 7.009128739686092e-05,
+        "luminanceRelativeErrorInRangePercentiles": {
+          "50": 0.004174653244560517,
+          "95": 0.013983105400883667,
+          "99": 0.0209735314000412,
+          "99.9": 0.032054537667469275
+        },
+        "displayACES_RGB_RMSE": 0.003161840548252296,
+        "displayACES_RGB_P99AbsError": 0.011865080578747411,
+        "upperHemisphere": {
+          "alphaExact": true,
+          "clippedPixelFraction": 0.0,
+          "clippedPixelCount": 0,
+          "sourcePeakRadiance": 16.0,
+          "linearLuminanceMSEIncludingClipping": 2.599630344513126e-05,
+          "linearLuminanceMSEInRange": 2.599630344513126e-05,
+          "linearRGBMSEInRange": 0.00013795259034180666,
+          "luminanceRelativeErrorInRangePercentiles": {
+            "50": 0.0050681149904896125,
+            "95": 0.016377274118406553,
+            "99": 0.023873111814053966,
+            "99.9": 0.035257336193683105
+          },
+          "displayACES_RGB_RMSE": 0.004036291979453145,
+          "displayACES_RGB_P99AbsError": 0.014518715598263112
+        }
+      },
+      "sunDirection": [
+        -0.3313439954655649,
+        0.741980411720831,
+        -0.582817488834628
+      ],
+      "projection": "equirectangular",
+      "files": {
+        "sky": {
+          "file": "marina-sky-c128eb13fb8c.webp",
+          "url": "./textures/environments/marina-sky-c128eb13fb8c.webp",
+          "bytes": 451986,
+          "sha256": "c128eb13fb8c357eac2684e5897a5273c795ab328af834221c3bb18bf496e3cc",
+          "dimensions": [
+            2048,
+            1024
+          ],
+          "encoding": {
+            "kind": "rgbm",
+            "range": 16,
+            "rgb": "linear radiance divided by alpha*range; WebP quality95",
+            "alpha": "lossless multiplier; exact decode comparison PASS"
+          }
+        },
+        "lighting": {
+          "file": "marina-ibl-dc780d43a0fb.hdr",
+          "url": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
+          "bytes": 377486,
+          "sha256": "dc780d43a0fb24baa94cced602e3309ec2f5b5c4f82443b4055259ece999cd78",
+          "dimensions": [
+            512,
+            256
+          ],
+          "encoding": {
+            "kind": "linear-rgbe"
+          }
+        }
+      }
+    },
+    "airshow": {
+      "id": "airshow",
+      "source": {
+        "asset": "kloofendal_misty_morning_puresky",
+        "assetUrl": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_misty_morning_puresky_2k.hdr",
+        "sha256": "a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1",
+        "bytes": 2958072,
+        "license": "CC0-1.0",
+        "authors": null,
+        "officialAssetCC0VerifiedThisStudy": false
+      },
+      "processing": {
+        "sourceSize": [
+          2048,
+          1024
+        ],
+        "linearExposure": 0.48,
+        "linearRGBGain": [
+          1.0,
+          1.015,
+          1.02
+        ],
+        "longitudeShiftPixels": -994,
+        "solarCompression": {
+          "enabled": false,
+          "rawSourceEnergyRemovedPercent": 0.0
+        },
+        "lighting": "exact4x4 area average from the same adapted2k linear radiance; no display curve",
+        "sky": "linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake",
+        "clipping": "bright sun only; count, fraction, sourcepeak and error included below"
+      },
+      "validation": {
+        "alphaExact": true,
+        "clippedPixelFraction": 0.0,
+        "clippedPixelCount": 0,
+        "sourcePeakRadiance": 0.92565,
+        "linearLuminanceMSEIncludingClipping": 3.4271648014351772e-06,
+        "linearLuminanceMSEInRange": 3.4271648014351772e-06,
+        "linearRGBMSEInRange": 7.37308113746746e-06,
+        "luminanceRelativeErrorInRangePercentiles": {
+          "50": 0.0022956027360731945,
+          "95": 0.007613663857381545,
+          "99": 0.01155743244362398,
+          "99.9": 0.01904051307177847
+        },
+        "displayACES_RGB_RMSE": 0.001743105471290382,
+        "displayACES_RGB_P99AbsError": 0.005112839965812799,
+        "upperHemisphere": {
+          "alphaExact": true,
+          "clippedPixelFraction": 0.0,
+          "clippedPixelCount": 0,
+          "sourcePeakRadiance": 0.92565,
+          "linearLuminanceMSEIncludingClipping": 6.163616966321024e-06,
+          "linearLuminanceMSEInRange": 6.163616966321024e-06,
+          "linearRGBMSEInRange": 1.3383951109048118e-05,
+          "luminanceRelativeErrorInRangePercentiles": {
+            "50": 0.002640470060994205,
+            "95": 0.008516779980454636,
+            "99": 0.013373582262815665,
+            "99.9": 0.020492087159104416
+          },
+          "displayACES_RGB_RMSE": 0.0019203270977699233,
+          "displayACES_RGB_P99AbsError": 0.0056446383125474675
+        }
+      },
+      "sunDirection": [
+        -0.4807471609962669,
+        0.6994733446402838,
+        -0.5287903245443928
+      ],
+      "projection": "equirectangular",
+      "files": {
+        "sky": {
+          "file": "airshow-sky-3f2a379224f1.webp",
+          "url": "./textures/environments/airshow-sky-3f2a379224f1.webp",
+          "bytes": 139866,
+          "sha256": "3f2a379224f1efcf37f2a475bdd4698d71525c91208c9c6e10acece0c723101f",
+          "dimensions": [
+            2048,
+            1024
+          ],
+          "encoding": {
+            "kind": "rgbm",
+            "range": 16,
+            "rgb": "linear radiance divided by alpha*range; WebP quality95",
+            "alpha": "lossless multiplier; exact decode comparison PASS"
+          }
+        },
+        "lighting": {
+          "file": "airshow-ibl-88caeb98ed87.hdr",
+          "url": "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
+          "bytes": 220346,
+          "sha256": "88caeb98ed877405e344ed0a90dc49f0d18ae99745f8093fc68dfc3775f032ff",
+          "dimensions": [
+            512,
+            256
+          ],
+          "encoding": {
+            "kind": "linear-rgbe"
+          }
+        }
+      }
+    },
+    "regatta": {
+      "id": "regatta",
+      "source": {
+        "asset": "kloofendal_43d_clear_puresky",
+        "assetUrl": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_43d_clear_puresky_2k.hdr",
+        "sha256": "462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6",
+        "bytes": 4624289,
+        "license": "CC0-1.0",
+        "authors": "Greg Zaal",
+        "officialAssetCC0VerifiedThisStudy": true
+      },
+      "processing": {
+        "sourceSize": [
+          2048,
+          1024
+        ],
+        "linearExposure": 0.65,
+        "linearRGBGain": [
+          0.97,
+          1.0,
+          1.025
+        ],
+        "longitudeShiftPixels": -565,
+        "solarCompression": {
+          "enabled": true,
+          "kind": "chroma-preserving scalar exponential solar shoulder",
+          "kneeMaxRGB": 8.0,
+          "ceilingMaxRGB": 16.0,
+          "affectedPixelFraction": 0.00014019012451171875,
+          "rawPeakRadiance": 71987.96800000001,
+          "authoredPeakRadiance": 16.0,
+          "rawSourceEnergyRemovedPercent": 56.49346513542343,
+          "codecComparisonReference": "authored compressed radiance, not raw source",
+          "directSun": "bounded authored DirectionalLight; PMREM solar energy intentionally reduced"
+        },
+        "lighting": "exact4x4 area average from the same adapted2k linear radiance; no display curve",
+        "sky": "linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake",
+        "clipping": "bright sun only; count, fraction, sourcepeak and error included below"
+      },
+      "validation": {
+        "alphaExact": true,
+        "clippedPixelFraction": 0.0,
+        "clippedPixelCount": 0,
+        "sourcePeakRadiance": 16.0,
+        "linearLuminanceMSEIncludingClipping": 7.22637193670271e-06,
+        "linearLuminanceMSEInRange": 7.22637193670271e-06,
+        "linearRGBMSEInRange": 3.713857185558943e-05,
+        "luminanceRelativeErrorInRangePercentiles": {
+          "50": 0.0038892252323843675,
+          "95": 0.012641447015190922,
+          "99": 0.018887909957423336,
+          "99.9": 0.034436655773756465
+        },
+        "displayACES_RGB_RMSE": 0.002333306610471003,
+        "displayACES_RGB_P99AbsError": 0.008940310273959362,
+        "upperHemisphere": {
+          "alphaExact": true,
+          "clippedPixelFraction": 0.0,
+          "clippedPixelCount": 0,
+          "sourcePeakRadiance": 16.0,
+          "linearLuminanceMSEIncludingClipping": 1.2751439409211276e-05,
+          "linearLuminanceMSEInRange": 1.2751439409211276e-05,
+          "linearRGBMSEInRange": 7.085670479770059e-05,
+          "luminanceRelativeErrorInRangePercentiles": {
+            "50": 0.003952603347323648,
+            "95": 0.012725793966157119,
+            "99": 0.019706730627942506,
+            "99.9": 0.03586297258636883
+          },
+          "displayACES_RGB_RMSE": 0.002702116361242708,
+          "displayACES_RGB_P99AbsError": 0.009822795243636995
+        }
+      },
+      "sunDirection": [
+        0.32994192233902747,
+        0.6817240741716497,
+        -0.6529859221897776
+      ],
+      "projection": "equirectangular",
+      "files": {
+        "sky": {
+          "file": "regatta-sky-ea0a1ac4fa25.webp",
+          "url": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+          "bytes": 231272,
+          "sha256": "ea0a1ac4fa250e2a10120821fd88558a3683f560e8f43977e08fcbfc3d836118",
+          "dimensions": [
+            2048,
+            1024
+          ],
+          "encoding": {
+            "kind": "rgbm",
+            "range": 16,
+            "rgb": "linear radiance divided by alpha*range; WebP quality95",
+            "alpha": "lossless multiplier; exact decode comparison PASS"
+          }
+        },
+        "lighting": {
+          "file": "regatta-ibl-f2cb9e56ac0f.hdr",
+          "url": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
+          "bytes": 317837,
+          "sha256": "f2cb9e56ac0fb811cf2ccacff2369f6475de05733d54121e95c40f2e512b1b6a",
+          "dimensions": [
+            512,
+            256
+          ],
+          "encoding": {
+            "kind": "linear-rgbe"
+          }
+        }
+      }
+    }
+  }
+}

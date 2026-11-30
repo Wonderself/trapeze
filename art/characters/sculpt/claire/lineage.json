@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "claire",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze-evidence/bright-human/render-palette21/claire-four-stations/claire-pilot.blend",
-    "sha256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db"
+    "file": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+    "sha256": "e92ae7bbcf38f9627dfe221be8955fd2037205e70f5feda037d3bc3cb1d9315d"
   },
   "childBlend": {
-    "file": "/workspace/trapeze-evidence/toon-light-04/characters/source-03/claire-toon-head-03.blend",
-    "sha256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+    "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-03-final/claire-sunny-natural-03.blend",
+    "sha256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -20,7 +20,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 7157,
       "trianglesCount": 14132,
-      "movedMasterVertices": 4284
+      "movedMasterVertices": 0
     },
     "top": {
       "triangles": "40f0d7eafed9faecec8f8bca66840ca2286f97e4f5d2379c4012dacda87ea1f4",
@@ -30,7 +30,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 2307,
       "trianglesCount": 4260,
-      "movedMasterVertices": 2104
+      "movedMasterVertices": 0
     },
     "bottom": {
       "triangles": "50574a2854c37612907f904880422636a082eb830c90a97982af109010964e3b",
@@ -40,19 +40,19 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 1928,
       "trianglesCount": 3688,
-      "movedMasterVertices": 1928
+      "movedMasterVertices": 0
     }
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/toon-light-04/characters-source-qa-03/maps/claire/claire-top-fit-map.json",
-      "sha256": "8366764d484a4597cec6ede53db5ef2629e4cc9b086462de81b8c094df9e046d",
-      "sourceBlendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/claire/claire-top-fit-map.json",
+      "sha256": "d929e4e1a7e0a7befed62c315aa9d29aada63b0666e50ebc85975c562adfeb4f",
+      "sourceBlendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/toon-light-04/characters-source-qa-03/maps/claire/claire-bottom-fit-map.json",
-      "sha256": "9936376d410b8fc8ab4f7008f88ca30e6d5af94227c0ac8f73e5cfd1faf66afa",
-      "sourceBlendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/claire/claire-bottom-fit-map.json",
+      "sha256": "d671ceda8289501f4c643a27c2f228799632f1195e026bb4248a1124ff45e41a",
+      "sourceBlendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

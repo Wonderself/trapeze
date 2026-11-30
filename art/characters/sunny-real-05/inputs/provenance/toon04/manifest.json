@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "kind": "immutable-active-toon04-before-sunny05",
+  "snapshotRevision": "198a034ec3be5bdffa5e8b5a0907e2587e11f998",
+  "files": {
+    "child-cast.json": {
+      "originalFile": "game3d/public/licenses/child-cast.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/child-cast.json",
+      "sha256": "8f0a49c6c3886f27de6b8fb082b7384e2757643e0239c5697f9dcae57a120803",
+      "bytes": 14696,
+      "served": false
+    },
+    "sport-textiles.json": {
+      "originalFile": "game3d/public/licenses/sport-textiles.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/sport-textiles.json",
+      "sha256": "f84efd16f26da5c3a0e9baa848fff1ac08eac8ac6391e86222ab12403fe8cb1f",
+      "bytes": 2468,
+      "served": false
+    },
+    "atlas-provenance.json": {
+      "originalFile": "game3d/public/textures/characters/atlas-provenance.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/atlas-provenance.json",
+      "sha256": "86b51c5b481550d86ae44cc34344e6d2e3500b42f8da7456dbf61cdd4922e99b",
+      "bytes": 14790,
+      "served": false
+    },
+    "animated-cast.json": {
+      "originalFile": "game3d/public/licenses/animated-cast.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/animated-cast.json",
+      "sha256": "2bf88740410d6c8d67f1917c450753d7a4b2780beca317018a5e1750a1ca0634",
+      "bytes": 602,
+      "served": false
+    },
+    "current-render-manifest.json": {
+      "originalFile": "art/characters/toon-light-04/current-render-manifest.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/current-render-manifest.json",
+      "sha256": "4beeddfb8154a6dc1bb387432ecfa9e46678c2dd79f68a067f67b247df7b30c9",
+      "bytes": 9418,
+      "served": false
+    },
+    "expected-masters.json": {
+      "originalFile": "art/characters/toon-light-04/expected-masters.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/expected-masters.json",
+      "sha256": "4eaa7a1455a91ad76eda8e74a63a48184caaacb1d8ee1a1f18af28eb05a63cb0",
+      "bytes": 161,
+      "served": false
+    },
+    "TOON-LIGHT-04-2026-11-30.md": {
+      "originalFile": "docs/TOON-LIGHT-04-2026-11-30.md",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/TOON-LIGHT-04-2026-11-30.md",
+      "sha256": "6ac7e33e248426b77982a10e72510f93af4428e4342a2d72006d31d6b88df19b",
+      "bytes": 5250,
+      "served": false
+    },
+    "character-render-profile.json": {
+      "originalFile": "game3d/src/character-render-profile.json",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/character-render-profile.json",
+      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7",
+      "bytes": 194,
+      "served": false
+    },
+    "character-render-profile.js": {
+      "originalFile": "game3d/src/character-render-profile.js",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/character-render-profile.js",
+      "sha256": "9aab28c772e617ff5d26574e954ea630ab6b885491ba6a949b93b9c801f8a743",
+      "bytes": 2654,
+      "served": false
+    },
+    "character-toon-material.js": {
+      "originalFile": "game3d/src/character-toon-material.js",
+      "archivedFile": "art/characters/sunny-real-05/inputs/provenance/toon04/character-toon-material.js",
+      "sha256": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982",
+      "bytes": 2566,
+      "served": false
+    }
+  },
+  "scope": "Historical exact bytes; no current Standard or native acceptance implied."
+}

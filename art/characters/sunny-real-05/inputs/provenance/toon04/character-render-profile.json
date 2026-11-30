@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "toon-light-04-soft02",
+  "mode": "toon",
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "textureSize": 512
+}

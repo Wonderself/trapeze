@@ -3,9 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
+import {expectedCharacterMaterialType} from './character_asset_contract.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
 const baseURL='https://example.test/trapeze/',ids=['marina','airshow','regatta'],hash='a'.repeat(64);
+const facePigmentationWitness=(character='marc')=>{const count=400,colorBytes=Array(count*3).fill(255);for(let i=150;i<300;i++){colorBytes[i*3+1]=250;colorBytes[i*3+2]=252;}return{policy:'sunny05-subtle-neutral-neck-rgb8-v1',character,vertexCount:count,byteLength:count*3,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:3,attributeNormalized:true,attributeCount:count,attributeByteLength:count*3,positionCount:count,sculptSourceSHA256:'a'.repeat(64),colorBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};
+const materialWitness=surfaceKind=>{const type=expectedCharacterMaterialType(surfaceKind);return{surfaceKind,type,isMeshToonMaterial:type==='MeshToonMaterial',isMeshStandardMaterial:type==='MeshStandardMaterial',isMeshPhongMaterial:type==='MeshPhongMaterial',isMeshBasicMaterial:type==='MeshBasicMaterial',isMeshPhysicalMaterial:false,vertexColors:surfaceKind==='face',normalMap:false,roughnessMap:false,bumpMap:false};};
 function witness(id='airshow'){
  const urls=id==='marina'?['stucco','timber','stone'].flatMap(surface=>['albedo','normal','arm'].map(kind=>`./textures/coast/${surface}-${kind}.webp`)):[`./textures/geology/${id}-albedo.webp`,`./textures/geology/${id}-normal.webp`,`./textures/geology/${id}-orm.webp`];
  const hdr=`./textures/environments/${id}-ibl-${hash.slice(0,12)}.hdr`,skyHash='b'.repeat(64),sky=`./textures/environments/${id}-sky-${skyHash.slice(0,12)}.webp`,absolute=url=>new URL(url,baseURL).href;
@@ -35,8 +38,19 @@ test('bitmap QA observes options actually passed to the real decoder and keeps i
  vm.runInContext(`(${observeImageBitmapDecodes.toString()})()`,context);assert.equal(window.createImageBitmap,wrapped,'the native QA observer wrapped the decoder twice');
 });
 test('playable character must identify the current source model independently of its illustrated selection card',()=>{
- const paths=CHARACTER_TEXTURE_KINDS.map(kind=>`/trapeze/textures/characters/marc-${kind}.webp?v=abc123def456`),runtime={character:'marc',identityHash:hash,modelIdentityHash:hash,selectionArtHash:"d".repeat(64),characterTextures:'ready',textureCount:paths.length,paths,dimensions:Object.fromEntries(paths.map(url=>[url,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]])),materials:['face','native-body-skin','native-hair','native-garment'].map(surfaceKind=>({surfaceKind,type:'MeshToonMaterial',isMeshToonMaterial:true,normalMap:false,roughnessMap:false,bumpMap:false}))};
+ const paths=CHARACTER_TEXTURE_KINDS.map(kind=>`/trapeze/textures/characters/marc-${kind}.webp?v=abc123def456`),runtime={character:'marc',identityHash:hash,modelIdentityHash:hash,selectionArtHash:"d".repeat(64),characterTextures:'ready',textureCount:paths.length,paths,dimensions:Object.fromEntries(paths.map(url=>[url,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]])),materials:['face','native-body-skin','native-hair','native-garment'].map(materialWitness),facePigmentation:facePigmentationWitness()};
  verifyRuntimeCharacter(runtime,'marc');assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:null},'marc'));assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:'b'.repeat(64)},'marc'));
  assert.throws(()=>verifyRuntimeCharacter({...runtime,textureCount:5},'marc'),'obsolete five-map readiness must fail');
  assert.throws(()=>verifyRuntimeCharacter({...runtime,paths:[...paths,'/trapeze/textures/characters/marc-top.webp?v=abc123def456']},'marc'),'inactive cloth atlas must fail');
+ for(const [label,edit] of[
+  ['2x2 map',p=>{p.dimensions[p.paths[0]]=[2,2];}],
+  ['missing height',p=>{p.dimensions[p.paths[0]]=[512];}],
+  ['empty dimensions',p=>{p.dimensions[p.paths[0]]=[];}],
+  ['retired 1024 map',p=>{p.dimensions[p.paths[0]]=[1024,1024];}],
+  ['non-square map',p=>{p.dimensions[p.paths[0]]=[512,256];}],
+  ['Toon and Standard flags',p=>{p.materials[0].isMeshToonMaterial=true;p.materials[0].isMeshStandardMaterial=true;}],
+  ['Physical and Standard flags',p=>{p.materials[0].isMeshPhysicalMaterial=true;p.materials[0].isMeshStandardMaterial=true;}],
+  ['missing observed flag',p=>{delete p.materials[0].isMeshPhysicalMaterial;}],
+  ['non-boolean observed flag',p=>{p.materials[0].isMeshPhysicalMaterial=0;}],
+ ]){const wrong=structuredClone(runtime);edit(wrong);assert.throws(()=>verifyRuntimeCharacter(wrong,'marc'),label);}
 });

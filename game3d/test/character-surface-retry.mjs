@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
-import {captureCharacterTextureCount,verifyCharacterTextureRequests,verifyRuntimeCharacterAssets} from '../../tools/character_asset_contract.mjs';
+import {captureCharacterTextureCount,verifyCharacterTextureRequests,verifyRuntimeCharacterAssets,expectedCharacterMaterialType} from '../../tools/character_asset_contract.mjs';
 import {createHero} from '../src/player.js';
 
 function webpDimensions(bytes){
@@ -41,7 +41,7 @@ test('selected profile atlases retry without reloading ready users or downloadin
   const surfaces=await import('../src/character-surfaces.js');
   const face=surfaces.makeFaceMaterial('marc'),body=surfaces.makeBodySkinMaterial('marc'),hair=surfaces.makeNativeHairMaterial('marc');
   const top=surfaces.makeGarmentMaterial('marc-top'),bottom=surfaces.makeGarmentMaterial('marc-bottom');
-  for(const m of[face,body,hair,top,bottom])assert(m instanceof THREE.MeshToonMaterial);
+  for(const m of[face,body,hair,top,bottom])assert(m instanceof THREE[expectedCharacterMaterialType(m.userData.surfaceKind)]);
   for(const m of[top,bottom]){assert.equal(m.map,null);assert.equal(!!m.normalMap,false);assert.equal(!!m.roughnessMap,false);}
   const facePlaceholder=face.map,hairPlaceholder=hair.map,disposed=new Map([[facePlaceholder,0],[hairPlaceholder,0]]);
   for(const map of disposed.keys())map.addEventListener('dispose',()=>{assert(![face.map,body.map,hair.map].includes(map),'attached placeholder disposed before replacement');disposed.set(map,disposed.get(map)+1);});
@@ -65,7 +65,7 @@ test('selected profile atlases retry without reloading ready users or downloadin
  }finally{THREE.TextureLoader.prototype.loadAsync=originalLoader;if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 
-test('actual actor constructors attach only profile file maps and genuine toon skin/hair/garments',async()=>{
+test('actual actor constructors attach only profile file maps and genuine profile-declared skin/hair/garments',async()=>{
  const originalLoader=THREE.TextureLoader.prototype.loadAsync,originalDocument=globalThis.document;
  globalThis.document={};THREE.TextureLoader.prototype.loadAsync=localFileTexture;
  try{
@@ -75,7 +75,7 @@ test('actual actor constructors attach only profile file maps and genuine toon s
  for(const character of['marc','claire']){
   const h=createHero(character),files=new Set(),kinds=new Set();
   h.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){
-   const kind=m.userData.surfaceKind;if(['face','native-body-skin','native-hair','native-garment'].includes(kind)){kinds.add(kind);assert(m instanceof THREE.MeshToonMaterial,`${kind}: ${m.type}`);assert.equal(!!m.normalMap,false);assert.equal(!!m.roughnessMap,false);assert.equal(!!m.bumpMap,false);}
+   const kind=m.userData.surfaceKind;if(['face','native-body-skin','native-hair','native-garment'].includes(kind)){kinds.add(kind);assert(m instanceof THREE[expectedCharacterMaterialType(kind)],`${kind}: ${m.type}`);assert.equal(!!m.normalMap,false);assert.equal(!!m.roughnessMap,false);assert.equal(!!m.bumpMap,false);}
    if(kind==='native-garment')assert.equal(m.map,null);
    for(const t of Object.values(m))if(t?.isTexture){const url=t.userData?.sourceUrl||t.image?.currentSrc||t.image?.src;if(url&&new URL(url,'http://local').pathname.includes('/textures/characters/')){files.add(new URL(url,'http://local').pathname.split('/').pop());assert.deepEqual(t.userData.sourceDimensions,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]);}}
   }});
@@ -85,14 +85,19 @@ test('actual actor constructors attach only profile file maps and genuine toon s
  }finally{THREE.TextureLoader.prototype.loadAsync=originalLoader;if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 
-const proof=()=>{const paths=requiredCharacterTextureFiles('marc').map(file=>'/textures/characters/'+file+'?v=123456abcdef');return{paths,characterTextures:'ready',textureCount:expectedCharacterTextureCount('marc'),dimensions:Object.fromEntries(paths.map(p=>[p,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]])),materials:['face','native-body-skin','native-hair','native-garment'].map(surfaceKind=>({surfaceKind,type:'MeshToonMaterial',isMeshToonMaterial:true,normalMap:false,roughnessMap:false,bumpMap:false})),requestedCharacterURLs:paths};};
-test('browser contract rejects fake counts, retired attachments/downloads, missing files and false toon labels',()=>{
+const facePigmentationWitness=(character='marc')=>{const count=400,colorBytes=Array(count*3).fill(255);for(let i=150;i<300;i++){colorBytes[i*3+1]=250;colorBytes[i*3+2]=252;}return{policy:'sunny05-subtle-neutral-neck-rgb8-v1',character,vertexCount:count,byteLength:count*3,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:3,attributeNormalized:true,attributeCount:count,attributeByteLength:count*3,positionCount:count,sculptSourceSHA256:'a'.repeat(64),colorBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};
+const proof=()=>{const paths=requiredCharacterTextureFiles('marc').map(file=>'/textures/characters/'+file+'?v=123456abcdef');return{paths,characterTextures:'ready',textureCount:expectedCharacterTextureCount('marc'),dimensions:Object.fromEntries(paths.map(p=>[p,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]])),materials:['face','native-body-skin','native-hair','native-garment'].map(surfaceKind=>{const type=expectedCharacterMaterialType(surfaceKind);return{surfaceKind,type,isMeshToonMaterial:type==='MeshToonMaterial',isMeshStandardMaterial:type==='MeshStandardMaterial',isMeshPhongMaterial:type==='MeshPhongMaterial',isMeshBasicMaterial:type==='MeshBasicMaterial',isMeshPhysicalMaterial:false,vertexColors:surfaceKind==='face',normalMap:false,roughnessMap:false,bumpMap:false};}),requestedCharacterURLs:paths,facePigmentation:facePigmentationWitness()};};
+test('browser contract rejects fake counts, retired attachments/downloads, missing files and false material labels',()=>{
  verifyRuntimeCharacterAssets(proof(),'marc');
  for(const change of[
   p=>{p.textureCount=5;},p=>{p.paths.pop();},p=>{p.paths.push('/textures/characters/marc-top.webp?v=123456abcdef');},
-  p=>{p.materials[0].type='MeshPhysicalMaterial';},p=>{p.materials[0].isMeshToonMaterial=false;},p=>{p.materials[0].normalMap=true;},
+  p=>{p.materials[0].type='MeshPhysicalMaterial';},p=>{p.materials[0]['is'+expectedCharacterMaterialType(p.materials[0].surfaceKind)]=false;},p=>{p.materials[0].normalMap=true;},
+  p=>{p.materials[0].isMeshToonMaterial=true;p.materials[0].isMeshStandardMaterial=true;},
+  p=>{p.materials[0].isMeshPhysicalMaterial=true;p.materials[0].isMeshStandardMaterial=true;},
+  p=>{delete p.materials[0].isMeshPhysicalMaterial;},p=>{p.materials[0].isMeshPhysicalMaterial=0;},
   p=>{p.requestedCharacterURLs.push('/textures/characters/marc-face-surface.webp?v=123456abcdef');},
   p=>{p.requestedCharacterURLs.push('/textures/characters/claire-bottom.webp?v=123456abcdef');},p=>{p.requestedCharacterURLs.push('/textures/characters/marc-face-surface.png');},p=>{p.dimensions[p.paths[0]]=[1,1];},
+  p=>{p.dimensions[p.paths[0]]=[2,2];},p=>{p.dimensions[p.paths[0]]=[512];},p=>{p.dimensions[p.paths[0]]=[];},p=>{p.dimensions[p.paths[0]]=[1024,1024];},
  ]){const p=proof();change(p);assert.throws(()=>verifyRuntimeCharacterAssets(p,'marc'));}
 });
 test('only pinned historical six/ten capture flags bypass the active per-actor profile count',()=>{

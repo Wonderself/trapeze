@@ -10,11 +10,7 @@ import numpy as np
 from PIL import Image, __version__ as pillow_version
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-CONFIG={
- 'marina':{'asset':'kloofendal_48d_partly_cloudy_puresky','sha256':'5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198','gain':[1.02,1.0,.98],'exposure':.75,'range':16,'targetLongitude':-.52,'sunCompressionKnee':8.,'sunCompressionCeiling':16.},
- 'airshow':{'asset':'kloofendal_misty_morning_puresky','sha256':'a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1','gain':[1.0,1.015,1.02],'exposure':.48,'range':16,'targetLongitude':-.74},
- 'regatta':{'asset':'kloofendal_43d_clear_puresky','sha256':'462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6','gain':[.97,1.0,1.025],'exposure':.65,'range':16,'targetLongitude':.4671975511965976,'sunCompressionKnee':8.,'sunCompressionCeiling':16.},
-}
+CONFIG={'marina': {'asset': 'syferfontein_18d_clear_puresky', 'sha256': '8990870ab8a3ae86d0d680c7b587ee8e71f31ee3ef3142ee5b0c77b17e59d448', 'gain': [1.025, 1.0, 0.985], 'exposure': 0.9, 'range': 16, 'targetLongitude': 2.1, 'sunCompressionKnee': 8.0, 'sunCompressionCeiling': 16.0}, 'airshow': {'asset': 'qwantani_mid_morning_puresky', 'sha256': 'c7df6496906754b8068e78a1766c79ac7438b7cd7c17e7b3f9c7f851d7125b44', 'gain': [1.01, 1.0, 0.995], 'exposure': 1.12, 'range': 16, 'targetLongitude': 1.73, 'sunCompressionKnee': 8.0, 'sunCompressionCeiling': 16.0}, 'regatta': {'asset': 'kloofendal_43d_clear_puresky', 'sha256': '462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6', 'gain': [1.0, 1.0, 1.0], 'exposure': 0.9, 'range': 16, 'targetLongitude': 2.42, 'sunCompressionKnee': 8.0, 'sunCompressionCeiling': 16.0}}
 def sha(data):return hashlib.sha256(data).hexdigest()
 def decode(data):
  f=io.BytesIO(data)
@@ -121,6 +117,12 @@ def main():
   if evidence:Image.fromarray(encode_srgb(aces(adapted))).save(evidence/(id+'-reference-ACES.png'));Image.fromarray(encode_srgb(aces(decoded))).save(evidence/(id+'-rgbm-decoded-ACES.png'))
   print(id,json.dumps(report[id]))
  (target/'provenance.json').write_text(json.dumps(provenance,indent=2)+'\n');(ROOT/'game3d/src/environment-assets.json').write_text(json.dumps(runtime,indent=2)+'\n')
+ # Retire only exact derivatives validated against previous provenance above.
+ # Keeping unreferenced skies in public would put them in the shared preload.
+ active_files={item['file'] for row in provenance['environments'].values() for item in row['files'].values()}
+ for row in previous_files.values():
+  for item in row.values():
+   if item['file'] not in active_files:(target/item['file']).unlink()
  if evidence:(evidence/'rgbm-validation.json').write_text(json.dumps(report,indent=2)+'\n')
  keep={f['file'] for entry in provenance['environments'].values() for f in entry['files'].values()}
  for path in target.iterdir():

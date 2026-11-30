@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as T from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertiaAboutAxis} from '../src/player.js';
-import {CHARACTER_RENDER_MODE} from '../src/character-render-profile.js';
+import {CHARACTER_RENDER_PROFILE} from '../src/character-render-profile.js';
 import {PoseNormalCache,preparePosedNormals,markPosedNormalsDirty,installPosedNormalObserver,configurePosedNormalMaterial} from '../src/posed-garment-normals.js';
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
 
@@ -85,8 +85,9 @@ test('the real active-profile material consumes the posed normal exactly once af
     try{
       const material=topOf(hero).material,callback=material.onBeforeCompile,key=material.customProgramCacheKey();
       assert.equal(configurePosedNormalMaterial(material),material);assert.equal(material.onBeforeCompile,callback);assert.equal(material.customProgramCacheKey(),key);
-      assert.equal(material.isMeshToonMaterial===true,CHARACTER_RENDER_MODE==='toon','exercise the real material required by the active profile');
-      const library=material.isMeshToonMaterial?T.ShaderLib.toon:T.ShaderLib.physical;
+      assert.equal(material.type,CHARACTER_RENDER_PROFILE.fabric,'exercise the real material required by the active profile');
+      assert.equal(material['is'+CHARACTER_RENDER_PROFILE.fabric],true);
+      const library=material.isMeshToonMaterial?T.ShaderLib.toon:material.isMeshStandardMaterial?T.ShaderLib.standard:T.ShaderLib.phong;
       const shader={vertexShader:library.vertexShader,fragmentShader:library.fragmentShader,uniforms:T.UniformsUtils.clone(library.uniforms)};
       material.onBeforeCompile(shader);
       assert.equal(material.defines.USE_POSED_GARMENT_NORMALS,1,'the actual material enables the posed attribute path');

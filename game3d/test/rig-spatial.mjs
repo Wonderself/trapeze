@@ -1,4 +1,4 @@
-import {CHARACTER_RENDER_MODE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
 import test from 'node:test';
 import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
 import assert from 'node:assert/strict';
@@ -343,13 +343,13 @@ test('bone envelopes contain all native vertices through extreme figures without
 });
 
 
-test('character preparation follows the active file-map profile and solid toon garments',async()=>{
+test('character preparation follows the active file-map profile and solid garments',async()=>{
   const prepared=await prepareCharacterSurfaces();assert.equal(prepared.expected,expectedCharacterTextureCount());
   assert.equal(prepared.loaded,0,'Node uses deterministic local fallbacks instead of pretending to load browser textures');assert.deepEqual(prepared.failed,[]);
   const keys=['marc-top','marc-bottom','claire-top','claire-bottom'];
   assert.equal(prepared.mode,CHARACTER_RENDER_MODE);assert.deepEqual(prepared.files,requiredCharacterTextureFiles());
-  for(const key of keys){const material=makeGarmentMaterial(key);assert.equal(material.userData.garment,key);assert.equal(material.type,'MeshToonMaterial');assert.equal(material.isMeshToonMaterial,true);assert.equal(material.map,null);assert.equal(!!material.normalMap,false);assert.equal(!!material.roughnessMap,false);}
-  assert.deepEqual(characterSurfaceStats().garments,[]);assert.equal(characterSurfaceStats().garmentTextureMode,'solid-toon');
+  for(const key of keys){const material=makeGarmentMaterial(key);assert.equal(material.userData.garment,key);assert.equal(material.type,CHARACTER_RENDER_PROFILE.fabric);assert.equal(material['is'+CHARACTER_RENDER_PROFILE.fabric],true);assert.equal(material.map,null);assert.equal(!!material.normalMap,false);assert.equal(!!material.roughnessMap,false);}
+  assert.deepEqual(characterSurfaceStats().garments,[]);assert.equal(characterSurfaceStats().garmentTextureMode,'solid-'+CHARACTER_RENDER_MODE);
 });
 
 
@@ -547,7 +547,7 @@ test('FULL real native shoulder inputs retain the same strict GPU normal agreeme
     assert.deepEqual(g.attributes.normal.array,sourceNormals,'the authored bind-normal field remains exact');
     assert.deepEqual(rig.matrixNodes.map(node=>node.matrixWorld.toArray()),before,'preparing posed normals cannot alter any physical frame');
     assert.deepEqual(renderedPoints(),beforePoints,'the actual rendered shoulder points cannot move to improve a normal dot');
-    const material=top.material,library=material.isMeshToonMaterial?THREE.ShaderLib.toon:THREE.ShaderLib.physical,shader={uniforms:THREE.UniformsUtils.clone(library.uniforms),vertexShader:library.vertexShader,fragmentShader:library.fragmentShader};
+    const material=top.material,library=material.isMeshToonMaterial?THREE.ShaderLib.toon:material.isMeshStandardMaterial?THREE.ShaderLib.standard:THREE.ShaderLib.phong,shader={uniforms:THREE.UniformsUtils.clone(library.uniforms),vertexShader:library.vertexShader,fragmentShader:library.fragmentShader};
     material.onBeforeCompile(shader);
     assert.equal(material.defines.USE_POSED_GARMENT_NORMALS,1,'the actual material enables the new attribute path');
     const skin=shader.vertexShader.indexOf('#include <skinnormal_vertex>'),replacement=shader.vertexShader.indexOf('objectNormal = posedNormal;'),normalMatrix=shader.vertexShader.indexOf('#include <defaultnormal_vertex>');

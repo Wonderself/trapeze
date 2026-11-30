@@ -18,17 +18,19 @@ export const expectedCharacterTextureCount=value=>requiredCharacterTextureFiles(
 export const CHARACTER_RENDER_PROFILE=Object.freeze({
  id:CHARACTER_RENDER_PROFILE_ID,mode:CHARACTER_RENDER_MODE,textureKinds:CHARACTER_TEXTURE_KINDS,
  texturesPerActor:CHARACTER_TEXTURES_PER_ACTOR,totalTextures:expectedCharacterTextureCount(),textureSize:CHARACTER_TEXTURE_SIZE,
- skin:'MeshToonMaterial',fabric:'MeshToonMaterial',hair:'MeshToonMaterial',
- eyes:Object.freeze({sclera:'MeshToonMaterial',iris:'MeshBasicMaterial',pupil:'MeshBasicMaterial',cornea:'MeshPhongMaterial'}),
- gradient:Object.freeze([92,92,94,96,99,103,108,113,119,125,132,139,146,154,162,169,177,185,193,201,208,215,222,228,234,239,244,248,251,253,255,255]),lightGain:.90,
- colourSpace:'sRGB albedo; linear gradient data',normalMaps:false,roughnessMaps:false,clothMaps:false,
- eyeCatchlights:'Two designed iris pigment highlights, no emissive or extra geometry',
+ skin:'MeshStandardMaterial',fabric:'MeshStandardMaterial',hair:'MeshStandardMaterial',
+ eyes:Object.freeze({sclera:'MeshStandardMaterial',iris:'MeshStandardMaterial',pupil:'MeshBasicMaterial',cornea:'MeshPhongMaterial'}),
+ lighting:'Direct lights plus existing scene IBL; no toon wrap or ramp',
+ colourSpace:'sRGB albedo; no normal/roughness data maps',normalMaps:false,roughnessMaps:false,clothMaps:false,
+ eyeCatchlights:'Live restrained specular response; no painted iris catchlights',
  opticalGeometry:'Authored source eyeScale; factory never resizes or rebinds eyes',
  skinNormals:'Native skinned normals',garmentNormals:'Existing posedNormal attribute hook retained',
 });
-export const TOON_CHARACTER_COLOURS=Object.freeze({
+export const CHARACTER_COLOURS=Object.freeze({
  marc:Object.freeze({skin:0xebc6ae,hair:0xc8b989,brow:0xa78f55,top:0x13cad2,bottom:0x27538c}),
  claire:Object.freeze({skin:0xf1cfb8,hair:0xd3c496,brow:0xb8a165,top:0xb35cf4,bottom:0x495fd4}),
 });
-// Authoring-only recommendation. Toon does not receive RectAreaLight or IBL.
+// Compatibility export for the existing wardrobe pigment lookup; mode remains standard.
+export const TOON_CHARACTER_COLOURS=CHARACTER_COLOURS;
+// Authoring-only recommendation. Standard receives the existing direct lights and scene IBL; no extra environment is allocated.
 export const TOON_PORTRAIT_LIGHTS=Object.freeze({key:2.0,fill:.50,hemisphere:.45,rim:.35,exposure:1.0});

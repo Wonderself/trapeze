@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "marc",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze-evidence/bright-human/render-palette21/marc-singlet-02-finish/marc-pilot.blend",
-    "sha256": "4a18d3cba11b7c74714fc481c4560d518edbdbe185e21133fd6c47377240261d"
+    "file": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+    "sha256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db"
   },
   "childBlend": {
-    "file": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/marc-toon-head-02.blend",
-    "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+    "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-03-final/marc-sunny-natural-03.blend",
+    "sha256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -20,7 +20,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 7091,
       "trianglesCount": 14002,
-      "movedMasterVertices": 4183
+      "movedMasterVertices": 0
     },
     "top": {
       "triangles": "9abd2d82809b42e140d1563d23b9f3e25df9c7a12da68171102370f44ed16896",
@@ -30,7 +30,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 2373,
       "trianglesCount": 4424,
-      "movedMasterVertices": 2073
+      "movedMasterVertices": 0
     },
     "bottom": {
       "triangles": "d0076a4c081e03cc519ee4a53e30c8e7e9d68bfa4c5ffdcb1d9d618559a9e944",
@@ -40,19 +40,19 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 1787,
       "trianglesCount": 3401,
-      "movedMasterVertices": 1787
+      "movedMasterVertices": 0
     }
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/toon-light-04/characters-source-qa-03/maps/marc/marc-top-fit-map.json",
-      "sha256": "f6357c1e654ec45a938541f96100ebb0286ee41144f4b45a0cc9d7cfdf032d42",
-      "sourceBlendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/marc/marc-top-fit-map.json",
+      "sha256": "9fa60099fa0d7b504185a3e9407b9f61a3e09774cf8b06f15e1644ca489d288b",
+      "sourceBlendSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/toon-light-04/characters-source-qa-03/maps/marc/marc-bottom-fit-map.json",
-      "sha256": "f4250878caea6a525c4948a17b1b80f392a4b45646f4f4eb3ad8687263ebf935",
-      "sourceBlendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/marc/marc-bottom-fit-map.json",
+      "sha256": "7ca59278c04774161ae144e691b30c357f11ad2a1954a8d47eb9069d6f92bda5",
+      "sourceBlendSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

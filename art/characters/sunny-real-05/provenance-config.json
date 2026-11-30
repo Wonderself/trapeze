@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "id": "sunny-real-05-standard-pigment04-provenance",
+  "family": "art/characters/sunny-real-05",
+  "archiveManifest": "art/characters/sunny-real-05/inputs/provenance/toon04/manifest.json",
+  "expectedMode": "standard",
+  "textureSize": 512,
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "expectedTextureBytes": 135764,
+  "expectedMaps": {
+    "marc-face-color.webp": {
+      "sha256": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
+      "bytes": 2280,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "marc-hair.webp": {
+      "sha256": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2",
+      "bytes": 113748,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "claire-face-color.webp": {
+      "sha256": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
+      "bytes": 1440,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "claire-hair.webp": {
+      "sha256": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3",
+      "bytes": 18296,
+      "dimensions": [
+        512,
+        512
+      ]
+    }
+  },
+  "resizeConfig": "art/characters/toon-light-04/texture-resize.json",
+  "resizeInputManifest": "art/characters/toon-light-04/inputs/manifest.json",
+  "resizeGenerator": "tools/bake_toon_character_maps.py",
+  "sourceGeometry": "MakeHuman-derived CC0 geometry, artist-adapted child casting; not a scan",
+  "materialCandidate": "Simple Standard, Hair02, skin IBL03=.85, original face-only RGB8 micro-pigmentation04",
+  "reviewScope": "Provenance consistency only. Native appearance/performance/gameplay acceptance recorded separately by Root.",
+  "facePigmentation": {
+    "policy": "sunny05-subtle-neutral-neck-rgb8-v1",
+    "maxBytesPerActor": 49152,
+    "storage": "Normalized Uint8 RGB, linear-albedo multipliers",
+    "neutralProtection": "y<=-.135 or z<=.065: exactly white",
+    "run": "Once after final sculpt, never per frame",
+    "source": "Final actual head positions+landmarks; no downloaded image or scan"
+  }
+}

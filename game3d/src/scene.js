@@ -83,6 +83,19 @@ function createSky(scene) {
       }
       void main() {
         vec3 d = normalize(vDirection);
+        // A prepared full-sphere HDR sky replaces the procedural sky exactly.
+        // Skip all cloud-noise samples and procedural sun work in this case;
+        // keep linear RGBM decode and the same single output conversion.
+        if(uPanoramaMix>=1. && uPanoramaHorizon<0.) {
+          vec3 mapped=coastalPanoramaCoordinates(d,uPanoramaRotation,uPanoramaHorizon);
+          vec4 encoded=texture2D(uPanorama,mapped.xy);
+          vec3 radiance=encoded.rgb*(uPanoramaRGBMRange>0.?encoded.a*uPanoramaRGBMRange:1.);
+          radiance=mix(radiance,uLower,(1.0-smoothstep(-.35,-.04,d.y)));
+          gl_FragColor=vec4(radiance,1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         float elevation = max(0.0, d.y);
         float towardsSun = max(0.0, dot(d,uSun));
         vec3 upper = mix(uZenith,uTop,smoothstep(.0,.88,elevation));

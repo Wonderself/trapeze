@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "PASS_BOUNDED_UNDER_EYE_SOURCE_NORMALS_AND_PROTECTED_RIMS",
+  "actors": {
+    "marc": {
+      "changedRuntimeVertices": 73,
+      "changedBBoxHeadRawXYZ": [
+        [
+          -0.14061670005321503,
+          0.14067919552326202
+        ],
+        [
+          -0.011802101507782936,
+          0.037866201251745224
+        ],
+        [
+          0.15117760002613068,
+          0.1879422962665558
+        ]
+      ],
+      "maximumRawZMove": 0.005090504884719849,
+      "maximumModelBindMove": 0.003156113028526306,
+      "allHeadXYExact": true,
+      "sourceEyeScale": 1.08,
+      "protectedRimVertices": 984,
+      "rimPositionAndAllFourTargetsExact": true,
+      "maximumRimNormalError": 0,
+      "maximumNormalUnitError": 1.2483670874807729e-7,
+      "minimumTriangleAreaRaw": 2.669226463339811e-7,
+      "minimumOldNewTriangleNormalDot": 0.5675912581290472
+    },
+    "claire": {
+      "changedRuntimeVertices": 70,
+      "changedBBoxHeadRawXYZ": [
+        [
+          -0.13914909958839417,
+          0.13915960490703583
+        ],
+        [
+          -0.010295800864696503,
+          0.03966429829597473
+        ],
+        [
+          0.15904448926448822,
+          0.18704450130462646
+        ]
+      ],
+      "maximumRawZMove": 0.004115000367164612,
+      "maximumModelBindMove": 0.002551300227642059,
+      "allHeadXYExact": true,
+      "sourceEyeScale": 1.08,
+      "protectedRimVertices": 979,
+      "rimPositionAndAllFourTargetsExact": true,
+      "maximumRimNormalError": 0,
+      "maximumNormalUnitError": 1.253542979418043e-7,
+      "minimumTriangleAreaRaw": 3.851687761103703e-7,
+      "minimumOldNewTriangleNormalDot": 0.820399693822268
+    }
+  }
+}

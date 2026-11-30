@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "SOURCE02_PENDING_NATIVE_ART_REVIEW",
+  "operators": [
+    "author_natural_child_heads.py",
+    "author_surface_fairing_02.py"
+  ],
+  "inputs": "inputs/sculpt/{marc,claire}/source.blend",
+  "characters": {
+    "marc": {
+      "source": "/workspace/trapeze-evidence/sunny-real-05/characters/source-02/marc-sunny-natural-02.blend",
+      "sourceSHA256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db",
+      "firstPassSource": "/workspace/trapeze-evidence/sunny-real-05/characters/source/marc-sunny-natural-01.blend",
+      "firstPassSourceSHA256": "d0e69a3b8d7dd910e9915d620cd747f2a2540675da0ea9a1bd17083647de0376",
+      "freshPair": "/workspace/trapeze-evidence/sunny-real-05/characters/export-marc-02/fresh-pair.json",
+      "renderEyeScale": 1.08
+    },
+    "claire": {
+      "source": "/workspace/trapeze-evidence/sunny-real-05/characters/source-02/claire-sunny-natural-02.blend",
+      "sourceSHA256": "e92ae7bbcf38f9627dfe221be8955fd2037205e70f5feda037d3bc3cb1d9315d",
+      "firstPassSource": "/workspace/trapeze-evidence/sunny-real-05/characters/source/claire-sunny-natural-01.blend",
+      "firstPassSourceSHA256": "d19d376369ab796c86aa40c68bd8ce2d609053cb764b2f136155e91fb8a6a8d8",
+      "freshPair": "/workspace/trapeze-evidence/sunny-real-05/characters/export-claire-02/fresh-pair.json",
+      "renderEyeScale": 1.08
+    }
+  },
+  "sidecars": {
+    "posed-garment-normal-groups.json": "ac1534f066a469cb8e2720bc2fc5389854ebd271d5117e3deb1863eaa5050692",
+    "child-forearm-bind.json": "25b91b78367434015d027b7ddf5e8589317d235855a922352f97fabbce71c138",
+    "source-contract-receipt.json": "f0728172dffc48cb03233a099f45ded4af10e7615ea2c07ee038f1bd4fc79709"
+  }
+}

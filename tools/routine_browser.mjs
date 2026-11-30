@@ -130,10 +130,20 @@ export function readRuntimeCharacter(){
     else if(material.userData?.surfaceKind==='native-hair')sources.hair=mapPath(material.map);
     else if(material.userData?.surfaceKind==='native-garment')sources.garments[material.userData.garment]=mapPath(material.map);
     const files=[];for(const[slot,value]of Object.entries(material))if(value?.isTexture){const path=mapPath(value);if(path){paths.add(path);files.push({slot,path});}}
-    materials.push({surfaceKind:material.userData?.surfaceKind||null,type:material.type,isMeshToonMaterial:material.isMeshToonMaterial===true,normalMap:!!material.normalMap,roughnessMap:!!material.roughnessMap,bumpMap:!!material.bumpMap,files});
+    materials.push({surfaceKind:material.userData?.surfaceKind||null,type:material.type,isMeshToonMaterial:material.isMeshToonMaterial===true,isMeshStandardMaterial:material.isMeshStandardMaterial===true,isMeshPhongMaterial:material.isMeshPhongMaterial===true,isMeshBasicMaterial:material.isMeshBasicMaterial===true,isMeshPhysicalMaterial:material.isMeshPhysicalMaterial===true,vertexColors:material.vertexColors===true,normalMap:!!material.normalMap,roughnessMap:!!material.roughnessMap,bumpMap:!!material.bumpMap,files});
   }});
+  const faceGeometry=hero.userData.face?.geometry,color=faceGeometry?.attributes.color,position=faceGeometry?.attributes.position;
+  let facePigmentation=null;
+  if(faceGeometry){
+    const protectedVertexIds=[];let changedVertices=0;
+    for(let i=0;i<(position?.count||0);i++){
+      if(position.getY(i)<=-.135||position.getZ(i)<=.065)protectedVertexIds.push(i);
+      if(color?.array&&(color.array[i*3]!==255||color.array[i*3+1]!==255||color.array[i*3+2]!==255))changedVertices++;
+    }
+    facePigmentation={...faceGeometry.userData.facePigmentation,arrayType:color?.array?.constructor?.name||null,itemSize:color?.itemSize??null,attributeNormalized:color?.normalized===true,attributeCount:color?.count??null,attributeByteLength:color?.array?.byteLength??null,positionCount:position?.count??null,sculptSourceSHA256:faceGeometry.userData.sculpt?.sourceSHA256||null,colorBytes:color?.array?Array.from(color.array):null,protectedVertexIds,changedVertices};
+  }
   const requestedCharacterURLs=performance.getEntriesByType('resource').map(row=>row.name).filter(url=>/\/textures\/characters\/[^/]+\.(?:webp|png|jpe?g|avif|ktx2?)$/i.test(new URL(url,document.baseURI).pathname));
-  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,facePigmentation,requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
 }
 export function verifyRuntimeCharacter(runtime,character){
   assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');

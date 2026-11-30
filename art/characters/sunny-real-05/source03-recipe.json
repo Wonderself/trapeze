@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "baseRevision": "198a034",
+  "status": "SOURCE03_STATIC_REVIEWED_NATIVE_PENDING",
+  "operators": [
+    "art/characters/sunny-real-05/authoring/author_natural_child_heads.py",
+    "art/characters/sunny-real-05/authoring/author_surface_fairing_02.py",
+    "art/characters/sunny-real-05/authoring/author_under_eye_transition_03_final.py"
+  ],
+  "initialInputs": "art/characters/sunny-real-05/inputs/sculpt/{character}/source.blend",
+  "source02Inputs": "art/characters/sunny-real-05/intermediate-source02/{character}/source.blend",
+  "source03Canonical": "art/characters/sculpt/{character}/source.blend",
+  "source03SHA256": {
+    "marc": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+    "claire": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
+  },
+  "rule": "One invocation per stage, all absolute keys authored coherently. No runtime warp, physical15/bind21 unchanged. No failed/preflight masters archived."
+}

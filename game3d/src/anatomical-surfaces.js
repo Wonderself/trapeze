@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {characterTextureUrl} from './asset-url.js';
-import {makeToonMaterial} from './character-toon-material.js';
-import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,TOON_CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
+import {makeStandardMaterial} from './character-standard-material.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
 
 // Native UV albedo and native hair alpha remain the only downloaded surfaces.
-// No pore/normal/roughness atlas, skin specular, IBL or hair derivative relief.
+// Existing scene IBL and direct lights supply form; no pore/normal/roughness atlas or hair derivative relief.
 const faces=new Map(),nativeHairs=new Map(),eyeMaps=new Map();let strandMap;
-const colours=key=>TOON_CHARACTER_COLOURS[key]||TOON_CHARACTER_COLOURS.marc;
+const colours=key=>CHARACTER_COLOURS[key]||CHARACTER_COLOURS.marc;
 export const characterSkinTone=key=>colours(key).skin;
 export const characterBrowTone=key=>colours(key).brow;
 export const characterHairTone=key=>colours(key).hair;
@@ -31,7 +31,7 @@ function surfaceRecord(character,kind,retryFailed=false){
  const url=characterTextureUrl(`${key}-${kind}.webp`);
  record.promise=new THREE.TextureLoader().loadAsync(url).then(map=>{
   const width=map.image.naturalWidth||map.image.width,height=map.image.naturalHeight||map.image.height;
-  if(width!==CHARACTER_TEXTURE_SIZE||height!==CHARACTER_TEXTURE_SIZE){map.dispose();throw Error('Wrong toon texture dimensions');}
+  if(width!==CHARACTER_TEXTURE_SIZE||height!==CHARACTER_TEXTURE_SIZE){map.dispose();throw Error('Wrong active character texture dimensions');}
   map.userData={...map.userData,sourceDimensions:[width,height],renderMode:CHARACTER_RENDER_MODE};
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
   const previous=record.map;record.map=map;record.ready=true;
@@ -49,28 +49,24 @@ export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}
 export function makeFaceMaterial(character,color=characterSkinTone(character),overrides={}){
  const record=surfaceRecord(character,'face-color'),reference=new THREE.Color(characterSkinTone(record.key)),tint=new THREE.Color(color);
  tint.setRGB(tint.r/reference.r,tint.g/reference.g,tint.b/reference.b);
- const material=makeToonMaterial({color:tint,map:record.map,vertexColors:false},overrides);
- material.name=`Toon skin ${record.key}`;material.userData={...material.userData,surfaceKind:'face',character:record.key,packing:'albedo-only',textureMode:CHARACTER_RENDER_MODE};
+ tint.multiply(new THREE.Color().setRGB(1,.96,.92));
+ const material=makeStandardMaterial({color:tint,map:record.map,vertexColors:true,roughness:.70,envMapIntensity:.85},overrides);
+ material.name=`Naturally lit skin ${record.key}`;material.userData={...material.userData,surfaceKind:'face',character:record.key,packing:'albedo-only',textureMode:CHARACTER_RENDER_MODE};
  record.users.add(material);return material;
 }
 export function makeBodySkinMaterial(character,overrides={}){
- const material=makeFaceMaterial(character,characterSkinTone(character),overrides);
- material.name=`Native toon body ${character}`;material.userData.surfaceKind='native-body-skin';return material;
+ const material=makeFaceMaterial(character,characterSkinTone(character),{vertexColors:false,...overrides});
+ material.name=`Native naturally lit body ${character}`;material.userData.surfaceKind='native-body-skin';return material;
 }
 function irisMap(character){
  const key=character==='claire'?'claire':'marc';if(eyeMaps.has(key))return eyeMaps.get(key);
- const size=64,bytes=new Uint8Array(size*size*4),base=key==='claire'?[41,141,132]:[53,139,181];
+ const size=64,bytes=new Uint8Array(size*size*4),base=key==='claire'?[73,123,109]:[71,117,138];
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const px=(x+.5)/size*2-1,py=(y+.5)/size*2-1,r=Math.hypot(px,py),a=Math.atan2(py,px);
-  const spokes=Math.sin(a*16+r*7)*.04,limbus=1-smooth(.82,1,r)*.38;
-  const pupil=smooth(.27,.35,r),radial=.82+.14*Math.sin(Math.max(0,r-.3)/.7*Math.PI);
+  const spokes=Math.sin(a*18+r*8)*.028,limbus=1-smooth(.84,1,r)*.34;
+  const pupil=smooth(.27,.35,r),radial=.74+.20*Math.sin(Math.max(0,r-.28)/.72*Math.PI);
   const light=(radial+spokes)*limbus*pupil,i=(y*size+x)*4;
-  const large=(1-smooth(.055,.115,Math.hypot(px+.33,py-.36)))*.96;
-  const small=(1-smooth(.025,.055,Math.hypot(px-.43,py+.27)))*.78;
-  // Deliberate cartoon iris pigment: not emissive, not a physical reflection.
-  const glint=Math.max(large,small)*smooth(.35,.42,r)*(1-smooth(.94,1,r));
-  const white=[248,250,245];
-  for(let c=0;c<3;c++)bytes[i+c]=Math.round(Math.max(c===0?5:9,base[c]*light)*(1-glint)+white[c]*glint);
+  for(let c=0;c<3;c++)bytes[i+c]=Math.round(Math.max(c===0?5:8,base[c]*light));
   bytes[i+3]=255;
  }
  const map=dataTexture(bytes,size,size,true);eyeMaps.set(key,map);return map;
@@ -78,13 +74,13 @@ function irisMap(character){
 export function makeEyeMaterial(kind,character='marc',overrides={}){
  let material;
  // Same four surfaces / optical mesh bindings. No rescaling of authored eyes.
- if(kind==='sclera')material=makeToonMaterial({color:0xf3f5eb},overrides);
- else if(kind==='iris')material=new THREE.MeshBasicMaterial({color:0xffffff,map:irisMap(character),...basicParameters(overrides)});
- else if(kind==='pupil')material=new THREE.MeshBasicMaterial({color:0x081321,...basicParameters(overrides)});
- else if(kind==='cornea')material=new THREE.MeshPhongMaterial({color:0xffffff,specular:0xa7bfca,shininess:90,
-  transparent:true,opacity:.025,depthWrite:false,...basicParameters(overrides)});
+ if(kind==='sclera')material=makeStandardMaterial({color:0xe8e7db,roughness:.36,envMapIntensity:.34},overrides);
+ else if(kind==='iris')material=makeStandardMaterial({color:0xffffff,map:irisMap(character),roughness:.33,envMapIntensity:.36},overrides);
+ else if(kind==='pupil')material=new THREE.MeshBasicMaterial({color:0x10191c,...basicParameters(overrides)});
+ else if(kind==='cornea')material=new THREE.MeshPhongMaterial({color:0xffffff,specular:0xbac8c9,shininess:90,
+  transparent:true,opacity:.035,depthWrite:false,...basicParameters(overrides)});
  else throw new Error(`Unknown eye surface: ${kind}`);
- material.name=`Toon eye ${kind}`;material.userData={...material.userData,surfaceKind:`eye-${kind}`,renderMode:CHARACTER_RENDER_MODE};return material;
+ material.name=`Naturally lit eye ${kind}`;material.userData={...material.userData,surfaceKind:`eye-${kind}`,renderMode:CHARACTER_RENDER_MODE};return material;
 }
 function basicParameters(values){
  const allowed=new Set(['color','map','alphaMap','alphaTest','transparent','opacity','depthWrite','depthTest','side','fog','toneMapped','visible']);
@@ -104,21 +100,17 @@ function hairStrands(){
  strandMap=dataTexture(bytes,width,height,true);return strandMap;
 }
 export function makeHairStrandMaterial(color,overrides={}){
- const material=makeToonMaterial({color,map:hairStrands(),alphaTest:.36,side:THREE.DoubleSide,transparent:false,alphaToCoverage:true},overrides);
- material.name='Toon fine hair fibres';material.userData.surfaceKind='hair-strands';return material;
+ const material=makeStandardMaterial({color,map:hairStrands(),alphaTest:.36,side:THREE.DoubleSide,transparent:false,alphaToCoverage:true,roughness:.61,envMapIntensity:.45},overrides);
+ material.name='Naturally lit fine hair fibres';material.userData.surfaceKind='hair-strands';return material;
 }
 export function makeNativeHairMaterial(character,overrides={}){
- const record=surfaceRecord(character,'hair'),pigment=new THREE.Color(characterHairTone(character));
- const caller=overrides.onBeforeCompile;
- const material=makeToonMaterial({color:0xffffff,map:record.map,alphaTest:.33,side:THREE.DoubleSide,
-  transparent:false,alphaToCoverage:true,depthWrite:true},{...overrides,onBeforeCompile(shader,renderer){
-   shader.uniforms.uToonHairPigment={value:pigment};
-   shader.fragmentShader='uniform vec3 uToonHairPigment;\n'+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(uToonHairPigment,diffuseColor.rgb,.45);');
-   caller?.(shader,renderer);
-  }});
- material.customProgramCacheKey=()=>'character-toon-soft-ramp-v2|native-hair-pigment-v2';
- material.name=`Native toon hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
+ const record=surfaceRecord(character,'hair');
+ // Multiplicative honey pigment preserves the native fibre/root contrasts.
+ // A rougher surface and restrained IBL avoid the pale chalk-like highlight.
+ const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.92,.84,.69]:[.88,.80,.64]));
+ const material=makeStandardMaterial({color:pigment,map:record.map,alphaTest:.33,side:THREE.DoubleSide,
+  transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.74,envMapIntensity:.26},overrides);
+ material.name=`Native naturally lit hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
  record.users.add(material);return material;
 }
 function nominalBytes(record){const dims=record.map.userData.sourceDimensions;return record.ready&&dims?dims[0]*dims[1]*4*4/3:4;}

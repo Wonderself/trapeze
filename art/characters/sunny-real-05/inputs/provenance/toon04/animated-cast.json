@@ -1,0 +1,15 @@
+{
+  "schema": 2,
+  "kind": "historical-animated-adult02-archive",
+  "license": "CC0-1.0",
+  "licenseScope": "Historical MakeHuman-derived3Dasset adaptations, not current generated2Dmenu art",
+  "activeRuntime": false,
+  "completeArchivedRecord": {
+    "file": "art/characters/toon-light-04/inputs/provenance/adult-before-toon04.json",
+    "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43",
+    "bytes": 10182,
+    "served": false
+  },
+  "supersededBy": "public/licenses/child-cast.json",
+  "note": "Old six/ten 1024-map statements describe that archived PBR casting only."
+}

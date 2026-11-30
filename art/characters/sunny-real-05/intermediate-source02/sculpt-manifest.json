@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4901646,
+      "sha256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db",
+      "status": "sunny05-source02-static-reviewed-gameplay-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "a19acdb81d24fe9c2a74f43118342b6da41e3b883049bf3e733e80d4f9de19f5"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "36d7de271ec514283fe420969563be1e5c1aa5a82acdf1aff9fbe5b1dccaba3f"
+        }
+      }
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5493819,
+      "sha256": "e92ae7bbcf38f9627dfe221be8955fd2037205e70f5feda037d3bc3cb1d9315d",
+      "status": "sunny05-source02-static-reviewed-gameplay-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "0b5cd4fd5e45b6b6b87f3f67e7ca5d89c0e67df2e1177d4b2209307caaffb19a"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "6f2bb007928595d411231bd0d1b1fcc7827f01936815acd084ec11b40064cbe0"
+        }
+      }
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "SUNNY05_STATIC_REVIEWED_GAMEPLAY_PENDING",
+    "previousAcceptance": "docs/TOON-LIGHT-NATIVE-ACCEPTANCE.json"
+  }
+}

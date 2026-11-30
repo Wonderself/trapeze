@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
+  "character": "marc",
+  "mapSourceBlend": {
+    "file": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+    "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+  },
+  "childBlend": {
+    "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-02/marc-sunny-natural-02.blend",
+    "sha256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db"
+  },
+  "bindAndPhysicalMatricesExact": true,
+  "checks": {
+    "chest": {
+      "triangles": "e19709aa2800f032b2acfdea860f2ec54cf76030492d32efababf363a071ba23",
+      "triangleLoops": "9e0a549ba70c521f71a1c6878f0a798f9118f936ab951bbe174cb13b1b5a22c3",
+      "uv": "02fcedb6a6399f551f0e9bd46d795458d1934bf091faf61b992b8ed681ae1b4c",
+      "weights": "faa3a039be628de3ac9cb99f2c7e1a1019328af3ada4220ae5c30e7cd119f26d",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 7091,
+      "trianglesCount": 14002,
+      "movedMasterVertices": 0
+    },
+    "top": {
+      "triangles": "9abd2d82809b42e140d1563d23b9f3e25df9c7a12da68171102370f44ed16896",
+      "triangleLoops": "9944b39caf5af5cbddd6425c6b6472d37ed1150714b10104fe56a40769493a6f",
+      "uv": "871f00abae8fb89fcb1b4767bd640e35c3a231c25c9b0c1076fc369fa00273cd",
+      "weights": "34618e77896383badff0ee329cb0e480d442efa13cf9e540ae0e49a3ce81fb9d",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 2373,
+      "trianglesCount": 4424,
+      "movedMasterVertices": 0
+    },
+    "bottom": {
+      "triangles": "d0076a4c081e03cc519ee4a53e30c8e7e9d68bfa4c5ffdcb1d9d618559a9e944",
+      "triangleLoops": "371c6f5fd0fa03951bad48bbfa123091a1932af57b7c6f2cb60ed91371b362f0",
+      "uv": "5014a24341f67a25f7856bd5638b1310916b9e70795255f760aadea3f29938ce",
+      "weights": "685cd6df8cd91fa792b12282a59b0ea95e3d1853981be9e1421f99b9b39618cf",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 1787,
+      "trianglesCount": 3401,
+      "movedMasterVertices": 0
+    }
+  },
+  "outputs": {
+    "top": {
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-02/maps/marc/marc-top-fit-map.json",
+      "sha256": "a19acdb81d24fe9c2a74f43118342b6da41e3b883049bf3e733e80d4f9de19f5",
+      "sourceBlendSHA256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db"
+    },
+    "bottom": {
+      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-02/maps/marc/marc-bottom-fit-map.json",
+      "sha256": "36d7de271ec514283fe420969563be1e5c1aa5a82acdf1aff9fbe5b1dccaba3f",
+      "sourceBlendSHA256": "90948e2aee058a97836299aaf30ccf07d82d89d9f285caf24734f4e7dfefd1db"
+    }
+  },
+  "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",
+  "blender": "4.3.2"
+}

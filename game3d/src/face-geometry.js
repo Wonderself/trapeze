@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import humanHeads from './data/human-heads.json' with { type: 'json' };
 import {applyCharacterSculpt} from './character-sculpt.js';
+import {applyFacePigmentation} from './face-pigmentation.js';
 
 // Anatomical hm08 + young male/female shapes, CC0. Pinned upstream provenance
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
@@ -143,7 +144,7 @@ export function* createFaceGeometrySteps({ female = false, cut = -.235, tailorNe
   geometry.userData.intentMorphs={effort:2,relief:3};
   geometry.morphTargetsRelative=false;
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
-  return applyCharacterSculpt(geometry,female?'claire':'marc','head');
+  return applyFacePigmentation(applyCharacterSculpt(geometry,female?'claire':'marc','head'),female?'claire':'marc');
 }
 
 export function createFaceGeometry(options){

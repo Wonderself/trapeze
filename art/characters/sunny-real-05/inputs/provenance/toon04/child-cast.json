@@ -1,0 +1,382 @@
+{
+  "schema": 2,
+  "license": "CC0-1.0",
+  "licenseScope": "Runtime MakeHuman-derived geometry/hair/skin and original asset pigment adaptations only. Excludes shader code and generated menu illustrations.",
+  "title": "Child toon casting04 — four 512 albedos and coupled editable geometry",
+  "notAScan": true,
+  "upstreamSkin": {
+    "marc": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
+      "sha256": "39bedb0ed14b1df21812992ee10f276702ef52d3bdc9dd851c717a9ed242f5d3"
+    },
+    "claire": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_female.jpg",
+      "sha256": "5166b8240a52b06dfb7665345978a70393195ef1a19b10abef9940505445534b"
+    }
+  },
+  "upstreamHair": {
+    "license": "CC0-1.0",
+    "assets": [
+      {
+        "file": "base.obj",
+        "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+        "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+      },
+      {
+        "file": "male.target",
+        "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-male-young.target",
+        "sha256": "70e228ba7164737dae664454394536fc5935fa48d333c1a97d77e2dc6eacc5f5"
+      },
+      {
+        "file": "female.target",
+        "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target",
+        "sha256": "118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820"
+      },
+      {
+        "file": "short04.json",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/short04.json",
+        "sha256": "aa34195f4fc7ed10b4681bff5b07a4a25fd1cf3c9ab4e9f3fec870ab7b4801f4"
+      },
+      {
+        "file": "short04.bin.gz",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/short04.bin.gz",
+        "sha256": "48782f00d3d5b301e7f7ed095a2288c31d8fb6682d12694819b9aa8eb7291781"
+      },
+      {
+        "file": "short04.webp",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/short04.webp",
+        "sha256": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c"
+      },
+      {
+        "file": "braid01.json",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/braid01.json",
+        "sha256": "19d2e3ad327b13dbdd1951cc23a91db790d4ecacf7219d4fb650d1481f0b3a83"
+      },
+      {
+        "file": "braid01.bin.gz",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/items/braid01.bin.gz",
+        "sha256": "8fb2054dd784f836a18188def48233859c295c49a126565d5836a2cffd045440"
+      },
+      {
+        "file": "braid01.webp",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/braid01.webp",
+        "sha256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c"
+      },
+      {
+        "file": "official-assets.md",
+        "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman-static-website/c80cd4e19a723cb0cbfa947db2f9e490efa06be8/content/Assets/AssetPacks/makehuman_system_assets.md",
+        "sha256": "f33900d0cd0c101b7a18b9c14569c3df93c62e8b0d23c9ed9a1bfba388538b8c"
+      },
+      {
+        "file": "derived-assets.md",
+        "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/ASSETS.md",
+        "sha256": "bfa5a2b2f318500dfadbfe69d6154a7aad22ac1c04a6fdebb72e51f628dbe18a"
+      }
+    ]
+  },
+  "sourceGeometry": {
+    "masters": {
+      "marc": {
+        "master": {
+          "file": "art/characters/sculpt/marc/source.blend",
+          "bytes": 4900024,
+          "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2"
+        }
+      },
+      "claire": {
+        "master": {
+          "file": "art/characters/sculpt/claire/source.blend",
+          "bytes": 5491964,
+          "sha256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2"
+        }
+      }
+    },
+    "full": {
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "6dd87cc1b8d43ed7771820d2825beb1059209474b1e183457a6d98b210a7b6d5"
+    },
+    "head": {
+      "file": "game3d/src/data/human-sculpt.json",
+      "bytes": 2185691,
+      "sha256": "bec532c1782eb2b5371ded3129cf39f6a9aebf1de6c2f9a8078a5c3ad1d46691"
+    },
+    "renderRigVersion": {
+      "marc": 21,
+      "claire": 21
+    },
+    "sourceType": "Editable MakeHuman-derived CC0 geometry, not a human scan"
+  },
+  "renderProfile": {
+    "mode": "toon",
+    "profile": {
+      "file": "game3d/src/character-render-profile.json",
+      "bytes": 194,
+      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
+    },
+    "textureKinds": [
+      "face-color",
+      "hair"
+    ],
+    "selectedActorFiles": 2,
+    "allActorFiles": 4,
+    "textureSize": 512,
+    "skin": "MeshToonMaterial",
+    "cloth": "Solid MeshToonMaterial, no carrier map",
+    "hair": "MeshToonMaterial, native alpha map",
+    "gradient": {
+      "values": [
+        92,
+        92,
+        94,
+        96,
+        99,
+        103,
+        108,
+        113,
+        119,
+        125,
+        132,
+        139,
+        146,
+        154,
+        162,
+        169,
+        177,
+        185,
+        193,
+        201,
+        208,
+        215,
+        222,
+        228,
+        234,
+        239,
+        244,
+        248,
+        251,
+        253,
+        255,
+        255
+      ],
+      "width": 32,
+      "height": 1,
+      "filter": "LinearFilter",
+      "colourSpace": "NoColorSpace",
+      "shared": true
+    },
+    "eyes": {
+      "sclera": "Untextured MeshToonMaterial",
+      "iris": "64px procedural pigment with two designed catchlights, MeshBasicMaterial",
+      "pupil": "MeshBasicMaterial",
+      "cornea": "Subtle MeshPhongMaterial"
+    },
+    "detailMaps": false,
+    "hairAnisotropy": false,
+    "pores": false,
+    "posedNormals": "Existing live posedNormal hook retained for garments",
+    "codeLicensing": "Three.js r160 is MIT. Project shader code is recorded by hash; this asset ledger does not relicense code as CC0."
+  },
+  "maps": {
+    "marc-face-color.webp": {
+      "file": "game3d/public/textures/characters/marc-face-color.webp",
+      "bytes": 2280,
+      "sha256": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
+      "url": "textures/characters/marc-face-color.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/marc-face-color.webp",
+        "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35",
+        "bytes": 5748,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Opaque colour"
+    },
+    "marc-hair.webp": {
+      "file": "game3d/public/textures/characters/marc-hair.webp",
+      "bytes": 113748,
+      "sha256": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2",
+      "url": "textures/characters/marc-hair.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/marc-hair.webp",
+        "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d",
+        "bytes": 187682,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+    },
+    "claire-face-color.webp": {
+      "file": "game3d/public/textures/characters/claire-face-color.webp",
+      "bytes": 1440,
+      "sha256": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
+      "url": "textures/characters/claire-face-color.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/claire-face-color.webp",
+        "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2",
+        "bytes": 4100,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Opaque colour"
+    },
+    "claire-hair.webp": {
+      "file": "game3d/public/textures/characters/claire-hair.webp",
+      "bytes": 18296,
+      "sha256": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3",
+      "url": "textures/characters/claire-hair.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/claire-hair.webp",
+        "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc",
+        "bytes": 52092,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+    }
+  },
+  "reproduction": {
+    "status": "EXACT_FOUR_FILES_MATCHED",
+    "generator": {
+      "file": "tools/bake_toon_character_maps.py",
+      "sha256": "d882f35377d0d82ac899343e59f532768e932ae80a0df40cc9eab2be24bf66c1"
+    },
+    "configuration": {
+      "file": "art/characters/toon-light-04/texture-resize.json",
+      "sha256": "50cd4674768e62e141a52b6a78591a29eef005f3822ab7b2fd26eed6ae2b3ef8"
+    },
+    "inputManifest": {
+      "file": "art/characters/toon-light-04/inputs/manifest.json",
+      "sha256": "7533fc1849206917a86f904f8f4810f5160522ac372130fffe4ce2bf9efb838b"
+    },
+    "method": "Face RGB Lanczos512 quality96; hair premultipliedRGBa Lanczos512 then straightRGBA quality94; WebP method 6 exact=True",
+    "note": "Exact encoded reproduction is pinned to the Pillow/libwebp versions in the resize proof. Resampling changes hair alpha coverage.",
+    "toolchain": {
+      "python": "3.12.14",
+      "Pillow": "13.0.0",
+      "libwebp": "1.6.0"
+    }
+  },
+  "runtimeMaterialSources": [
+    {
+      "file": "game3d/src/character-render-profile.json",
+      "bytes": 194,
+      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
+    },
+    {
+      "file": "game3d/src/character-render-profile.js",
+      "bytes": 2654,
+      "sha256": "9aab28c772e617ff5d26574e954ea630ab6b885491ba6a949b93b9c801f8a743"
+    },
+    {
+      "file": "game3d/src/character-toon-material.js",
+      "bytes": 2566,
+      "sha256": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982"
+    },
+    {
+      "file": "game3d/src/anatomical-surfaces.js",
+      "bytes": 9434,
+      "sha256": "615de15fbd49192a424258f232775a592d925a0cecd23ea69799aea4b5198dfc"
+    },
+    {
+      "file": "game3d/src/character-surfaces.js",
+      "bytes": 2537,
+      "sha256": "523044df41751bd2c2dd324e712ed2c4ac96dd1bea50399c5b211562ac4133c7"
+    },
+    {
+      "file": "game3d/src/posed-garment-normals.js",
+      "bytes": 13905,
+      "sha256": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3"
+    },
+    {
+      "file": "game3d/src/native-wardrobe.js",
+      "bytes": 24631,
+      "sha256": "618e8639c6a617e906ed996328ba7cfa7c19eea266db1c2d8c34a3d9e6c47afc"
+    },
+    {
+      "file": "game3d/src/player.js",
+      "bytes": 30484,
+      "sha256": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553"
+    }
+  ],
+  "historicalChild03": {
+    "file": "art/characters/toon-light-04/inputs/provenance/child-before-toon04.json",
+    "sha256": "8778d944862897480d4ee28b19e21eac07326113f723bd866e89aeb1ca0affbd",
+    "bytes": 15179,
+    "served": false
+  },
+  "historicalAdult02": {
+    "file": "art/characters/toon-light-04/inputs/provenance/adult-before-toon04.json",
+    "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43",
+    "bytes": 10182,
+    "served": false
+  },
+  "normalDetail": "No skin surface atlas is used in this toon mode; older CC0 detail source records remain archived.",
+  "menuIllustrations": "Original generated artwork under its own public/licenses/character-portraits.json declaration; no CC0 claim is made for it.",
+  "reviewScope": {
+    "kind": "PROVENANCE_ONLY_NOT_NEW_NATIVE_ACCEPTANCE",
+    "note": "Historical PBR/child03 reviews do not automatically certify this toon04 source/material combination, every route, microscopic fit or physical-phone performance."
+  }
+}

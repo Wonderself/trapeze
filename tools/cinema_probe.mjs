@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {savePortraitEvidence,verifyRenderPipeline,createRoutineSuite,validatePhysical,SHOWS} from './routine_browser.mjs';
+import {expectedCharacterTextureCount} from './character_asset_contract.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'cinema-probe');
 const phoneOnly=process.argv.includes('--phone-only');
 const faces=process.argv.includes('--faces');
@@ -75,7 +76,7 @@ try{
    samples.push(...await game.advance(360,'land'));const caught=await game.read();
    assert.equal(caught.state,'swing');assert.equal(caught.active,show.start+1);assert.equal(caught.lives,3);
    samples.push(...await game.advance(10));const contact=await game.capture(label+'-catch');samples.push(contact.sample);
-   const characterAssets=await game.runtime();assert.equal(characterAssets.textureCount,5);
+   const characterAssets=await game.runtime();assert.equal(characterAssets.textureCount,expectedCharacterTextureCount(character));
    assert.deepEqual(game.errors,[]);
    suite.report.runs.push({kind:'full-frame three-biome visual evidence',character,touch,viewport,show:show.id,portraits,pipeline,quality,environment,characterAssets,menu,ready,air,contact,faceReview,physical:validatePhysical(samples,`cinematic ${show.id} full scene`),status:'PASS',artReview:'PENDING independent human review'});
    console.log(`CINEMA ${show.id}/${character}/${viewport.width}x${viewport.height}: actual selected pack, native charge and grip PASS; art review pending`);

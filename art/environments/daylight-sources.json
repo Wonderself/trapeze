@@ -2,17 +2,65 @@
   "schema": 1,
   "kind": "pinned-CC0-daylight-source-manifest",
   "license": "CC0-1.0",
+  "direction": "sunny-real-05 clear sky, physically aligned direct sun and paired reflections",
   "sources": {
     "marina": {
-      "asset": "kloofendal_48d_partly_cloudy_puresky",
-      "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
-      "bytes": 5451493,
-      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
-      "assetURL": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "asset": "syferfontein_18d_clear_puresky",
+      "sha256": "8990870ab8a3ae86d0d680c7b587ee8e71f31ee3ef3142ee5b0c77b17e59d448",
+      "bytes": 4193025,
+      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/syferfontein_18d_clear_puresky_2k.hdr",
+      "assetURL": "https://polyhaven.com/a/syferfontein_18d_clear_puresky",
       "authors": "Greg Zaal, Jarod Guest",
       "license": "CC0-1.0",
       "licenseURL": "https://polyhaven.com/license",
-      "officialAssetCC0Verified": true
+      "officialAssetCC0Verified": true,
+      "officialMetadata": {
+        "name": "Syferfontein 18d Clear (Pure Sky)",
+        "description": "Unclipped, free 16K HDRI: clear pure sky with bright sun, warm horizon and crisp, high-contrast natural light.",
+        "categories": [
+          "outdoor",
+          "skies",
+          "nature",
+          "morning-afternoon",
+          "clear",
+          "high contrast",
+          "natural light",
+          "pure skies"
+        ],
+        "authors": {
+          "Greg Zaal": "Original",
+          "Jarod Guest": "Sky Edits"
+        }
+      }
+    },
+    "airshow": {
+      "asset": "qwantani_mid_morning_puresky",
+      "sha256": "c7df6496906754b8068e78a1766c79ac7438b7cd7c17e7b3f9c7f851d7125b44",
+      "bytes": 4373808,
+      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_mid_morning_puresky_2k.hdr",
+      "assetURL": "https://polyhaven.com/a/qwantani_mid_morning_puresky",
+      "authors": "Greg Zaal, Jarod Guest",
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "officialAssetCC0Verified": true,
+      "officialMetadata": {
+        "name": "Qwantani Mid Morning (Pure Sky)",
+        "description": "Free 24K unclipped HDRI: clear mid-morning pure sky with crisp high-contrast sunlight over a calm horizon, perfect for sharp shadows and cool blue tones.",
+        "categories": [
+          "outdoor",
+          "natural light",
+          "nature",
+          "skies",
+          "high contrast",
+          "morning-afternoon",
+          "clear",
+          "pure skies"
+        ],
+        "authors": {
+          "Greg Zaal": "Photography",
+          "Jarod Guest": "Processing"
+        }
+      }
     },
     "regatta": {
       "asset": "kloofendal_43d_clear_puresky",
@@ -23,16 +71,25 @@
       "authors": "Greg Zaal",
       "license": "CC0-1.0",
       "licenseURL": "https://polyhaven.com/license",
-      "officialAssetCC0Verified": true
-    },
-    "airshow": {
-      "asset": "kloofendal_misty_morning_puresky",
-      "sha256": "a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1",
-      "license": "CC0-1.0",
-      "assetURL": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
-      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_misty_morning_puresky_2k.hdr",
-      "unchangedPinnedSource": true,
-      "licenseProvenance": "Inherited accepted f640 CC0 atmosphere manifest and unchanged raw SHA; no new source introduced"
+      "officialAssetCC0Verified": true,
+      "officialMetadata": {
+        "name": "Kloofendal 43d Clear (Pure Sky)",
+        "description": "Free 24K, unclipped HDRI. Bright midday pure sky with a crisp sun, high-contrast lighting, soft horizon haze and clean blue tones.",
+        "categories": [
+          "outdoor",
+          "natural light",
+          "nature",
+          "partly cloudy",
+          "clear",
+          "skies",
+          "high contrast",
+          "midday",
+          "pure skies"
+        ],
+        "authors": {
+          "Greg Zaal": "All"
+        }
+      }
     }
   }
 }

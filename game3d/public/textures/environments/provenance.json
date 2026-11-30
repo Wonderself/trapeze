@@ -6,45 +6,45 @@
   "generator": "tools/build_environment_atmospheres.py",
   "pillowVersion": "13.0.0",
   "numpyVersion": "2.3.5",
-  "generatorSHA256": "ac6eb7a9fb66c4caf120a937f032820b9b78d56cce96652b7f648a9af074a4e4",
-  "sourceManifestSHA256": "4bdb52cea3834683f548368e191da46fea4d19d6c2588a828422ae45b2992b3c",
+  "generatorSHA256": "1e224cee848bec568af8d1f4d18e25804cb80a577ff1411c5ad2d201038939af",
+  "sourceManifestSHA256": "e3bb2a538b91e37e7d0fdddae038100f1823b118561f9d10eb93fad075078318",
   "previousGeneration": {
-    "provenanceSHA256": "f4e90d408c36e80256ea091f7965f44faa054d586748a2f2fb1eb60510165780",
+    "provenanceSHA256": "9e4321b8a66839e233b91a1b71dbdf538a9626fba5fbb96209a03403b78ab999",
     "files": {
       "marina": {
         "sky": {
-          "file": "marina-sky-c128eb13fb8c.webp",
-          "sha256": "c128eb13fb8c357eac2684e5897a5273c795ab328af834221c3bb18bf496e3cc",
-          "bytes": 451986
+          "file": "marina-sky-f8f7aa87cda3.webp",
+          "sha256": "f8f7aa87cda3d06c868a0ca248501c539c25d307b3ae5b558af38b26f2976a5c",
+          "bytes": 210066
         },
         "lighting": {
-          "file": "marina-ibl-dc780d43a0fb.hdr",
-          "sha256": "dc780d43a0fb24baa94cced602e3309ec2f5b5c4f82443b4055259ece999cd78",
-          "bytes": 377486
+          "file": "marina-ibl-20e900c40bb4.hdr",
+          "sha256": "20e900c40bb4a151472aee2d10c950a7a494d3e22f27c273c929dc32fce1811c",
+          "bytes": 312833
         }
       },
       "airshow": {
         "sky": {
-          "file": "airshow-sky-3f2a379224f1.webp",
-          "sha256": "3f2a379224f1efcf37f2a475bdd4698d71525c91208c9c6e10acece0c723101f",
-          "bytes": 139866
+          "file": "airshow-sky-9861005357c6.webp",
+          "sha256": "9861005357c6bbaf6e4aae15d84cb4fd5432ffac48075a97e3eca65cafe08a57",
+          "bytes": 201122
         },
         "lighting": {
-          "file": "airshow-ibl-88caeb98ed87.hdr",
-          "sha256": "88caeb98ed877405e344ed0a90dc49f0d18ae99745f8093fc68dfc3775f032ff",
-          "bytes": 220346
+          "file": "airshow-ibl-20227ce765c1.hdr",
+          "sha256": "20227ce765c1614f98489d6ab5a22261f73fd89766c7ae6c1a1d3274f254edfb",
+          "bytes": 311168
         }
       },
       "regatta": {
         "sky": {
-          "file": "regatta-sky-0c8fc1cc8b30.webp",
-          "sha256": "0c8fc1cc8b30b86df15799ea0557dcb41251f1e7656f689d828612c1db2fa1ae",
-          "bytes": 230642
+          "file": "regatta-sky-00e391dc2513.webp",
+          "sha256": "00e391dc2513dd2ade8e74278eec1ed4e2cbbe8830bd4880c65213913d9b3ca0",
+          "bytes": 247282
         },
         "lighting": {
-          "file": "regatta-ibl-a02410d7967f.hdr",
-          "sha256": "a02410d7967feaa631d953e7e46ef2ba40f16c896fdbebd8200fd40bbfd0faa4",
-          "bytes": 317216
+          "file": "regatta-ibl-526569dd3f04.hdr",
+          "sha256": "526569dd3f04037c69040fcfc25f4dc1097c638e4a893c90d4ab2a87308b51bd",
+          "bytes": 325648
         }
       }
     }
@@ -53,11 +53,11 @@
     "marina": {
       "id": "marina",
       "source": {
-        "asset": "kloofendal_48d_partly_cloudy_puresky",
-        "assetUrl": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
-        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
-        "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
-        "bytes": 5451493,
+        "asset": "syferfontein_18d_clear_puresky",
+        "assetUrl": "https://polyhaven.com/a/syferfontein_18d_clear_puresky",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/syferfontein_18d_clear_puresky_2k.hdr",
+        "sha256": "8990870ab8a3ae86d0d680c7b587ee8e71f31ee3ef3142ee5b0c77b17e59d448",
+        "bytes": 4193025,
         "license": "CC0-1.0",
         "authors": "Greg Zaal, Jarod Guest",
         "officialAssetCC0VerifiedThisStudy": true
@@ -67,22 +67,22 @@
           2048,
           1024
         ],
-        "linearExposure": 0.75,
+        "linearExposure": 0.9,
         "linearRGBGain": [
-          1.02,
+          1.025,
           1.0,
-          0.98
+          0.985
         ],
-        "longitudeShiftPixels": -875,
+        "longitudeShiftPixels": -32,
         "solarCompression": {
           "enabled": true,
           "kind": "chroma-preserving scalar exponential solar shoulder",
           "kneeMaxRGB": 8.0,
           "ceilingMaxRGB": 16.0,
-          "affectedPixelFraction": 0.0008044242858886719,
-          "rawPeakRadiance": 54912.0,
+          "affectedPixelFraction": 0.00039386749267578125,
+          "rawPeakRadiance": 241827.84,
           "authoredPeakRadiance": 16.0,
-          "rawSourceEnergyRemovedPercent": 50.80158898085988,
+          "rawSourceEnergyRemovedPercent": 81.94890854454474,
           "codecComparisonReference": "authored compressed radiance, not raw source",
           "directSun": "bounded authored DirectionalLight; PMREM solar energy intentionally reduced"
         },
@@ -95,47 +95,47 @@
         "clippedPixelFraction": 0.0,
         "clippedPixelCount": 0,
         "sourcePeakRadiance": 16.0,
-        "linearLuminanceMSEIncludingClipping": 1.344715592418398e-05,
-        "linearLuminanceMSEInRange": 1.344715592418398e-05,
-        "linearRGBMSEInRange": 7.009128739686092e-05,
+        "linearLuminanceMSEIncludingClipping": 9.394212979945283e-06,
+        "linearLuminanceMSEInRange": 9.394212979945283e-06,
+        "linearRGBMSEInRange": 2.201273261259763e-05,
         "luminanceRelativeErrorInRangePercentiles": {
-          "50": 0.004174653244560517,
-          "95": 0.013983105400883667,
-          "99": 0.0209735314000412,
-          "99.9": 0.032054537667469275
+          "50": 0.004573914726591694,
+          "95": 0.015131059123374058,
+          "99": 0.023123293842258082,
+          "99.9": 0.04502080910835333
         },
-        "displayACES_RGB_RMSE": 0.003161840548252296,
-        "displayACES_RGB_P99AbsError": 0.011865080578747411,
+        "displayACES_RGB_RMSE": 0.00249193397791304,
+        "displayACES_RGB_P99AbsError": 0.010126817692184376,
         "upperHemisphere": {
           "alphaExact": true,
           "clippedPixelFraction": 0.0,
           "clippedPixelCount": 0,
           "sourcePeakRadiance": 16.0,
-          "linearLuminanceMSEIncludingClipping": 2.599630344513126e-05,
-          "linearLuminanceMSEInRange": 2.599630344513126e-05,
-          "linearRGBMSEInRange": 0.00013795259034180666,
+          "linearLuminanceMSEIncludingClipping": 1.542322394736578e-05,
+          "linearLuminanceMSEInRange": 1.542322394736578e-05,
+          "linearRGBMSEInRange": 3.857275685540791e-05,
           "luminanceRelativeErrorInRangePercentiles": {
-            "50": 0.0050681149904896125,
-            "95": 0.016377274118406553,
-            "99": 0.023873111814053966,
-            "99.9": 0.035257336193683105
+            "50": 0.004682705447899333,
+            "95": 0.01528005289663503,
+            "99": 0.023916252133885776,
+            "99.9": 0.04777159644911959
           },
-          "displayACES_RGB_RMSE": 0.004036291979453145,
-          "displayACES_RGB_P99AbsError": 0.014518715598263112
+          "displayACES_RGB_RMSE": 0.0029777950644297706,
+          "displayACES_RGB_P99AbsError": 0.012024443370617144
         }
       },
       "sunDirection": [
-        -0.3313439954655649,
-        0.741980411720831,
-        -0.582817488834628
+        0.819215856393524,
+        0.31513792875252244,
+        0.4791382540509525
       ],
       "projection": "equirectangular",
       "files": {
         "sky": {
-          "file": "marina-sky-c128eb13fb8c.webp",
-          "url": "./textures/environments/marina-sky-c128eb13fb8c.webp",
-          "bytes": 451986,
-          "sha256": "c128eb13fb8c357eac2684e5897a5273c795ab328af834221c3bb18bf496e3cc",
+          "file": "marina-sky-f8f7aa87cda3.webp",
+          "url": "./textures/environments/marina-sky-f8f7aa87cda3.webp",
+          "bytes": 210066,
+          "sha256": "f8f7aa87cda3d06c868a0ca248501c539c25d307b3ae5b558af38b26f2976a5c",
           "dimensions": [
             2048,
             1024
@@ -148,10 +148,10 @@
           }
         },
         "lighting": {
-          "file": "marina-ibl-dc780d43a0fb.hdr",
-          "url": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
-          "bytes": 377486,
-          "sha256": "dc780d43a0fb24baa94cced602e3309ec2f5b5c4f82443b4055259ece999cd78",
+          "file": "marina-ibl-20e900c40bb4.hdr",
+          "url": "./textures/environments/marina-ibl-20e900c40bb4.hdr",
+          "bytes": 312833,
+          "sha256": "20e900c40bb4a151472aee2d10c950a7a494d3e22f27c273c929dc32fce1811c",
           "dimensions": [
             512,
             256
@@ -165,30 +165,38 @@
     "airshow": {
       "id": "airshow",
       "source": {
-        "asset": "kloofendal_misty_morning_puresky",
-        "assetUrl": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
-        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_misty_morning_puresky_2k.hdr",
-        "sha256": "a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1",
-        "bytes": 2958072,
+        "asset": "qwantani_mid_morning_puresky",
+        "assetUrl": "https://polyhaven.com/a/qwantani_mid_morning_puresky",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_mid_morning_puresky_2k.hdr",
+        "sha256": "c7df6496906754b8068e78a1766c79ac7438b7cd7c17e7b3f9c7f851d7125b44",
+        "bytes": 4373808,
         "license": "CC0-1.0",
-        "authors": null,
-        "officialAssetCC0VerifiedThisStudy": false
+        "authors": "Greg Zaal, Jarod Guest",
+        "officialAssetCC0VerifiedThisStudy": true
       },
       "processing": {
         "sourceSize": [
           2048,
           1024
         ],
-        "linearExposure": 0.48,
+        "linearExposure": 1.12,
         "linearRGBGain": [
+          1.01,
           1.0,
-          1.015,
-          1.02
+          0.995
         ],
-        "longitudeShiftPixels": -994,
+        "longitudeShiftPixels": -153,
         "solarCompression": {
-          "enabled": false,
-          "rawSourceEnergyRemovedPercent": 0.0
+          "enabled": true,
+          "kind": "chroma-preserving scalar exponential solar shoulder",
+          "kneeMaxRGB": 8.0,
+          "ceilingMaxRGB": 16.0,
+          "affectedPixelFraction": 0.00019025802612304688,
+          "rawPeakRadiance": 170277.27360000001,
+          "authoredPeakRadiance": 16.0,
+          "rawSourceEnergyRemovedPercent": 72.48138415321759,
+          "codecComparisonReference": "authored compressed radiance, not raw source",
+          "directSun": "bounded authored DirectionalLight; PMREM solar energy intentionally reduced"
         },
         "lighting": "exact4x4 area average from the same adapted2k linear radiance; no display curve",
         "sky": "linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake",
@@ -198,48 +206,48 @@
         "alphaExact": true,
         "clippedPixelFraction": 0.0,
         "clippedPixelCount": 0,
-        "sourcePeakRadiance": 0.92565,
-        "linearLuminanceMSEIncludingClipping": 3.4271648014351772e-06,
-        "linearLuminanceMSEInRange": 3.4271648014351772e-06,
-        "linearRGBMSEInRange": 7.37308113746746e-06,
+        "sourcePeakRadiance": 16.0,
+        "linearLuminanceMSEIncludingClipping": 4.5442968420144386e-06,
+        "linearLuminanceMSEInRange": 4.5442968420144386e-06,
+        "linearRGBMSEInRange": 3.149407713591433e-05,
         "luminanceRelativeErrorInRangePercentiles": {
-          "50": 0.0022956027360731945,
-          "95": 0.007613663857381545,
-          "99": 0.01155743244362398,
-          "99.9": 0.01904051307177847
+          "50": 0.0035113831487663715,
+          "95": 0.011192201112238823,
+          "99": 0.015928309289914396,
+          "99.9": 0.02460457754363827
         },
-        "displayACES_RGB_RMSE": 0.001743105471290382,
-        "displayACES_RGB_P99AbsError": 0.005112839965812799,
+        "displayACES_RGB_RMSE": 0.002305532262742539,
+        "displayACES_RGB_P99AbsError": 0.008181247865529206,
         "upperHemisphere": {
           "alphaExact": true,
           "clippedPixelFraction": 0.0,
           "clippedPixelCount": 0,
-          "sourcePeakRadiance": 0.92565,
-          "linearLuminanceMSEIncludingClipping": 6.163616966321024e-06,
-          "linearLuminanceMSEInRange": 6.163616966321024e-06,
-          "linearRGBMSEInRange": 1.3383951109048118e-05,
+          "sourcePeakRadiance": 16.0,
+          "linearLuminanceMSEIncludingClipping": 7.85340265724979e-06,
+          "linearLuminanceMSEInRange": 7.85340265724979e-06,
+          "linearRGBMSEInRange": 6.02416127869227e-05,
           "luminanceRelativeErrorInRangePercentiles": {
-            "50": 0.002640470060994205,
-            "95": 0.008516779980454636,
-            "99": 0.013373582262815665,
-            "99.9": 0.020492087159104416
+            "50": 0.0034584246861780452,
+            "95": 0.010974236227090942,
+            "99": 0.016004013592056592,
+            "99.9": 0.025941976043009674
           },
-          "displayACES_RGB_RMSE": 0.0019203270977699233,
-          "displayACES_RGB_P99AbsError": 0.0056446383125474675
+          "displayACES_RGB_RMSE": 0.0027565284783073697,
+          "displayACES_RGB_P99AbsError": 0.009532092175855794
         }
       },
       "sunDirection": [
-        -0.4807471609962669,
-        0.6994733446402838,
-        -0.5287903245443928
+        0.7542876474983264,
+        0.6450045368155439,
+        0.12255322239258316
       ],
       "projection": "equirectangular",
       "files": {
         "sky": {
-          "file": "airshow-sky-3f2a379224f1.webp",
-          "url": "./textures/environments/airshow-sky-3f2a379224f1.webp",
-          "bytes": 139866,
-          "sha256": "3f2a379224f1efcf37f2a475bdd4698d71525c91208c9c6e10acece0c723101f",
+          "file": "airshow-sky-9861005357c6.webp",
+          "url": "./textures/environments/airshow-sky-9861005357c6.webp",
+          "bytes": 201122,
+          "sha256": "9861005357c6bbaf6e4aae15d84cb4fd5432ffac48075a97e3eca65cafe08a57",
           "dimensions": [
             2048,
             1024
@@ -252,10 +260,10 @@
           }
         },
         "lighting": {
-          "file": "airshow-ibl-88caeb98ed87.hdr",
-          "url": "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
-          "bytes": 220346,
-          "sha256": "88caeb98ed877405e344ed0a90dc49f0d18ae99745f8093fc68dfc3775f032ff",
+          "file": "airshow-ibl-20227ce765c1.hdr",
+          "url": "./textures/environments/airshow-ibl-20227ce765c1.hdr",
+          "bytes": 311168,
+          "sha256": "20227ce765c1614f98489d6ab5a22261f73fd89766c7ae6c1a1d3274f254edfb",
           "dimensions": [
             512,
             256
@@ -283,22 +291,22 @@
           2048,
           1024
         ],
-        "linearExposure": 0.65,
+        "linearExposure": 0.9,
         "linearRGBGain": [
-          0.97,
           1.0,
-          1.025
+          1.0,
+          1.0
         ],
-        "longitudeShiftPixels": -565,
+        "longitudeShiftPixels": 72,
         "solarCompression": {
           "enabled": true,
           "kind": "chroma-preserving scalar exponential solar shoulder",
           "kneeMaxRGB": 8.0,
           "ceilingMaxRGB": 16.0,
-          "affectedPixelFraction": 0.00014019012451171875,
-          "rawPeakRadiance": 71987.96800000001,
+          "affectedPixelFraction": 0.00019311904907226562,
+          "rawPeakRadiance": 102758.40000000001,
           "authoredPeakRadiance": 16.0,
-          "rawSourceEnergyRemovedPercent": 56.49346513542343,
+          "rawSourceEnergyRemovedPercent": 56.63780806582514,
           "codecComparisonReference": "authored compressed radiance, not raw source",
           "directSun": "bounded authored DirectionalLight; PMREM solar energy intentionally reduced"
         },
@@ -311,47 +319,47 @@
         "clippedPixelFraction": 0.0,
         "clippedPixelCount": 0,
         "sourcePeakRadiance": 16.0,
-        "linearLuminanceMSEIncludingClipping": 7.22637193670271e-06,
-        "linearLuminanceMSEInRange": 7.22637193670271e-06,
-        "linearRGBMSEInRange": 3.713857185558943e-05,
+        "linearLuminanceMSEIncludingClipping": 1.0917970595107494e-05,
+        "linearLuminanceMSEInRange": 1.0917970595107494e-05,
+        "linearRGBMSEInRange": 5.738886634668568e-05,
         "luminanceRelativeErrorInRangePercentiles": {
-          "50": 0.0038892252323843675,
-          "95": 0.012641447015190922,
-          "99": 0.018887909957423336,
-          "99.9": 0.034436655773756465
+          "50": 0.003777362680123716,
+          "95": 0.012155387836612252,
+          "99": 0.01773566954280477,
+          "99.9": 0.02913256098827325
         },
-        "displayACES_RGB_RMSE": 0.002333306610471003,
-        "displayACES_RGB_P99AbsError": 0.008940310273959362,
+        "displayACES_RGB_RMSE": 0.0024363663577943676,
+        "displayACES_RGB_P99AbsError": 0.008941135191677607,
         "upperHemisphere": {
           "alphaExact": true,
           "clippedPixelFraction": 0.0,
           "clippedPixelCount": 0,
           "sourcePeakRadiance": 16.0,
-          "linearLuminanceMSEIncludingClipping": 1.2751439409211276e-05,
-          "linearLuminanceMSEInRange": 1.2751439409211276e-05,
-          "linearRGBMSEInRange": 7.085670479770059e-05,
+          "linearLuminanceMSEIncludingClipping": 1.8877523304755637e-05,
+          "linearLuminanceMSEInRange": 1.8877523304755637e-05,
+          "linearRGBMSEInRange": 0.0001092443116118511,
           "luminanceRelativeErrorInRangePercentiles": {
-            "50": 0.003952603347323648,
-            "95": 0.012725793966157119,
-            "99": 0.019706730627942506,
-            "99.9": 0.03586297258636883
+            "50": 0.003934751192526101,
+            "95": 0.012567848730310822,
+            "99": 0.018961973622214433,
+            "99.9": 0.031014981205295042
           },
-          "displayACES_RGB_RMSE": 0.002702116361242708,
-          "displayACES_RGB_P99AbsError": 0.009822795243636995
+          "displayACES_RGB_RMSE": 0.0028033925975008657,
+          "displayACES_RGB_P99AbsError": 0.009734350965604988
         }
       },
       "sunDirection": [
-        0.32994192233902747,
+        0.48210226380908455,
         0.6817240741716497,
-        -0.6529859221897776
+        0.5502996401279605
       ],
       "projection": "equirectangular",
       "files": {
         "sky": {
-          "file": "regatta-sky-ea0a1ac4fa25.webp",
-          "url": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
-          "bytes": 231272,
-          "sha256": "ea0a1ac4fa250e2a10120821fd88558a3683f560e8f43977e08fcbfc3d836118",
+          "file": "regatta-sky-00e391dc2513.webp",
+          "url": "./textures/environments/regatta-sky-00e391dc2513.webp",
+          "bytes": 247282,
+          "sha256": "00e391dc2513dd2ade8e74278eec1ed4e2cbbe8830bd4880c65213913d9b3ca0",
           "dimensions": [
             2048,
             1024
@@ -364,10 +372,10 @@
           }
         },
         "lighting": {
-          "file": "regatta-ibl-f2cb9e56ac0f.hdr",
-          "url": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
-          "bytes": 317837,
-          "sha256": "f2cb9e56ac0fb811cf2ccacff2369f6475de05733d54121e95c40f2e512b1b6a",
+          "file": "regatta-ibl-526569dd3f04.hdr",
+          "url": "./textures/environments/regatta-ibl-526569dd3f04.hdr",
+          "bytes": 325648,
+          "sha256": "526569dd3f04037c69040fcfc25f4dc1097c638e4a893c90d4ab2a87308b51bd",
           "dimensions": [
             512,
             256
