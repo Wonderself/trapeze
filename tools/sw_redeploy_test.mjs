@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
-import {expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
+import {expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../game3d/src/character-render-profile.js';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
 import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
 import {readActiveEnvironment,verifyActiveEnvironment,isEngineResource} from './routine_browser.mjs';
@@ -226,9 +226,8 @@ try{
   assert(actual.ok&&actual.hash===expected,`offline reload lost ${font} typography`);
  }
  const texturePaths=offlineManifest.assets.filter(asset=>asset.startsWith('./textures/'));
- for(const character of ['marc','claire'])for(const kind of ['face-color','face-surface','hair','top','bottom']){
-  assert(texturePaths.some(asset=>new URL(asset,server.origin).pathname===`/textures/characters/${character}-${kind}.webp`),`offline manifest is missing ${character} ${kind}`);
- }
+ const cachedCharacterFiles=texturePaths.filter(asset=>new URL(asset,server.origin).pathname.startsWith('/textures/characters/')&&asset.split('?')[0].endsWith('.webp')).map(asset=>new URL(asset,server.origin).pathname.split('/').pop());
+ assert.deepEqual(cachedCharacterFiles.sort(),requiredCharacterTextureFiles().sort(),'offline manifest must contain exactly the active character maps, without retired atlases');
  for(const asset of texturePaths){
   const expected=digest(await readFile(localFile(asset)));
   const actual=await page.evaluate(async asset=>{const response=await fetch(asset);const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());return {ok:response.ok,hash:[...new Uint8Array(hash)].map(n=>n.toString(16).padStart(2,'0')).join('')};},asset);
