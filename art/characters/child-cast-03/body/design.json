@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "intent": "Two blond children, rounded light-cartoon anatomy, continuous prepubescent ribcage, looser athletic top. Physical axes, sockets and hands unchanged.",
+  "operator": "body/author_child_body04b.py",
+  "reports": [
+    "body/marc-body04b-report.json",
+    "body/claire-body04b-report.json"
+  ],
+  "neckMigration": false
+}

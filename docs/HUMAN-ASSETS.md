@@ -1,5 +1,11 @@
 # Anatomical character heads
 
+The current casting is two blond children, authored as a rounded cartoon adaptation
+in the saved FULL21 sources. See [the child-cast record](CHILD-CAST-2026-11-30.md).
+The young male/female targets described below are the historical upstream seed,
+not the current child anatomy. Re-export the saved sculpts; running an upstream
+preparation command alone does not reproduce the current characters.
+
 Marc and Claire use two derived head meshes from MakeHuman's hm08 mesh and
 its young male/female shape targets. The face, lips, nostrils, eyelids and ears
 come from that anatomical topology. Their scalp hair and native diffuse skin

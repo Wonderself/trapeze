@@ -131,8 +131,13 @@ par les vraies commandes, y compris maintien, répétition, pause, ratés choisi
 OPEN précoce/tardif, score provisoire perdu et Retry. Revoir des séquences du
 moteur et les silhouettes ; des métriques vertes ne prouvent pas le plaisir.
 
-Les personnages doivent ressembler à des acrobates adultes contemporains,
-sans cape de super-héros ni jupe conique. Les photos de sélection conservent les identités et matériaux des modèles
+La dernière demande utilisateur remplace la direction adulte : **Marc et Claire sont
+deux enfants blonds**, avec une stylisation cartoon soignée, des visages chaleureux
+et des proportions enfantines cohérentes. Viser environ 10–12 ans, avec des
+vêtements de sport couvrants et simples. Retravailler les vrais volumes de tête,
+les traits et les silhouettes ; une simple recoloration des adultes ne suffit pas.
+Conserver la maniabilité, les contraintes physiques et la correspondance exacte
+entre les photos de sélection et les personnages jouables. Les photos de sélection conservent les identités et matériaux des modèles
 jouables, sans les reconstruire dans le navigateur au menu.
 Une revue de gros plans, de silhouettes entières et de séquences sur téléphone
 est obligatoire : des métriques vertes ne prouvent ni beauté ni plaisir.

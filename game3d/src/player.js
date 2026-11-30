@@ -11,7 +11,7 @@ import { poseCharacterDetails } from './character-articulation.js';
 import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
 import {createNativeWardrobeSteps,updateNativeWardrobe,characterFootwear} from './native-wardrobe.js';
 import {applyCharacterSculpt} from './character-sculpt.js';
-import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
+import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone, characterBrowTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
 // All body scaling happens about the hands, not about the feet.
@@ -68,7 +68,7 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
   const panelSuit = makeCharacterMaterial('fabric', claire ? 0x7c4446 : 0x3b505c);
   const ivory = makeCharacterMaterial('fabric', 0x9eaca9);
   yield 'cloth-materials';
-  const hairShade = makeCharacterMaterial('hair', claire ? 0x493229 : 0x392d25,{roughness:.84,specularIntensity:.14,envMapIntensity:.20,anisotropy:0,normalScale:new THREE.Vector2(.10,.10)});
+  const hairShade = makeCharacterMaterial('hair', characterBrowTone(char),{roughness:.84,specularIntensity:.14,envMapIntensity:.20,anisotropy:0,normalScale:new THREE.Vector2(.10,.10)});
   yield 'hair-material';
   const boot = makeCharacterMaterial('leather', claire ? 0x42383a : 0x293036);
 

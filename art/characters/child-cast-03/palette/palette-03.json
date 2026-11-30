@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "title": "Child cast 03 \u2014 hair refinement02 after native image rejection",
+  "license": "CC0-1.0",
+  "size": 1024,
+  "sourcePolicy": "Exact archived CURRENT animated-adult02 six maps; never regenerate cumulatively from a previous output.",
+  "filter": {
+    "gaussianRadius": 5,
+    "lowRatioRange": [
+      0.94,
+      1.05
+    ],
+    "baseFraction": 0.86,
+    "nativeLowFraction": 0.14,
+    "nativeDetailFraction": 0.02
+  },
+  "skin": {
+    "marc": {
+      "baseSRGB": [
+        235,
+        198,
+        174
+      ],
+      "lipSRGB": [
+        218,
+        157,
+        145
+      ]
+    },
+    "claire": {
+      "baseSRGB": [
+        241,
+        207,
+        184
+      ],
+      "lipSRGB": [
+        224,
+        165,
+        153
+      ]
+    }
+  },
+  "cheekTintSRGB": [
+    4,
+    -0.5,
+    1
+  ],
+  "lipBlend": 0.42,
+  "surface": {
+    "normalPolicy": "Preserve decoded source normalRGB byte for byte; reduce amplitude only through material normalScale.",
+    "baseRoughness": 0.61,
+    "noseRoughnessReduction": 0.055,
+    "lipRoughnessReduction": 0.09,
+    "packing": "normalRGB-roughnessA",
+    "lossless": true
+  },
+  "hair": {
+    "marc": {
+      "intent": "Sunny wheat blond, neutral gold rather than copper",
+      "rootSRGB": [
+        174,
+        160,
+        117
+      ],
+      "middleSRGB": [
+        200,
+        185,
+        137
+      ],
+      "tipSRGB": [
+        222,
+        207,
+        161
+      ],
+      "browSRGB": [
+        167,
+        143,
+        85
+      ]
+    },
+    "claire": {
+      "intent": "Lighter honey blond, pale golden beige rather than white or red",
+      "rootSRGB": [
+        184,
+        169,
+        125
+      ],
+      "middleSRGB": [
+        211,
+        196,
+        150
+      ],
+      "tipSRGB": [
+        230,
+        216,
+        174
+      ],
+      "browSRGB": [
+        184,
+        161,
+        101
+      ]
+    },
+    "sourceLumaBlurRadius": 1.15,
+    "percentileRange": [
+      5,
+      95
+    ],
+    "alpha": "Exact decoded source alpha, all pixels",
+    "encoding": "Colour WebP quality96; decoded alpha remains exactly lossless",
+    "quality": 96
+  },
+  "eyes": {
+    "scleraSRGB": [
+      224,
+      223,
+      214
+    ],
+    "vesselAmplitude": 0.1,
+    "irisMarcSRGB": [
+      70,
+      133,
+      166
+    ],
+    "irisClaireSRGB": [
+      76,
+      139,
+      133
+    ],
+    "pupilSRGB": [
+      8,
+      14,
+      19
+    ],
+    "geometry": "No globe, iris or pupil radius change; live highlights from physical cornea/IBL only."
+  },
+  "clothesIntent": {
+    "marc": {
+      "top": "#22A8C7",
+      "bottom": "#315875"
+    },
+    "claire": {
+      "top": "#8484D8",
+      "bottom": "#426E9C"
+    },
+    "contract": "Confirmed with ROOT: neutral existing cloth carrier plus ONE runtime pigment. Claire uses periwinkle and denim, deliberately distinct from skin. No binding/stripe repaint. Clothing geometry owned separately."
+  },
+  "colourQuality": 97,
+  "controlPaletteFive": [
+    "skin.baseSRGB",
+    "skin.lipSRGB",
+    "hair.rootSRGB",
+    "hair.middleSRGB",
+    "hair.browSRGB"
+  ],
+  "refinement": "Keep face/eyes/skin/clothes03 identical. Reduce bleach/large dark patches and wiry relief; alpha/UV unchanged."
+}

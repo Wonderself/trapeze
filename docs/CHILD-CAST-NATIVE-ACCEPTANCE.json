@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "kind": "root-native-child-cast-art-decision",
+  "reviewer": "root",
+  "decision": "KEEP",
+  "recordedAt": "2026-11-30T16:19:41.299Z",
+  "scope": [
+    "two-blond-child-identities",
+    "static-selection-portraits-and-full-bodies",
+    "warm-Marina-six-native-figures-and-six-real-catches-per-actor"
+  ],
+  "notes": "Both characters read as young blond acrobats with rounded cartoon faces. Marc’s local throat repair removes the conspicuous pointed ridge in the reviewed portraits and holds through the sampled native sequences. Claire’s continuous child ribcage and straight jersey remain visible during raised-arm suspension, pike and star. No gross head/hair separation or blocking clothing tear was observed on visible surfaces. Strong-fold joints remain stylized; objects sometimes occlude parts of the actors, and these views do not certify microscopic intersections, every route, or physical-phone performance.",
+  "fingerprints": {
+    "art/characters/sculpt/marc/source.blend": {
+      "bytes": 4896083,
+      "sha256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3"
+    },
+    "art/characters/sculpt/claire/source.blend": {
+      "bytes": 5488379,
+      "sha256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851"
+    },
+    "game3d/public/textures/characters/marc-face-color.webp": {
+      "bytes": 5748,
+      "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35"
+    },
+    "game3d/public/textures/characters/marc-face-surface.webp": {
+      "bytes": 362912,
+      "sha256": "45ed6d428d119b73c4ae26d7245fc4fdde0f89f79fd4431a888daaab2b8a82af"
+    },
+    "game3d/public/textures/characters/marc-hair.webp": {
+      "bytes": 187682,
+      "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d"
+    },
+    "game3d/public/textures/characters/marc-top.webp": {
+      "bytes": 7544,
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae"
+    },
+    "game3d/public/textures/characters/marc-bottom.webp": {
+      "bytes": 2270,
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a"
+    },
+    "game3d/public/textures/characters/claire-face-color.webp": {
+      "bytes": 4100,
+      "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2"
+    },
+    "game3d/public/textures/characters/claire-face-surface.webp": {
+      "bytes": 231656,
+      "sha256": "ae89979c1a71f210cc502d2507a48cacca98183323bfa2efca014ff83fb4af1b"
+    },
+    "game3d/public/textures/characters/claire-hair.webp": {
+      "bytes": 52092,
+      "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc"
+    },
+    "game3d/public/textures/characters/claire-top.webp": {
+      "bytes": 7530,
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b"
+    },
+    "game3d/public/textures/characters/claire-bottom.webp": {
+      "bytes": 2278,
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4"
+    },
+    "game3d/src/data/human-sport.json": {
+      "bytes": 4138164,
+      "sha256": "92aa9cc5ad5ead1213a356127cd61225d5fd63890f8a94eba239f6529f97b24f"
+    },
+    "game3d/src/data/human-sculpt.json": {
+      "bytes": 2122293,
+      "sha256": "d65b72560e3079b758b781529688d0f269ad4e90035e500326feb6657eafd9ba"
+    },
+    "game3d/src/data/posed-garment-normal-groups.json": {
+      "bytes": 40060,
+      "sha256": "1b380ce24319f53dcd44c796943f36cfe79df214855539a65c664c3a530f240c"
+    },
+    "game3d/src/anatomical-surfaces.js": {
+      "bytes": 14859,
+      "sha256": "596a3c50b681036801f731df25bccfda51c9967fe6248a788c215cebeece1db9"
+    },
+    "game3d/src/character-surfaces.js": {
+      "bytes": 9591,
+      "sha256": "c7e5224cd9b0c949620161487523356cb8b885f17d014d94fca258c10658e37e"
+    },
+    "game3d/src/native-wardrobe.js": {
+      "bytes": 24622,
+      "sha256": "0b726c2c97ad0e1393b621f0e104583f1373139ba36ddbed9b56664b8e518a6b"
+    },
+    "game3d/src/player.js": {
+      "bytes": 30337,
+      "sha256": "7933c49d403a818537042ec7a79360997bddf31fef3e2359267572bbf0973f9b"
+    },
+    "art/characters/sculpt/marc/top-fit-map.json": {
+      "bytes": 417944,
+      "sha256": "b9cac7acdc15f2639d70cfd31b7d6dd5077d97095ec355a7bc0cef4cedfd5bd5"
+    },
+    "art/characters/sculpt/marc/bottom-fit-map.json": {
+      "bytes": 263064,
+      "sha256": "d30894e5f828a45832458b7f9d38c53492f3796edcd25d1902c4da2eb14ccfa1"
+    },
+    "art/characters/sculpt/claire/top-fit-map.json": {
+      "bytes": 402064,
+      "sha256": "f32d93b5aafe6ba0ca7ed857eb35cf2d4b384e23f8b5615370271f01cdddeab3"
+    },
+    "art/characters/sculpt/claire/bottom-fit-map.json": {
+      "bytes": 284603,
+      "sha256": "1bd05fcb028e92f8445b857bd357756e96295f81a0c6de91b4979f41b7ec882f"
+    }
+  },
+  "characterIdentities": {
+    "marc": "8df990322f085ab74e99f807b935b3e2cf598fad321709eca822f8be217cd502",
+    "claire": "40e53576e61a2cc4f297c0096abb08b33b10f6ff0ec555bef5747ddabef99847"
+  },
+  "evidence": [
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/jump.mp4",
+      "sha256": "5f7d906c33e14f148d9a87345a8720bbab19c320d774f6c70ae7c7f38a8a0800",
+      "bytes": 4023836
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/frames.json",
+      "sha256": "0cd238b096e5ba866b174f3518a84e7c776919fa32ad7c3a598c1091b67a0e89",
+      "bytes": 31622188
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/canonical-portraits-02/marc-studio.png",
+      "sha256": "62bcd4f492073a453e77eee434e36461b03862b00e8e134bbe95c66b8126e307",
+      "bytes": 355468
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/01-tuck.jpg",
+      "sha256": "66ecbea4d7a8819e7c0006d4a8dd2cfc8bcf14cbd21202aa728c4ab00297e639",
+      "bytes": 375474
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/02-layout.jpg",
+      "sha256": "1bfd164c282429314c7e326773cdd523951fb3c1eeea2bc509474fe2b1e07f6a",
+      "bytes": 360733
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/03-twist.jpg",
+      "sha256": "d01db5198bff39280d6b7e778dbecd993e952308f256b46e4eeb2cf1abb10c04",
+      "bytes": 360665
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/04-pike.jpg",
+      "sha256": "27341066b40307fc493c73eb81fff924703d2f5b422b5af39dbd982104477f9e",
+      "bytes": 393661
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/05-star.jpg",
+      "sha256": "dfa9bcc43d7f8306605fe55103ad5a58f592d8abf443191d5bd502c55a529cea",
+      "bytes": 380376
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-marc-01/motion-contacts/06-corkscrew.jpg",
+      "sha256": "a50ff2bd67d49b5ebd4546e01fab7b2d8a5f8ed092b06729319d8e78486bdfd8",
+      "bytes": 518126
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/jump.mp4",
+      "sha256": "761df0fbfb27a871fd344f138aaaeec7407b342b6a2e4ff7cf7643a2b5e57d53",
+      "bytes": 3899230
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/frames.json",
+      "sha256": "acfee4c6e8e85305133a7d06b82180bb6a1c8abf572470d938c628f6955d0c52",
+      "bytes": 30720759
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/canonical-portraits-02/claire-studio.png",
+      "sha256": "d174340441ead713850cf49fe0a341f81185c8964d57c785a850834256822e17",
+      "bytes": 354302
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/01-tuck.jpg",
+      "sha256": "7bfe6e393d577be4835f19893ca7274dd1145aa1886986d99c36d84e8efbcb8a",
+      "bytes": 373583
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/02-layout.jpg",
+      "sha256": "96ca60ecb35d793baea38e685ec3d25d98fd99dcc56692406d248f0bfedf2042",
+      "bytes": 379885
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/03-twist.jpg",
+      "sha256": "b352b0fa0f7d54f3324e4895553e5942707c82787f5406e0c9264a2c51ce3aa8",
+      "bytes": 368593
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/04-pike.jpg",
+      "sha256": "bc0e37417cc886064371ce36173b7ca585cc0351920f485122c7b4e05224a9b0",
+      "bytes": 399898
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/05-star.jpg",
+      "sha256": "7fd1cff3f664135b7f6a35052795a0ba1d1dd2f8bae7b162c114cde2d260e318",
+      "bytes": 386080
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "file": "/workspace/trapeze-evidence/child-cast-03/native-claire-01/motion-contacts/06-corkscrew.jpg",
+      "sha256": "8f4ece661ca3083d25082f47c9b217b8ad89bb8aaca8d901d507e785fc924b12",
+      "bytes": 512061
+    }
+  ],
+  "marc": {
+    "nativeFrames": 258,
+    "bankedFigures": [
+      "tuck",
+      "layout",
+      "twist",
+      "pike",
+      "star",
+      "corkscrew"
+    ],
+    "realCatches": 6,
+    "finalLives": 3,
+    "errors": [],
+    "sourceBundleSHA256": "e914a54fb2bcd592e65f0d8ddf859416e16cda51ad0040962aa9d8cf784082ca"
+  },
+  "claire": {
+    "nativeFrames": 251,
+    "bankedFigures": [
+      "tuck",
+      "layout",
+      "twist",
+      "pike",
+      "star",
+      "corkscrew"
+    ],
+    "realCatches": 6,
+    "finalLives": 3,
+    "errors": [],
+    "sourceBundleSHA256": "e914a54fb2bcd592e65f0d8ddf859416e16cda51ad0040962aa9d8cf784082ca"
+  }
+}

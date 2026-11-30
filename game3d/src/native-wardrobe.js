@@ -11,8 +11,8 @@ import {makeGarmentMaterial,makeBodySkinMaterial,makeCharacterMaterial,enableGar
 // Neutral textile carriers retain their authored weave and stitches. Pigment
 // lives in the material, so one set of maps serves every real game light.
 const authoredGarmentTints={
-  marc:{top:0x41a6ad,bottom:0x557987},
-  claire:{top:0xe69b83,bottom:0x5b7c7d},
+  marc:{top:0x22a8c7,bottom:0x315875},
+  claire:{top:0x8484d8,bottom:0x426e9c},
 };
 
 export function characterFootwear(character){

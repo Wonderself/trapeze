@@ -29,7 +29,7 @@ avatar editor or application code is included in the game.
 | Claire T-shirt | `toigo_basic_tucked_t-shirt` | MRT |
 | Marc jeans | Trouser components of `male_casualsuit04` | MakeHuman team |
 | Claire trousers | Trouser components of `female_sportsuit01` | MakeHuman team |
-| Continuous torso, deltoids and arms | MakeHuman `base.obj` with the existing young adult shapes | MakeHuman team |
+| Continuous torso, deltoids and arms | MakeHuman `base.obj` historical young-adult seed, later sculpted into child anatomy | MakeHuman team |
 
 The source assets are pinned to
 [`ffunch/vrm-avatar-maker` commit `1435345c66da752e0e7a3b6cbae2c09bb1766c98`](https://github.com/ffunch/vrm-avatar-maker/tree/1435345c66da752e0e7a3b6cbae2c09bb1766c98).

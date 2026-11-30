@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "kind": "immutable-published-adult-inputs-for-child-cast-03",
+  "baseRevision": "4bd30bcda9dbc13ad8feeb3a763f4347b628db0f",
+  "served": false,
+  "files": {
+    "sculpt/marc/source.blend": {
+      "sha256": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+      "bytes": 4879244,
+      "repositoryFile": "art/characters/sculpt/marc/source.blend"
+    },
+    "sculpt/claire/source.blend": {
+      "sha256": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56",
+      "bytes": 5449416,
+      "repositoryFile": "art/characters/sculpt/claire/source.blend"
+    },
+    "maps/marc-face-color.webp": {
+      "sha256": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730",
+      "bytes": 16668,
+      "repositoryFile": "game3d/public/textures/characters/marc-face-color.webp"
+    },
+    "maps/marc-face-surface.webp": {
+      "sha256": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2",
+      "bytes": 361724,
+      "repositoryFile": "game3d/public/textures/characters/marc-face-surface.webp"
+    },
+    "maps/marc-hair.webp": {
+      "sha256": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7",
+      "bytes": 203986,
+      "repositoryFile": "game3d/public/textures/characters/marc-hair.webp"
+    },
+    "maps/marc-top.webp": {
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "bytes": 7544,
+      "repositoryFile": "game3d/public/textures/characters/marc-top.webp"
+    },
+    "maps/marc-bottom.webp": {
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "bytes": 2270,
+      "repositoryFile": "game3d/public/textures/characters/marc-bottom.webp"
+    },
+    "maps/claire-face-color.webp": {
+      "sha256": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729",
+      "bytes": 19070,
+      "repositoryFile": "game3d/public/textures/characters/claire-face-color.webp"
+    },
+    "maps/claire-face-surface.webp": {
+      "sha256": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4",
+      "bytes": 228098,
+      "repositoryFile": "game3d/public/textures/characters/claire-face-surface.webp"
+    },
+    "maps/claire-hair.webp": {
+      "sha256": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29",
+      "bytes": 64622,
+      "repositoryFile": "game3d/public/textures/characters/claire-hair.webp"
+    },
+    "maps/claire-top.webp": {
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "bytes": 7530,
+      "repositoryFile": "game3d/public/textures/characters/claire-top.webp"
+    },
+    "maps/claire-bottom.webp": {
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "bytes": 2278,
+      "repositoryFile": "game3d/public/textures/characters/claire-bottom.webp"
+    },
+    "atlas-provenance.json": {
+      "sha256": "3eff6b1bf2fc2442f75951c50743701bb56859bfedbd18e3d7d2dd2337771eb3",
+      "bytes": 10796,
+      "repositoryFile": "game3d/public/textures/characters/atlas-provenance.json"
+    },
+    "animated-cast.json": {
+      "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43",
+      "bytes": 10182,
+      "repositoryFile": "game3d/public/licenses/animated-cast.json"
+    },
+    "HUMAN-HAIR-SOURCES.json": {
+      "sha256": "1d3d4053f88d9eb412d6793892e4368f46e9f5c19966f9300c5b0798e8576b8f",
+      "bytes": 3156,
+      "repositoryFile": "docs/HUMAN-HAIR-SOURCES.json"
+    },
+    "HUMAN-SKIN-DETAIL-SOURCES.json": {
+      "sha256": "d60d02c39c76bfadc2b7984d0fbc4a1c6aa4ae328dd94e458256b7091f2dbbed",
+      "bytes": 1926,
+      "repositoryFile": "docs/HUMAN-SKIN-DETAIL-SOURCES.json"
+    },
+    "sculpt-manifest.json": {
+      "sha256": "709caace7e41edc2f8b60aac340d406d1097f882dd02ccbd339d2dead4893938",
+      "bytes": 2929,
+      "repositoryFile": "art/characters/sculpt/manifest.json"
+    }
+  }
+}

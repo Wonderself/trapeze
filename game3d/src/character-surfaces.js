@@ -2,7 +2,7 @@ import {configurePosedNormalMaterial} from './posed-garment-normals.js';
 import * as THREE from 'three';
 import {characterTextureUrl} from './asset-url.js';
 import { anatomicalSurfaceStats,prepareCharacterSurfaces as prepareHeadSurfaces } from './anatomical-surfaces.js';
-export { makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, characterSkinTone } from './anatomical-surfaces.js';
+export { makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeHairStrandMaterial, makeNativeHairMaterial, characterSkinTone, characterBrowTone, characterHairTone } from './anatomical-surfaces.js';
 
 // Fine material information stays in shared textures rather than extra meshes.
 // All patterns are seeded, generated locally and mipmapped to remain calm on a
@@ -128,7 +128,7 @@ function garmentRecord(key,retryFailed=false){
 export function makeGarmentMaterial(key,color=0xffffff,overrides={}){
   const record=garmentRecord(key),micro=mapsFor('fabric');
   const material=new THREE.MeshPhysicalMaterial({...settings.fabric,map:record.map,normalMap:micro.normalMap,roughnessMap:micro.roughnessMap,
-    color,side:THREE.DoubleSide,roughness:.78,normalScale:new THREE.Vector2(.23,.23),sheen:.22,sheenColor:new THREE.Color('#c0c7cd'),sheenRoughness:.86,...overrides});
+    color,side:THREE.DoubleSide,roughness:.80,normalScale:new THREE.Vector2(.23,.23),sheen:.18,sheenColor:new THREE.Color('#c0c7cd'),sheenRoughness:.86,...overrides});
   material.name=`Native garment ${key}`;material.userData={surfaceKind:'native-garment',garment:key};record.users.add(material);return material;
 }
 

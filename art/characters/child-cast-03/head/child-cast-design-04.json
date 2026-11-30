@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "title": "Marc and Claire \u2014 blond young heroes aged about 10\u201312",
+  "license": "CC0-1.0 original shape adaptation over pinned MakeHuman topology",
+  "physicalProxy": "unchanged fifteen links; rendering morphology only",
+  "headScale": 0.62,
+  "headY": 1.23,
+  "protectedBelowRawY": -0.223,
+  "yCage": [
+    [
+      -0.235,
+      -0.235
+    ],
+    [
+      -0.223,
+      -0.223
+    ],
+    [
+      -0.2,
+      -0.194
+    ],
+    [
+      -0.177,
+      -0.156
+    ],
+    [
+      -0.13,
+      -0.11
+    ],
+    [
+      -0.108,
+      -0.085
+    ],
+    [
+      -0.05,
+      -0.032
+    ],
+    [
+      0,
+      0.01
+    ],
+    [
+      0.035,
+      0.038
+    ],
+    [
+      0.075,
+      0.076
+    ],
+    [
+      0.12,
+      0.12
+    ],
+    [
+      0.18,
+      0.191
+    ],
+    [
+      0.266,
+      0.282
+    ],
+    [
+      0.31,
+      0.305
+    ]
+  ],
+  "marc": {
+    "xCage": [
+      [
+        -0.235,
+        1
+      ],
+      [
+        -0.2,
+        0.96
+      ],
+      [
+        -0.165,
+        0.96
+      ],
+      [
+        -0.108,
+        1.11
+      ],
+      [
+        -0.045,
+        1.11
+      ],
+      [
+        0.035,
+        1.095
+      ],
+      [
+        0.1,
+        1.135
+      ],
+      [
+        0.18,
+        1.12
+      ],
+      [
+        0.28,
+        1.08
+      ],
+      [
+        0.33,
+        1.06
+      ]
+    ],
+    "noseProjection": 0.57,
+    "noseWidth": 0.86,
+    "cheekFullness": 0.025,
+    "chinSetback": 0.01,
+    "cornerLift": 0.0065,
+    "lidOpening": 0,
+    "hairSweep": 0.003,
+    "identity": "Rounder boyish cheek and jaw with a short swept blond forelock; no beard or adult hollow planes.",
+    "mouthWidth": 1.085
+  },
+  "claire": {
+    "xCage": [
+      [
+        -0.235,
+        1
+      ],
+      [
+        -0.2,
+        0.96
+      ],
+      [
+        -0.165,
+        0.96
+      ],
+      [
+        -0.108,
+        1.11
+      ],
+      [
+        -0.045,
+        1.11
+      ],
+      [
+        0.035,
+        1.095
+      ],
+      [
+        0.1,
+        1.135
+      ],
+      [
+        0.18,
+        1.12
+      ],
+      [
+        0.28,
+        1.08
+      ],
+      [
+        0.33,
+        1.06
+      ]
+    ],
+    "noseProjection": 0.6,
+    "noseWidth": 0.86,
+    "cheekFullness": 0.024,
+    "chinSetback": 0.01,
+    "cornerLift": 0.0065,
+    "lidOpening": 0,
+    "hairSweep": -0.002,
+    "identity": "Soft youthful oval and full cheeks, smaller nasal profile, light blond swept hair and original slim rear braid.",
+    "mouthWidth": 1.085
+  },
+  "scope": "Head+hair source operator, applied to either canonical copy or body candidate. All body/wardrobe/hand meshes, UV, weights, topology, palette and true cervical boundary stay exact.",
+  "revision": "HEAD04-balanced-enlargement-round-child-face",
+  "upperHeadScale": 1.12
+}

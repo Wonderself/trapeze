@@ -3,25 +3,25 @@
 Référence du casting actuel du **jeu 3D unique**, à l’adresse canonique
 <https://wonderself.github.io/trapeze/>. Elle décrit les sources de production
 et les modèles jouables courants ; l’état de validation et de publication est
-suivi dans le [rapport de production](docs/BRIGHT-HUMAN-2026-11-30.md).
+suivi dans le [dossier du casting enfant](docs/CHILD-CAST-2026-11-30.md).
 Les anciennes fiches restent dans l’historique Git.
 
-## Deux acrobates adultes
+## Deux enfants blonds
 
-Marc et Claire sont deux adultes sportifs contemporains, de statures et de
-visages distincts. Claire est plus grande ; Marc a une silhouette plus compacte.
-Leur présence vient des volumes anatomiques, des regards, des gestes et des
-matières du modèle. Aucun âge précis, lien familial ou origine personnelle
-n’est défini par ces fiches.
+Marc et Claire sont un garçon et une fille, dessinés comme de jeunes acrobates
+blonds d’environ 10–12 ans. Le style cartoon garde des volumes arrondis,
+un regard lisible et des détails sobres. Les têtes, les joues, les silhouettes
+et les vêtements sont sculptés dans les sources 3D ; leur apparence ne repose
+pas seulement sur une nouvelle couleur. Claire conserve une stature plus grande.
 
 | Apparence | Marc | Claire |
 |---|---|---|
-| Silhouette | Sportive compacte, épaules en pente, cage et bassin construits, avant-bras et mollets différenciés | Sportive plus élancée, cage et bassin personnels, taille naturelle plus haute, membres et sections propres |
-| Visage | Mâchoire plus large, menton court, plans de joue et d’orbite, nez et bouche modelés | Mandibule plus effilée, menton arrondi, pommettes et profil distincts |
-| Regard | Iris bleu-gris, paupières et sourcils articulés | Iris gris-vert, paupières et sourcils articulés |
-| Cheveux | Courts et très sombres, mèches orientées, implantation et tempes ajustées au crâne | Bruns très sombres, racines et mèche frontale organisées pour dégager les yeux ; natte à l’arrière |
-| Haut | Singlet sportif sans manches, turquoise/teal **`#41A6AD`** | Haut sportif drapé, emmanchures dégagées, corail **`#E69B83`** |
-| Bas | Pantalon sportif fuselé, pétrole **`#557987`** | Pantalon sportif à taille haute et chevilles dégagées, teal minéral **`#5B7C7D`** |
+| Silhouette | Jeune sportif, torse droit et deltoïdes adoucis | Cage thoracique enfantine, taille peu cintrée, haut sans formes adultes |
+| Visage | Joues plus pleines, mâchoire douce, nez court | Ovale arrondi, joues douces, petit nez et bouche modelée |
+| Regard | Iris bleu, paupières et sourcils articulés | Iris vert-bleu, paupières et sourcils articulés |
+| Cheveux | Blond blé court, mèches orientées | Blond miel clair, mèche qui dégage les yeux et natte à l’arrière |
+| Haut | Haut sportif turquoise **`#22A8C7`**, coupe plus droite | Haut sportif pervenche **`#8484D8`**, devant continu avec aisance |
+| Bas | Pantalon sportif bleu marine **`#315875`** | Pantalon sportif bleu denim **`#426E9C`** |
 | Pieds | Nus, anatomie visible | Nus, anatomie visible |
 
 Les couleurs ci-dessus sont les pigments sRGB des matériaux, appliqués une
@@ -79,6 +79,9 @@ présentés comme des scans de personnes.
 Les photos de sélection sont des images statiques. Elles doivent être exportées
 de ces mêmes modèles et matériaux, avec une identité vérifiable. Une modification de leur source
 impose un réexport cohérent avant livraison. L’accueil affiche ces photos sans
-charger les personnages, leurs atlas ou le moteur 3D avant PLAY/Daily. Les vues
+construire les personnages, évaluer le moteur ou créer un contexte WebGL avant
+PLAY/Daily. Les octets du moteur et des cinq atlas choisis peuvent être
+préchargés en idle après les images, avec concurrence bornée et respect de
+SaveData, du réseau et de la visibilité. Les vues
 du jeu et les séquences natives restent indispensables pour juger le casting ;
 une photo de studio seule ne valide pas son animation.

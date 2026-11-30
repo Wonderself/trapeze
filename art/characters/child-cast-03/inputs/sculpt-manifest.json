@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4879244,
+      "sha256": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+      "status": "accepted-animated-adult-casting21-native-Marina-reviewed",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "dcd0c5f902d639f093a233e4fcc52f48d55e4ca6f0307164f6f7fedfe6d645ef"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "b758a90bad95eb6556d39fc4a35f88dfcf1a1fd6e827da4525232abf6e882100"
+        }
+      }
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5449416,
+      "sha256": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56",
+      "status": "accepted-animated-adult-casting21-native-Marina-reviewed",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "c4d2c2c23546fb6f856232038a6f52a1441af3fb256ac97fd6e99b3542ee4cc1"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "f583650634a245653c2c46cb8d02705d30ba307bcf3ed44afbca14b654370e05"
+        }
+      }
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "ROOT_KEEP_ANIMATED_ADULT_CAST_NATIVE_MARINA_REVIEWED",
+    "scope": [
+      "warm-marina-face-hair-and-clothing",
+      "ordinary-flight-and-catch"
+    ],
+    "record": {
+      "file": "docs/ANIMATED-CAST-NATIVE-ACCEPTANCE.json",
+      "sha256": "e44b3191cf1ea07b8e4bc08673b50599ca4fbb9857635a34fc73ea9588348f5d"
+    },
+    "notes": "Root reviewed the exact canonical adult animated cast in actual warm Marina native screenshots and six-style touchscreen captures for both actors. Hair remains natural brown/auburn rather than orange; faces remain readable without white clipping in these views. Knees, feet and arms show articulated suspension and pike/figure poses. Both captures bank all six styles at six real catches, preserve three lives and report no runtime/shader errors. This bounded artistic KEEP does not claim AAA parity, physical-phone frame rate, or completion of every route."
+  }
+}

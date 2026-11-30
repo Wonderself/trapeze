@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "kind": "authored-child-body-cast04b",
+  "character": "marc",
+  "ageIntent": "stylized children approximately10-12, not a physical scale claim",
+  "parentSource": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+  "parentSourceSHA256": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+  "bodyWaistWidthProfile": [
+    [
+      0,
+      0.98
+    ],
+    [
+      0.17,
+      0.98
+    ],
+    [
+      0.3,
+      1.02
+    ],
+    [
+      0.41,
+      1.07
+    ],
+    [
+      0.5,
+      1.1
+    ],
+    [
+      0.6,
+      1.04
+    ],
+    [
+      0.74,
+      0.945
+    ],
+    [
+      0.85,
+      0.95
+    ],
+    [
+      0.97,
+      1
+    ],
+    [
+      1.065,
+      1
+    ]
+  ],
+  "chestShelfReductionMetres": 0.018,
+  "jerseyFrontRefit": {
+    "method": "actual-body-face-barycentric-front",
+    "targetFrontClearanceMetres": 0.01,
+    "changedVertices": 0,
+    "maximumAbsoluteDeltaMetres": 0,
+    "samples": []
+  },
+  "jerseyInteriorEaseMetres": 0.004,
+  "jerseyEaseVertices": 1659,
+  "neckMigration": null,
+  "modifiedVertices": {
+    "chest": 4183,
+    "top": 1687,
+    "bottom": 1787
+  },
+  "maximumDisplacementMetres": {
+    "chest": 0.02367597366519593,
+    "top": 0.023871189156835983,
+    "bottom": 0.007775747539093988
+  },
+  "normalFinish": {
+    "top": {
+      "masterVertices": 2373,
+      "triangles": 4424,
+      "rimTriangles": 652,
+      "maximumRequestedCornerNormalErrorDegrees": 0.027976454840372228,
+      "positionUVWeightsIndicesChanged": false
+    },
+    "bottom": {
+      "masterVertices": 1787,
+      "triangles": 3401,
+      "rimTriangles": 350,
+      "maximumRequestedCornerNormalErrorDegrees": 0.0,
+      "positionUVWeightsIndicesChanged": false
+    }
+  },
+  "topologyUVWeightsMatricesAndPhysicalProxyExact": true,
+  "unmaskedBody": true,
+  "beforeHashes": {
+    "bright.bottom": "ccdd92683d054723f57babf2fa1a1166ed9bc294a42f90efa5b60862b569d7ba",
+    "bright.chest": "c1eb29bfa8706d2310e6cacd0198110f8aa203b814844085b9ada2c48268a9db",
+    "bright.hair": "424d2b8e714282b4ea16f9f9cdb06189d43526fd7c459e51edfd7e175a952f86",
+    "bright.handNegative": "f80798bf3015c8a9b3551cf9cdb729f65d0858e2429d3821b955a4e2a785c241",
+    "bright.handPositive": "346ee1ae91c4a140e7264d20edb8cdff7a438a098d9fbb9caffcfa464ec74726",
+    "bright.head": "3210118fd67f5ac2e7fc84d3a9c43e24b5dabf8cdfa37a1443694d7fdc8a6363",
+    "bright.top": "b2bdb5cd1d573153da87ed5c8e8b4c1103d726b324bbaa99dd4bdb0e83745480"
+  },
+  "afterHashes": {
+    "bright.bottom": "fd08ad6f3f5b50518729a02a806fd62c3d702d29d67b4ae3edf198da12ec093a",
+    "bright.chest": "54c11a3dbf738988e04e927023fcf3d9f0cd002953323748d9d4f5c119ca892f",
+    "bright.hair": "424d2b8e714282b4ea16f9f9cdb06189d43526fd7c459e51edfd7e175a952f86",
+    "bright.handNegative": "f80798bf3015c8a9b3551cf9cdb729f65d0858e2429d3821b955a4e2a785c241",
+    "bright.handPositive": "346ee1ae91c4a140e7264d20edb8cdff7a438a098d9fbb9caffcfa464ec74726",
+    "bright.head": "3210118fd67f5ac2e7fc84d3a9c43e24b5dabf8cdfa37a1443694d7fdc8a6363",
+    "bright.top": "d46e3c0609b940667d490a4c289041e95106a4c683fe32f54ab85660b5ff9844"
+  },
+  "candidate": "/workspace/trapeze-evidence/child-cast-03/body/source/marc-child-body-04b.blend",
+  "candidateSHA256": "26ae5796b739341b56b9e5d9090288c3e4f68f777ae2efb8ad95203d25df3326"
+}

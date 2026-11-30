@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "status": "LOCAL_REPAIR_VISUAL_REVIEW_PENDING",
+  "character": "marc",
+  "input": "/workspace/trapeze-evidence/child-cast-03/head/combined-04-final/source/marc-child-combined-04.blend",
+  "inputSHA256": "efc4e0f224cd19aed4be556fd893cc9f551f56cb039b7487f8face33bad128d7",
+  "candidate": "/workspace/trapeze-evidence/child-cast-03/head/combined-05b/source/marc-child-combined-05b.blend",
+  "candidateSHA256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3",
+  "operatorSHA256": "99d6cf0d9db38f8ee0c9ea197bab2a061884605d6d416ccf34e3d927ce49f63b",
+  "headReapplied": false,
+  "movedMasterVertices": 87,
+  "movedVertexIds": [
+    760,
+    761,
+    762,
+    763,
+    795,
+    796,
+    797,
+    798,
+    799,
+    800,
+    813,
+    933,
+    934,
+    935,
+    937,
+    938,
+    939,
+    940,
+    943,
+    944,
+    945,
+    946,
+    947,
+    950,
+    951,
+    952,
+    953,
+    954,
+    957,
+    958,
+    1106,
+    1107,
+    1108,
+    1109,
+    1110,
+    1117,
+    1118,
+    1119,
+    1516,
+    1517,
+    1518,
+    1519,
+    1696,
+    1708,
+    1709,
+    1710,
+    1711,
+    1766,
+    2907,
+    2908,
+    2909,
+    2910,
+    2942,
+    2943,
+    2944,
+    2945,
+    2946,
+    2947,
+    3072,
+    3073,
+    3074,
+    3075,
+    3076,
+    3078,
+    3079,
+    3082,
+    3083,
+    3084,
+    3085,
+    3086,
+    3089,
+    3090,
+    3091,
+    3092,
+    3093,
+    3096,
+    3099,
+    3230,
+    3231,
+    3232,
+    3629,
+    3630,
+    3631,
+    3632,
+    3793,
+    3794,
+    3813
+  ],
+  "maximumRawMove": 0.028686302899436522,
+  "runtimeMaximumMove": 0.017785507797650642,
+  "protectedRawY": {
+    "cervicalCutAndNeighborhood": "<= -.223",
+    "approvedUpperFace": ">= -.139"
+  },
+  "constantDeltaAllFourKeys": true,
+  "allOtherMeshesExact": true,
+  "before": {
+    "bright.bottom": {
+      "position": "a9711444e780d7b1fffc7305169ccdbbf2e7207ea1ae93472159b9efd29a2800",
+      "uv": "b76670315f0f7df4122a3d07872593cde0e160119ba3f185eb123f11a5f1f277",
+      "index": "f53b41b7b80e139658c25eacc817f72b871c2ad6f0edc71e5e337062d6beb471",
+      "weights": "8d281f2bbb492b3c0ebc73d47b994c64423e38cbec696a603d12e909ec1e14c5",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "d14466385456967d9203da582313dd697e21bbb682d00e394e68a0530c78ffd0",
+      "uv": "34368399b9a770a5decff953cb9606dbff163c5032cef9704271ba2b8274b843",
+      "index": "f35f154916d1f2a097128bbdb226b57b51433b52dc3deff89007d4e9dde541b4",
+      "weights": "8fe1c5f51376ae5fca4bdafa3aa37da79727f357916f9c665d5b92b739ac877e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "d4e0d2a2bd2f764fa75b1b12b2719a95edcb43b5ec2c19c8d98196da2b4939bf",
+      "uv": "8ef71b65ab7ee74ca059652b7de75062d5af445e95bc1a8ce5b8616c4675fa1f",
+      "index": "292e2db11b7b8d7a71ec73f02d70d960af026c8bafb9db6ba8777a69a3c86dad",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "2700a4b455e7acae0e672a662b6bbde690fd4ed309b622da9577f0d94a887b5f",
+        "Air inertia": "45af38a2b4e73209f245c6b2e584abb3cd0499ad1a5596019eaa9b81bac9cee7"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "613db47a6f0228d358291f95c506f080dbda028103058a1579f72cc5d6bf5a21",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "6fa3ed28e25586e6f11be8863b8ca751d4f0868a28ed0da39ecf1d88aa5dbdd5",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "da763e892667fd22b692dead57cc93f2508ef07dea369c8a79891168b4b658d6",
+      "uv": "ede0b134a787252aa2ae2aa9d677b2295d4698d0fb1d81d0008621555835f12d",
+      "index": "8e44e117e98cdc0d9d84ef46d2ae0ecf06cd7a6ac4c0612ddea0476a0f428a54",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "cc98fea2e7caf94c964c00fcf493eb80e94b352db7dc79028b8df75fe240216d",
+        "Blink": "d5dcf8655d57af0210853063c331e994a60358cd7807c0a905c4f42e7591d2a5",
+        "Expression": "436c6b1a247e80e23288b1300bb4d3d90c57e3a6c0044bf1ea577fee6f5b6325",
+        "Effort": "30aeb0baf7bb1f3d1a8561bbc936d5db6914f2f149f8c88b7f68cc958a3469b4",
+        "Relief": "84e7202bdc453c7a5344a828f4c053128d33738960b8e96dd0f7bc0ebfa5e2e7"
+      }
+    },
+    "bright.top": {
+      "position": "a57e78925065e4ed9d28765161c4395b33c26cd33ba59b414695249f2d9097aa",
+      "uv": "47b0e56ef524ec810bdd2ff0d3e0f188d3e77a203bd4fb3c8f975b24cf133299",
+      "index": "e2fcd0be534b284d8917faa4c20cf84e9f82eb26cbac42b5a278ff7e5ca23c7b",
+      "weights": "8937a9cb0b2c2a41208ffa8451d41412eb0ce8b6b265f722d2446cd3599640b6",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  },
+  "after": {
+    "bright.bottom": {
+      "position": "a9711444e780d7b1fffc7305169ccdbbf2e7207ea1ae93472159b9efd29a2800",
+      "uv": "b76670315f0f7df4122a3d07872593cde0e160119ba3f185eb123f11a5f1f277",
+      "index": "f53b41b7b80e139658c25eacc817f72b871c2ad6f0edc71e5e337062d6beb471",
+      "weights": "8d281f2bbb492b3c0ebc73d47b994c64423e38cbec696a603d12e909ec1e14c5",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "d14466385456967d9203da582313dd697e21bbb682d00e394e68a0530c78ffd0",
+      "uv": "34368399b9a770a5decff953cb9606dbff163c5032cef9704271ba2b8274b843",
+      "index": "f35f154916d1f2a097128bbdb226b57b51433b52dc3deff89007d4e9dde541b4",
+      "weights": "8fe1c5f51376ae5fca4bdafa3aa37da79727f357916f9c665d5b92b739ac877e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "d4e0d2a2bd2f764fa75b1b12b2719a95edcb43b5ec2c19c8d98196da2b4939bf",
+      "uv": "8ef71b65ab7ee74ca059652b7de75062d5af445e95bc1a8ce5b8616c4675fa1f",
+      "index": "292e2db11b7b8d7a71ec73f02d70d960af026c8bafb9db6ba8777a69a3c86dad",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "2700a4b455e7acae0e672a662b6bbde690fd4ed309b622da9577f0d94a887b5f",
+        "Air inertia": "45af38a2b4e73209f245c6b2e584abb3cd0499ad1a5596019eaa9b81bac9cee7"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "613db47a6f0228d358291f95c506f080dbda028103058a1579f72cc5d6bf5a21",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "6fa3ed28e25586e6f11be8863b8ca751d4f0868a28ed0da39ecf1d88aa5dbdd5",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "da763e892667fd22b692dead57cc93f2508ef07dea369c8a79891168b4b658d6",
+      "uv": "ede0b134a787252aa2ae2aa9d677b2295d4698d0fb1d81d0008621555835f12d",
+      "index": "8e44e117e98cdc0d9d84ef46d2ae0ecf06cd7a6ac4c0612ddea0476a0f428a54",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "d963fe0d6fc357c573d9617d1d914241a6437288aa7db8213fbde2e33e5eedd8",
+        "Blink": "e5a02e496dc6bbd66c0d01f36c3881befb26c0532c80a48376e11cef75870175",
+        "Expression": "7b22955da512020ce4515685c47b823315ad3bbeba6a2f9b4fb78f70259a36cf",
+        "Effort": "4b542e9f06b066eb0c551038d3df0d70d5d9d6de6fdb7ffe863f77b015606025",
+        "Relief": "5f65602124b04953334d85647277f6e81c4ef24df89bb858eb2d52f9cd6bc065"
+      }
+    },
+    "bright.top": {
+      "position": "a57e78925065e4ed9d28765161c4395b33c26cd33ba59b414695249f2d9097aa",
+      "uv": "47b0e56ef524ec810bdd2ff0d3e0f188d3e77a203bd4fb3c8f975b24cf133299",
+      "index": "e2fcd0be534b284d8917faa4c20cf84e9f82eb26cbac42b5a278ff7e5ca23c7b",
+      "weights": "8937a9cb0b2c2a41208ffa8451d41412eb0ce8b6b265f722d2446cd3599640b6",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  }
+}

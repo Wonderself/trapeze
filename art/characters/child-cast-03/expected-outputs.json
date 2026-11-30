@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "kind": "explicit-child-output-file-pins-not-art-approval",
+  "nativeAcceptance": "PENDING_REVIEW_SEPARATE",
+  "files": {
+    "art/characters/sculpt/marc/source.blend": {
+      "bytes": 4896083,
+      "sha256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3"
+    },
+    "art/characters/sculpt/claire/source.blend": {
+      "bytes": 5488379,
+      "sha256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851"
+    },
+    "game3d/public/textures/characters/marc-face-color.webp": {
+      "bytes": 5748,
+      "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35"
+    },
+    "game3d/public/textures/characters/marc-face-surface.webp": {
+      "bytes": 362912,
+      "sha256": "45ed6d428d119b73c4ae26d7245fc4fdde0f89f79fd4431a888daaab2b8a82af"
+    },
+    "game3d/public/textures/characters/marc-hair.webp": {
+      "bytes": 187682,
+      "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d"
+    },
+    "game3d/public/textures/characters/marc-top.webp": {
+      "bytes": 7544,
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae"
+    },
+    "game3d/public/textures/characters/marc-bottom.webp": {
+      "bytes": 2270,
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a"
+    },
+    "game3d/public/textures/characters/claire-face-color.webp": {
+      "bytes": 4100,
+      "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2"
+    },
+    "game3d/public/textures/characters/claire-face-surface.webp": {
+      "bytes": 231656,
+      "sha256": "ae89979c1a71f210cc502d2507a48cacca98183323bfa2efca014ff83fb4af1b"
+    },
+    "game3d/public/textures/characters/claire-hair.webp": {
+      "bytes": 52092,
+      "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc"
+    },
+    "game3d/public/textures/characters/claire-top.webp": {
+      "bytes": 7530,
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b"
+    },
+    "game3d/public/textures/characters/claire-bottom.webp": {
+      "bytes": 2278,
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4"
+    },
+    "game3d/src/data/human-sport.json": {
+      "bytes": 4138164,
+      "sha256": "92aa9cc5ad5ead1213a356127cd61225d5fd63890f8a94eba239f6529f97b24f"
+    },
+    "game3d/src/data/human-sculpt.json": {
+      "bytes": 2122293,
+      "sha256": "d65b72560e3079b758b781529688d0f269ad4e90035e500326feb6657eafd9ba"
+    },
+    "game3d/src/data/posed-garment-normal-groups.json": {
+      "bytes": 40060,
+      "sha256": "1b380ce24319f53dcd44c796943f36cfe79df214855539a65c664c3a530f240c"
+    },
+    "game3d/src/anatomical-surfaces.js": {
+      "bytes": 14859,
+      "sha256": "596a3c50b681036801f731df25bccfda51c9967fe6248a788c215cebeece1db9"
+    },
+    "game3d/src/character-surfaces.js": {
+      "bytes": 9591,
+      "sha256": "c7e5224cd9b0c949620161487523356cb8b885f17d014d94fca258c10658e37e"
+    },
+    "game3d/src/native-wardrobe.js": {
+      "bytes": 24622,
+      "sha256": "0b726c2c97ad0e1393b621f0e104583f1373139ba36ddbed9b56664b8e518a6b"
+    },
+    "game3d/src/player.js": {
+      "bytes": 30337,
+      "sha256": "7933c49d403a818537042ec7a79360997bddf31fef3e2359267572bbf0973f9b"
+    },
+    "art/characters/sculpt/marc/top-fit-map.json": {
+      "bytes": 417944,
+      "sha256": "b9cac7acdc15f2639d70cfd31b7d6dd5077d97095ec355a7bc0cef4cedfd5bd5"
+    },
+    "art/characters/sculpt/marc/bottom-fit-map.json": {
+      "bytes": 263064,
+      "sha256": "d30894e5f828a45832458b7f9d38c53492f3796edcd25d1902c4da2eb14ccfa1"
+    },
+    "art/characters/sculpt/claire/top-fit-map.json": {
+      "bytes": 402064,
+      "sha256": "f32d93b5aafe6ba0ca7ed857eb35cf2d4b384e23f8b5615370271f01cdddeab3"
+    },
+    "art/characters/sculpt/claire/bottom-fit-map.json": {
+      "bytes": 284603,
+      "sha256": "1bd05fcb028e92f8445b857bd357756e96295f81a0c6de91b4979f41b7ec882f"
+    }
+  }
+}

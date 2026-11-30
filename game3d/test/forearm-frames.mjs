@@ -5,6 +5,8 @@ import {createHero,poseHero,getCOM,getInertia,getInertiaAboutAxis} from '../src/
 import {prepareAnatomicalArmFrames} from '../src/native-wardrobe.js';
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
 import nativeAuthorPoses from './fixtures/native-forearm-poses.json' with {type:'json'};
+import childSourceBind from './fixtures/child-forearm-bind.json' with {type:'json'};
+import {assertChildSourceBind} from './helpers/child-source-contract.mjs';
 import {frozenNativePoseContext} from './helpers/frozen-native-pose.mjs';
 import {createForearmContours,measureForearmContours,typedSkinGeometryHash} from './helpers/forearm-contours.mjs';
 
@@ -58,7 +60,7 @@ test('external render-hand probes cross pi continuously and return exactly witho
  // about section area/volume under a forced, non-anatomical 180 degree wrist.
 });
 
-for(const [character,actor]of Object.entries(nativeContours.actors))test(`${character}: FULL forearms retain the historical 95–105 percent radius in qualified native actor-specific poses`,()=>{
+for(const [character,actor]of Object.entries(nativeContours.actors))test(`${character}: child forearms retain 95–105 percent of their independent source bind in original physical witness poses`,()=>{
  const V=()=>new THREE.Vector3(),matrixError=(actual,expected)=>Math.max(...actual.map((v,i)=>Math.abs(v-expected[i])));
   const initial=createHero(character),contours=createForearmContours(initial);
   assertCurrentPalette(initial);
@@ -68,7 +70,9 @@ for(const [character,actor]of Object.entries(nativeContours.actors))test(`${char
   assert.equal(recorded.sourceBlendSHA256,actor.provenance.blendSHA256);
   assert.equal(recorded.cases.length,actor.cases.length);
   assert(initial.userData.wardrobe.authoredSource,'a FULL anatomical source is required');
-  assert.equal(typedSkinGeometryHash(contours.mesh),actor.bodyGeometrySHA256,'new anatomy needs its own source-linked native witness; do not silently relabel another actor');
+  // These cases retain their old source/capture provenance. The NEW child
+  // source supplies only its independent UNPOSED bind reference, never a posed golden.
+  assertChildSourceBind(initial,childSourceBind);
   assert.deepEqual(contours.mesh.bindMatrix.toArray(),actor.bindMatrix);
   assert.equal(contours.loops.length,12);assert(contours.loops.every(loop=>loop.status==='MEASURED'),'six closed material sections per actual forearm');
   for(const fixture of actor.cases){

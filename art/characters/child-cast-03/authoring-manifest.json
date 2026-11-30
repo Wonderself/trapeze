@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "kind": "child-cast-03-explicit-authoring-archive",
+  "designs": [
+    "head/child-cast-design-04.json",
+    "body/design.json"
+  ],
+  "scripts": [
+    "head/author_child_head_04.py",
+    "body/author_child_body04b.py",
+    "palette/bake_child_cast_palette.py",
+    "palette/build_child_materials.py",
+    "scripts/record_child_cast_provenance.mjs",
+    "scripts/generate_child_forearm_fixture.mjs",
+    "scripts/relink_child_fit_maps.py",
+    "head/repair_child_neck_05b.py"
+  ],
+  "palette": "palette/palette-03.json",
+  "files": {
+    "head/author_child_head_04.py": {
+      "bytes": 8542,
+      "sha256": "e7c7ac9d315004827659cbad5a788b2c5308bc0c8fe8d34e9e118248869ec0e3"
+    },
+    "head/child-cast-design-04.json": {
+      "bytes": 2768,
+      "sha256": "7b3af0a9c6c06f8cef0b78fbcde48ff72678ffb15124adaa3a5ae56776e542c3"
+    },
+    "head/claire-neck05b-report.json": {
+      "bytes": 9461,
+      "sha256": "f256b4bc4b8d3e1c34d5d15930961ea88409f8320527b3810d19defc1f6441c2"
+    },
+    "head/composition-lineage.json": {
+      "bytes": 1610,
+      "sha256": "9ad75fdb259951ff8f3c1e6b6e5452deed79700a263167e011d130fd421465e8"
+    },
+    "head/marc-neck05b-report.json": {
+      "bytes": 10332,
+      "sha256": "856fc7bc417f3f9704173a4af69b2accd96515ab63b2843af0c4464b8e6ff7d4"
+    },
+    "head/repair_child_neck_05b.py": {
+      "bytes": 4825,
+      "sha256": "99d6cf0d9db38f8ee0c9ea197bab2a061884605d6d416ccf34e3d927ce49f63b"
+    },
+    "body/author_child_body04b.py": {
+      "bytes": 13244,
+      "sha256": "ff1acc4c8bdaf14e177b7cf12ee788d38d9f19f37d41b465a6e33369ec0f386c"
+    },
+    "body/claire-body04b-report.json": {
+      "bytes": 159058,
+      "sha256": "111059a9fd369d1c3c5609a759fbb01974c48c5927021ad50840f11690e4c0bf"
+    },
+    "body/design.json": {
+      "bytes": 349,
+      "sha256": "d13165e060c89cac51688edd307b06dafc824a47622efbecec5375b66f5d57ea"
+    },
+    "body/marc-body04b-report.json": {
+      "bytes": 3297,
+      "sha256": "030705231990c18e6ac273c87fa58e6583fae2e788126b71b418402606365ad3"
+    },
+    "palette/bake_child_cast_palette.py": {
+      "bytes": 8487,
+      "sha256": "9191f5531b93ca6452a32bdaba80d7ecb3935b6818fc20cd7ca2ba0d530e02ba"
+    },
+    "palette/build_child_materials.py": {
+      "bytes": 7328,
+      "sha256": "29fd1986a07e2e8bc878b4da0161713b659bc257677a36d108a313eac31482bc"
+    },
+    "palette/inputs/adult-palette-02.json": {
+      "bytes": 1394,
+      "sha256": "8f230e528a8194fd1b028ae2a2292cfff993972182210562469a88f96710c1c1"
+    },
+    "palette/inputs/atlas-provenance.json": {
+      "bytes": 10796,
+      "sha256": "3eff6b1bf2fc2442f75951c50743701bb56859bfedbd18e3d7d2dd2337771eb3"
+    },
+    "palette/inputs/bake_animated_cast_palette.py": {
+      "bytes": 6688,
+      "sha256": "176505a34bc6a8b675a0c73700458ba61c36e2274612ab6a68e305669c089321"
+    },
+    "palette/inputs/head-uv-control.json": {
+      "bytes": 1148989,
+      "sha256": "d970dec0b52ba05cc79f214cefd569eac330afca8d643d310b750d1c167024de"
+    },
+    "palette/inputs/manifest.json": {
+      "bytes": 4787,
+      "sha256": "4bc2a960b0003a63bce7d542da0fd8d5e0a8efd2728a9852bb8b2140db7fca8d"
+    },
+    "palette/inputs/maps/claire-face-color.webp": {
+      "bytes": 19070,
+      "sha256": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729"
+    },
+    "palette/inputs/maps/claire-face-surface.webp": {
+      "bytes": 228098,
+      "sha256": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4"
+    },
+    "palette/inputs/maps/claire-hair.webp": {
+      "bytes": 64622,
+      "sha256": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29"
+    },
+    "palette/inputs/maps/marc-face-color.webp": {
+      "bytes": 16668,
+      "sha256": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730"
+    },
+    "palette/inputs/maps/marc-face-surface.webp": {
+      "bytes": 361724,
+      "sha256": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2"
+    },
+    "palette/inputs/maps/marc-hair.webp": {
+      "bytes": 203986,
+      "sha256": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7"
+    },
+    "palette/inputs/modules/anatomical-surfaces.js": {
+      "bytes": 14581,
+      "sha256": "94e57802c1ad36ca15599b33307143b2eaa26698859e3f81bf098e82ac671ea5"
+    },
+    "palette/inputs/modules/asset-url.js": {
+      "bytes": 290,
+      "sha256": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63"
+    },
+    "palette/inputs/modules/character-surfaces.js": {
+      "bytes": 9553,
+      "sha256": "2fc07acfb08c429de9a1fb5b6938a5a81baa4c5af4ee8e324ad330bc81ba418d"
+    },
+    "palette/inputs/modules/native-wardrobe.js": {
+      "bytes": 24622,
+      "sha256": "defd85204bce57167e343878e9e800c4455beabae6394a614bf9a669069447ed"
+    },
+    "palette/inputs/modules/player.js": {
+      "bytes": 30323,
+      "sha256": "9a7b1556d3247c507398d0de9a649de1ed7231718b3ac1041e79051e50710a46"
+    },
+    "palette/inputs/unchanged-garments/claire-bottom.webp": {
+      "bytes": 2278,
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4"
+    },
+    "palette/inputs/unchanged-garments/claire-top.webp": {
+      "bytes": 7530,
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b"
+    },
+    "palette/inputs/unchanged-garments/marc-bottom.webp": {
+      "bytes": 2270,
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a"
+    },
+    "palette/inputs/unchanged-garments/marc-top.webp": {
+      "bytes": 7544,
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae"
+    },
+    "palette/palette-03.json": {
+      "bytes": 3204,
+      "sha256": "03a3c01000b35ff49dd2b5f67dfcb1885043569a61c7be111371c45ab6a812fd"
+    },
+    "scripts/generate_child_forearm_fixture.mjs": {
+      "bytes": 10071,
+      "sha256": "b3ea5c120d4eda936c29cea6cf729dadee909981814e68d00ef5329a0fc78961"
+    },
+    "scripts/record_child_cast_provenance.mjs": {
+      "bytes": 9926,
+      "sha256": "e416b27fac1d50b46f05ecda5e0149ec1a1ff01f2cb7c4fe577bb50cf58d4621"
+    },
+    "scripts/relink_child_fit_maps.py": {
+      "bytes": 5649,
+      "sha256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132"
+    },
+    "scripts/setup_manifests.py": {
+      "bytes": 2725,
+      "sha256": "2763d2583d0af9a0561e33e11da735c6e3ecb9168d2d112a0e47d9625f65cb87"
+    },
+    "body/dependencies/author_human_sport_top.py": {
+      "bytes": 75922,
+      "sha256": "5af7845f7a61e21f96aff1c1bff45098ef0f16f3f58ab12652f4ae62419f1cb9"
+    },
+    "body/dependencies/author_human_forearm_stations.py": {
+      "bytes": 15692,
+      "sha256": "6b38d67c459856eebde9861f64aa2c8177397ccc482ef203e166d3fa4a038fd6"
+    },
+    "body/repository-dependencies.sha256": {
+      "bytes": 203,
+      "sha256": "6db55baac0ad7df0a7177ced1dc99d688e836ad7f09d1bebf1dba297bbb86fd2"
+    }
+  },
+  "repositoryDependencies": [
+    {
+      "file": "tools/author_human_sport_top.py",
+      "sha256": "5af7845f7a61e21f96aff1c1bff45098ef0f16f3f58ab12652f4ae62419f1cb9"
+    },
+    {
+      "file": "tools/author_human_forearm_stations.py",
+      "sha256": "6b38d67c459856eebde9861f64aa2c8177397ccc482ef203e166d3fa4a038fd6"
+    }
+  ]
+}

@@ -13,6 +13,8 @@ import authoredSleeveOpening from './fixtures/authored-sleeve-opening.json' with
 import authoredShoulderNormal from './fixtures/authored-shoulder-normal.json' with {type:'json'};
 import authoredShoulderPose from './fixtures/authored-shoulder-pose.json' with {type:'json'};
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
+import childSourceBind from './fixtures/child-forearm-bind.json' with {type:'json'};
+import {assertChildSourceGeometry,assertChildBareSkin,assertChildShoulderOcclusion} from './helpers/child-source-contract.mjs';
 import {typedSkinTriangleHash,typedSkinGeometryHash} from './helpers/forearm-contours.mjs';
 import shirtShoulderFlight from './fixtures/shirt-shoulder-flight.json' with {type:'json'};
 import {prepareCharacterSurfaces,makeGarmentMaterial,characterSurfaceStats} from '../src/character-surfaces.js';
@@ -394,14 +396,16 @@ test('FULL designed sleeve openings retain bare skin and real surrounding cloth 
   assert(hero.userData.wardrobe.authoredSource,'exercise the actual authored cap, not its legacy mask');
   assert.equal(hero.userData.wardrobe.renderRigVersion,authoredSleeveOpening.renderRigVersion);
   assert.equal(authoredSleeveOpening.renderRigVersion,21,'the source opening witness must explicitly belong to the current render palette');
-  assert.equal(typedSkinTriangleHash(top),authoredSleeveOpening.topTriangleSHA256,'a new sleeve footprint needs its own source-linked opening review');
-  assert.equal(typedSkinGeometryHash(skin),authoredSleeveOpening.bodyGeometrySHA256);
+  // New positions are pinned to unposed child source exports; the original
+  // difficult rays, owners and three-millimetre reserve below stay unchanged.
+  assertChildSourceGeometry(hero,childSourceBind,'top');
+  assertChildSourceGeometry(hero,childSourceBind,'chest');
   assert.equal(authoredSleeveOpening.historicalBareSamples.length,6);
   for(const sample of authoredSleeveOpening.historicalBareSamples){
     const[x,y]=sample.pixel;ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
     const hit=ray.intersectObject(hero,true)[0];
     assert.equal(sample.inMappedGarmentFootprint,false,'the source review places this actual body triangle outside the athletic sleeve footprint');
-    assert.equal(hit?.object,skin);assert.equal(hit.faceIndex,sample.bodyFace,'retain the difficult original rays, not a nearby favourable substitute');
+    assertChildBareSkin(hit,skin,childSourceBind.actors[hero.userData.char],sample);
   }
   assert(authoredSleeveOpening.positiveClothSamples.length>=6,'opening ownership also needs surrounding real cloth witnesses');
   for(const sample of authoredSleeveOpening.positiveClothSamples){
@@ -416,7 +420,7 @@ function assertRecordedWaistOwnership({legacy}){
   for(const frame of nativeWaistOcclusion){
     const hero=legacy?createLegacyArmWitness('claire'):createHero('claire');
     assert.equal(!!hero.userData.wardrobe.authoredSource,!legacy,'exercise the intended wardrobe construction');
-    if(!legacy)assert.equal(typedSkinTriangleHash(hero.userData.wardrobe.parts.find(part=>part.name==='Native bottom')),authoredWaistOwnership.bottomTriangleSHA256,'a new garment needs an explicit source-linked coverage review');
+    if(!legacy)assertChildSourceGeometry(hero,childSourceBind,'bottom');
     hero.position.fromArray(frame.root);hero.rotation.y=Math.PI/2;
     // Freeze the actual articulated film pose; no game trajectory or camera
     // approximation is needed to check which real surface owns these pixels.
@@ -519,8 +523,10 @@ function createNativeShoulderWitness(){
   poseHero(hero,fixture.time,fixture.state,fixture.spin,context);
   for(const key of['thighs','knees','ankles','hipAbduction','hipTurnout'])assert.deepEqual(hero.userData.lastMotion[key],frozen.pose[key],`replay the original authored ${key}, not the new temporal choreography`);
   const rig=hero.userData.skeleton,[top,,skin]=hero.userData.wardrobe.parts,g=top.geometry,reference=fixture.nativePhysicalReference;
-  assert.equal(typedSkinGeometryHash(skin),actor.bodyGeometrySHA256);
-  assert.equal(typedSkinTriangleHash(top),witness.topTriangleSHA256,'new shoulder geometry/weights need an explicit source-linked witness review');
+  // Retain the exact original shoulder faces, native physical references,
+  // camera rays, normal agreement and reserve. Only bind source identity changes.
+  assertChildSourceGeometry(hero,childSourceBind,'chest');
+  assertChildSourceGeometry(hero,childSourceBind,'top');
   for(const[index,matrix]of Object.entries(reference.worldMatrices))assert(Math.max(...skin.skeleton.bones[index].matrixWorld.toArray().map((value,i)=>Math.abs(value-matrix[i])))<1e-6);
   assert(getCOM(hero).distanceTo(new THREE.Vector3(...reference.com))<1e-6,'fresh native input reconstructs the independent real COM');
   const before=rig.matrixNodes.map(node=>node.matrixWorld.toArray());hero.userData.wardrobe.refresh(hero.userData.lastMotion);hero.updateMatrixWorld(true);
@@ -566,14 +572,11 @@ test('FULL same native shoulder rays retain real cloth or exposed-arm occlusion 
     const ids=Array.from(g.index.array.slice(sample.face*3,sample.face*3+3)),points=ids.map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3()))),centroid=points.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/3);
     ray.set(camera.position,centroid.clone().sub(camera.position).normalize());const hits=ray.intersectObjects([top,skin]),first=hits[0],cloth=hits.find(hit=>hit.object===top),visibility=sample.visibility;
     assert(cloth&&cloth.faceIndex===sample.face,'the same original source triangle is the first cloth surface on the unchanged ray');
-    assert.equal(first?.object.name,visibility.firstOwner);assert.equal(first.faceIndex,visibility.firstFace,'retain the actual native first-hit owner, not a nearer favourable replacement');
-    assert.equal(visibility.sourceFitMapSHA256,authoredSleeveOpening.sourceFitMapSHA256,'both opening and occlusion use the exact unchanged exterior source footprint');
-    if(visibility.kind==='OCCLUDED_BY_EXPOSED_HUMERUS'){
-      assert(first.object===skin&&first.distance<cloth.distance,'an exposed anatomical limb is genuinely ahead of the garment');
-      assert.equal(visibility.inExteriorGarmentFootprint,false,'the attributed blocker belongs to exposed arm skin, not skin covered by this garment');
-      const influences=new Map();for(const i of[first.face.a,first.face.b,first.face.c])for(let k=0;k<4;k++){const bone=body.attributes.skinIndex.getComponent(i,k),weight=body.attributes.skinWeight.getComponent(i,k);influences.set(bone,(influences.get(bone)||0)+weight);}
-      assert.equal([...influences].sort((a,b)=>b[1]-a[1])[0][0],visibility.dominantBone,'the actual blocker remains the humerus, not underlying torso skin');
-    }else assert(first.object===top,'the unoccluded positive cloth witness remains a real first hit');
+    // Narrower child arms may stop blocking this SAME original cloth triangle.
+    // Every remaining blocker must still be the SAME exposed humerus according
+    // to unposed source weights and the exact authored exterior footprint.
+    assertChildShoulderOcclusion(first,cloth,skin,top,childSourceBind.actors[witness.character],sample);
+    assert.equal(visibility.sourceFitMapSHA256,authoredSleeveOpening.sourceFitMapSHA256,'historical opening/occlusion references retain the same original footprint attribution');
     const parentIds=Array.from(body.index.array.slice(sample.sourceBodyFace*3,sample.sourceBodyFace*3+3)),parentPoints=parentIds.map(i=>skin.localToWorld(skin.getVertexPosition(i,new THREE.Vector3()))),parent=new THREE.Triangle(...parentPoints),normal=parent.getNormal(new THREE.Vector3()),closest=parent.closestPointToPoint(centroid,new THREE.Vector3());
     assert(parent.getArea()>1e-9,'the corresponding source skin is a real triangle');
     assert.equal(sample.minimumParentSkinClearance,.003,'the original three millimetre cloth reserve is retained');

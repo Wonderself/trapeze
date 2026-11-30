@@ -28,7 +28,23 @@ for(const character of['marc','claire'])test(`${character}: native topology reta
   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);
   const actual=geometry.attributes.position,expression=geometry.morphAttributes.position[1];maximum=Math.max(maximum,Math.hypot(actual.getX(i)-expression.getX(i),actual.getY(i)-expression.getY(i),actual.getZ(i)-expression.getZ(i)));
  }
- assert(maximum>.002&&maximum<.0035,'expression must remain a tiny local motion');
+ // The child source has a broader, rounded closed-mouth smile. Bound its
+ // amplitude relative to the actual authored head, then independently reject
+ // a moving skull or neck. The former raw adult 2–3.5mm cap did neither.
+ const actual=geometry.attributes.position,expression=geometry.morphAttributes.position[1];
+ let minX=Infinity,maxX=-Infinity;
+ for(let i=0;i<actual.count;i++){minX=Math.min(minX,actual.getX(i));maxX=Math.max(maxX,actual.getX(i));}
+ const width=maxX-minX,{mouth,noseTip,leftEyeCenter,rightEyeCenter}=geometry.userData.landmarks;
+ const eyeY=Math.max(leftEyeCenter[1],rightEyeCenter[1]);let energy=0,mouthEnergy=0,protectedMaximum=0;
+ for(let i=0;i<actual.count;i++){
+  const x=actual.getX(i),y=actual.getY(i),z=actual.getZ(i);
+  const d=Math.hypot(x-expression.getX(i),y-expression.getY(i),z-expression.getZ(i));energy+=d*d;
+  if(Math.abs(x-mouth[0])<.36*width&&y>mouth[1]-.15*width&&y<mouth[1]+.22*width&&z>noseTip[2]-.20*width)mouthEnergy+=d*d;
+  if(z<0||y>eyeY+.09*width||y<mouth[1]-.23*width||Math.abs(x-mouth[0])>.40*width)protectedMaximum=Math.max(protectedMaximum,d);
+ }
+ assert(maximum/width>.004&&maximum/width<.015,'expression stays below 1.5% of the authored head width');
+ assert(mouthEnergy/energy>.99,'at least 99% of expression displacement energy stays in mouth and cheeks');
+ assert(protectedMaximum/width<=1e-5,'expression cannot move the skull, sides or neck');
  for(const attribute of[geometry.attributes.faceRegion,...geometry.morphAttributes.position,...geometry.morphAttributes.normal])assert([...attribute.array].every(Number.isFinite));
  for(const normal of geometry.morphAttributes.normal)for(const duplicates of groups.values())for(const i of duplicates){const j=duplicates[0];assert(Math.hypot(normal.getX(i)-normal.getX(j),normal.getY(i)-normal.getY(j),normal.getZ(i)-normal.getZ(j))<1e-5,'blink/expression reopened a UV seam in the normals');}
  geometry.dispose();base.dispose();

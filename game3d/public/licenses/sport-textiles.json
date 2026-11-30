@@ -2,8 +2,8 @@
   "schema": 2,
   "kind": "sport-textiles-four-map-set",
   "license": "CC0-1.0",
-  "status": "casting-and-stage8-native-accepted",
-  "acceptanceAuthority": "Root canonical casting and native stage8 acceptance only; raw reports remain unmodified. Stage9 CI/deploy/publication are certified separately after execution.",
+  "status": "child-runtime-reuse-native-Marina-reviewed",
+  "acceptanceAuthority": "Root bounded child-cast native Marina review; prior adult acceptance and all raw bakes remain historical and unmodified.",
   "assets": {
     "marc-top": {
       "runtimeURL": "./textures/characters/marc-top.webp",
@@ -104,7 +104,7 @@
           "stitches": {
             "dashes": 2065,
             "pixelFractionNonzero": 0.0038928985595703125,
-            "maximumDarkenCodeValues": 5.0
+            "maximumDarkenCodeValues": 5
           },
           "pigmentProposal": {
             "pigmentTargetSRGB": "#41A6AD",
@@ -117,9 +117,9 @@
             "authoredUsedUV": {
               "pixels": 157410,
               "codeValueP01P50P99": [
-                233.0,
-                235.0,
-                237.0
+                233,
+                235,
+                237
               ],
               "linearYP01P50P99": [
                 0.8148465722161011,
@@ -134,9 +134,9 @@
             "decodedUsedUV": {
               "pixels": 157410,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -151,9 +151,9 @@
             "decodedFullAtlas": {
               "pixels": 1048576,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -166,21 +166,21 @@
               "clippedWhitePixels": 0
             },
             "webpRMSECodeValues": 0.7072915434837341,
-            "webpP99AbsoluteCodeError": 2.0,
+            "webpP99AbsoluteCodeError": 2,
             "mipDiagnostics": {
-              "512": {
-                "pixels": 39160,
+              "128": {
+                "pixels": 2452,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
                   0.8307698767746546,
                   0.8387990117407399
                 ],
-                "codeValueStandardDeviation": 0.61467527388225,
+                "codeValueStandardDeviation": 0.5487378097940346,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -188,9 +188,9 @@
               "256": {
                 "pixels": 9812,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
@@ -202,19 +202,19 @@
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
               },
-              "128": {
-                "pixels": 2452,
+              "512": {
+                "pixels": 39160,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
                   0.8307698767746546,
                   0.8387990117407399
                 ],
-                "codeValueStandardDeviation": 0.5487378097940346,
+                "codeValueStandardDeviation": 0.61467527388225,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -351,7 +351,9 @@
             "bytes": 1965
           }
         ]
-      }
+      },
+      "currentPigmentSRGB": "#22A8C7",
+      "historicalBakeContext": true
     },
     "marc-bottom": {
       "runtimeURL": "./textures/characters/marc-bottom.webp",
@@ -446,7 +448,7 @@
           "stitches": {
             "dashes": 1204,
             "pixelFractionNonzero": 0.0024662017822265625,
-            "maximumDarkenCodeValues": 4.0
+            "maximumDarkenCodeValues": 4
           },
           "pigment": {
             "mode": "neutral",
@@ -459,9 +461,9 @@
             "authoredUsedUV": {
               "pixels": 152251,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -476,9 +478,9 @@
             "decodedUsedUV": {
               "pixels": 152251,
               "codeValueP01P50P99": [
-                235.0,
-                235.0,
-                235.0
+                235,
+                235,
+                235
               ],
               "linearYP01P50P99": [
                 0.8307698767746546,
@@ -493,9 +495,9 @@
             "decodedFullAtlas": {
               "pixels": 1048576,
               "codeValueP01P50P99": [
-                235.0,
-                235.0,
-                235.0
+                235,
+                235,
+                235
               ],
               "linearYP01P50P99": [
                 0.8307698767746546,
@@ -508,21 +510,21 @@
               "clippedWhitePixels": 0
             },
             "webpRMSECodeValues": 0.6383111476898193,
-            "webpP99AbsoluteCodeError": 1.0,
+            "webpP99AbsoluteCodeError": 1,
             "mipDiagnostics": {
-              "512": {
-                "pixels": 37895,
+              "128": {
+                "pixels": 2377,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
                   0.8307698767746546,
                   0.8307698767746546
                 ],
-                "codeValueStandardDeviation": 0.10341800736370602,
+                "codeValueStandardDeviation": 0.08669040687122119,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -530,9 +532,9 @@
               "256": {
                 "pixels": 9491,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
@@ -544,19 +546,19 @@
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
               },
-              "128": {
-                "pixels": 2377,
+              "512": {
+                "pixels": 37895,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
                   0.8307698767746546,
                   0.8307698767746546
                 ],
-                "codeValueStandardDeviation": 0.08669040687122119,
+                "codeValueStandardDeviation": 0.10341800736370602,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -694,7 +696,9 @@
             "bytes": 1965
           }
         ]
-      }
+      },
+      "currentPigmentSRGB": "#315875",
+      "historicalBakeContext": true
     },
     "claire-top": {
       "runtimeURL": "./textures/characters/claire-top.webp",
@@ -795,7 +799,7 @@
           "stitches": {
             "dashes": 1974,
             "pixelFractionNonzero": 0.004019737243652344,
-            "maximumDarkenCodeValues": 5.0
+            "maximumDarkenCodeValues": 5
           },
           "pigmentProposal": {
             "pigmentTargetSRGB": "#E69B83",
@@ -808,9 +812,9 @@
             "authoredUsedUV": {
               "pixels": 128249,
               "codeValueP01P50P99": [
-                233.0,
-                235.0,
-                237.0
+                233,
+                235,
+                237
               ],
               "linearYP01P50P99": [
                 0.8148465722161011,
@@ -825,9 +829,9 @@
             "decodedUsedUV": {
               "pixels": 128249,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -842,9 +846,9 @@
             "decodedFullAtlas": {
               "pixels": 1048576,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -857,21 +861,21 @@
               "clippedWhitePixels": 0
             },
             "webpRMSECodeValues": 0.708258330821991,
-            "webpP99AbsoluteCodeError": 2.0,
+            "webpP99AbsoluteCodeError": 2,
             "mipDiagnostics": {
-              "512": {
-                "pixels": 31910,
+              "128": {
+                "pixels": 1993,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
                   0.8307698767746546,
                   0.8387990117407399
                 ],
-                "codeValueStandardDeviation": 0.6059078110637794,
+                "codeValueStandardDeviation": 0.5459102262327972,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -879,9 +883,9 @@
               "256": {
                 "pixels": 7986,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
@@ -893,19 +897,19 @@
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
               },
-              "128": {
-                "pixels": 1993,
+              "512": {
+                "pixels": 31910,
                 "codeValueP01P50P99": [
-                  234.0,
-                  235.0,
-                  236.0
+                  234,
+                  235,
+                  236
                 ],
                 "linearYP01P50P99": [
                   0.8227857543962834,
                   0.8307698767746546,
                   0.8387990117407399
                 ],
-                "codeValueStandardDeviation": 0.5459102262327972,
+                "codeValueStandardDeviation": 0.6059078110637794,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -1042,7 +1046,9 @@
             "bytes": 1965
           }
         ]
-      }
+      },
+      "currentPigmentSRGB": "#8484D8",
+      "historicalBakeContext": true
     },
     "claire-bottom": {
       "runtimeURL": "./textures/characters/claire-bottom.webp",
@@ -1137,7 +1143,7 @@
           "stitches": {
             "dashes": 1080,
             "pixelFractionNonzero": 0.002288818359375,
-            "maximumDarkenCodeValues": 4.0
+            "maximumDarkenCodeValues": 4
           },
           "pigment": {
             "mode": "neutral",
@@ -1150,9 +1156,9 @@
             "authoredUsedUV": {
               "pixels": 172474,
               "codeValueP01P50P99": [
-                234.0,
-                235.0,
-                236.0
+                234,
+                235,
+                236
               ],
               "linearYP01P50P99": [
                 0.8227857543962834,
@@ -1167,9 +1173,9 @@
             "decodedUsedUV": {
               "pixels": 172474,
               "codeValueP01P50P99": [
-                235.0,
-                235.0,
-                235.0
+                235,
+                235,
+                235
               ],
               "linearYP01P50P99": [
                 0.8307698767746546,
@@ -1184,9 +1190,9 @@
             "decodedFullAtlas": {
               "pixels": 1048576,
               "codeValueP01P50P99": [
-                235.0,
-                235.0,
-                235.0
+                235,
+                235,
+                235
               ],
               "linearYP01P50P99": [
                 0.8307698767746546,
@@ -1199,21 +1205,21 @@
               "clippedWhitePixels": 0
             },
             "webpRMSECodeValues": 0.6382132768630981,
-            "webpP99AbsoluteCodeError": 1.0,
+            "webpP99AbsoluteCodeError": 1,
             "mipDiagnostics": {
-              "512": {
-                "pixels": 42948,
+              "128": {
+                "pixels": 2694,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
                   0.8307698767746546,
                   0.8307698767746546
                 ],
-                "codeValueStandardDeviation": 0.09693129283183374,
+                "codeValueStandardDeviation": 0.08146699847738031,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -1221,9 +1227,9 @@
               "256": {
                 "pixels": 10741,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
@@ -1235,19 +1241,19 @@
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
               },
-              "128": {
-                "pixels": 2694,
+              "512": {
+                "pixels": 42948,
                 "codeValueP01P50P99": [
-                  235.0,
-                  235.0,
-                  235.0
+                  235,
+                  235,
+                  235
                 ],
                 "linearYP01P50P99": [
                   0.8307698767746546,
                   0.8307698767746546,
                   0.8307698767746546
                 ],
-                "codeValueStandardDeviation": 0.08146699847738031,
+                "codeValueStandardDeviation": 0.09693129283183374,
                 "maxChannelSpreadCodeValues": 0,
                 "clippedBlackPixels": 0,
                 "clippedWhitePixels": 0
@@ -1385,19 +1391,21 @@
             "bytes": 1965
           }
         ]
-      }
+      },
+      "currentPigmentSRGB": "#426E9C",
+      "historicalBakeContext": true
     }
   },
   "runtimeGeometry": {
     "full": {
-      "file": "/workspace/trapeze/game3d/src/data/human-sport.json",
-      "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
-      "bytes": 4100123
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "92aa9cc5ad5ead1213a356127cd61225d5fd63890f8a94eba239f6529f97b24f"
     },
     "sculpt": {
-      "file": "/workspace/trapeze/game3d/src/data/human-sculpt.json",
-      "sha256": "4dcbcc9c3c0d22ea6388426d12139094487b2a8a8d90313f90e501f6d32337f6",
-      "bytes": 1952524
+      "file": "game3d/src/data/human-sculpt.json",
+      "bytes": 2122293,
+      "sha256": "d65b72560e3079b758b781529688d0f269ad4e90035e500326feb6657eafd9ba"
     }
   },
   "boundaryTerminology": "The historical top-baker cuff class names the actual singlet armhole loops; no sleeve cuff is invented.",
@@ -1407,22 +1415,56 @@
     "HIGH known target storage exceeds the32MiB reference threshold; no complete physical VRAM or smartphone FPS claim."
   ],
   "nativeAcceptance": {
+    "status": "ROOT_KEEP_CHILD_CAST_NATIVE_MARINA_REVIEWED",
     "scope": [
-      "CASTING",
-      "STAGE8_NATIVE"
+      "two-blond-child-identities",
+      "static-selection-portraits-and-full-bodies",
+      "warm-Marina-six-native-figures-and-six-real-catches-per-actor"
     ],
-    "status": "ROOT_ACCEPTED_CANONICAL_CASTING_AND_NATIVE_STAGE8",
-    "evidence": {
-      "archive": "bright-human",
-      "record": "step8-wrapper-native-acceptance/final-native-evidence.json",
-      "sha256": "4de30ad4af4901bdc048d07401efaa826665e3bce5b2524bd598a867a049cf97",
-      "bytes": 7377
+    "record": {
+      "file": "docs/CHILD-CAST-NATIVE-ACCEPTANCE.json",
+      "sha256": "ab9673d3ad6e89ae69a2453fd747bd5cef3f0f5780d89929cbb42f712c52c692"
     },
-    "stage9Release": "NOT_CERTIFIED_BY_THIS_WRAPPER",
-    "limits": [
-      "Raw authoring PENDING/REWORK records and historical evidence are preserved verbatim.",
-      "No CI/deploy/publication acceptance, hardware FPS or complete physical VRAM claim.",
-      "HIGH target pool exceeds the32MiB reference; no all-presets budget PASS."
-    ]
+    "notes": "Both characters read as young blond acrobats with rounded cartoon faces. Marc’s local throat repair removes the conspicuous pointed ridge in the reviewed portraits and holds through the sampled native sequences. Claire’s continuous child ribcage and straight jersey remain visible during raised-arm suspension, pike and star. No gross head/hair separation or blocking clothing tear was observed on visible surfaces. Strong-fold joints remain stylized; objects sometimes occlude parts of the actors, and these views do not certify microscopic intersections, every route, or physical-phone performance."
+  },
+  "historicalRuntimeContext": {
+    "status": "casting-and-stage8-native-accepted",
+    "acceptanceAuthority": "Root canonical casting and native stage8 acceptance only; raw reports remain unmodified. Stage9 CI/deploy/publication are certified separately after execution.",
+    "runtimeGeometry": {
+      "full": {
+        "file": "/workspace/trapeze/game3d/src/data/human-sport.json",
+        "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
+        "bytes": 4100123
+      },
+      "sculpt": {
+        "file": "/workspace/trapeze/game3d/src/data/human-sculpt.json",
+        "sha256": "4dcbcc9c3c0d22ea6388426d12139094487b2a8a8d90313f90e501f6d32337f6",
+        "bytes": 1952524
+      }
+    },
+    "nativeAcceptance": {
+      "scope": [
+        "CASTING",
+        "STAGE8_NATIVE"
+      ],
+      "status": "ROOT_ACCEPTED_CANONICAL_CASTING_AND_NATIVE_STAGE8",
+      "evidence": {
+        "archive": "bright-human",
+        "record": "step8-wrapper-native-acceptance/final-native-evidence.json",
+        "sha256": "4de30ad4af4901bdc048d07401efaa826665e3bce5b2524bd598a867a049cf97",
+        "bytes": 7377
+      },
+      "stage9Release": "NOT_CERTIFIED_BY_THIS_WRAPPER",
+      "limits": [
+        "Raw authoring PENDING/REWORK records and historical evidence are preserved verbatim.",
+        "No CI/deploy/publication acceptance, hardware FPS or complete physical VRAM claim.",
+        "HIGH target pool exceeds the32MiB reference; no all-presets budget PASS."
+      ]
+    }
+  },
+  "mapReuseMeaning": "The four CC0 neutral textile images are byte-identical; original geometry, pigment proposals and nativeReview inside assets describe their historical bake. Current child geometry and pigment are recorded separately.",
+  "currentChildSource": {
+    "record": "licenses/child-cast.json",
+    "artReview": "ROOT_KEEP_CHILD_CAST_NATIVE_MARINA_REVIEWED"
   }
 }

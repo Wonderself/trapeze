@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "status": "SOURCE_COMPOSITION_VERIFIED_VISUAL_REVIEW_PENDING",
+  "method": "BODY04b fresh unchanged, HEAD04-final applied once in same source; full head+body derived together",
+  "characters": {
+    "marc": {
+      "bodyInput": "/workspace/trapeze-evidence/child-cast-03/body/source/marc-child-body-04b.blend",
+      "bodyInputSHA256": "26ae5796b739341b56b9e5d9090288c3e4f68f777ae2efb8ad95203d25df3326",
+      "source": "/workspace/trapeze-evidence/child-cast-03/head/combined-04-final/source/marc-child-combined-04.blend",
+      "sourceSHA256": "efc4e0f224cd19aed4be556fd893cc9f551f56cb039b7487f8face33bad128d7",
+      "allOtherMeshPositionsUVIndicesWeightsMatricesExact": true,
+      "headHairTopologyUVWeightsMatricesExact": true,
+      "mouthToChinHeightRaw": 0.06739775836467743
+    },
+    "claire": {
+      "bodyInput": "/workspace/trapeze-evidence/child-cast-03/body/source/claire-child-body-04b.blend",
+      "bodyInputSHA256": "09c23601ff6e1973ff8e7ffdd57018a3665f167a45d161ab2f1247230c28bf0e",
+      "source": "/workspace/trapeze-evidence/child-cast-03/head/combined-04-final/source/claire-child-combined-04.blend",
+      "sourceSHA256": "ddedf9c2f0017705962828821f39cf9567e9c690463708c24455b0971e2d7181",
+      "allOtherMeshPositionsUVIndicesWeightsMatricesExact": true,
+      "headHairTopologyUVWeightsMatricesExact": true,
+      "mouthToChinHeightRaw": 0.06769939512014389
+    }
+  },
+  "posedNormalGroups": {
+    "file": "../../source-qa/combined-04-final-posed-garment-normal-groups.json",
+    "sha256": "44e5553b42dfcd0d81e38f2c5d1de1f15369e208190a3d3f00793b0ab80128fc"
+  }
+}
