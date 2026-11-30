@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
+const {menuPrefetchPlan}=await import(pathToFileURL(path.resolve(process.env.TRAPEZE_SOURCE_ROOT||process.cwd(),'game3d/src/menu-prefetch.js')).href);
+const BUILD='012345abcdef',BASE='https://example.test/trapeze/';
+function fixture(character='marc'){
+ const shared={kind:'shared',assets:['./assets/main-code.js','./assets/player-data.js','./licenses/fixed.json']},packs={shared};
+ for(const actor of ['marc','claire']){const assets=['face-color','face-surface','hair','top','bottom'].map(k=>`./textures/characters/${actor}-${k}.webp?v=${BUILD}`);packs['character:'+actor]={kind:'character',character:actor,expectedTextures:5,textureAssets:assets,assets};}
+ const manifest={version:2,packsVersion:1,buildId:BUILD,packs,assets:Object.values(packs).flatMap(p=>p.assets),welcome:['./index.html','./assets/welcome.js']};
+ const choice={character,showId:'marina'},proof={documentURL:BASE+'?lowfx',baseURL:BASE+'?lowfx',buildId:BUILD,menu:{...choice},choice:{...choice},prefetch:{kind:'byte-prefetch',buildId:BUILD,...choice},enginePresent:false,actorPresent:false,canvasCount:0,gl:{attempts:0,contexts:0},importMarks:0,resources:[]};
+ return{manifest,proof,options:{manifest,menuPrefetchPlan}};
+}
+const main={url:BASE+'assets/main-code.js',type:'fetch'};
+test('allows exact fetched shared/selected bytes while retaining zero execution',()=>{const f=fixture();f.proof.resources=[main];const plan=menuPrefetchPlan(f.manifest,f.proof.choice,BUILD,BASE);const result=verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{url:BASE+'?lowfx',type:'document'},main],cacheURLs:plan.map(x=>x.url)});assert.equal(result.optionalURLs.length,8);});
+test('legacy API absence keeps the old zero-game-request contract',()=>{const f=fixture();f.proof.prefetch=null;verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{url:BASE+'assets/welcome.js',type:'script'}]});assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[main]}),/outside exact/);});
+test('unselected atlas and stale/extra query values are rejected',()=>{const f=fixture();for(const url of [BASE+'textures/characters/claire-hair.webp?v='+BUILD,BASE+'textures/characters/marc-hair.webp?v=old',BASE+'textures/characters/marc-hair.webp?v='+BUILD+'&x=1'])assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{url,type:'fetch'}]}),/outside exact/);});
+test('byte prefetch requires an explicit fetch type, never script/image/missing',()=>{const f=fixture();for(const type of ['script','image',undefined])assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{...main,type}]}),/explicit fetch/);});
+test('all three build witnesses must match',()=>{for(const field of ['html','snapshot','registry']){const f=fixture();if(field==='html')f.proof.buildId='fedcba543210';if(field==='snapshot')f.proof.prefetch.buildId='fedcba543210';if(field==='registry')f.manifest.buildId='fedcba543210';assert.throws(()=>verifyColdMenuPrefetch(f.proof,f.options),/build|builds/);}});
+test('DOM, shell and prefetch selected character must agree',()=>{for(const target of ['menu','prefetch']){const f=fixture();f.proof[target].character='claire';assert.throws(()=>verifyColdMenuPrefetch(f.proof,f.options),/character differ/);}});
+test('execution, actor, GL and import guards remain strict',()=>{for(const key of ['enginePresent','actorPresent','canvasCount','importMarks']){const f=fixture();f.proof[key]=key.endsWith('Present')?true:1;assert.throws(()=>verifyColdMenuPrefetch(f.proof,f.options));}const f=fixture();f.proof.gl.attempts=1;assert.throws(()=>verifyColdMenuPrefetch(f.proof,f.options),/WebGL/);});
+test('full offline readiness and foreign cache resources cannot be inferred',()=>{const f=fixture();for(const url of [BASE+'__offline_game_ready__?v='+BUILD,'https://foreign.test/assets/main-code.js'])assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,cacheURLs:[url]}),/unapproved\/full-ready/);});
+test('the exact registry requires the API and explicit fetch type',()=>{const f=fixture(),row={url:BASE+'precache-assets.json',type:'fetch'};verifyColdMenuPrefetch(f.proof,{...f.options,requests:[row]});for(const type of ['script',undefined])assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{...row,type}]}),/explicit fetch/);f.proof.prefetch=null;assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[row]}),/outside exact/);});
+test('cache namespace is exact and legacy cache registry storage remains legitimate',()=>{const f=fixture();assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,cacheName:'trapeze-stars-old'}),/another release/);f.proof.prefetch=null;verifyColdMenuPrefetch(f.proof,{...f.options,cacheName:'trapeze-stars-'+BUILD,cacheURLs:[BASE+'precache-assets.json']});});
+test('a changed current selection does not retroactively authorize another character',()=>{const f=fixture('claire'),url=BASE+'textures/characters/marc-hair.webp?v='+BUILD;assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{url,type:'fetch'}]}),/outside exact/);});

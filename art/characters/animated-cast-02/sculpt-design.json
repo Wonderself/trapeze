@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "title": "Animated adult cast 02 \u2014 bounded face and crown construction",
+  "license": "CC0-1.0",
+  "baseline": "inputs/sculpt/{character}/source.blend",
+  "physicalProxy": "unchanged15",
+  "renderPalette": 21,
+  "marc": {
+    "cheekFill": 0.022,
+    "cheekWidth": 0.004,
+    "malarSetback": 0.004,
+    "malarNarrowing": 0.0012,
+    "jawFill": 0.0045,
+    "cornerLift": 0.0035,
+    "lidVertical": 0.15,
+    "hair": {
+      "method": "right-swept-crown",
+      "xSweep": 0.011,
+      "yBase": 0.022,
+      "ySide": 0.009,
+      "zWave": 0.006
+    }
+  },
+  "claire": {
+    "cheekFill": 0.019,
+    "cheekWidth": 0.004,
+    "malarSetback": 0.003,
+    "malarNarrowing": 0.0012,
+    "jawFill": 0.0045,
+    "cornerLift": 0.004,
+    "lidVertical": 0.15,
+    "hair": {
+      "method": "left-swept-crown",
+      "xSweep": -0.006,
+      "yBase": 0.018,
+      "ySide": 0.008,
+      "zWave": 0.006
+    }
+  },
+  "protected": [
+    "true cervical interface",
+    "eye globe centres and attachment landmarks",
+    "all body/garment/hand vertices",
+    "topology/UV/weights/bind21",
+    "physical joints/masses/COM/palms"
+  ],
+  "acting": "Eye-centred plateau-supported spatial map evaluated on all four absolute keys; explicit derivative intent and unchanged strict closed-lid gate."
+}

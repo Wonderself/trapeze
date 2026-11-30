@@ -1,6 +1,7 @@
 // Kinematics for one connected acrobat. The game owns the centre of mass and
 // bar constraints; this module supplies small, continuous internal movements.
 import {hasFigure,applyFigureChoreography,interpolateHandsAroundShoulders,elbowHintsForPose} from './trick-choreography.js';
+import {articulateSuspendedLegs,articulateFreeLegs,carryLowerBodyMomentum,advancePoseSample,measureLowerBodyRates} from './lower-body-motion.js';
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const mix = (a, b, u) => a + (b - a) * u;
 const smooth = (a, b, x) => { const u = clamp((x - a) / Math.max(1e-6, b - a)); return u * u * u * (10 + u * (-15 + 6 * u)); };
@@ -150,7 +151,7 @@ function attachedPose(context) {
   const lag = clamp(-omega * .018, -.055, .055);
   const pitch = physicalSuspension ? theta : theta * .24 - omega * .018;
   const monkey = isMonkey(context) ? smooth(0, .88, finite(context.monkeyCharge)) : 0;
-  return {
+  const pose={
     pitch, pitchRate: physicalSuspension ? omega : omega * .24,
     lift: load * .022 - traction * .008 + .012*hipCharge - .008*shoulderSet + .012 * monkey,
     hipShift: load * .040 + .015*hipCharge + .020 * monkey,
@@ -165,6 +166,7 @@ function attachedPose(context) {
     supportLoad: traction,
     load: beat,
   };
+  return articulateSuspendedLegs(pose,{theta,omega,load,hipCharge});
 }
 
 function releasePose(context) {
@@ -176,7 +178,7 @@ function releasePose(context) {
   });
 }
 
-export function sampleMotion(context = {}) {
+function sampleMotionPose(context = {}) {
   const { state = 'swing', phase = state, character = 'marc' } = context;
   const t = finite(context.t), age = Math.max(0, finite(context.flightT));
   const duration = Math.max(.12, finite(context.duration, .85));
@@ -226,6 +228,7 @@ export function sampleMotion(context = {}) {
     result.headPitch = -.24 * descent; result.elbowBias = .10;
     result.tuck = finite(source.tuck) * (1 - brace);
     carryPose(result, source, brace);
+    carryLowerBodyMomentum(result,source,fallAge,.34);
     return finish(result, context);
   }
 
@@ -252,6 +255,7 @@ export function sampleMotion(context = {}) {
     result.headPitch = .12; result.headYaw = .08 * stroke * panic; result.elbowBias = .12;
     result.breath = .004 * Math.sin(waterAge * 9) * smooth(.20, .55, waterAge);
     carryPose(result, source, smooth(0, .22, waterAge));
+    carryLowerBodyMomentum(result,source,waterAge,.22);
     return finish(result, context);
   }
 
@@ -327,6 +331,8 @@ export function sampleMotion(context = {}) {
     result.spineTwist=mix(finite(source.spineTwist),-.025*recoil,hipOut);
     result.hipAbduction=copyPair(source.hipAbduction,0).map(value=>mix(value,.035+.015*airSpeed,hipOut));
     result.hipTurnout=copyPair(source.hipTurnout,0).map(value=>mix(value,.02,hipOut));
+    articulateFreeLegs(result,context);
+    carryLowerBodyMomentum(result,source,age,.48);
     const armSweep=smooth(.035,.44,age)*(1-smooth(duration-.82,duration-.26,age));
     result.shoulderLift=mix(finite(source.shoulderLift),-.015,hipOut)+.025*preparation-.015*armSweep+.020*followThrough;
     // After the force-out the free hands travel below the chest alongside the
@@ -403,7 +409,7 @@ export function sampleMotion(context = {}) {
     result.spine = mix(finite(source.spine, -.018), hanging.spine, shoulderRecovery) - absorption * .040 * reaction + settling*.025*reaction;
     for (const [name, fallback, give, response] of [['thighs', .20, .12,hips], ['knees', -.45, -.27,legs], ['ankles', .10, -.13,feet]]) {
       const initial = copyPair(source[name], fallback);
-      const recovery=name==='ankles'?smooth(.10,.66,catchAge):legRecovery;
+      const recovery=name==='ankles'?smooth(.10,.66,catchAge):name==='thighs'?hipRecovery:legRecovery;
       result[name] = initial.map((value, i) => mix(value, hanging[name][i], recovery) + response * give * reaction + (name==='ankles'?.055*footSettling:name==='knees'?.025*settling:0)*reaction);
     }
     result.shoulderLift = mix(finite(source.shoulderLift, .005), hanging.shoulderLift, shoulderRecovery) - absorption * .025 * reaction;
@@ -420,7 +426,17 @@ export function sampleMotion(context = {}) {
     if (!physical) result.offset = [finite(context.catchOffset?.x), finite(context.catchOffset?.y), 0].map(v => v * Math.exp(-catchAge * 16));
     result.headPitch = clamp(-result.pitch * .22, -.20, .20);
     result.anchor = 1;
+    carryLowerBodyMomentum(result,source,catchAge,.66);
   }
   if (isMonkey(context) && finite(context.monkeyCharge) > .01 && (!Number.isFinite(catchAge) || catchAge > .18)) result.phase = 'monkey-charge';
   return finish(result, context);
+}
+
+export function sampleMotion(context={}){
+  const pose=sampleMotionPose(context),dt=.0001;
+  // Stateless local derivative of the same pose sampler. Snapshotting this
+  // small record with a figure/release/catch preserves moving joints across
+  // commands at any rendering cadence, without a second simulation clock.
+  pose.lowerBodyRates=measureLowerBodyRates(pose,sampleMotionPose(advancePoseSample(context,dt)),dt);
+  return pose;
 }

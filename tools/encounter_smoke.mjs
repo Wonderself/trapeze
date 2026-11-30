@@ -1,18 +1,11 @@
 // Authored low/high lines, real apertures and water/fast-retry recovery.
 // Show completion/Gold and figure identities have separate acceptance runners.
 import assert from 'node:assert/strict';
+import {checkRing} from './ring_geometry_qa.mjs';
 import {createRoutineSuite,SHOWS,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,validatePhysical,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'encounters');
 let game;
 
-function checkRing(r){
-  const {min,max}=r.bodyBounds,[,y,z]=r.center;
-  const radial=Math.max(...[min[1],max[1]].flatMap(a=>[min[2],max[2]].map(b=>Math.hypot(a-y,b-z))));
-  const clearance=r.radius-radial;assert(Math.abs(clearance-r.clearance)<1e-8,'ring clearance differs from full-body geometry');
-  assert.equal(r.passed,clearance>=.015);assert.equal(r.scoreBefore,r.scoreAfter,'airborne ring points entered the bank before contact');
-  if(r.passed)assert.equal(r.pending,150,'a real ring passage did not create its pending reward');
-  return{id:r.id,bar:r.bar,clearance,passed:r.passed,bounds:r.bodyBounds,center:r.center,radius:r.radius};
-}
 async function mountedEnvironment(showId){
  const value=await game.page.evaluate(()=>{
   const diagnostic=__game.environment(),frame=__game.inspectFrame(),root=frame.scene.getObjectByName('activeEnvironmentWorld');
@@ -46,6 +39,14 @@ async function lineFlight(index){
   trace.push(...await game.advance(360,'land'));const end=await game.read();assert.equal(end.active,before.active+1);assert.equal(end.state,'swing');
   assert.equal(end.routine.autoOpen,true,'the main encounter route must use accessible Flow');if(boost||precision)assert(trace.some(s=>s.routine.autoOpenTriggered));
   assert.equal(end.lives,3);assert.equal(end.netSaves,0);row.physical=validatePhysical(trace,'authored line');
+  const picked=trace.filter(s=>s.state==='fly').map(s=>s.collectibles).filter(Boolean);
+  const pendingStars=Math.max(0,...picked.map(s=>s.pending.filter(item=>item.kind==='star').length));
+  assert.equal(end.collectibles.stars,before.collectibles.stars+pendingStars,'visible star pickups were not banked at the receiving grip');
+  assert.deepEqual(end.collectibles.pending,[],'caught collectibles remained pending');
+  assert.equal(end.collectibleLabel,`★ ${end.collectibles.stars} · ◎ ${end.collectibles.rings}`,'banked HUD differs from actual inventory');
+  if(!boost)assert.equal(pendingStars,2,'the authored tap line cannot reach both visible stars');
+  row.collectibles={before:before.collectibles,airborne:pendingStars,banked:end.collectibles};
+  for(const sample of picked){assert.equal(sample.stars,before.collectibles.stars,'star points banked before a real catch');assert.equal(sample.rings,before.collectibles.rings,'ring points banked before a real catch');}
   const ring=trace.map(s=>s.encounter?.lastRing).find(r=>r?.bar===before.active);
   if(ring){row.ring=checkRing(ring);if(ring.passed){assert(end.routine.lastBank.rings.includes(`ring:${ring.id}`),'geometric ring passage was not banked at the real receiving grip');assert.equal(end.show.ringsBanked,before.show.ringsBanked+1);}}
   const points=trace.filter(s=>s.state==='fly').map(s=>s.receiver);row.receiverExcursion=[0,1,2].map(k=>Math.max(...points.map(p=>p[k]))-Math.min(...points.map(p=>p[k])));
@@ -78,7 +79,7 @@ async function recovery(){
   for(let index=0;index<5;index++){
     const before=await game.read(),launch=await game.launch(CHARGED_HOLD),trace=[...launch.trace,launch.flight];
     trace.push(...await game.advance(180,'age',.08));trace.push(await game.figure('tuck'));trace.push(...await game.advance(360,'land'));
-    const miss=await game.read();assert.equal(miss.state,'fumble');assert.equal(miss.active,before.active);assert.equal(miss.score,before.score);assert.equal(miss.routine.pending.score,0);
+    const miss=await game.read();assert.equal(miss.state,'fumble');assert.equal(miss.active,before.active);assert.equal(miss.score,before.score);assert.equal(miss.routine.pending.score,0);assert.deepEqual(miss.collectibles.pending,[]);assert.equal(miss.collectibles.stars,before.collectibles.stars);assert.equal(miss.collectibles.rings,before.collectibles.rings);
     validatePhysical(trace,'chosen overcommit',{allowFall:true});const cycle={index,before,miss};run.cycles.push(cycle);
     if(index===0){
       const fall=await game.advance(360,'impact'),impact=await game.read();assert(impact.water.impacted);assert(impact.water.heroVisible);cycle.impact=await game.capture('natural-water-impact');

@@ -11,9 +11,9 @@
     {
       "character": "marc",
       "file": "art/characters/sculpt/marc/source.blend",
-      "bytes": 4879516,
-      "sha256": "4a18d3cba11b7c74714fc481c4560d518edbdbe185e21133fd6c47377240261d",
-      "status": "accepted-native-casting21",
+      "bytes": 4879244,
+      "sha256": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+      "status": "accepted-animated-adult-casting21-native-Marina-reviewed",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
@@ -29,9 +29,9 @@
     {
       "character": "claire",
       "file": "art/characters/sculpt/claire/source.blend",
-      "bytes": 5449739,
-      "sha256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
-      "status": "accepted-native-casting21",
+      "bytes": 5449416,
+      "sha256": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56",
+      "status": "accepted-animated-adult-casting21-native-Marina-reviewed",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
@@ -44,5 +44,17 @@
         }
       }
     }
-  ]
+  ],
+  "nativeArtAcceptance": {
+    "status": "ROOT_KEEP_ANIMATED_ADULT_CAST_NATIVE_MARINA_REVIEWED",
+    "scope": [
+      "warm-marina-face-hair-and-clothing",
+      "ordinary-flight-and-catch"
+    ],
+    "record": {
+      "file": "docs/ANIMATED-CAST-NATIVE-ACCEPTANCE.json",
+      "sha256": "e44b3191cf1ea07b8e4bc08673b50599ca4fbb9857635a34fc73ea9588348f5d"
+    },
+    "notes": "Root reviewed the exact canonical adult animated cast in actual warm Marina native screenshots and six-style touchscreen captures for both actors. Hair remains natural brown/auburn rather than orange; faces remain readable without white clipping in these views. Knees, feet and arms show articulated suspension and pike/figure poses. Both captures bank all six styles at six real catches, preserve three lives and report no runtime/shader errors. This bounded artistic KEEP does not claim AAA parity, physical-phone frame rate, or completion of every route."
+  }
 }

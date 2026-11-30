@@ -134,6 +134,21 @@ function* hotel(kit,m,x,z,{width=16,height=12,depth=11,color=m.cream}={}){
 }
 function plant(kit,m,x,y,z,{scale=1,seed=1,tree=false}={}){
  const rnd=randomSeed(seed);
+ if(tree&&m.leaf.name==='airshow-broadleaf'){
+  kit.beam(m.wood,[x,y,z],[x+.45*scale,y+5*scale,z-.2*scale],.18*scale,7);
+  // Three real branches carry twenty-seven small, low-resolution leaves.
+  // 3 capped six-sided beams + 27 twelve-triangle leaves keep the old count.
+  for(let branch=0;branch<3;branch++){
+   const yaw=branch*2.39996+.22*rnd(),base=[x+.30*scale,y+3.45*scale,z-.13*scale];
+   const tip=[x+Math.cos(yaw)*1.15*scale,y+(4.80+.20*(branch%2))*scale,z+Math.sin(yaw)*1.15*scale];
+   kit.beam(m.wood,base,tip,.055*scale,6);
+   for(let leaf=0;leaf<9;leaf++){
+    const t=.52+leaf*.055,lx=THREE.MathUtils.lerp(base[0],tip[0],t),ly=THREE.MathUtils.lerp(base[1],tip[1],t),lz=THREE.MathUtils.lerp(base[2],tip[2],t);
+    kit.add(leafGeometry((.85+rnd()*.20)*scale,.32*scale,.18*scale,3),m.leaf,lx,ly,lz,1,1,1,yaw+leaf*2.39996,.42+(leaf%3)*.24,.10*Math.sin(branch+leaf));
+   }
+  }
+  return;
+ }
  if(tree){kit.beam(m.wood,[x,y,z],[x+.45*scale,y+5*scale,z-.2*scale],.18*scale,7);}
  const top=y+(tree?4.6*scale:0),count=tree?11:7;
  for(let i=0;i<count;i++){
@@ -185,7 +200,10 @@ function groundedKarstGrove(kit,m,ledge,x,y,z){
  for(let branch=0;branch<4;branch++){
   const yaw=branch*2.39996,bx=top.x+Math.cos(yaw)*1.15,bz=top.z+Math.sin(yaw)*1.15,by=top.y-.35+(branch%2)*.30;
   kit.beam(m.wood,[p.x+.12,p.y+2.8,p.z],[bx,by,bz],.055,6);
-  for(let leaf=0;leaf<6;leaf++)kit.add(leafGeometry(.72+(leaf%3)*.11,.22,.18),m.leaf,bx+(leaf%2?-.22:.22),by,bz,1,1,1,yaw+leaf*2.39996,.60+(leaf%3)*.16,.08*Math.sin(leaf));
+  for(let leaf=0;leaf<6;leaf++){
+   const t=.40+leaf*.12,lx=THREE.MathUtils.lerp(p.x+.12,bx,t),ly=THREE.MathUtils.lerp(p.y+2.8,by,t),lz=THREE.MathUtils.lerp(p.z,bz,t);
+   kit.add(leafGeometry(.72+(leaf%3)*.11,.22,.18),m.leaf,lx,ly,lz,1,1,1,yaw+(leaf%2?-.85:.85),.76+(leaf%3)*.12,.08*Math.sin(leaf));
+  }
  }
  for(let shrub=1;shrub<3;shrub++){const q=roots[shrub];for(let leaf=0;leaf<6;leaf++)kit.add(leafGeometry(.65+(leaf%2)*.12,.20,.16),m.leaf,q.x,q.y+.08,q.z,1,1,1,leaf*2.39996,.38+(leaf%3)*.14);}
 }

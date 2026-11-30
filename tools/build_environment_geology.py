@@ -19,6 +19,7 @@ SOURCES = {
     'airshow': {
         'asset': 'rock_06', 'gain': [1.03, 1.06, 1.13], 'saturation': .55,
         'targetLinearY': .42, 'detailContrast': .52, 'tint': [1.04, 1.015, .94],
+        'detailBands': {'sigmaPx': 4.5, 'highBandGain': .28},
         'hashes': {
             'diff': '0f9f0fc0438f99cdd9e33cfadc9ba01c527f74c1085fdac425e06e6a808a7736',
             'nor_gl': 'e48374ac46351f6e3c45385074cc95bb936612ce9820bf78827b0d846de24869',
@@ -44,6 +45,19 @@ def digest(data):
 def unit_normal(rgb):
     vector = rgb / 127.5 - 1
     return vector / np.maximum(1e-8, np.linalg.norm(vector, axis=2, keepdims=True))
+
+
+def periodic_lowpass(values, sigma):
+    """Separable Gaussian with periodic edges, matching the tiled material."""
+    radius = int(np.ceil(3*sigma))
+    offsets = np.arange(-radius, radius+1)
+    kernel = np.exp(-.5*(offsets/sigma)**2)
+    kernel /= kernel.sum()
+    result = np.asarray(values, dtype=np.float64)
+    for axis in (0, 1):
+        result = sum(weight*np.roll(result, int(offset), axis=axis)
+                     for offset, weight in zip(offsets, kernel))
+    return result
 
 
 def main():
@@ -93,10 +107,20 @@ def main():
         weights = np.array([.2126, .7152, .0722])
         luminance = linear @ weights
         median = max(float(np.median(luminance)), 1e-6)
-        detail = np.exp(settings['detailContrast'] * np.log(np.maximum(luminance, 1e-6)/median))
+        log_detail = np.log(np.maximum(luminance, 1e-6)/median)
+        detail = np.exp(settings['detailContrast'] * log_detail)
         chroma = np.clip(linear/np.maximum(luminance[:,:,None], 1e-6), .75, 1.25)
         tint = np.asarray(settings['tint']); tint = tint/(tint @ weights)
-        linear = np.clip(settings['targetLinearY']*detail[:,:,None]*chroma*tint, 0, .86)
+        linear = settings['targetLinearY']*detail[:,:,None]*chroma*tint
+        bands = settings.get('detailBands')
+        if bands:
+            reference_median = float(np.median(linear @ weights))
+            low = periodic_lowpass(log_detail, bands['sigmaPx'])
+            calm = low + bands['highBandGain']*(log_detail-low)
+            detail = np.exp(settings['detailContrast']*calm)
+            linear = settings['targetLinearY']*detail[:,:,None]*chroma*tint
+            linear *= reference_median/max(float(np.median(linear @ weights)), 1e-8)
+        linear = np.clip(linear, 0, .86)
         encoded = np.where(linear <= .0031308, linear*12.92, 1.055*linear**(1/2.4)-.055)
         diffuse = Image.fromarray(np.rint(encoded*255).astype(np.uint8))
 
@@ -131,6 +155,12 @@ def main():
                            'linearRGBGain': settings['gain'], 'targetLinearY': settings['targetLinearY'],
                            'detailContrast': settings['detailContrast'], 'tint': settings['tint'], 'normal': 'GL +Y, renormalized after resize, lossless WebP',
                            'orm': 'AO red / roughness green / metallic blue forced to zero, lossless'},
+            **({'frequencySeparation': {
+                'edgeMode': 'periodic', 'gaussianSigmaPx': settings['detailBands']['sigmaPx'],
+                'highBandGain': settings['detailBands']['highBandGain'],
+                'preserve': 'existing pre-encode linear luminance median, source chroma and broad bands',
+                'scope': 'albedo only; normal/ORM, normalScale and lighting unchanged',
+            }} if settings.get('detailBands') else {}),
             'normalCompression': normal_error, 'files': files,
         }
         runtime[identity] = {role: item['url'] for role,item in files.items()}

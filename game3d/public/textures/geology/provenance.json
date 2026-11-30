@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "licenseUrl": "https://polyhaven.com/license",
   "generator": "tools/build_environment_geology.py",
-  "generatorSHA256": "557066e9e41019561f8669eb443413d68b4121f2abec9bd45d6c03ba2367a4f9",
+  "generatorSHA256": "ab9917463a687927693a5f790f37182d7209d825da6a3115b800212fa49c98e4",
   "pillowVersion": "13.0.0",
   "numpyVersion": "2.3.5",
   "note": "Photographed cliff/seaside detail, artistically adapted to authored limestone/basalt. These textures are not scans of the full environments.",
@@ -51,6 +51,13 @@
         "normal": "GL +Y, renormalized after resize, lossless WebP",
         "orm": "AO red / roughness green / metallic blue forced to zero, lossless"
       },
+      "frequencySeparation": {
+        "edgeMode": "periodic",
+        "gaussianSigmaPx": 4.5,
+        "highBandGain": 0.28,
+        "preserve": "existing pre-encode linear luminance median, source chroma and broad bands",
+        "scope": "albedo only; normal/ORM, normalScale and lighting unchanged"
+      },
       "normalCompression": {
         "meanDegrees": 0.14006904893619543,
         "p95Degrees": 0.26286595929464024,
@@ -58,9 +65,9 @@
       },
       "files": {
         "albedo": {
-          "url": "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
-          "bytes": 109586,
-          "sha256": "2e7dce3becbc451d9d27dec3ba890f6163618e10891e277d610cbe68d6b1118d",
+          "url": "./textures/geology/airshow-albedo-2588b93fabfe.webp",
+          "bytes": 50700,
+          "sha256": "2588b93fabfeffbfdd0b76f70025ba59ec56bda208a9216207115aa9fd292ac7",
           "width": 512,
           "height": 512,
           "colorSpace": "srgb"

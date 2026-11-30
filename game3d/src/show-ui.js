@@ -86,7 +86,9 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
       :Array.isArray(routine.figures)?routine.figures:[];
     const labels=sequence.map(value=>names[typeof value==='string'?value:value.type]).filter(Boolean);
     const currentType=names[routine.figure?.type];
-    setText(feed,pending?(labels.length?labels.slice(-3).join(' + '):currentType||''):'');
+    const items=routine.pending?.items||[],starCount=items.filter(item=>item.kind==='star').length,ringCount=items.filter(item=>item.kind==='ring').length;
+    const reward=[starCount?`★ +${starCount}`:'',ringCount?`◎ +${ringCount}`:''].filter(Boolean).join(' · ');
+    setText(feed,pending?[labels.length?labels.slice(-3).join(' + '):currentType||'',reward].filter(Boolean).join(' · '):'');
   }
   function result(value,progress={shows:[]}) {
     if(!value)return;

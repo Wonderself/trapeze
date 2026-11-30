@@ -16,10 +16,14 @@ dans `tools/character_identity.mjs`, puis validés contre l’empreinte runtime.
 La priorité utilisateur actuelle est **un accueil fixe : deux photos des
 personnages, une image du spectacle choisi adaptée au format et seulement des oiseaux
 légers en mouvement**. Cette demande remplace le décor WebGL animé au menu.
-Le moteur, Three.js, la scène, les personnages, leurs atlas, les matériaux,
-les atmosphères et les fichiers audio ne doivent jamais être téléchargés avant une intention
-explicite PLAY ou Daily, y compris par le service worker. Aucun contexte WebGL
-ni boucle du moteur au premier accueil. Au retour HOME, arrêter la boucle 3D
+La demande explicite suivante autorise le préchargement pendant le choix du
+joueur : après les images peintes et les commandes prêtes, télécharger en idle
+les octets communs et les cinq atlas du joueur choisi aux URL de la release
+exacte. Respecter SaveData, réseau contraint, page masquée, déduplication et
+concurrence bornée ; annuler les atlas devenus inutiles lors d'un choix rapide.
+Ce travail optionnel n'exécute aucun module moteur, ne construit aucun acteur
+et ne crée aucun contexte WebGL avant PLAY ou Daily. Le menu reste immédiat.
+Aucun contexte WebGL ni boucle du moteur au premier accueil. Au retour HOME, arrêter la boucle 3D
 et retrouver cet accueil ; ne pas reconstruire le monde ou les portraits.
 Suivre les sources et critères du
 [méga-prompt de réalisme mobile](docs/MEGAPROMPT-REALISME-MOBILE-2026-11-29.md),
@@ -34,7 +38,7 @@ portrait/paysage et sa provenance sont sous `public/assets/welcome/`.
 Les oiseaux légers respectent reduced motion. Aucun second renderer, héros,
 PMREM ou studio WebGL ne doit être créé pour produire ces cartes ou ce fond.
 
-PLAY importe le moteur puis prépare seulement les cinq cartes du personnage
+PLAY évalue le moteur, éventuellement déjà téléchargé, puis prépare les cinq cartes du personnage
 choisi, avec déduplication et annulation des intentions dépassées. Le score,
 les vies et la physique commencent après la préparation du bon acteur.
 `__game` peut être absent au menu froid ; après PLAY, `__game.whenReady()`
@@ -46,7 +50,9 @@ Le manifeste hors ligne distingue `welcome` et `assets` complets (version 2).
 Exclure les métadonnées cachées comme `.nojekyll` des URL à télécharger :
 GitHub Pages ne les sert pas. Le contrat public v3 vérifie aussi les empreintes
 de toutes les URL hors ligne exactes, queries des atlas et icônes comprises.
-L'installation du service worker ne met en cache que l'accueil. Après PLAY,
+L'installation du service worker ne met en cache que l'accueil. Le préfetch
+idle ultérieur remplit seulement des octets utiles, sans annoncer la readiness
+du jeu ou des sept packs. Après PLAY,
 `prepareOfflineGame()` lance sans bloquer le démarrage le téléchargement complet,
 dédupliqué, de la release ; un marker et un accusé confirment sa fin avec
 `documentElement.dataset.offlineGame === 'ready'`. L'accueil déjà installé
@@ -236,8 +242,12 @@ captures finales du décor, attendre `gameAssets` et le pack exact exposé par
 ciel RGBM et son IBL HDR réellement décodés, et toutes les cartes du monde attachées. Les anciens flags de
 façade ne s’appliquent qu’aux publications historiques. Les textures téléchargées mais absentes du matériau ne satisfont
 pas la provenance. Les chunks lazy, toutes les tailles de photos et les
-décodeurs émis par Vite doivent être précachés après PLAY et warmup terminé ;
-avant PLAY, seul le sous-ensemble accueil est autorisé. Tester le premier Play
+décodeurs émis par Vite doivent être présents après le warmup complet. Avant
+PLAY, le préfetch idle autorisé conserve seulement des octets : vérifier les
+photos peintes, le menu interactif, l'absence d'exécution moteur/acteur/GL et
+la politique SaveData/réseau/visibilité. Couvrir le cas normal préchargé et le
+cas contraint sans préfetch. Ce n'est ni un FPS matériel ni une readiness
+offline complète. Tester le premier Play
 de Claire hors ligne même si elle n'a jamais été chargée en ligne, puis Airshow
 et Regatta jamais visités, après `offlineGame` à `ready` pour les sept packs.
 Ce statut concerne les octets du cache ; il ne charge pas trois mondes GPU.

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "kind": "immutable-pre-animated-cast-authoring-inputs",
+  "baseRevision": "bae0972",
+  "served": false,
+  "purpose": "Replay stylization from the six ORIGINAL derived WebPs and original source21 masters, never reapply the recipe to current already-styled runtime maps or sources.",
+  "files": {
+    "maps/marc-face-color.webp": {
+      "sha256": "28141b58cf85cb91205b9b6e2ac2e4ed7a5d8fa418e28cf9944e392cc73ad4c8",
+      "bytes": 144036
+    },
+    "maps/marc-face-surface.webp": {
+      "sha256": "53830a6932c783563f301000b0580ad22ab5258f22fe04d72313e080a59a481a",
+      "bytes": 672486
+    },
+    "maps/marc-hair.webp": {
+      "sha256": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c",
+      "bytes": 177712
+    },
+    "sculpt/marc/source.blend": {
+      "sha256": "4a18d3cba11b7c74714fc481c4560d518edbdbe185e21133fd6c47377240261d",
+      "bytes": 4879516
+    },
+    "maps/claire-face-color.webp": {
+      "sha256": "63a4fd3ef9a1a6d8386e96a9e7028cd29c4759750fdb33d6bf848bb3c8e04fc1",
+      "bytes": 141554
+    },
+    "maps/claire-face-surface.webp": {
+      "sha256": "937c8f9561d738111adcb5590f5d37ce943c83cf7e32629d30804354e3712b48",
+      "bytes": 445646
+    },
+    "maps/claire-hair.webp": {
+      "sha256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c",
+      "bytes": 54142
+    },
+    "sculpt/claire/source.blend": {
+      "sha256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
+      "bytes": 5449739
+    },
+    "head-uv-control.json": {
+      "sha256": "d970dec0b52ba05cc79f214cefd569eac330afca8d643d310b750d1c167024de",
+      "bytes": 1148989
+    },
+    "pre-style-atlas-provenance.json": {
+      "sha256": "0df25e2d2b0bc632ac58797b5995d50d3c52643b532c276199fecfc8261e6f7c",
+      "bytes": 6716
+    },
+    "HUMAN-HAIR-SOURCES.json": {
+      "sha256": "1d3d4053f88d9eb412d6793892e4368f46e9f5c19966f9300c5b0798e8576b8f",
+      "bytes": 3156
+    },
+    "HUMAN-SKIN-DETAIL-SOURCES.json": {
+      "sha256": "d60d02c39c76bfadc2b7984d0fbc4a1c6aa4ae328dd94e458256b7091f2dbbed",
+      "bytes": 1926
+    }
+  },
+  "license": "CC0-1.0 adaptations of pinned local MakeHuman assets; native upstream URL/SHA ancestry retained in pre-style-atlas-provenance.json + HUMAN-* source manifests."
+}

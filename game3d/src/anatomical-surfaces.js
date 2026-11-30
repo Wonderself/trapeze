@@ -3,8 +3,8 @@ import {characterTextureUrl} from './asset-url.js';
 
 // Local authoring output, sampled in the unmodified anatomical head UVs.
 // Normal RGB + roughness A share one upload. No light/shadow is painted in.
-const tones={marc:0xc99b79,claire:0xd9b497};
-const neckTones={marc:0xdda382,claire:0xdab397};
+const tones={marc:0xdeb599,claire:0xe7c0aa};
+const neckTones={marc:0xdeb599,claire:0xe7c0aa};
 const faces=new Map(),eyeMaps=new Map(),nativeHairs=new Map();
 let strandMap;
 const smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
@@ -59,7 +59,7 @@ export function makeFaceMaterial(character,color=tones[character]||tones.marc,ov
   const {onBeforeCompile,...physical}=overrides;
   const material=new THREE.MeshPhysicalMaterial({color:tint,map:record.color,normalMap:record.surface,roughnessMap:record.surface,
     roughness:1,metalness:0,ior:1.41,specularIntensity:.40,envMapIntensity:.34,
-    normalScale:new THREE.Vector2(.30,.30),sheen:.035,sheenColor:new THREE.Color('#dcb7a0'),sheenRoughness:.88,
+    normalScale:new THREE.Vector2(.16,.16),sheen:.035,sheenColor:new THREE.Color('#dcb7a0'),sheenRoughness:.88,
     vertexColors:false,...physical});
   material.onBeforeCompile=(shader,renderer)=>{
     shader.vertexShader='attribute vec4 faceRegion;varying vec4 vFaceRegion;\n'+shader.vertexShader;
@@ -70,17 +70,17 @@ export function makeFaceMaterial(character,color=tones[character]||tones.marc,ov
     // the surrounding skin remains matte. No emissive or fake studio shadow.
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float lipZone=clamp(vFaceRegion.x,0.,1.),creaseZone=clamp(vFaceRegion.y,0.,1.);
-      diffuseColor.rgb*=mix(vec3(.955,.950,.945),vec3(.97,.85,.84),lipZone*.30);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.49,.46),creaseZone*.38);
+      diffuseColor.rgb*=mix(vec3(.955,.950,.945),vec3(.97,.85,.84),lipZone*.12);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.49,.46),creaseZone*.08);
     `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
       THREE.ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g','texelRoughness.a')+`
-      roughnessFactor=mix(roughnessFactor,.36,clamp(vFaceRegion.x,0.,1.)*.48);
-      roughnessFactor=mix(roughnessFactor,.27,clamp(vFaceRegion.z,0.,1.)*.52);
+      roughnessFactor=mix(roughnessFactor,.43,clamp(vFaceRegion.x,0.,1.)*.32);
+      roughnessFactor=mix(roughnessFactor,.36,clamp(vFaceRegion.z,0.,1.)*.32);
     `);
     onBeforeCompile?.(shader,renderer);
   };
-  material.customProgramCacheKey=()=>'anatomical-regional-skin-v3';
+  material.customProgramCacheKey=()=>'anatomical-regional-skin-animated-cast-study-v2';
   material.name=`Anatomical skin ${record.key}`;material.userData={surfaceKind:'face',character:record.key,packing:'normalRGB-roughnessA'};
   record.users.add(material);return material;
 }
@@ -120,12 +120,12 @@ function scleraMap(){
 }
 export function makeEyeMaterial(kind,character='marc',overrides={}){
   const presets={
-    sclera:{color:0xffffff,map:scleraMap(),roughness:.43,metalness:0,ior:1.38,specularIntensity:.32,envMapIntensity:.42},
-    iris:{color:0xffffff,map:irisMap(character),roughness:.44,metalness:0,ior:1.4,specularIntensity:.24,envMapIntensity:.35},
+    sclera:{color:0xffffff,map:scleraMap(),roughness:.30,metalness:0,ior:1.38,specularIntensity:.46,envMapIntensity:.42},
+    iris:{color:0xffffff,map:irisMap(character),roughness:.34,metalness:0,ior:1.4,specularIntensity:.30,envMapIntensity:.35},
     pupil:{color:0x080b0c,roughness:.38,metalness:0,specularIntensity:.25,envMapIntensity:.3},
     // A single thin shell, no transmission pass or off-screen render target.
     cornea:{color:0xffffff,roughness:.055,metalness:0,ior:1.38,specularIntensity:.9,envMapIntensity:.72,
-      clearcoat:1,clearcoatRoughness:.025,transparent:true,opacity:.025,depthWrite:false},
+      clearcoat:1,clearcoatRoughness:.025,transparent:true,opacity:.045,depthWrite:false},
   };
   if(!presets[kind])throw new Error(`Unknown eye surface: ${kind}`);
   const material=new THREE.MeshPhysicalMaterial({...presets[kind],...overrides});
@@ -191,8 +191,8 @@ export function makeNativeHairMaterial(character,overrides={}){
   const {onBeforeCompile,...physical}=overrides;
   const material=new THREE.MeshPhysicalMaterial({color:0xffffff,map:record.map,alphaTest:.33,
     side:THREE.DoubleSide,transparent:false,alphaToCoverage:true,depthWrite:true,
-    roughness:.64,metalness:0,ior:1.46,specularIntensity:.36,envMapIntensity:.55,
-    anisotropy:.58,anisotropyRotation:Math.PI/2,...physical});
+    roughness:.62,metalness:0,ior:1.46,specularIntensity:.32,envMapIntensity:.40,
+    anisotropy:.38,anisotropyRotation:Math.PI/2,...physical});
   material.onBeforeCompile=(shader,renderer)=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       float fibreTone=dot(texture2D(map,vMapUv).rgb,vec3(.2126,.7152,.0722));

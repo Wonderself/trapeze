@@ -5,9 +5,9 @@ import {PHYSICS_DT,REAL_GRAVITY,BODY_REST_LENGTH,launchProfile,pivotMotion,freeB
 const TAU=2*Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const unit=v=>((v%1)+1)%1;
 const smooth=v=>{const u=clamp(v);return u*u*(3-2*u);};
-export const LAUNCH_GOOD=Object.freeze([.12,.42]);
+export const LAUNCH_GOOD=Object.freeze([.124,.416]);
 export const LAUNCH_PERFECT=Object.freeze([.24,.32]);
-export const MONKEY_GOOD=Object.freeze([.12,.36]);
+export const MONKEY_GOOD=Object.freeze([.124,.356]);
 export const MONKEY_PERFECT=Object.freeze([.24,.30]);
 const effectiveEncounter=args=>args.encounter?.type==='monkey'&&args.monkeyReady!==true?null:args.encounter;
 

@@ -10,7 +10,7 @@ export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
  'src/native-wardrobe.js','src/native-wardrobe-source.js','src/native-hands.js','src/character-render-rig.js',
  'src/character-detail-geometry.js','src/anatomical-surfaces.js','src/character-surfaces.js',
  'src/body-surfaces.js','src/character-articulation.js','src/geometry-surface.js',
- 'src/motion.js','src/trick-choreography.js','src/asset-url.js',
+ 'src/motion.js','src/lower-body-motion.js','src/trick-choreography.js','src/asset-url.js',
  'tools/portrait-studio.js',
  'src/character-sculpt.js','src/data/human-sculpt.json',
  'src/data/human-sport.json',

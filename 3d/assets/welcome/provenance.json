@@ -1,18 +1,18 @@
 {
   "version": 3,
   "kind": "offline-rendered-game-world-stills",
-  "created": "2026-11-30T09:47:48.614Z",
+  "created": "2026-11-30T13:53:44.042Z",
   "sourceArtifact": "/workspace/trapeze/_site",
-  "sourceArtifactSHA256": "ad0528da9b69a1208b995497a23509027d9c1441389fd61b32b66f1cb8394f33",
-  "sourceBundle": "assets/index-BfJQS1Su.js",
-  "sourceBundleSHA256": "37b42b871155b03930bb743887ab98c47779424fbae30c1ef5ca9351e339bc0f",
+  "sourceArtifactSHA256": "cf8fd5dbd15b136c7b0fe40eae9be6ed6202603d437bd60cebdba1d913480547",
+  "sourceBundle": "assets/index-Oz6BXGpB.js",
+  "sourceBundleSHA256": "4dfd722d7668a464bed113064d0acd45796250ac6e5b23f2d14807856e6f28eb",
   "sourceFiles": {
-    "game3d/src/main.js": "cd06a58587a33e72ce200e318b1082e6bc79d3d1d056fd958f61d71d4cab98fa",
+    "game3d/src/main.js": "d4e6519f0d117a5c3d74a4c618b697071313405281fb6ff261d8ce92a8fe7f4b",
     "game3d/src/scene.js": "817d7bf9b7472d76de73476aab2293c932b0e7ff48562b08f908d01f55c0c03d",
-    "game3d/src/environment-biomes.js": "0468aae99f8d0fe51d41c87b3a20c79486213237c24838ab8b670fb989150b84",
+    "game3d/src/environment-biomes.js": "3de6118b570855e255217ff9264bbb6b7292dfe7e6bb99f532de9f590523b3cf",
     "game3d/src/environment-profiles.js": "2abee122594c11dade280b1aa0859d6f0a6c8c5f28509107f0ac7920d1fa7857",
     "game3d/src/environment-assets.json": "63d1ae6fb64819d346906eee516ec77038a23ca98f7881b07450f1b9636e28db",
-    "game3d/src/environment-geology.json": "69ca2040c788031c63d03f1731a5c3cc7f4dd8544e59f05d1280cc1174451bdc",
+    "game3d/src/environment-geology.json": "32c3c0acbe0af62320dc421a69c4207bb2ecc78484d60aa2c88bec1cb5cf4c70",
     "art/environments/biomes.source.json": "98a9c36ac63227516058bd433cedf57a1a3eb0868945f8310b062e045452e5f2"
   },
   "description": "Still photographs of the final actual game worlds; UI, humans, trapeze supports and world birds hidden only for offline authoring.",
@@ -26,8 +26,8 @@
     {
       "environment": "marina",
       "file": "coast-landscape.webp",
-      "bytes": 56874,
-      "sha256": "7db65ac286c148e0f54ac9caaf7494e14e129a21f6fef132b4c22b2bd8cf2d1a",
+      "bytes": 56862,
+      "sha256": "4158e879fc503a284680b5221a9cad0e7f61406ac329c8a1ab2d93801fe118fd",
       "dimensions": [
         1280,
         720
@@ -77,15 +77,15 @@
           "marina"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 90.1000000089407,
+        "pmremSubmissionMs": 109.30000001192093,
         "error": null
       }
     },
     {
       "environment": "marina",
       "file": "coast-portrait.webp",
-      "bytes": 40640,
-      "sha256": "a5e63e7e4623bcef748bcf293d7a7fbfd69673f39bf433d12818f15b2167c717",
+      "bytes": 40686,
+      "sha256": "0cae69a1a4edbaf4ccd30daf3fbce8246aac2d28320aba687f827719f0dda094",
       "dimensions": [
         768,
         1365
@@ -135,15 +135,15 @@
           "marina"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 90.1000000089407,
+        "pmremSubmissionMs": 109.30000001192093,
         "error": null
       }
     },
     {
       "environment": "airshow",
       "file": "airshow-landscape.webp",
-      "bytes": 60418,
-      "sha256": "7f2dbc35db54a831ace9829b49cff44ac962a77f8c99e5994dffc2239824f9cc",
+      "bytes": 57962,
+      "sha256": "e1dcf50280a0025b2fab0862f0c260caf884020eae767f5b2265cf70e53ce1f6",
       "dimensions": [
         1280,
         720
@@ -193,15 +193,15 @@
           "airshow"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 161.09999999403954,
+        "pmremSubmissionMs": 109,
         "error": null
       }
     },
     {
       "environment": "airshow",
       "file": "airshow-portrait.webp",
-      "bytes": 57632,
-      "sha256": "af43363329703c06f4d0fef4ddca70b6dca16cc2074247828a93eafa4ca830c1",
+      "bytes": 53124,
+      "sha256": "c1074f0dbe2d484573dd922afaab35e7156bb9bebda56000fc1bea1e7f45b1fa",
       "dimensions": [
         768,
         1365
@@ -251,15 +251,15 @@
           "airshow"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 161.09999999403954,
+        "pmremSubmissionMs": 109,
         "error": null
       }
     },
     {
       "environment": "regatta",
       "file": "regatta-landscape.webp",
-      "bytes": 21240,
-      "sha256": "5f9f659e819155bd12b37e0ca257718030bea0ba0044e3d63998b98a81f62ef3",
+      "bytes": 21640,
+      "sha256": "85c3f4d2b1cb4680f577f8393be481e05c4becff3ac99c7130d78356b18032e0",
       "dimensions": [
         1280,
         720
@@ -309,15 +309,15 @@
           "regatta"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 147.59999999403954,
+        "pmremSubmissionMs": 134.79999999701977,
         "error": null
       }
     },
     {
       "environment": "regatta",
       "file": "regatta-portrait.webp",
-      "bytes": 21094,
-      "sha256": "49e94c5b84db88ecad6b894256818b96ab9a9d1c54fc6dfb568a5fe7789bd942",
+      "bytes": 21580,
+      "sha256": "47b289035f52ffdd14c5ee908313ec7c48be4b8bb1a5481d2550daaf072a7d74",
       "dimensions": [
         768,
         1365
@@ -367,9 +367,15 @@
           "regatta"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 147.59999999403954,
+        "pmremSubmissionMs": 134.79999999701977,
         "error": null
       }
     }
-  ]
+  ],
+  "nativeAcceptance": {
+    "status": "ROOT_REVIEWED_SIX_NATIVE_POSTERS_KEEP",
+    "reviewedAt": "2026-11-30T13:55:02.604153+00:00",
+    "evidenceReportSHA256": "15532b9846ea1e5770e2cdac4c5aa69ebb582fdc1aab2be8f0bdf3354e201f7d",
+    "scope": "Root visual review of six actual native world stills, three environments in portrait and landscape; not a route-completion or hardware-performance claim."
+  }
 }

@@ -77,8 +77,8 @@ export function sailGeometry({height=15,foot=6.5,camber=.65,side=1,rows=12,colum
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }
-export function leafGeometry(length=2,width=.55,bend=.4){
- const p=[],uv=[],ix=[],n=9;
+export function leafGeometry(length=2,width=.55,bend=.4,rows=9){
+ const p=[],uv=[],ix=[],n=rows;
  for(let j=0;j<=n;j++){
   const t=j/n,w=Math.sin(t*Math.PI)**.7*width;
   for(const s of[-1,0,1]){p.push(s*w,length*t,bend*t*t-Math.abs(s)*.14*w);uv.push((s+1)/2,t);}

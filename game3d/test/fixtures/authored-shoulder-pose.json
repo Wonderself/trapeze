@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "kind": "recorded-native-shoulder-author-pose",
+  "character": "claire",
+  "nativeFrame": 40,
+  "pose": {
+    "phase": "reach",
+    "pitch": -19.167496866917432,
+    "pitchRate": -0.1457862871896451,
+    "twist": 0,
+    "yaw": 0.015,
+    "lift": -0.00850404600199937,
+    "hipShift": 0.011999999999999997,
+    "spine": -0.05499999999999999,
+    "pelvisTwist": 0,
+    "spineTwist": 0,
+    "thighs": [
+      0.245016235531067,
+      0.24042774157696334
+    ],
+    "knees": [
+      -0.6252841099554942,
+      -0.6354807631868358
+    ],
+    "ankles": [
+      0.09311897285293987,
+      0.08904031156040328
+    ],
+    "hipAbduction": [
+      0.025,
+      0.025
+    ],
+    "hipTurnout": [
+      0.015,
+      0.015
+    ],
+    "headPitch": 0.26,
+    "headYaw": 0.02,
+    "hands": [
+      [
+        -0.29,
+        1.7390750051824027,
+        0.14362424388338457
+      ],
+      [
+        0.29,
+        1.7390750051824027,
+        0.14362424388338457
+      ]
+    ],
+    "anchor": 0.6574511033235104,
+    "handGrip": 0,
+    "tuck": 0,
+    "spin": 0,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "breath": 0,
+    "shoulderLift": 0.015,
+    "stance": 0,
+    "elbowBias": -0.030000000000000027,
+    "supportLoad": 0,
+    "reachIntent": 1,
+    "catchLoad": 0,
+    "scapularOffsets": [
+      [
+        0,
+        7.463515300351866e-13,
+        -2.6953454028520907e-13
+      ],
+      [
+        0,
+        1.9406406121277757e-13,
+        -6.570865811850926e-14
+      ]
+    ],
+    "elbowHints": [
+      [
+        -0.63,
+        0.9178308488120789,
+        0.911194069316505
+      ],
+      [
+        0.63,
+        0.9178308488115162,
+        0.9111940693166782
+      ]
+    ],
+    "figureType": "tuck",
+    "figurePhase": "opening",
+    "figureOpeningProgress": 1,
+    "faceIntent": {
+      "attention": 1,
+      "effort": 0,
+      "relief": 0,
+      "surprise": 0
+    },
+    "clavicleLift": [
+      0.014,
+      0.014
+    ],
+    "shoulderRoll": [
+      -0.105,
+      0.105
+    ],
+    "forearmPronation": [
+      0.06159999999999999,
+      -0.06159999999999999
+    ],
+    "handRotations": [
+      [
+        0.01970272970525644,
+        0.16137169903352164,
+        0.11958305825048078,
+        0.979423743520984
+      ],
+      [
+        0.02341596251305566,
+        -0.17214483514202494,
+        -0.13273394509194747,
+        0.9758071265643841
+      ]
+    ],
+    "eyeAngles": [
+      [
+        0.15955883778307003,
+        0.10106406956404534
+      ],
+      [
+        0.15955883778307003,
+        -0.19005217829864454
+      ]
+    ],
+    "eyeBlink": 0,
+    "faceExpression": 0.12,
+    "hairWind": 0.5345136789149123,
+    "shoeFlex": 0.12,
+    "actualHands": [
+      [
+        -0.32630312024639313,
+        1.3179031768408396,
+        0.30982442090942897
+      ],
+      [
+        0.319391696019578,
+        1.3179031768408414,
+        0.3165301706911108
+      ]
+    ],
+    "bodyPitch": -19.167496866917432
+  },
+  "provenance": {
+    "sourceFramesSHA256": "4f65586a674b95e469eaaec624b025524ac6ed75df260b6967190561b44070fc",
+    "sourceBundleSHA256": "da1fcf12966f9b1243b31cf4df378cb723f3473e12dd90177f2fdeaf35e4d599",
+    "sourceBlendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
+    "captureTime": 2.7333333333333334,
+    "sampleTime": 2.75,
+    "method": "Exact frame40.motion.pose from the already SHA-pinned native recording; no regenerated golden matrices",
+    "handsContract": "pose.hands are pre-IK goals; actualHands are measured post-IK outputs and are excluded only during pose injection"
+  }
+}

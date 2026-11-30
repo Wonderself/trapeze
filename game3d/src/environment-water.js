@@ -61,7 +61,7 @@ export function createBiomeOcean(x0, x1, {id, deep, shallow, waveScale = 1}) {
         vec3 skyReflection = reflect(-view, normalize(mix(vec3(0., 1., 0.), n, .20)));
         if (uHasSkyMap > .5) sky = sampleCoastalReflection(uSkyMap, skyReflection, sky, uSkyTexel, uSkyMapping, .55);
         float depth = (1.0 - smoothstep(-75.0, -13.0, p.y));
-        vec3 water = mix(uShallow, uDeep, depth * .78 + .15);
+        vec3 water = mix(uShallow, uDeep, depth * ${id==='regatta'?'.66 + .32':'.78 + .15'});
         float caustic = pow(max(0.0, sin(p.x * 1.8 + uTime * .18) * sin(p.y * 2.1 - uTime * .13)), 7.0);
         water += vec3(.016, .045, .032) * caustic * (1.0 - depth);
         vec3 colour = mix(water, sky, fresnel * .73);

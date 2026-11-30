@@ -4,6 +4,8 @@ import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertia,getInertiaAboutAxis} from '../src/player.js';
 import {prepareAnatomicalArmFrames} from '../src/native-wardrobe.js';
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
+import nativeAuthorPoses from './fixtures/native-forearm-poses.json' with {type:'json'};
+import {frozenNativePoseContext} from './helpers/frozen-native-pose.mjs';
 import {createForearmContours,measureForearmContours,typedSkinGeometryHash} from './helpers/forearm-contours.mjs';
 
 const physical=hero=>{const r=hero.userData.skeleton;return{matrices:[r.body,r.pelvis,r.torso,r.head,...r.shoulders,...r.elbows,...r.wrists,...r.hips,...r.knees,...r.ankles].map(n=>n.matrixWorld.toArray()),com:getCOM(hero).toArray(),inertia:[getInertia(hero),getInertiaAboutAxis(hero,[0,1,0]),getInertiaAboutAxis(hero,[0,0,1])]};};
@@ -61,6 +63,10 @@ for(const [character,actor]of Object.entries(nativeContours.actors))test(`${char
   const initial=createHero(character),contours=createForearmContours(initial);
   assertCurrentPalette(initial);
   assert.equal(actor.provenance.renderRigVersion,21,'native references must belong to this explicit palette, not a relabelled historical19 capture');
+  const recorded=nativeAuthorPoses.actors[character];
+  assert.equal(recorded.sourceFramesSHA256,actor.provenance.nativeFramesSHA256,'the author poses come from this exact existing native archive');
+  assert.equal(recorded.sourceBlendSHA256,actor.provenance.blendSHA256);
+  assert.equal(recorded.cases.length,actor.cases.length);
   assert(initial.userData.wardrobe.authoredSource,'a FULL anatomical source is required');
   assert.equal(typedSkinGeometryHash(contours.mesh),actor.bodyGeometrySHA256,'new anatomy needs its own source-linked native witness; do not silently relabel another actor');
   assert.deepEqual(contours.mesh.bindMatrix.toArray(),actor.bindMatrix);
@@ -68,9 +74,13 @@ for(const [character,actor]of Object.entries(nativeContours.actors))test(`${char
   for(const fixture of actor.cases){
    const hero=createHero(character),rig=hero.userData.skeleton;
    hero.position.fromArray(fixture.rootPosition);hero.rotation.set(0,fixture.rootYaw,fixture.rootRoll);
-   poseHero(hero,fixture.time,fixture.state,fixture.spin,fixture.context);
+   const authored=recorded.cases.find(row=>row.nativeFrame===fixture.nativeFrame);assert(authored,'every measured native case has its own recorded author pose');
+   // Metrology of a fixed historical body, not a golden for evolving motion.
+   // The original matrices/arms/palms/COM and 95–105% bounds remain untouched.
+   poseHero(hero,fixture.time,fixture.state,fixture.spin,frozenNativePoseContext(fixture,authored));
+   for(const key of['thighs','knees','ankles','hipAbduction','hipTurnout'])assert.deepEqual(hero.userData.lastMotion[key],authored.pose[key],'replay the final recorded '+key+' instead of resampling its old event time');
    const mesh=hero.userData.wardrobe.parts[2],native=fixture.nativePhysicalReference;
-   assert(matrixError(mesh.matrixWorld.toArray(),native.meshWorld)<1e-6,'fresh current pose must match the native recorded body, without replaying sparse helper history');
+   assert(matrixError(mesh.matrixWorld.toArray(),native.meshWorld)<1e-6,'the frozen authored pose reproduces its actual native body, without resampling old event times or sparse helper history');
    for(const [index,expected]of Object.entries(native.worldMatrices))assert(matrixError(mesh.skeleton.bones[index].matrixWorld.toArray(),expected)<1e-6,'recorded physical matrix is an independent pose reference');
    for(const [index,reference]of Object.entries(native.armAxesAndOrigins)){
     const node=Number(index)===3?rig.shoulders[0]:Number(index)===4?rig.elbows[0]:Number(index)===6?rig.shoulders[1]:rig.elbows[1];

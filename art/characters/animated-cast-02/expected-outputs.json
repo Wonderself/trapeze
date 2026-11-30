@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "reviewStatus": "ROOT_AND_CINEMATIC_PORTRAIT_KEEP_WARM_MARINA_PENDING",
+  "sources": {
+    "marc": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+    "claire": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56"
+  },
+  "maps": {
+    "marc-face-color.webp": {
+      "sha256": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730",
+      "bytes": 16668,
+      "sourceDerivedSHA256": "28141b58cf85cb91205b9b6e2ac2e4ed7a5d8fa418e28cf9944e392cc73ad4c8"
+    },
+    "marc-face-surface.webp": {
+      "sha256": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2",
+      "bytes": 361724,
+      "sourceDerivedSHA256": "53830a6932c783563f301000b0580ad22ab5258f22fe04d72313e080a59a481a"
+    },
+    "marc-hair.webp": {
+      "sha256": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7",
+      "bytes": 203986,
+      "sourceDerivedSHA256": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c"
+    },
+    "claire-face-color.webp": {
+      "sha256": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729",
+      "bytes": 19070,
+      "sourceDerivedSHA256": "63a4fd3ef9a1a6d8386e96a9e7028cd29c4759750fdb33d6bf848bb3c8e04fc1"
+    },
+    "claire-face-surface.webp": {
+      "sha256": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4",
+      "bytes": 228098,
+      "sourceDerivedSHA256": "937c8f9561d738111adcb5590f5d37ce943c83cf7e32629d30804354e3712b48"
+    },
+    "claire-hair.webp": {
+      "sha256": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29",
+      "bytes": 64622,
+      "sourceDerivedSHA256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c"
+    }
+  }
+}

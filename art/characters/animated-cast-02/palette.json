@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "title": "Animated adult cast 02 \u2014 authored pigment control",
+  "license": "CC0-1.0",
+  "size": 1024,
+  "filter": {
+    "gaussianRadius": 6,
+    "lowRatioRange": [
+      0.8,
+      1.15
+    ],
+    "baseFraction": 0.72,
+    "nativeLowFraction": 0.28,
+    "nativeDetailFraction": 0.055
+  },
+  "skin": {
+    "marc": {
+      "baseSRGB": [
+        222,
+        181,
+        153
+      ],
+      "lipSRGB": [
+        170,
+        109,
+        101
+      ]
+    },
+    "claire": {
+      "baseSRGB": [
+        231,
+        192,
+        170
+      ],
+      "lipSRGB": [
+        185,
+        115,
+        108
+      ]
+    }
+  },
+  "cheekTintSRGB": [
+    4,
+    -2,
+    -1
+  ],
+  "lipBlend": 0.68,
+  "surface": {
+    "normalAmplitude": 0.42,
+    "baseRoughness": 0.57,
+    "noseRoughnessReduction": 0.055,
+    "lipRoughnessReduction": 0.14,
+    "quantizationCodeValues": 2,
+    "packing": "normalRGB-roughnessA",
+    "lossless": true
+  },
+  "hair": {
+    "marc": {
+      "darkSRGB": [
+        28,
+        20,
+        18
+      ],
+      "lightSRGB": [
+        114,
+        76,
+        48
+      ]
+    },
+    "claire": {
+      "darkSRGB": [
+        32,
+        20,
+        19
+      ],
+      "lightSRGB": [
+        114,
+        62,
+        45
+      ]
+    },
+    "lumaRange": 0.44,
+    "rampExponent": 0.58,
+    "quality": 94,
+    "alpha": "exact pixel for pixel"
+  },
+  "colourQuality": 96
+}

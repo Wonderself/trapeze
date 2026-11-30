@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "status": "ROOT_SELECTED_NATIVE_TEN_IMAGE_WORLD_POLISH",
+  "acceptedFamilies": [
+    "01-calcaire-bands",
+    "02-airshow-crowns",
+    "03-regatta-water"
+  ],
+  "rootDecision": "KEEP_ALL_THREE_FAMILIES",
+  "review": {
+    "kind": "worldstyle-staged-ten-image-review",
+    "reportSHA256": "410d30b2228363f421324978824dfca59b93c0f137fe854cc112525650a0252b",
+    "nativeImages": 10,
+    "pairedCompositions": 5,
+    "actor": "claire",
+    "preset": "balanced",
+    "coverageComplete": false,
+    "continuousRoutesProven": false,
+    "phoneFPSMeasured": false,
+    "scope": "Root and independent reading of five paired colour/grayscale contacts; suspended current interim actor with explicit QA warp. This does not validate future actor styles or full routes."
+  },
+  "previousAcceptedLedger": {
+    "file": "art/environments/world07-release.json",
+    "sha256": "36e4376a2f7910fa9980cec6b19b12466554cc33125b5acfe563d7c2780ee5bf",
+    "status": "Immutable historical World07 proof; not relabelled as this ten-image study"
+  },
+  "exactPromotedFiles": {
+    "tools/build_environment_geology.py": "ab9917463a687927693a5f790f37182d7209d825da6a3115b800212fa49c98e4",
+    "game3d/src/environment-biomes.js": "3de6118b570855e255217ff9264bbb6b7292dfe7e6bb99f532de9f590523b3cf",
+    "game3d/src/environment-geometry.js": "3b3d248aeeb4c65a01c807f18f44b55aa89901eda335e1dfc2dceb2f76317d2c",
+    "game3d/src/environment-water.js": "132398d73fb84cf5aa80244603f74e1549242a7cee854c8bfc7921f3cac53295",
+    "game3d/src/environment-geology.json": "32c3c0acbe0af62320dc421a69c4207bb2ecc78484d60aa2c88bec1cb5cf4c70",
+    "game3d/public/textures/geology/provenance.json": "9f795af33c2fc324c43f3e689db6dbae30fadfd12ff5489572cfbc292fcc211d",
+    "game3d/public/textures/geology/airshow-albedo-2588b93fabfe.webp": "2588b93fabfeffbfdd0b76f70025ba59ec56bda208a9216207115aa9fd292ac7"
+  },
+  "licensing": {
+    "license": "CC0-1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "geologyProvenance": "game3d/public/textures/geology/provenance.json",
+    "generatorSHA256": "ab9917463a687927693a5f790f37182d7209d825da6a3115b800212fa49c98e4",
+    "upstreamSources": {
+      "airshow": {
+        "diff": {
+          "file": "rock_06_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_diff_1k.jpg",
+          "sha256": "0f9f0fc0438f99cdd9e33cfadc9ba01c527f74c1085fdac425e06e6a808a7736",
+          "bytes": 913680
+        },
+        "nor_gl": {
+          "file": "rock_06_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_nor_gl_1k.jpg",
+          "sha256": "e48374ac46351f6e3c45385074cc95bb936612ce9820bf78827b0d846de24869",
+          "bytes": 703275
+        },
+        "arm": {
+          "file": "rock_06_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_arm_1k.jpg",
+          "sha256": "d8db6a1f855a35cf1ec4928c2cc3e8710d165e5d41621aa8594a212d85c1f7d5",
+          "bytes": 105457
+        }
+      },
+      "regatta": {
+        "diff": {
+          "file": "rock_3_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_diff_1k.jpg",
+          "sha256": "e68a81e113a4173c0e19f58bedda41b3b13adcfdeb2f8ae4808f63ec5de10225",
+          "bytes": 850585
+        },
+        "nor_gl": {
+          "file": "rock_3_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_nor_gl_1k.jpg",
+          "sha256": "a83383a7468879605b0f2e72ffc7432b0b813f02a12c169a204409040f6ea4b3",
+          "bytes": 1188433
+        },
+        "arm": {
+          "file": "rock_3_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_arm_1k.jpg",
+          "sha256": "1f70aecc7751b3db721f92ab208d4f667a26bfb3da80cfc5640836114213d191",
+          "bytes": 200186
+        }
+      }
+    },
+    "geometry": "Project-authored deterministic geometry, no newly downloaded model or texture source"
+  },
+  "previousGeologyProvenanceSHA256": "76a37aadbefd3c2b22bc1f3dba403168765ffae8ad9b65ecadc23db9e8fe2409",
+  "activeGeologyImages": {
+    "game3d/public/textures/geology/airshow-albedo-2588b93fabfe.webp": "2588b93fabfeffbfdd0b76f70025ba59ec56bda208a9216207115aa9fd292ac7",
+    "game3d/public/textures/geology/airshow-normal-7ea65655b462.webp": "7ea65655b4624579f512d7941d9d5857a4fa82d0ecb9e83822a383125fb399ba",
+    "game3d/public/textures/geology/airshow-orm-18b46ddd3346.webp": "18b46ddd3346c9f705607100f84b4de1c6f78c6f1f143a0b6218a0a4fa145c40",
+    "game3d/public/textures/geology/regatta-albedo-1f52dafc59bf.webp": "1f52dafc59bf384da22dc24b2e1958a3c21ac32a775d39f3a2bc1a01599d41c3",
+    "game3d/public/textures/geology/regatta-normal-54c7a90bafdf.webp": "54c7a90bafdf26fcd0beff2de94e7726309742a2e96931eddc999558404ec035",
+    "game3d/public/textures/geology/regatta-orm-6e3d7be31814.webp": "6e3d7be31814ccdddcfcf3fcf89f713bab8100bb4c663c7857ed532ab883005b"
+  },
+  "retirements": [
+    {
+      "path": "game3d/public/textures/geology/airshow-albedo-2e7dce3becbc.webp",
+      "oldSHA256": "2e7dce3becbc451d9d27dec3ba890f6163618e10891e277d610cbe68d6b1118d",
+      "oldBytes": 109586,
+      "condition": "Only after albedo study acceptance, verify old SHA and no current registry/precache/provenance references. Never remove masters."
+    }
+  ],
+  "limits": {
+    "onlyOneNewPublicPixelFile": true,
+    "publicPixelBytesDelta": -58886,
+    "noLightingExposureGameplayCameraActorChanges": true,
+    "welcomePosters": "Root regenerates and reviews six native posters from the final game after integration; existing images/provenance are not overwritten by this helper."
+  },
+  "reproduce": "python3 tools/build_environment_geology.py --source-dir <chosen-CC0-source-cache> --fetch ; URLs and all six original JPEG SHA are pinned in the generator; recorded Pillow/numpy versions remain in public provenance."
+}

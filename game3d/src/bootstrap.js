@@ -2,11 +2,15 @@ import {initUI} from './ui.js';
 import {initMenuShell} from './menu-shell.js';
 import {initAudio,setMuted} from './audio.js';
 import {registerWelcomeServiceWorker,prepareOfflineGame} from './service-worker-client.js';
+import {initCharacterSelect} from './character-select.js';
+import {createMenuPrefetch,waitForWelcomePaint} from './menu-prefetch.js';
 
-// A real PLAY/Daily gesture is the only path into the engine's import graph.
-// The welcome screen itself is HTML/images and compositor-animated birds.
+// A real PLAY/Daily gesture is the only path that evaluates the engine graph.
+// After the static welcome paints, idle fetches may cache its exact bytes.
+let prefetch;
 const shell=initMenuShell({
-  onGesture:intent=>{setMuted(intent.settings.mute);initAudio();},
+  onMenuState:state=>prefetch?.update(state),
+  onGesture:intent=>{prefetch?.handoff(intent);setMuted(intent.settings.mute);initAudio();},
   onStarted:intent=>{
     const prepare=()=>{void prepareOfflineGame({character:intent.character,environment:intent.showId}).catch(()=>{});};
     // Give the first real game frame a paint before warming unused actors and
@@ -31,5 +35,17 @@ const shell=initMenuShell({
 });
 window.__menuShell=shell;
 initUI(shell);
+prefetch=createMenuPrefetch({onState:state=>{document.documentElement.dataset.menuPrefetch=state.phase;}});
+window.__menuPrefetch=prefetch;
+prefetch.update(shell.snapshot());
+// Image decoding is only for the already visible HTML portraits. Registering
+// the matching welcome worker lets its existing cache serve exact release URLs.
+// None of these optional promises delays a real PLAY request.
+const welcomeReady=Promise.allSettled([initCharacterSelect(),document.fonts?.ready??Promise.resolve()]);
+void waitForWelcomePaint({welcomeReady}).then(async paint=>{
+  if(!paint)return;
+  await registerWelcomeServiceWorker().catch(()=>null);
+  prefetch.ready(paint);
+});
 if(document.readyState==='complete')void registerWelcomeServiceWorker().catch(()=>{});
 else addEventListener('load',()=>{void registerWelcomeServiceWorker().catch(()=>{});},{once:true});

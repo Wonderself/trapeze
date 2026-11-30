@@ -7,6 +7,7 @@ import {createActorGeometryResidency} from './actor-geometry-residency.js';
 import {characterIdentityHash} from './character-identity.js';
 import {evaluateLaunchTiming,planTimedLaunch} from './launch-timing.js';
 import {createTimingGauge} from './timing-gauge.js';
+import {starPosition,touchesStar,measureRingClearance} from './collectibles.js';
 import {createPhotoCapture} from './photo-capture.js';
 import {createPhotoPolicy} from './photo-policy.js';
 import {createWorldAsync} from './world.js';
@@ -280,12 +281,11 @@ for (let i = 0; i < NBARS - 1; i++) {
   const A = barDefs[i], B = barDefs[i + 1];
   for (let k = 0; k < 2; k++) {
     const f = (k + 1) / 3;
-    const x = A.x + f * (B.x - A.x);
-    const y = (A.py + B.py) / 2 - L - HANG + Math.sin(f * Math.PI) * 1.5;
+    const position = starPosition(A,B,f,{ropeLength:L});
     const m = new THREE.Mesh(starGeo, starMat);
-    m.position.set(x, y, 0);
+    m.position.set(position.x,position.y,position.z);
     starGroup.add(m);
-    stars.push({ m, got: false });
+    stars.push({ m, got: false, gi:i, id:`star:${i}:${k}` });
   }
 }
 const rings = [];
@@ -350,7 +350,8 @@ function applyLayout(daily, seed = dailySeed()) {
     const A = barDefs[i], B = barDefs[i + 1];
     for (let k = 0; k < 2; k++) {
       const f = (k + 1) / 3;
-      stars[si].m.position.y = (A.py + B.py) / 2 - L - HANG + Math.sin(f * Math.PI) * 1.5;
+      const position=starPosition(A,B,f,{ropeLength:L});
+      stars[si].m.position.set(position.x,position.y,position.z);
       si++;
     }
   }
@@ -815,6 +816,9 @@ const $ = (id) => document.getElementById(id);
 const ui = { menu: $('menu'), pause: $('pause'), pauseTitle: $('pauseTitle'), pauseBtn: $('pauseBtn'), introBtn: $('introBtn'), timingCue: $('timingCue'), over: $('over'), hud: $('hud'), score: $('score'), lives: $('lives'), combo: $('combo'), grade: $('grade'), comboHold: $('comboHold'), comboFill: $('comboFill'), big: $('bigmsg'), bigsub: $('bigsub'), flash: $('flash'), banner: $('banner'), bannerTxt: $('bannerTxt'), worldTag: $('worldTag'), wind: $('windTag'), best: $('best'), newBest: $('newBest'), overStats: $('overStats'), overMedals: $('overMedals'), muteBtn: $('muteBtn'), fxBtn: $('fxBtn'), gpBadge: $('gpBadge'), menuBoard: $('menuBoard'), overBoard: $('overBoard'), entry: $('entry'), entryRank: $('entryRank'), entryScore: $('entryScore'), entryInput: $('entryInput'), photoWrap: $('photoWrap'), photoImg: $('photoImg'), shareBtn: $('shareBtn'), introLogo: $('introLogo'), attractBar: $('attractBar'), dailyBest: $('dailyBest') };
 let lastScore = -1;
 function refreshHUD() {
+  const counter=document.getElementById('collectibleCount');
+  const collected=`★ ${G.starsGot} · ◎ ${G.ringPasses}`;
+  if(counter&&counter.textContent!==collected){counter.textContent=collected;counter.setAttribute('aria-label',`${G.starsGot} banked stars, ${G.ringPasses} banked rings`);}
   const journeyFill = document.getElementById('journeyFill'), journeyLabel = document.getElementById('journeyLabel');
   if (journeyFill) journeyFill.style.width = ((G.active % BARS_PER_WORLD) / (BARS_PER_WORLD - 1) * 100) + '%';
   if (journeyLabel) journeyLabel.textContent = ['ACT I · THE GRAND CIRCUS', 'ACT II · THE ENCHANTED GARDEN', 'ACT III · THE SUNLIT COAST', 'ACT IV · THE STARS'][G.world];
@@ -1487,10 +1491,17 @@ function physics(dt) {
       if(!r.enabled||r.gi!==G.active||r.attempted||previousCOM.x>r.m.position.x||G.com.x<r.m.position.x)continue;
       r.attempted=true;G.ringAttempts++;
       poseHero(hero,G.t,'fly',0,motionContext());
-      const bounds=new THREE.Box3().setFromObject(hero,true),cy=r.m.position.y,cz=r.m.position.z;
-      const radial=Math.max(...[bounds.min.y,bounds.max.y].flatMap(y=>[bounds.min.z,bounds.max.z].map(z=>Math.hypot(y-cy,z-cz))));
-      const clearance=r.radius-radial;G.lastRing={id:G.lap+':'+G.active,bar:G.active,scoreBefore:G.score,scoreAfter:G.score,awarded:0,clearance,passed:clearance>=.015,bodyBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},center:r.m.position.toArray(),radius:r.radius};
-      if(clearance>=.015){r.got=true;r.m.visible=false;G.lastRing.pending=150;G.flightItems.push({id:'ring:'+G.lap+':'+r.gi,kind:'ring',object:r,points:150});G.pendingCollectible+=150;burst(r.m.position,12,true,4);vibrate(8);sfx.ring();}
+      const fraction=(r.m.position.x-previousCOM.x)/(G.com.x-previousCOM.x);
+      const crossingY=previousCOM.y+(G.com.y-previousCOM.y)*fraction;
+      const measured=measureRingClearance(hero,r.m.position,r.radius,{x:r.m.position.x-G.com.x,y:crossingY-G.com.y,z:0});
+      const {clearance,bounds}=measured;G.lastRing={id:G.lap+':'+G.active,bar:G.active,scoreBefore:G.score,scoreAfter:G.score,awarded:0,clearance,passed:clearance>=.015,measurement:'visible-skinned-vertices',vertices:measured.vertices,witness:measured.witness,bodyBounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},center:r.m.position.toArray(),radius:r.radius};
+      if(clearance>=.015){r.got=true;r.m.visible=false;G.lastRing.pending=150;G.flightItems.push({id:'ring:'+G.lap+':'+r.gi,kind:'ring',object:r,points:150});G.pendingCollectible+=150;burst(r.m.position,12,true,4);showCombo('◎ +150');vibrate(8);sfx.ring();}
+    }
+    for(const star of stars){
+      if(star.gi!==G.active||star.got||!touchesStar(star.m.position,previousCOM,G.com))continue;
+      star.got=true;star.m.visible=false;
+      G.flightItems.push({id:star.id,kind:'star',object:star,points:25});G.pendingCollectible+=25;
+      burst(star.m.position,8,true,3);showCombo('★ +25');vibrate(6);sfx.star();
     }
     const next = bars[G.flyNext];
     if (next) {
@@ -1542,10 +1553,6 @@ function physics(dt) {
   for (const s of stars) {
     if (s.got) continue;
     s.m.rotation.y = Math.sin(G.simT * 1.8 + s.m.position.x) * 0.45; s.m.rotation.z = Math.sin(G.simT * 2 + s.m.position.x) * 0.14;
-    if(G.state==='fly'&&hero.position.distanceTo(s.m.position)<1.25){
-      s.got = true; s.m.visible = false;
-      G.flightItems.push({id:'star:'+stars.indexOf(s),kind:'star',object:s,points:25});G.pendingCollectible+=25;burst(s.m.position,8,true,3);vibrate(6);sfx.star();
-    }
   }
   // rings idle pulse (+ Space rings bob vertically)
   for (const r of rings) {
@@ -1746,6 +1753,7 @@ window.__game = {
   waterFall: () => ({...waterFall.debug(),last:G.lastWaterFall,waterAge:G.state==='water'?G.simT-G.waterAt:0,entry:G.waterEntry?{position:G.waterEntry.position.toArray(),velocity:G.waterEntry.velocity.toArray(),angle:G.waterEntry.angle,omega:G.waterEntry.omega}:null,heroVisible:!!hero?.visible,com:G.com.toArray(),velocity:G.comVelocity.toArray()}),
   feel: () => flightFeel.debug(),
   catchControl:()=>({required:false,automatic:true,ready:G.state==='fly'&&canCatchRoutine(AIR),armed:false,reason:'open-posture',catches:PROGRAMME.snapshot().progress.current}),
+  collectibles:()=>({stars:G.starsGot,rings:G.ringPasses,pending:G.flightItems.map(({id,kind,points})=>({id,kind,points})),objects:stars.filter(s=>s.gi===G.active).map(s=>({id:s.id,got:s.got,position:s.m.position.toArray()}))}),
   routine:routineState,showProgramme:()=>({snapshot:PROGRAMME.snapshot(),result:PROGRAMME.result(),progress:PROGRAMME.progress()}),selectShow,nextShow,retry:requestRetry,open:requestOpen,figure:requestFigure,
   flip: requestFlip,
   dive: startDive,

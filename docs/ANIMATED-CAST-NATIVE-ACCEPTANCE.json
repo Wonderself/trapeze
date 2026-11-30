@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "kind": "root-native-animated-cast-art-decision",
+  "reviewer": "root",
+  "decision": "KEEP",
+  "scope": [
+    "warm-marina-face-hair-and-clothing",
+    "ordinary-flight-and-catch"
+  ],
+  "notes": "Root reviewed the exact canonical adult animated cast in actual warm Marina native screenshots and six-style touchscreen captures for both actors. Hair remains natural brown/auburn rather than orange; faces remain readable without white clipping in these views. Knees, feet and arms show articulated suspension and pike/figure poses. Both captures bank all six styles at six real catches, preserve three lives and report no runtime/shader errors. This bounded artistic KEEP does not claim AAA parity, physical-phone frame rate, or completion of every route.",
+  "fingerprints": {
+    "art/characters/sculpt/marc/source.blend": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2",
+    "art/characters/sculpt/claire/source.blend": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56",
+    "game3d/src/data/human-sport.json": "f9dc99dd40d9f10111fec4f49e6734589df6bdb4a882183e26465da89e37f328",
+    "game3d/src/data/human-sculpt.json": "14fcaa89d10db3c10ed912efaa942c63433efb8b2c22851e2a4b921017d51b32",
+    "game3d/src/anatomical-surfaces.js": "94e57802c1ad36ca15599b33307143b2eaa26698859e3f81bf098e82ac671ea5",
+    "game3d/src/character-surfaces.js": "2fc07acfb08c429de9a1fb5b6938a5a81baa4c5af4ee8e324ad330bc81ba418d",
+    "game3d/src/character-detail-geometry.js": "0ece126f3250fcfcae416c266cf63e30bfedbd97749c6cf628ddaaf1eac601c9",
+    "game3d/public/textures/characters/marc-face-color.webp": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730",
+    "game3d/public/textures/characters/marc-face-surface.webp": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2",
+    "game3d/public/textures/characters/marc-hair.webp": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7",
+    "game3d/public/textures/characters/marc-top.webp": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+    "game3d/public/textures/characters/marc-bottom.webp": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+    "game3d/public/textures/characters/claire-face-color.webp": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729",
+    "game3d/public/textures/characters/claire-face-surface.webp": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4",
+    "game3d/public/textures/characters/claire-hair.webp": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29",
+    "game3d/public/textures/characters/claire-top.webp": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+    "game3d/public/textures/characters/claire-bottom.webp": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4"
+  },
+  "evidence": [
+    {
+      "character": "marc",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/marc/frame-0000.png",
+      "sha256": "3170a8a7c7715559267ae51c317029c971961dcdc00ac79ebf3b4dc605c79894",
+      "bytes": 283259
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/marc/frame-0200.png",
+      "sha256": "7adfe93c3054731d307a5384de7cc3224788cf18f5b82c4b538d88d2fcbddc7b",
+      "bytes": 283232
+    },
+    {
+      "character": "marc",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/marc/frames.json",
+      "sha256": "49bb8c51cddd1640499fac93c6f98b8a6f8395499478d8987985ebf2497503b2",
+      "bytes": 24286289
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/claire/frame-0000.png",
+      "sha256": "edf82ff8175f57c8a39a0c6c886bada78f73c2d93898f1bdab493d0f826b098d",
+      "bytes": 284400
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/claire/frame-0140.png",
+      "sha256": "71aa2aa3a6e338876f344eaf413d4747964b0ce7ba68d3c7c53e0669d5cc81d6",
+      "bytes": 303311
+    },
+    {
+      "character": "claire",
+      "environment": "marina",
+      "path": "/workspace/trapeze-evidence/next-polish/final-motion/claire/frames.json",
+      "sha256": "40e23318555284fc2b44eae198948c5865ae1798294fb25b41becde04676fd36",
+      "bytes": 23562385
+    }
+  ],
+  "recordedAt": "2026-11-30T13:52:59.551Z",
+  "recordMeaning": "Root human artistic KEEP of these exact sources and bounded native views; not an automated beauty, whole-game, deployment or performance approval"
+}

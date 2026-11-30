@@ -1,5 +1,6 @@
 // Joint choreography for the arcade figure controller. The controller owns
 // flight, pitch and longitudinal twist; these shapes never move its COM.
+import {articulateFigureLegs,carryLowerBodyMomentum} from './lower-body-motion.js';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const finite=(x,fallback=0)=>Number.isFinite(x)?x:fallback;
 const mix=(a,b,u)=>a+(b-a)*u;
@@ -174,6 +175,7 @@ function workingPose(base,figure){
     pose=blend(compact,pose,fold);
   }
   pose.tuck=fold;
+  articulateFigureLegs(pose,figure);
   pose.elbowHints=elbowHintsForPose(pose);
   return pose;
 }
@@ -204,6 +206,7 @@ export function applyFigureChoreography(base,context){
   const ankleIn=smooth(.050,entryDuration+.045,age);
   const handIn=smooth(.020,entryDuration+.025,age);
   let pose=blend(target,source,bodyIn,handIn,hipIn,kneeIn,ankleIn);
+  carryLowerBodyMomentum(pose,source,age,entryDuration+.045);
   pose.hands=interpolateHandsAroundShoulders(pose,source,target,handIn);
   const openingPose=context.openingPose||figure.openingPose;
   if(figure.phase==='opening'||figure.phase==='open'){
@@ -218,6 +221,8 @@ export function applyFigureChoreography(base,context){
     exit.tuck=clamp(finite(figure.fold));exit.elbowHints=elbowHintsForPose(exit);
     const from=openingPose||pose,arms=smooth(.12,1,opening);
     pose=blend(exit,from,smooth(0,1,opening),arms,smooth(0,.88,opening),smooth(.045,.96,opening));
+    const openDuration=Math.max(.01,finite(figure.openDuration,Number.isFinite(figure.safeOpenDuration)?finite(figure.openAge)+figure.safeOpenDuration:.4));
+    carryLowerBodyMomentum(pose,from,finite(figure.openAge,opening*openDuration),Math.min(.28,.88*openDuration));
     pose.hands=interpolateHandsAroundShoulders(pose,from,exit,arms);
     pose.anchor=exit.anchor*smooth(.35,1,opening);
     pose.handGrip=0;

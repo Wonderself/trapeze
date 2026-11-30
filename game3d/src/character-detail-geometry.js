@@ -50,7 +50,7 @@ export function createEyebrowGeometry(landmark, side, female = false, head) {
   const baseP=[],baseUV=[],baseIndex=[];
   for(let i=0;i<=36;i++){
     const t=i/36,[x,y]=root(t),outer=side<0?1-t:t;
-    const width=Math.pow(Math.sin(Math.PI*t),.56)*(1-.30*outer)*(female?.0027:.0037);
+    const width=Math.pow(Math.sin(Math.PI*t),.56)*(1-.30*outer)*(female?.0044:.0055);
     for(const s of[-1,1]){const yy=y+.00035+s*width;baseP.push(x,yy,surface(x,yy)+.00016);baseUV.push(t,s<0?.04:.68);}
     if(i){const a=i*2;baseIndex.push(a-2,a,a-1,a-1,a,a+1);}
   }

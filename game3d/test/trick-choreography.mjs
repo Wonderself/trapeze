@@ -110,7 +110,15 @@ test('OPEN starts from the real current shape, unfolds legs then arms, and only 
         for(const key of pairs)assert.deepEqual(opened[key],incoming[key]);
         assert.deepEqual(opened.hands,incoming.hands);
       }
-      if(type==='tuck')assert(opened.knees[0]>=lastKnee-1e-8,'tuck cannot fold again while opening');
+      if(type==='tuck'){
+        // A moving knee now carries its measured velocity across OPEN. The
+        // former immediate-monotonicity check required an instantaneous stop.
+        // Only that short incoming tail may close farther; it cannot restart
+        // a grouped gesture, and extension is monotone once it has dissipated.
+        const tail=Math.abs(incoming.lowerBodyRates.knees[0])*.07/Math.E;
+        assert(opened.knees[0]>=incoming.knees[0]-tail-1e-8);
+        if(opening>=.15)assert(opened.knees[0]>=lastKnee-1e-8,'tuck cannot restart folding after the incoming velocity has yielded');
+      }
       lastKnee=opened.knees[0];near(opened.handGrip,0);assert(opened.anchor<=.8);
       if(opening===1){near(opened.anchor,.8);assert(Math.abs(opened.knees[0])>.40&&Math.abs(opened.knees[0])<.90);near(opened.spineTwist,0);near(opened.pelvisTwist,0);}
     }

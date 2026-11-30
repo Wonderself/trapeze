@@ -9,6 +9,8 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
+import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
+import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
 
 // This registry is the agreed product contract, independent of app definitions.
 // Each runner also reads the selected run's snapshot, so loops follow its real
@@ -304,6 +306,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         return structuredClone({frame:__routineFrame,mode:s.mode,state:s.state,active:s.active,score:s.score,lives:s.lives,netSaves:s.netSaves,releaseCount:s.releaseCount,
           position:[m.com.x,m.com.y,m.com.z||0],measuredCOM:m.measuredCOM,ballistic:m.ballistic,age:m.flightT,duration:m.duration,
           routine:r,show:programme.snapshot,result:programme.result,progress:programme.progress,
+          collectibles:__game.collectibles?.(),collectibleLabel:document.getElementById('collectibleCount')?.textContent,
           bodyQuaternion:rig.body.getWorldQuaternion(q).toArray(),bodyLocalQuaternion:rig.body.quaternion.toArray(),
           joints:{hips:points(rig.hips),knees:points(rig.knees),ankles:points(rig.ankles),shoulders:points(rig.shoulders),elbows:points(rig.elbows),hands:points(frame.hero.userData.hands)},
           jointAngles:{knees:[...m.rig.kneeAngles],elbows:[...m.rig.elbowAngles]},motionPhase:m.pose?.phase,
@@ -316,8 +319,8 @@ export async function createRoutineSuite(siteArg,outArg,name){
         if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat,ctrl:!!event.ctrlKey,meta:!!event.metaKey,alt:!!event.altKey,trusted:event.isTrusted});
       },true);
     },{...LEGACY_RECORDS,...initialStorage});
-    const page=await context.newPage(),errors=[],loadedAssets=new Set(),requestedAssets=new Set();
-    page.on('request',request=>requestedAssets.add(new URL(request.url()).pathname));
+    const page=await context.newPage(),errors=[],loadedAssets=new Set(),requestedAssets=new Set(),requestedResources=[];
+    page.on('request',request=>{requestedAssets.add(new URL(request.url()).pathname);requestedResources.push({url:request.url(),type:request.resourceType()});});
     page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'||/THREE\.WebGLProgram|Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION|Coastal facade fallback/i.test(message.text()))errors.push(message.text());});
     page.on('response',response=>{const url=response.url();if(response.status()>=400)errors.push(`HTTP ${response.status()}: ${url}`);else if(response.ok())loadedAssets.add(new URL(url).pathname);});
     page.on('requestfailed',request=>{const reason=request.failure()?.errorText||'request failed';if(reason!=='net::ERR_ABORTED')errors.push(`${reason}: ${request.url()}`);});
@@ -358,12 +361,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
       if(isSceneMenuBaseline(report.bundleSHA256))return waitLegacyMenu();
       const menu=await waitForMenuShell(page);
       assert.equal(menu.enginePresent,false,'initial menu imported the real game before Play');
-      const proof=await page.evaluate(()=>({gl:window.__routineGL,resources:performance.getEntriesByType('resource').map(e=>e.name)}));
-      assert.equal(proof.gl.attempts,0,'menu attempted to create a WebGL context');assert.equal(proof.gl.contexts,0);
-      const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(isEngineResource);
-      assert.deepEqual(requested,[],'menu requested 3D modules/assets before Play');assert.deepEqual(documentResources,[],'current menu document contains 3D resource requests');
-      assert.equal(precache?.version,2,'deferred shell has no staged cache manifest');const welcomePaths=new Set(['/',...precache.welcome.map(url=>new URL(url,server.origin+'/').pathname)]);
-      assert.deepEqual([...requestedAssets].filter(url=>!welcomePaths.has(url)),[],'a non-welcome resource was requested before Play');
+      const proof=await page.evaluate(readColdMenuProof);
+      const menuBytes=verifyColdMenuPrefetch(proof,{manifest:precache,requests:requestedResources,menuPrefetchPlan});
+      const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(row=>isEngineResource(row.url)).map(row=>row.url);
       assert(photoManifest?.kind==='offline-rendered-game-model-stills','static portraits have no shipped provenance');
       for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
         const identity=photoManifest.portraits[photo.character];assert.equal(photo.identityHash,identity.identityHash);
@@ -371,7 +371,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
         assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);assert.equal(bytes.length,variant.bytes);
       }
-      (report.startup??=[]).push({character,touch,deviceScaleFactor,...menu,gl:proof.gl,engineRequests:requested,documentEngineResources:documentResources,legacyAssetBaseline:false,eagerAssetBaseline:false,deferredEngine:true});
+      (report.startup??=[]).push({character,touch,deviceScaleFactor,...menu,gl:proof.gl,menuBytes,requestResources:[...requestedResources],documentResourceRows:proof.resources,engineRequests:requested,documentEngineResources:documentResources,legacyAssetBaseline:false,eagerAssetBaseline:false,deferredEngine:true});
     }
     async function waitSceneReady(){
       if(isSceneMenuBaseline(report.bundleSHA256))return;
@@ -508,7 +508,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         assert.equal(sample.routine.autoOpen,activeFlight?began.routine.autoOpen:!!enabled,'settings changed the current flight instead of the next-flight preference');
       }return sample;
     }
-    const reload=async()=>{loadedAssets.clear();requestedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
+    const reload=async()=>{loadedAssets.clear();requestedAssets.clear();requestedResources.length=0;await page.reload({timeout:60000});await waitReady();return read();};
     return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState,environment:()=>page.evaluate(readActiveEnvironment)};
   }
   async function finish(){

@@ -1,5 +1,5 @@
 {
-  "authoring": "Native CC0 head and authored-body UV albedo; filtered CC0 normal/specular detail and authored regional roughness. Body coverage follows the selected exported geometry.",
+  "authoring": "Original animated-adult pigment adaptation of pinned local CC0 MakeHuman derivatives. Native photo contrast is compressed; no light/AO is authored. Same UVs, normalRGB/roughnessA, 1024² and ten runtime maps.",
   "nativeSources": {
     "marc": {
       "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
@@ -54,42 +54,30 @@
   },
   "skinTones": {
     "marc": [
-      221,
-      163,
-      130
+      222,
+      181,
+      153
     ],
     "claire": [
-      218,
-      179,
-      151
+      231,
+      192,
+      170
     ]
   },
   "size": 1024,
   "headsSHA256": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
   "maps": {
     "marc-face-color.webp": {
-      "bytes": 144036,
-      "sha256": "28141b58cf85cb91205b9b6e2ac2e4ed7a5d8fa418e28cf9944e392cc73ad4c8"
+      "bytes": 16668,
+      "sha256": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730"
     },
     "marc-face-surface.webp": {
-      "bytes": 672486,
-      "sha256": "53830a6932c783563f301000b0580ad22ab5258f22fe04d72313e080a59a481a"
-    },
-    "claire-face-color.webp": {
-      "bytes": 141554,
-      "sha256": "63a4fd3ef9a1a6d8386e96a9e7028cd29c4759750fdb33d6bf848bb3c8e04fc1"
-    },
-    "claire-face-surface.webp": {
-      "bytes": 445646,
-      "sha256": "937c8f9561d738111adcb5590f5d37ce943c83cf7e32629d30804354e3712b48"
+      "bytes": 361724,
+      "sha256": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2"
     },
     "marc-hair.webp": {
-      "bytes": 177712,
-      "sha256": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c"
-    },
-    "claire-hair.webp": {
-      "bytes": 54142,
-      "sha256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c"
+      "bytes": 203986,
+      "sha256": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7"
     },
     "marc-top.webp": {
       "bytes": 7544,
@@ -98,6 +86,18 @@
     "marc-bottom.webp": {
       "bytes": 2270,
       "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a"
+    },
+    "claire-face-color.webp": {
+      "bytes": 19070,
+      "sha256": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729"
+    },
+    "claire-face-surface.webp": {
+      "bytes": 228098,
+      "sha256": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4"
+    },
+    "claire-hair.webp": {
+      "bytes": 64622,
+      "sha256": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29"
     },
     "claire-top.webp": {
       "bytes": 7530,
@@ -111,13 +111,15 @@
   "bodyGeometrySources": {
     "marc": {
       "file": "game3d/src/data/human-sport.json",
-      "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
-      "authoredFullGeometry": true
+      "sha256": "f9dc99dd40d9f10111fec4f49e6734589df6bdb4a882183e26465da89e37f328",
+      "authoredFullGeometry": true,
+      "role": "Same body geometry; source provenance freshly exported with the revised head/hair"
     },
     "claire": {
       "file": "game3d/src/data/human-sport.json",
-      "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
-      "authoredFullGeometry": true
+      "sha256": "f9dc99dd40d9f10111fec4f49e6734589df6bdb4a882183e26465da89e37f328",
+      "authoredFullGeometry": true,
+      "role": "Same body geometry; source provenance freshly exported with the revised head/hair"
     }
   },
   "attributePrecision": "Float32 GPU coordinates, promoted to Float64 for deterministic CPU raster arithmetic",
@@ -130,11 +132,11 @@
     "kind": "sport-textiles-four-map-set"
   },
   "runtimeSculptContext": {
-    "file": "/workspace/trapeze/game3d/src/data/human-sculpt.json",
-    "sha256": "4dcbcc9c3c0d22ea6388426d12139094487b2a8a8d90313f90e501f6d32337f6",
-    "bytes": 1952524,
+    "file": "game3d/src/data/human-sculpt.json",
+    "sha256": "14fcaa89d10db3c10ed912efaa942c63433efb8b2c22851e2a4b921017d51b32",
+    "bytes": 1954992,
     "schema": 2,
-    "role": "Final runtime sculpt identity context; the skin baker reads its pinned native baseline heads and authored FULL chest, not this sculpt JSON"
+    "role": "Actual paired canonical authored casting consumed by runtime"
   },
   "generatorCodeAtAssembly": {
     "build_sport_textiles.py": {
@@ -151,10 +153,37 @@
       "file": "/workspace/trapeze/tools/prepare_character_textures.py",
       "sha256": "01210062b068d7497fcfc16be3dc9d143d3bab4c7a1a26cfd9172546bca9e094",
       "bytes": 15001
+    },
+    "author_animated_cast.py": {
+      "file": "tools/author_animated_cast.py",
+      "sha256": "736fd6d6279cc0db50c1726c5bd5f672a328169047b8b9d7d75c43d39d74ba04",
+      "bytes": 8935
+    },
+    "bake_animated_cast_palette.py": {
+      "file": "tools/bake_animated_cast_palette.py",
+      "sha256": "176505a34bc6a8b675a0c73700458ba61c36e2274612ab6a68e305669c089321",
+      "bytes": 6688
+    },
+    "record_animated_cast_provenance.mjs": {
+      "file": "tools/record_animated_cast_provenance.mjs",
+      "sha256": "c72e6fa208dbe804e2c891bb1f28e4dd4a6278f1cefc9d5c14da4a70b7222fc8",
+      "bytes": 4770
     }
   },
-  "skinGeneratorHashMeaning": "Actual current script snapshot linked by Root bake invocation; raw skin baker report does not intrinsically emit its own generator SHA",
+  "skinGeneratorHashMeaning": "prepare_character_textures.py is an upstream ancestor only; current style maps are exactly replayed by bake_animated_cast_palette.py from immutable six derivative input images.",
   "nativeAcceptance": {
+    "status": "ROOT_KEEP_ANIMATED_ADULT_CAST_NATIVE_MARINA_REVIEWED",
+    "scope": [
+      "warm-marina-face-hair-and-clothing",
+      "ordinary-flight-and-catch"
+    ],
+    "record": {
+      "file": "docs/ANIMATED-CAST-NATIVE-ACCEPTANCE.json",
+      "sha256": "e44b3191cf1ea07b8e4bc08673b50599ca4fbb9857635a34fc73ea9588348f5d"
+    },
+    "notes": "Root reviewed the exact canonical adult animated cast in actual warm Marina native screenshots and six-style touchscreen captures for both actors. Hair remains natural brown/auburn rather than orange; faces remain readable without white clipping in these views. Knees, feet and arms show articulated suspension and pike/figure poses. Both captures bank all six styles at six real catches, preserve three lives and report no runtime/shader errors. This bounded artistic KEEP does not claim AAA parity, physical-phone frame rate, or completion of every route."
+  },
+  "priorNativeAcceptance": {
     "scope": [
       "CASTING",
       "STAGE8_NATIVE"
@@ -162,5 +191,49 @@
     "status": "ROOT_ACCEPTED_CANONICAL_CASTING_AND_NATIVE_STAGE8",
     "evidenceReference": "licenses/sport-textiles.json#/nativeAcceptance",
     "stage9Release": "NOT_CERTIFIED_BY_THIS_WRAPPER"
+  },
+  "styleProvenance": {
+    "schema": 1,
+    "license": "CC0-1.0",
+    "method": "docs/ANIMATED-CAST-2026-11-30.md",
+    "inputManifest": {
+      "file": "art/characters/animated-cast-02/inputs/manifest.json",
+      "sha256": "4a53a582ebec408b96ccd302d5bc71396af262d36d19aab3e7a57571d058b5da"
+    },
+    "palette": {
+      "file": "art/characters/animated-cast-02/palette.json",
+      "sha256": "8f230e528a8194fd1b028ae2a2292cfff993972182210562469a88f96710c1c1"
+    },
+    "sculptDesign": {
+      "file": "art/characters/animated-cast-02/sculpt-design.json",
+      "sha256": "686ebb732d7a790ce1fec495194c421405e950c6f46defd3adf92191b62abbb1"
+    },
+    "sourceHashes": {
+      "marc": {
+        "file": "art/characters/sculpt/marc/source.blend",
+        "sha256": "38d6d51874d3e7aa092e762b752e0d37f257d5ec73c518563adea535c27397d2"
+      },
+      "claire": {
+        "file": "art/characters/sculpt/claire/source.blend",
+        "sha256": "f169aedf836448649fcdfcedf5a685ec143dbefbbbc450f076ee8b18d5917c56"
+      }
+    },
+    "reviewedOutputManifest": {
+      "file": "art/characters/animated-cast-02/expected-outputs.json",
+      "sha256": "f792c74f9d3ccfba367c174a7e40c42f985888b43d77a7bfae91950ca17ba36c"
+    },
+    "reproduction": "Read immutable pre-style six WebPs, never current already-styled served maps. Head UV controls frozen before stylization; topology/UV unchanged.",
+    "nativeArtAcceptance": {
+      "status": "ROOT_KEEP_ANIMATED_ADULT_CAST_NATIVE_MARINA_REVIEWED",
+      "scope": [
+        "warm-marina-face-hair-and-clothing",
+        "ordinary-flight-and-catch"
+      ],
+      "record": {
+        "file": "docs/ANIMATED-CAST-NATIVE-ACCEPTANCE.json",
+        "sha256": "e44b3191cf1ea07b8e4bc08673b50599ca4fbb9857635a34fc73ea9588348f5d"
+      },
+      "notes": "Root reviewed the exact canonical adult animated cast in actual warm Marina native screenshots and six-style touchscreen captures for both actors. Hair remains natural brown/auburn rather than orange; faces remain readable without white clipping in these views. Knees, feet and arms show articulated suspension and pike/figure poses. Both captures bank all six styles at six real catches, preserve three lives and report no runtime/shader errors. This bounded artistic KEEP does not claim AAA parity, physical-phone frame rate, or completion of every route."
+    }
   }
 }

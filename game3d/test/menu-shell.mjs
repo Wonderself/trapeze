@@ -7,7 +7,7 @@ import {createWelcomeGamepad} from '../src/menu-shell.js';
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 
-test('cold menu changes and settings never import or prepare the engine',()=>{
+test('menu selection and settings never evaluate the engine or prepare an actor',()=>{
  let imports=0;const controller=createMenuController({loadScene:()=>{imports++;}});
  controller.update({character:'claire',showId:'regatta',variant:2,settings:{autoOpen:false}});
  assert.equal(imports,0);assert.equal(controller.snapshot().phase,'deferred');
@@ -74,7 +74,7 @@ test('settings write only their own keys and the menu can read v3 with both unto
 });
 
 test('the welcome import graph has no eager engine, renderer or actor dependency',async()=>{
- const root=new URL('../src/',import.meta.url),names=['bootstrap.js','ui.js','menu-shell.js','menu-state.js','character-select.js','show-ui.js','show-programme.js','audio.js','flight-sensation.js','service-worker-client.js'];
+ const root=new URL('../src/',import.meta.url),names=['bootstrap.js','ui.js','menu-shell.js','menu-state.js','menu-prefetch.js','character-select.js','show-ui.js','show-programme.js','audio.js','flight-sensation.js','service-worker-client.js'];
  for(const name of names){
   const source=await readFile(new URL(name,root),'utf8');
   assert(!/^import\s.*from\s*['"](?:three|.*(?:main|player|scene|world)\.js)/m.test(source),`${name} imports the 3D graph eagerly`);

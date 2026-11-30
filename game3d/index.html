@@ -196,11 +196,31 @@ summary::-webkit-details-marker{display:none}details[open]>summary svg{transform
 html[data-page-hidden='true'] .welcome-bird,html[data-page-hidden='true'] .welcome-bird svg{animation-play-state:paused}
 #sceneStatus{font-size:12px;letter-spacing:.3px;text-align:center;margin-top:10px;color:#fff4e7}#sceneStatus:empty{display:none}
 @media(prefers-reduced-motion:reduce){.welcome-bird{left:var(--bird-rest);animation:none}.welcome-bird svg{animation:none}}
+
+/* Compact casting leaves the actual landscape as the welcome's main image. */
+#menu .pickRow{align-self:flex-end;width:min(100%,286px);gap:10px;margin-bottom:14px}
+#menu .pick{height:150px;border-radius:5px;box-shadow:0 5px 15px #06111e25}
+#menu .pick-name{min-height:36px;padding:8px 10px;font-size:14px;letter-spacing:1px}
+#menu .portrait-image{object-position:50% 30%}
+#hud .hud-sub{flex-wrap:wrap;column-gap:12px;row-gap:4px}
+#collectibleCount{color:#ffdc98;font-size:14px;white-space:nowrap}
+@media(max-width:600px) and (orientation:portrait){#menu .pickRow{width:240px;align-self:center}#menu .pick{height:138px}#menu .pick-name{min-height:34px;font-size:14px}#menu .menuBottom{bottom:max(20px,var(--ui-safe-bottom))}}
+@media(max-width:350px) and (orientation:portrait){#menu .pickRow{width:218px;margin-bottom:10px}#menu .pick{height:124px}}
+@media(min-width:601px) and (orientation:portrait){#menu .pickRow{width:302px;align-self:center}#menu .pick{height:174px}}
+@media(max-height:500px) and (orientation:landscape){#menu .pickRow{width:244px}#menu .menuBottom .pick{height:134px}}
+@media(max-width:650px) and (max-height:500px) and (orientation:landscape){#menu .pickRow{width:210px}#menu .menuBottom .pick{height:112px}}
+
+
+/* Keep the score and pause clear of phone cutouts in the playable view. */
+#hud{padding-top:max(24px,calc(var(--ui-safe-top) + 10px));padding-left:max(24px,calc(var(--ui-safe-left) + 12px));padding-right:max(24px,calc(var(--ui-safe-right) + 12px))}
+#pauseBtn{top:max(18px,calc(var(--ui-safe-top) + 8px));right:max(18px,calc(var(--ui-safe-right) + 8px))}
+@media(max-width:600px) and (orientation:portrait){#hud{padding-top:max(20px,calc(var(--ui-safe-top) + 10px));padding-left:max(18px,calc(var(--ui-safe-left) + 12px));padding-right:max(18px,calc(var(--ui-safe-right) + 12px))}}
+
 </style>
 </head>
 <body>
 <div id="welcomeBackdrop" aria-hidden="true">
-  <picture><source media="(orientation: portrait)" srcset="./assets/welcome/coast-portrait.webp"><img src="./assets/welcome/coast-landscape.webp" width="1600" height="900" alt="" decoding="async" fetchpriority="high"></picture>
+  <picture><source media="(orientation: portrait)" srcset="./assets/welcome/coast-portrait.webp"><img elementtiming="welcome-backdrop" src="./assets/welcome/coast-landscape.webp" width="1600" height="900" alt="" decoding="async" fetchpriority="high"></picture>
   <span class="welcome-bird" style="--bird-top:20%;--bird-size:37px;--bird-opacity:.82;--bird-duration:31s;--bird-delay:-11s;--bird-rest:35%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
   <span class="welcome-bird" style="--bird-top:17%;--bird-size:23px;--bird-opacity:.63;--bird-duration:37s;--bird-delay:-17s;--bird-rest:46%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
   <span class="welcome-bird" style="--bird-top:25%;--bird-size:19px;--bird-opacity:.52;--bird-duration:41s;--bird-delay:-25s;--bird-rest:64%"><svg viewBox="0 0 80 28"><path fill="currentColor" d="M40 21C30 9 15 7 1 13c17-2 28 3 38 12h2c10-9 21-14 38-12C65 7 50 9 40 21Z"/></svg></span>
@@ -208,7 +228,7 @@ html[data-page-hidden='true'] .welcome-bird,html[data-page-hidden='true'] .welco
 </div>
 
 <div id="app" tabindex="-1" aria-label="Trapeze game"></div>
-<div id="hud"><div class="hud-main"><div id="score" aria-label="Banked score">0</div><div id="lives" role="img" aria-label="3 lives">●●●</div></div><div class="hud-sub"><span id="runProgress" aria-label="Show progress">0 / 10</span><span id="pendingScore"></span></div><div id="trickFeed" aria-live="off"></div></div>
+<div id="hud"><div class="hud-main"><div id="score" aria-label="Banked score">0</div><div id="lives" role="img" aria-label="3 lives">●●●</div></div><div class="hud-sub"><span id="runProgress" aria-label="Show progress">0 / 10</span><span id="pendingScore"></span><span id="collectibleCount" aria-label="0 banked stars, 0 banked rings">★ 0 · ◎ 0</span></div><div id="trickFeed" aria-live="off"></div></div>
 <button id="pauseBtn" class="icon-button hidden" aria-label="Pause game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 <div id="gameActions" role="group" aria-label="Flight controls">
   <div class="trick-bank" role="group" aria-label="Choose a figure">
@@ -232,8 +252,8 @@ html[data-page-hidden='true'] .welcome-bird,html[data-page-hidden='true'] .welco
   <button id="settingsBtn" class="icon-button" aria-label="Open settings" aria-haspopup="dialog" aria-controls="settingsDialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9.5 3-.6 2-1.7 1-2.1-.5-2.4 4.1 1.5 1.5v1.8l-1.5 1.5 2.4 4.1 2.1-.5 1.7 1 .6 2h5l.6-2 1.7-1 2.1.5 2.4-4.1-1.5-1.5v-1.8l1.5-1.5-2.4-4.1-2.1.5-1.7-1-.6-2Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <div class="menuBottom">
     <div class="pickRow" role="group" aria-label="Choose your acrobat">
-      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><img class="portrait-image" data-portrait="marc" data-source="game-model-still" data-character="marc" src="./src/assets/portraits/marc-640.webp" srcset="./src/assets/portraits/marc-320.webp 320w, ./src/assets/portraits/marc-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 274px, (min-width: 601px) 220px, calc((100vw - 50px) / 2)" width="640" height="800" loading="eager" decoding="async" fetchpriority="high" alt="" aria-hidden="true"></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
-      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><img class="portrait-image" data-portrait="claire" data-source="game-model-still" data-character="claire" src="./src/assets/portraits/claire-640.webp" srcset="./src/assets/portraits/claire-320.webp 320w, ./src/assets/portraits/claire-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 274px, (min-width: 601px) 220px, calc((100vw - 50px) / 2)" width="640" height="800" loading="eager" decoding="async" fetchpriority="auto" alt="" aria-hidden="true"></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
+      <button class="pick marc sel" data-char="marc" aria-pressed="true" aria-label="Choose Marc"><span class="portrait-view"><img class="portrait-image" elementtiming="welcome-portrait-marc" data-portrait="marc" data-source="game-model-still" data-character="marc" src="./src/assets/portraits/marc-640.webp" srcset="./src/assets/portraits/marc-320.webp 320w, ./src/assets/portraits/marc-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 146px, (min-width: 601px) 138px, 115px" width="640" height="800" loading="eager" decoding="async" fetchpriority="high" alt="" aria-hidden="true"></span><span class="pick-name">MARC<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
+      <button class="pick claire" data-char="claire" aria-pressed="false" aria-label="Choose Claire"><span class="portrait-view"><img class="portrait-image" elementtiming="welcome-portrait-claire" data-portrait="claire" data-source="game-model-still" data-character="claire" src="./src/assets/portraits/claire-640.webp" srcset="./src/assets/portraits/claire-320.webp 320w, ./src/assets/portraits/claire-640.webp 640w" sizes="(min-width: 601px) and (orientation: portrait) 146px, (min-width: 601px) 138px, 115px" width="640" height="800" loading="eager" decoding="async" fetchpriority="auto" alt="" aria-hidden="true"></span><span class="pick-name">CLAIRE<svg class="pick-check" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span></button>
     </div>
     <div id="programmePanel"><div id="showChoices" role="group" aria-label="Choose a show">
       <button class="show-choice selected" data-show="marina" aria-pressed="true"><span>MARINA</span><small class="show-rating" aria-hidden="true">☆☆☆</small></button>

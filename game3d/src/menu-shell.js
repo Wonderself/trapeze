@@ -36,7 +36,7 @@ export function createWelcomeGamepad({readPads,visible,hidden,onDirection,onPlay
  }
  return{refresh,stop};
 }
-export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},beforeImport=async()=>{},document:doc=globalThis.document,storage=safeStorage()}={}){
+export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},onMenuState=()=>{},beforeImport=async()=>{},document:doc=globalThis.document,storage=safeStorage()}={}){
  if(instance)return instance;
  const $=id=>doc.getElementById(id),root=doc.documentElement,readProgramme=()=>createShowProgramme({storage});
  let programme=readProgramme(),progress=programme.progress(),controller,gamepad;
@@ -64,6 +64,7 @@ export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},befor
   const now=new Date(),day=now.getUTCFullYear()*10000+(now.getUTCMonth()+1)*100+now.getUTCDate(),score=daily?.d===day?daily.scores?.[`${state.showId}:${state.variant}`]:null;
   $('dailyBtn')?.setAttribute('aria-label',`Daily ${name}`+(Number.isFinite(score)&&score>=0?` — best ${Math.floor(score).toLocaleString('en')}`:''));
   gamepad?.refresh();
+  try{onMenuState(state);}catch{}
  }
  controller=createMenuController({loadScene,onState:render,onGesture,onStarted,beforeImport,initial:{settings:readMenuSettings(storage)}});
  function renderScores(){

@@ -128,7 +128,7 @@ function garmentRecord(key,retryFailed=false){
 export function makeGarmentMaterial(key,color=0xffffff,overrides={}){
   const record=garmentRecord(key),micro=mapsFor('fabric');
   const material=new THREE.MeshPhysicalMaterial({...settings.fabric,map:record.map,normalMap:micro.normalMap,roughnessMap:micro.roughnessMap,
-    color,side:THREE.DoubleSide,roughness:.84,normalScale:new THREE.Vector2(.23,.23),sheen:.17,sheenColor:new THREE.Color('#c0c7cd'),sheenRoughness:.86,...overrides});
+    color,side:THREE.DoubleSide,roughness:.78,normalScale:new THREE.Vector2(.23,.23),sheen:.22,sheenColor:new THREE.Color('#c0c7cd'),sheenRoughness:.86,...overrides});
   material.name=`Native garment ${key}`;material.userData={surfaceKind:'native-garment',garment:key};record.users.add(material);return material;
 }
 

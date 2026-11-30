@@ -11,6 +11,7 @@ import nativeWaistOcclusion from './fixtures/native-waist-occlusion.json' with {
 import authoredWaistOwnership from './fixtures/authored-waist-ownership.json' with {type:'json'};
 import authoredSleeveOpening from './fixtures/authored-sleeve-opening.json' with {type:'json'};
 import authoredShoulderNormal from './fixtures/authored-shoulder-normal.json' with {type:'json'};
+import authoredShoulderPose from './fixtures/authored-shoulder-pose.json' with {type:'json'};
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
 import {typedSkinTriangleHash,typedSkinGeometryHash} from './helpers/forearm-contours.mjs';
 import shirtShoulderFlight from './fixtures/shirt-shoulder-flight.json' with {type:'json'};
@@ -499,7 +500,24 @@ function createNativeShoulderWitness(){
   assert(fixture,'the shoulder witness uses its own actor-specific actual native input');
   assert.equal(witness.renderRigVersion,21);assert.equal(hero.userData.wardrobe.renderRigVersion,witness.renderRigVersion);assert.equal(actor.provenance.renderRigVersion,witness.renderRigVersion);
   hero.position.fromArray(fixture.rootPosition);hero.rotation.set(0,fixture.rootYaw,fixture.rootRoll);
-  poseHero(hero,fixture.time,fixture.state,fixture.spin,fixture.context);
+  // This is a geometry/normal witness of a recorded authored pose, not a
+  // regression golden for the evolving temporal leg choreography. Restore
+  // the SHA-pinned final pose while retaining the original root, COM, bar,
+  // hand goals and all original matrix/ray/normal/reserve expectations.
+  const frozen=authoredShoulderPose;
+  assert.equal(frozen.character,witness.character);assert.equal(frozen.nativeFrame,witness.nativeFrame);
+  assert.equal(frozen.provenance.sourceFramesSHA256,witness.provenance.nativeFramesSHA256);
+  assert.equal(frozen.provenance.sourceBlendSHA256,witness.source.blendSHA256);
+  assert.equal(frozen.provenance.sampleTime,fixture.time);
+  const source=structuredClone(frozen.pose);
+  // actualHands are measured POST-IK, already blended with the bar anchor.
+  // Reusing them as input goals would apply that anchor a second time.
+  delete source.actualHands;
+  const context={...fixture.context,figurePose:source,figure:{type:fixture.type,
+    phase:'active',age:0,pitch:source.pitch,twist:source.twist,fold:source.tuck,
+    rates:{pitch:source.pitchRate,twist:0}}};
+  poseHero(hero,fixture.time,fixture.state,fixture.spin,context);
+  for(const key of['thighs','knees','ankles','hipAbduction','hipTurnout'])assert.deepEqual(hero.userData.lastMotion[key],frozen.pose[key],`replay the original authored ${key}, not the new temporal choreography`);
   const rig=hero.userData.skeleton,[top,,skin]=hero.userData.wardrobe.parts,g=top.geometry,reference=fixture.nativePhysicalReference;
   assert.equal(typedSkinGeometryHash(skin),actor.bodyGeometrySHA256);
   assert.equal(typedSkinTriangleHash(top),witness.topTriangleSHA256,'new shoulder geometry/weights need an explicit source-linked witness review');
