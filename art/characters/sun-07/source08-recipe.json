@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "SUN08_LOCAL_PROVISIONAL_NATIVE_REVIEW_PENDING",
+  "operator": "art/characters/sun-07/authoring/author_sections_lips_08.py",
+  "operatorSHA256": "ca23fe4c1a18a64cb968bfcfca7915833289b5a0306d828aeeea0f4bc7e5f041",
+  "inputs": {
+    "marc": {
+      "source07": "art/characters/sun-07/intermediate-source07/marc/source.blend",
+      "source07SHA256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615",
+      "canonical": "art/characters/sculpt/marc/source.blend",
+      "canonicalSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
+    },
+    "claire": {
+      "source07": "art/characters/sun-07/intermediate-source07/claire/source.blend",
+      "source07SHA256": "8acd5165b9a8a437c07347554cf15a9c708ace2b003cba272eafe9ff8cbb2d03",
+      "canonical": "art/characters/sculpt/claire/source.blend",
+      "canonicalSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
+    }
+  },
+  "method": "Localized lower-lip projection/thickness and perioral joins; anterior throat replaced toward explicit smooth convex oval cross-sections with C2 support and smooth8mmraw bound. No global mouth scale, no diffusion-only throat, no runtime warp. Same structural offset Basis+4keys. Hair07/all other meshes, true orbital corridor/nose/lids, full cervical band, UV/bind/proxy exact.",
+  "reproduction": "Open intermediate-source07/ACTOR/source.blend and run the declared author operator to new output/report paths; export each saved master through the complete FULL pipeline, merge and rederive all maps/bind facts. Never repair asset JSON or relabel hashes.",
+  "previousRecipe": "art/characters/sun-07/intermediate-source07/source-recipe.json",
+  "priorArtDecision": "Source07 Marc lip/throat art HOLD retained as history, not relabelled accepted.",
+  "strictGuards": {
+    "minFaceNormalDotAllFiveKeysVsSource07": 0.25,
+    "wholeSource03OrbitalCorridorYGreaterEqual": -0.035,
+    "completeCervicalBandYLessEqual": -0.221
+  },
+  "beauty": "PROVISIONAL; Root actual PNG08 KEEP/REJECT required"
+}

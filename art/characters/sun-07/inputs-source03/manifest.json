@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4901095,
+      "sha256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+      "status": "whole-game06-local03-provisional-native-sun-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "675f9a4c45c4c7eb9f7639ee5e094587b906f5a5f7432c79c02c9f74ae6820e8"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "104dd582f656005766b5c7862942687875c56b9cc1d5d861efb9644229fb929c"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5494147,
+      "sha256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+      "status": "whole-game06-local03-provisional-native-sun-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "ab883bc6a591ac0cc6308d631732612962ebbedfd90f9c3c299dd56476ea723f"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "f0672d886af0984533192c0bd24f453c2473b91bf26de857cdb20eb0a1f050bc"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "WHOLE_GAME06_LOCAL_SOURCE03_PROVISIONAL_NATIVE_SUN_PENDING",
+    "scope": [
+      "Source02 overall nose/deep-cheeks/hair casting retained",
+      "local03 orbital microcrease guard passed; final real-sun review pending"
+    ],
+    "notes": "No final beauty, publication, all-route or hardware-FPS acceptance is claimed."
+  },
+  "currentAuthoringRecipe": "art/characters/whole-game-06/source03-recipe.json"
+}

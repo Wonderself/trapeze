@@ -1,0 +1,146 @@
+{
+  "kind": "Sun07 native world capture sources and preserved Whole06 welcome",
+  "scope": "The actual six source PNGs encode to the shipped quality75 WebPs. Hidden Source07 capture actors certify no final Source08 beauty. Original sky and HDR sources remain pinned by the environment provenance.",
+  "files": [
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/airshow-portrait.webp",
+      "sha256": "c0d9e98e7a6c0270b6eead496f3681a1190ea79597a47a12eb62226f200692b6",
+      "bytes": 54870
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/airshow-landscape.webp",
+      "sha256": "3ddfa73bd5155b53298f8ae47c740980ed2241dd221cfb8353151b8e9391085f",
+      "bytes": 55428
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/regatta-portrait.webp",
+      "sha256": "7a7bfbe7a0ab2a2a24f56a3d95868a3ba54f83538ce254edae60aec14c5ef8bf",
+      "bytes": 35066
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/coast-landscape.webp",
+      "sha256": "ba5148b24ace10864ead8fbe50bca0113af6151f84d3aa1dfce4cc0be1634d16",
+      "bytes": 62858
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/coast-portrait.webp",
+      "sha256": "e862199c3ef62986eedac8702cc698cd4be8c5f3b181bf91844d404db0597014",
+      "bytes": 46522
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/provenance.json",
+      "sha256": "66edfe328ff75e09b885b06a26a332f6cd4f63ff438b8b7cd294f708c08826d6",
+      "bytes": 8248
+    },
+    {
+      "file": "art/environments/sun-07/inputs/welcome/whole06/regatta-landscape.webp",
+      "sha256": "56020f3b9812f8fa4d95022fe9619407aa3aa0d981ea7ba226debab79eeef103",
+      "bytes": 35706
+    },
+    {
+      "file": "art/environments/sun-07/captures/marina-landscape.png",
+      "sha256": "5771441ef17669948661cbf1927d5076f0fab6b0ca5b288718787d23c57143c7",
+      "bytes": 669689
+    },
+    {
+      "file": "art/environments/sun-07/captures/marina-portrait.png",
+      "sha256": "007a08c4c2296f33681fce6e77bb724047fdf52326b73ed2dabcba9d7f21fcc2",
+      "bytes": 557280
+    },
+    {
+      "file": "art/environments/sun-07/captures/airshow-landscape.png",
+      "sha256": "419f251587324a2c0d430fb3a001a89f5562ee7e4cbcc214c4cd1aab4fd57b14",
+      "bytes": 939704
+    },
+    {
+      "file": "art/environments/sun-07/captures/airshow-portrait.png",
+      "sha256": "9ac1ddef4f0d786ec99ae14b9e6cb2852c35c0ca75bb921a5850388a8381d6f7",
+      "bytes": 879579
+    },
+    {
+      "file": "art/environments/sun-07/captures/regatta-landscape.png",
+      "sha256": "58c90e89bea8b0c4b4d7e86fd782ee05118fe60ccc71f7ae46bf80bc1218e0e8",
+      "bytes": 596314
+    },
+    {
+      "file": "art/environments/sun-07/captures/regatta-portrait.png",
+      "sha256": "1598a1d7395fdfa5bd5a924bdc08d1b0a527ae069c2160c24e16e15a461801df",
+      "bytes": 542770
+    },
+    {
+      "file": "art/environments/sun-07/authoring/poster_contract.test.mjs",
+      "sha256": "eff1b36b4015e06370c9e6ef0354e176278b769f3ac41dffc7b7072af0397d7f",
+      "bytes": 2322
+    },
+    {
+      "file": "art/environments/sun-07/authoring/aggregate_sun07_posters.mjs",
+      "sha256": "bb7da89f0ee893bb8512cf5251ba498c3f8ead578ebad6eb74cc4aa8f2b9e9ca",
+      "bytes": 3560
+    },
+    {
+      "file": "art/environments/sun-07/authoring/export_sun07_posters.mjs",
+      "sha256": "efa161efdd16867d14e5fb88bacb16c76a729eb6b30cba73b7abc53b5955c875",
+      "bytes": 21197
+    },
+    {
+      "file": "art/environments/sun-07/authoring/sun07_poster_contract.mjs",
+      "sha256": "0c67a5b216ad9b9f22f66afddda963886b0e3db97482ec17074099796fdd945b",
+      "bytes": 4445
+    },
+    {
+      "file": "art/environments/sun-07/authoring/encode_welcome_webp.py",
+      "sha256": "fa9c023b5f980f8840ffa0fae94a2091c3e8c60659b1bc63eee23b5fbd53c677",
+      "bytes": 2003
+    },
+    {
+      "file": "art/environments/sun-07/byte-budgets.json",
+      "sha256": "2ae9c063776492878e92432dc3df188d427a03a48cfa9087443bcbe2f3b7f3c5",
+      "bytes": 1221
+    },
+    {
+      "file": "art/environments/sun-07/sun07-environment-guard.json",
+      "sha256": "fd4ded1abfd6b6e4cec84bf348d8fffa3a503fde80bc7b600b418be13a0eab25",
+      "bytes": 2488
+    },
+    {
+      "file": "art/environments/sun-07/reports/root-welcome-promotion.json",
+      "sha256": "5d92e90eaccd4920e8e1d346da2cd2f135ebb20982f0e812cd3e6365470dbc27",
+      "bytes": 4594
+    },
+    {
+      "file": "art/environments/sun-07/reports/environment-promotion.json",
+      "sha256": "651cffae176b861461855b2d961d5bd9c7580d909042f612660945d13fc75037",
+      "bytes": 1798
+    },
+    {
+      "file": "art/environments/sun-07/captures/regatta-portrait.png",
+      "sha256": "1598a1d7395fdfa5bd5a924bdc08d1b0a527ae069c2160c24e16e15a461801df",
+      "bytes": 542770
+    },
+    {
+      "file": "art/environments/sun-07/captures/airshow-landscape.png",
+      "sha256": "419f251587324a2c0d430fb3a001a89f5562ee7e4cbcc214c4cd1aab4fd57b14",
+      "bytes": 939704
+    },
+    {
+      "file": "art/environments/sun-07/captures/airshow-portrait.png",
+      "sha256": "9ac1ddef4f0d786ec99ae14b9e6cb2852c35c0ca75bb921a5850388a8381d6f7",
+      "bytes": 879579
+    },
+    {
+      "file": "art/environments/sun-07/captures/marina-landscape.png",
+      "sha256": "5771441ef17669948661cbf1927d5076f0fab6b0ca5b288718787d23c57143c7",
+      "bytes": 669689
+    },
+    {
+      "file": "art/environments/sun-07/captures/marina-portrait.png",
+      "sha256": "007a08c4c2296f33681fce6e77bb724047fdf52326b73ed2dabcba9d7f21fcc2",
+      "bytes": 557280
+    },
+    {
+      "file": "art/environments/sun-07/captures/regatta-landscape.png",
+      "sha256": "58c90e89bea8b0c4b4d7e86fd782ee05118fe60ccc71f7ae46bf80bc1218e0e8",
+      "bytes": 596314
+    }
+  ]
+}

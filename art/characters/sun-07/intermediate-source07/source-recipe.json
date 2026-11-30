@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "SUN07_PROVISIONAL_NATIVE_REVIEW_PENDING",
+  "baseRevision": "35fa2fb",
+  "operator": "art/characters/sun-07/authoring/author_animation_child_07.py",
+  "operatorSHA256": "d593028d092bae5ee5b5a7a9c4d6acac51c4c9ce75ef30b6d951c627ceb7520a",
+  "inputs": {
+    "marc": {
+      "source03": "art/characters/sun-07/inputs-source03/marc/source.blend",
+      "source03SHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+      "canonical": "art/characters/sculpt/marc/source.blend",
+      "canonicalSHA256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615"
+    },
+    "claire": {
+      "source03": "art/characters/sun-07/inputs-source03/claire/source.blend",
+      "source03SHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+      "canonical": "art/characters/sculpt/claire/source.blend",
+      "canonicalSHA256": "8acd5165b9a8a437c07347554cf15a9c708ace2b003cba272eafe9ff8cbb2d03"
+    }
+  },
+  "method": "One authored child-animation candidate: mouth width/projection reduction, compact lower face, bounded throat fairing, curved hair. Whole Source03 orbital corridor and complete cervical band exact; same structural offset Basis+4keys, hair Basis/Wind. No runtime warp, no physical or topology/UV change.",
+  "reproduction": "Run Blender on inputs-source03/ACTOR/source.blend with author_animation_child_07.py --output NEW/source.blend --report NEW/report.json. Two fresh FULL pipelines and merge, rederive sidecars/binding/fixture, strict FULL16+lids+face gates. Never relabel source hashes or copy patched JSON.",
+  "previousRecipe": "art/characters/whole-game-06/source03-recipe.json",
+  "strictGuards": {
+    "minFaceNormalDotAllFiveKeysVsSource03": 0.25,
+    "fullOrbitalCorridorYGreaterEqual": -0.035,
+    "fullCervicalBandYLessEqual": -0.221
+  },
+  "beauty": "PROVISIONAL only; Root native review required before publication"
+}

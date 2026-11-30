@@ -22,13 +22,15 @@ async function setup(images){
   return {module,root:document.documentElement};
 }
 const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+const portraitDefinition=JSON.parse(await readFile(new URL('../src/assets/portraits/provenance.json',import.meta.url)));
+const nativePortraits=portraitDefinition.kind==='offline-game-renderer-portraits';
 
 test('the first decoded illustration appears independently while the other is still downloading',async()=>{
   const marc=new Photo('marc'),claire=new Photo('claire');const {module,root}=await setup([marc,claire]);
   const ready=module.initCharacterSelect();marc.load();await settle();
   assert.equal(marc.dataset.portraitState,'ready');assert.equal(root.dataset.portraits,'loading');
-  assert.equal(claire.dataset.portraitState,'loading');assert.equal(marc.dataset.source,'original-character-illustration');
-  assert.match(marc.dataset.artHash,/^[a-f0-9]{64}$/);assert.equal(marc.dataset.identityHash,undefined,'art must not claim exact model pixels');assert.match(marc.dataset.imageSha256,/^[a-f0-9]{64}$/);
+  assert.equal(claire.dataset.portraitState,'loading');assert.equal(marc.dataset.source,nativePortraits?'native-game-model-still':'original-character-illustration');
+  if(nativePortraits){assert.match(marc.dataset.renderHash,/^[a-f0-9]{64}$/);assert.match(marc.dataset.portraitModelIdentityHash,/^[a-f0-9]{64}$/);assert.equal(marc.dataset.artHash,undefined);}else assert.match(marc.dataset.artHash,/^[a-f0-9]{64}$/);assert.equal(marc.dataset.identityHash,undefined,'static metadata must not create a runtime rig');assert.match(marc.dataset.imageSha256,/^[a-f0-9]{64}$/);
   assert.equal(marc.dataset.rendered,undefined);assert.equal(marc.dataset.textureCount,undefined);
   claire.load();await ready;assert.equal(root.dataset.portraits,'ready');
   assert.equal(module.initCharacterSelect(),ready,'binding is idempotent');
@@ -58,8 +60,8 @@ test('shipped illustration variants preserve original-art hashes, pixels, dimens
   const root=new URL('../src/assets/portraits/',import.meta.url),provenance=JSON.parse(await readFile(new URL('provenance.json',root)));
   let total=0;
   for(const character of ['marc','claire']){
-    const record=provenance.portraits[character];assert.equal(record.source,'original-character-illustration');
-    assert.match(record.artHash,/^[a-f0-9]{64}$/);
+    const record=provenance.portraits[character];assert.equal(record.source,nativePortraits?'native-game-model-still':'original-character-illustration');
+    assert.match(nativePortraits?record.renderHash:record.artHash,/^[a-f0-9]{64}$/);
     for(const variant of record.variants){
       const bytes=await readFile(new URL(variant.file,root));total+=bytes.length;
       assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);

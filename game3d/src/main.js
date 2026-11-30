@@ -1759,7 +1759,10 @@ window.__game = {
   supportOcclusion:()=>supportOcclusion.inspect(),
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
-  inspectFrame: () => ({hero,scene,camera,environment:world.group,renderer:stage.renderer,render:(options={})=>stage.render({opticalReason:'inspect-frame',...options}),receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  inspectFrame: () => ({hero,scene,camera,environment:world.group,renderer:stage.renderer,render:(options={})=>stage.render({opticalReason:'inspect-frame',...options}),receiver:bars[Math.min(NBARS-1,G.active+1)].bar,
+    // Offline authoring uses the game's existing idle animation on this same
+    // hero. It changes rendered joints only; resuming restores the live pose.
+    portraitPose:()=>{if(G.mode!=='paused')throw new Error('Pause before authoring a portrait');poseHero(hero,0,'idle',0,{phase:'idle'});return hero.userData.motionState;}}),
   opticalLOD:()=>hero?inspectPlayerOptics?.(hero):null,
   construction:()=>({...worldBuildStats}),
   loop:()=>({scheduled:!!frameRequest,frames:framesRun,renders:renderedFrames,mode:G.mode}),

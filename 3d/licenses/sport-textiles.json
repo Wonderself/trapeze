@@ -1,5 +1,5 @@
 {
-  "schema": 4,
+  "schema": 5,
   "kind": "historical-sport-patterns-current-solid-standard",
   "license": "CC0-1.0",
   "licenseScope": "Original archived procedural textile artwork; garment geometry retains its separately documented CC0 ancestry.",
@@ -68,8 +68,14 @@
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
   "reviewScope": {
-    "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
-    "note": "Current Source03 data recorded from real canonical masters. Prior Source02 native witness certifies only identical Mat06 code/layout, never current geometry/beauty; current actualSun/route acceptance remains separate Root evidence."
+    "kind": "SUN07_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "note": "Editable current sources/factories/four512 maps coupled by hash. Root artistic acceptance, actual game sequences, CI and public/offline proof are separate. No prior Whole06 native approval transfers to this geometry."
   },
-  "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope."
+  "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
+  "historicalWholeGame06": {
+    "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/sport-textiles.json",
+    "bytes": 2692,
+    "sha256": "93ce445a12f722cabeb581b26466bf4f15d1d03cb0ab334439782accd696b679",
+    "served": false
+  }
 }

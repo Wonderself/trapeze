@@ -1,3 +1,4 @@
+import {environmentRadianceGLSL,applyHalfFloatEnvironmentResponse} from './environment-radiance.js';
 import {installPosedNormalObserver} from './posed-garment-normals.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -57,6 +58,7 @@ function createSky(scene) {
     uPanoramaRotation: { value: 0 },
     uPanoramaHorizon: { value: -1 },
     uPanoramaRGBMRange: { value: 0 },
+    uSkyRadianceResponse:{value:new THREE.Vector4(...INITIAL.radianceResponse)},
   };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
@@ -72,9 +74,11 @@ function createSky(scene) {
       varying vec3 vDirection;
       uniform float uTime, uDistrict, uPanoramaMix, uPanoramaRotation, uPanoramaHorizon, uHalo, uPanoramaRGBMRange;
       uniform vec3 uSun, uHorizon, uZenith, uTop, uLower, uSunColor;
+      uniform vec4 uSkyRadianceResponse;
       uniform sampler2D uNoise, uPanorama;
       const float PI = 3.14159265359;
       ${coastalPanoramaGLSL}
+      ${environmentRadianceGLSL}
       float field(vec2 p) {
         float n = texture2D(uNoise,p).r * .54;
         n += texture2D(uNoise,p * 2.13 + .17).r * .27;
@@ -90,6 +94,7 @@ function createSky(scene) {
           vec3 mapped=coastalPanoramaCoordinates(d,uPanoramaRotation,uPanoramaHorizon);
           vec4 encoded=texture2D(uPanorama,mapped.xy);
           vec3 radiance=encoded.rgb*(uPanoramaRGBMRange>0.?encoded.a*uPanoramaRGBMRange:1.);
+          radiance=environmentRadianceResponse(radiance,uSkyRadianceResponse);
           radiance=mix(radiance,uLower,(1.0-smoothstep(-.35,-.04,d.y)));
           gl_FragColor=vec4(radiance,1.0);
           #include <tonemapping_fragment>
@@ -129,7 +134,7 @@ function createSky(scene) {
         if(uPanoramaMix>.001) {
           vec3 panorama=coastalPanoramaCoordinates(d,uPanoramaRotation,uPanoramaHorizon);
           vec4 encoded=texture2D(uPanorama,panorama.xy);
-          vec3 coast=encoded.rgb*(uPanoramaRGBMRange>0.?encoded.a*uPanoramaRGBMRange:1.);
+          vec3 coast=environmentRadianceResponse(encoded.rgb*(uPanoramaRGBMRange>0.?encoded.a*uPanoramaRGBMRange:1.),uSkyRadianceResponse);
           float horizonBand=uPanoramaHorizon<0.?1.:(1.0-smoothstep(.30,.76,abs(d.y)))*(1.0-smoothstep(-.40,-.02,d.z))*panorama.z;
           sky=mix(sky,coast,uPanoramaMix*horizonBand);
         }
@@ -177,15 +182,16 @@ async function loadEnvironmentResource(renderer,profile,{signal:requestedSignal}
     const [sourceSHA256,lightingSHA256]=await Promise.all([hash(skyBuffer),hash(buffer)]);
     aborted(signal);await yieldPreparation();aborted(signal);
     const parsed=new RGBELoader().setDataType(THREE.HalfFloatType).parse(buffer);
+    applyHalfFloatEnvironmentResponse(parsed.data,profile.radianceResponse,THREE.DataUtils.fromHalfFloat,THREE.DataUtils.toHalfFloat);
     ibl=new THREE.DataTexture(parsed.data,parsed.width,parsed.height,THREE.RGBAFormat,THREE.HalfFloatType);
     ibl.name=`${profile.id}-linear-IBL512`;ibl.colorSpace=THREE.LinearSRGBColorSpace;ibl.minFilter=ibl.magFilter=THREE.LinearFilter;ibl.generateMipmaps=false;ibl.flipY=true;ibl.mapping=THREE.EquirectangularReflectionMapping;ibl.needsUpdate=true;
-    ibl.userData={environmentId:profile.id,sourceUrl:new URL(profile.lighting,document.baseURI).href,sourceSHA256:lightingSHA256,linearRadiance:true,borrowedEnvironment:true};
+    ibl.userData={environmentId:profile.id,sourceUrl:new URL(profile.lighting,document.baseURI).href,sourceSHA256:lightingSHA256,linearRadiance:true,runtimeRadianceResponse:[...profile.radianceResponse],borrowedEnvironment:true};
     sky=await rgbmTexture(skyBuffer,signal);sky.name=`${profile.id}-RGBM2k-linear-atmosphere`;
-    sky.userData={environmentId:profile.id,sourceUrl:new URL(profile.sky,document.baseURI).href,sourceSHA256,linearRadiance:false,encoding:'rgbm',rgbmRange:profile.rgbmRange,borrowedEnvironment:true};
+    sky.userData={environmentId:profile.id,sourceUrl:new URL(profile.sky,document.baseURI).href,sourceSHA256,linearRadiance:false,encoding:'rgbm',rgbmRange:profile.rgbmRange,runtimeRadianceResponse:[...profile.radianceResponse],borrowedEnvironment:true};
     await yieldPreparation();aborted(signal);
     const pmrem=new THREE.PMREMGenerator(renderer),started=performance.now();
     try{environment=pmrem.fromEquirectangular(ibl);}finally{pmrem.dispose();}
-    environment.texture.userData={sourceUrl:ibl.userData.sourceUrl,sourceSHA256:lightingSHA256,generatedPMREM:true,sourceDimensions:[parsed.width,parsed.height]};
+    environment.texture.userData={sourceUrl:ibl.userData.sourceUrl,sourceSHA256:lightingSHA256,generatedPMREM:true,sourceDimensions:[parsed.width,parsed.height],runtimeRadianceResponse:[...profile.radianceResponse]};
     const pmremSubmissionMs=performance.now()-started;
     await yieldPreparation();aborted(signal);
     renderer.initTexture(sky);
@@ -304,7 +310,7 @@ export function createStage(container) {
   const post=createStagePostprocessing(renderer,scene,camera,{lowfx,touchScreen,width:innerWidth,height:innerHeight,qualityPreset:profile.preset});
   const {composer,grade,fxaa,msaaSamples,postprocessing}=post;
   const sunDirection=new THREE.Vector3().fromArray(INITIAL.sunDirection);
-  const coastalSky={environmentId:null,status:'unprepared',projection:'equirectangular',encoding:'rgbm',rgbmRange:0,sunDirection,waterHorizon:new THREE.Color(INITIAL.horizon),waterZenith:new THREE.Color(INITIAL.zenith),
+  const coastalSky={environmentId:null,status:'unprepared',projection:'equirectangular',encoding:'rgbm',rgbmRange:0,radianceResponse:new THREE.Vector4(...INITIAL.radianceResponse),sunDirection,waterHorizon:new THREE.Color(INITIAL.horizon),waterZenith:new THREE.Color(INITIAL.zenith),
     texture:null,texelSize:new THREE.Vector2(1/1024,1/512),panoramaMapping:{rotation:0,horizon:-1,strength:1}};
   const palette={sunDirection,sunColor:new THREE.Color(INITIAL.sunColor),horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith,water:new THREE.Color(INITIAL.water),deepWater:new THREE.Color(INITIAL.deepWater),shallowWater:new THREE.Color(INITIAL.shallowWater),fog:new THREE.Color(INITIAL.fog)};
   palette.deep=palette.deepWater;palette.shallow=palette.shallowWater;
@@ -335,6 +341,7 @@ export function createStage(container) {
       sky.uniforms.uTop.value.set(p.skyTop);sky.uniforms.uLower.value.set(p.lowerSky);sky.uniforms.uSunColor.value.set(p.sunColor);sky.uniforms.uHalo.value=p.sunHalo;
       coastalSky.texture=resource.sky;coastalSky.texelSize.set(1/resource.sky.image.width,1/resource.sky.image.height);
       coastalSky.rgbmRange=resource.rgbmRange;sky.uniforms.uPanoramaRGBMRange.value=resource.rgbmRange;
+      coastalSky.radianceResponse.fromArray(p.radianceResponse);sky.uniforms.uSkyRadianceResponse.value.copy(coastalSky.radianceResponse);
       sky.uniforms.uPanorama.value=resource.sky;sky.uniforms.uPanoramaMix.value=1;sky.uniforms.uPanoramaRotation.value=0;sky.uniforms.uPanoramaHorizon.value=-1;
       progress=0;wind=0;
     }
@@ -348,7 +355,7 @@ export function createStage(container) {
   function environmentState(){
     const state=resources.state(),record=state.records.find(item=>item.id===(state.requested||activeId)),resource=resources.get(activeId);
     return{id:activeId,requested:state.requested,status:record?.status||'unprepared',progress,wind,projection:coastalSky.projection,encoding:coastalSky.encoding,rgbmRange:coastalSky.rgbmRange,
-      sourceAsset:activeId?currentProfile.sourceAsset:null,skyUrl:activeId?currentProfile.sky:null,lightingUrl:activeId?currentProfile.lighting:null,
+      radianceResponse:activeId?[...currentProfile.radianceResponse]:null,sourceAsset:activeId?currentProfile.sourceAsset:null,skyUrl:activeId?currentProfile.sky:null,lightingUrl:activeId?currentProfile.lighting:null,
       residentEnvironments:state.resident,residentCount:state.resident.length,pmremSubmissionMs:resource?.pmremSubmissionMs??null,error:record?.error||null};
   }
 

@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "marc",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/marc/source.blend",
-    "sha256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726"
+    "file": "/workspace/trapeze/art/characters/sun-07/intermediate-source07/marc/source.blend",
+    "sha256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615"
   },
   "childBlend": {
     "file": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
-    "sha256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+    "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -45,14 +45,14 @@
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/marc/marc-top-fit-map.json",
-      "sha256": "675f9a4c45c4c7eb9f7639ee5e094587b906f5a5f7432c79c02c9f74ae6820e8",
-      "sourceBlendSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+      "file": "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/marc/marc-top-fit-map.json",
+      "sha256": "9f8dfec7fa8fa5fa4964d02c8ddc1f4703da395689a2c385a8383bfc93749808",
+      "sourceBlendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/marc/marc-bottom-fit-map.json",
-      "sha256": "104dd582f656005766b5c7862942687875c56b9cc1d5d861efb9644229fb929c",
-      "sourceBlendSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+      "file": "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/marc/marc-bottom-fit-map.json",
+      "sha256": "776ad3f19f9912403de8c79bac57a2bccd68e7dd6cafe576cac6ab005ad00c05",
+      "sourceBlendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

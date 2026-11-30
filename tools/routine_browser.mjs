@@ -32,13 +32,13 @@ export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three|environ
 // world, infer beauty from counters, or equate cached bytes with GPU residency.
 export function readActiveEnvironment(){
   const frame=__game.inspectFrame(),state=__game.environment?.(),root=frame.environment||frame.scene?.getObjectByName('activeEnvironmentWorld');
-  const textureInfo=texture=>{const image=texture?.image;return{isTexture:!!texture?.isTexture,name:texture?.name||'',url:texture?.userData.sourceUrl||image?.currentSrc||image?.src||null,sourceSHA256:texture?.userData.sourceSHA256||null,linearRadiance:texture?.userData.linearRadiance===true,encoding:texture?.userData.encoding||null,rgbmRange:texture?.userData.rgbmRange||0,colorSpace:texture?.colorSpace,format:texture?.format,type:texture?.type,premultiplyAlpha:texture?.premultiplyAlpha,flipY:texture?.flipY,imageBitmap:typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap,bitmapDecode:window.__trapezeBitmapDecodes?.get(image)||null,generatedPMREM:texture?.userData.generatedPMREM===true,sourceDimensions:texture?.userData.sourceDimensions||null,renderTargetTexture:texture?.isRenderTargetTexture===true,mapping:texture?.mapping,width:image?.naturalWidth||image?.width||0,height:image?.naturalHeight||image?.height||0,dataTexture:!!texture?.isDataTexture,dataLength:image?.data?.length||0};};
+  const textureInfo=texture=>{const image=texture?.image;return{isTexture:!!texture?.isTexture,name:texture?.name||'',url:texture?.userData.sourceUrl||image?.currentSrc||image?.src||null,sourceSHA256:texture?.userData.sourceSHA256||null,linearRadiance:texture?.userData.linearRadiance===true,radianceResponse:texture?.userData.runtimeRadianceResponse||null,encoding:texture?.userData.encoding||null,rgbmRange:texture?.userData.rgbmRange||0,colorSpace:texture?.colorSpace,format:texture?.format,type:texture?.type,premultiplyAlpha:texture?.premultiplyAlpha,flipY:texture?.flipY,imageBitmap:typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap,bitmapDecode:window.__trapezeBitmapDecodes?.get(image)||null,generatedPMREM:texture?.userData.generatedPMREM===true,sourceDimensions:texture?.userData.sourceDimensions||null,renderTargetTexture:texture?.isRenderTargetTexture===true,mapping:texture?.mapping,width:image?.naturalWidth||image?.width||0,height:image?.naturalHeight||image?.height||0,dataTexture:!!texture?.isDataTexture,dataLength:image?.data?.length||0};};
   const geometry=new Set(),materials=new Set(),textures=new Set();let meshes=0,triangles=0;
   root?.traverse(object=>{if(!object.isMesh)return;meshes++;const g=object.geometry;geometry.add(g);triangles+=(g.index?.count||g.attributes.position.count)/3*(object.isInstancedMesh?object.count:1);for(const material of(Array.isArray(object.material)?object.material:[object.material])){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);for(const value of Object.values(material.uniforms||{}))if(value?.value?.isTexture)textures.add(value.value);}});
   const dome=frame.scene?.getObjectByName('showEnvironmentAtmosphere'),sky=dome?.material.uniforms?.uPanorama?.value;
-  const waterSkyReferences=[];root?.traverse(object=>{const u=object.material?.uniforms;if(u?.uSkyMap)waterSkyReferences.push({sameAsDome:u.uSkyMap.value===sky,hasSkyMap:u.uHasSkyMap?.value,rgbmRange:u.uSkyRGBMRange?.value,texture:textureInfo(u.uSkyMap.value)});});
+  const waterSkyReferences=[];root?.traverse(object=>{const u=object.material?.uniforms;if(u?.uSkyMap)waterSkyReferences.push({sameAsDome:u.uSkyMap.value===sky,hasSkyMap:u.uHasSkyMap?.value,rgbmRange:u.uSkyRGBMRange?.value,radianceResponse:u.uSkyRadianceResponse?.value?.toArray()||null,texture:textureInfo(u.uSkyMap.value)});});
   return{state,programme:__game.showProgramme().snapshot,root:root?{uuid:root.uuid,name:root.name,attached:root.parent===frame.scene,children:root.children.length,childUUID:root.children[0]?.uuid,childName:root.children[0]?.name,environmentId:root.children[0]?.userData.environmentId}:null,
-    actual:{meshes,triangles,geometries:geometry.size,materials:materials.size,textures:[...textures].map(textureInfo)},sky:textureInfo(sky),bitmapDecodeSupported:typeof window.createImageBitmap==='function',skyDecodeRange:dome?.material.uniforms.uPanoramaRGBMRange?.value,waterSkyReferences,lighting:textureInfo(frame.scene?.environment),sceneId:frame.scene?.userData.environmentId,gameAssets:document.documentElement.dataset.gameAssets};
+    actual:{meshes,triangles,geometries:geometry.size,materials:materials.size,textures:[...textures].map(textureInfo)},sky:textureInfo(sky),bitmapDecodeSupported:typeof window.createImageBitmap==='function',skyDecodeRange:dome?.material.uniforms.uPanoramaRGBMRange?.value,skyRadianceResponse:dome?.material.uniforms.uSkyRadianceResponse?.value?.toArray()||null,waterSkyReferences,lighting:textureInfo(frame.scene?.environment),sceneId:frame.scene?.userData.environmentId,gameAssets:document.documentElement.dataset.gameAssets};
 }
 export function verifyActiveEnvironment(proof,{atmospheres,precache,baseURL}={}){
   const id=proof.programme.environment==='boardwalk'?'airshow':proof.programme.environment,world=proof.state?.world,stage=proof.state?.stage;
@@ -77,6 +77,12 @@ export function verifyActiveEnvironment(proof,{atmospheres,precache,baseURL}={})
     }
   }
   assert(proof.waterSkyReferences.length>0&&proof.waterSkyReferences.every(row=>row.sameAsDome&&row.hasSkyMap===1),'water and visible sky do not share the actual selected panorama');
+  if(stage.radianceResponse){
+    const r=stage.radianceResponse;assert.equal(r.length,4);assert(r.every(x=>Number.isFinite(x)&&x>=.5&&x<=1.6),'Invalid declared environment response');
+    for(const actual of[proof.skyRadianceResponse,proof.sky.radianceResponse,proof.lighting.radianceResponse,...proof.waterSkyReferences.map(row=>row.radianceResponse)])assert.deepEqual(actual,r,'Dome, water and pre-PMREM response must match the actual stage');
+  }else{
+    assert(!proof.skyRadianceResponse&&!proof.sky.radianceResponse&&!proof.lighting.radianceResponse&&proof.waterSkyReferences.every(row=>!row.radianceResponse),'Undeclared radiance response cannot use the historical no-response path');
+  }
   const expectedSurfaces=[...world.pack.assets.urls].map(absolute).sort(),actualSurfaces=[...new Set(proof.actual.textures.filter(t=>t.url&&/\/textures\/(?:coast|geology)\//.test(new URL(t.url,baseURL).pathname)).map(t=>absolute(t.url)))].sort();
   assert.deepEqual(actualSurfaces,expectedSurfaces,'active geometry uses missing, stale or foreign surface maps');
   for(const url of expectedSurfaces){const texture=proof.actual.textures.find(t=>t.url&&absolute(t.url)===url);assert(texture.width>1&&texture.height>1,'active surface is a fallback pixel');assert(precache.assets.some(route=>absolute(route)===url),'active surface omitted from offline inventory');}
@@ -110,13 +116,14 @@ export function verifyMenuPortraits(portraits){
   assert.equal(portraits.length,2,'both static character cards must exist');
   assert.deepEqual(portraits.map(p=>p.portrait).sort(),['claire','marc']);
   for(const p of portraits){
-    assert.equal(p.tag,'IMG','first-paint portraits must be HTML images');assert.equal(p.source,'original-character-illustration');
+    assert.equal(p.tag,'IMG','first-paint portraits must be HTML images');assert(['original-character-illustration','native-game-model-still'].includes(p.source),'unsupported static portrait source');
     assert.equal(p.character,p.portrait);assert.equal(p.portraitState,'ready');
     // w-descriptor srcset density-corrects naturalWidth to the slot size; it
     // is not the encoded bitmap width. The documented variant SHA/bytes are
     // checked separately, while positive intrinsic dimensions prove decoding.
     assert(p.complete&&p.width>0&&p.height>0&&Number(p.imageWidth)>=320,`static ${p.character} portrait is not decoded`);
-    assert(/^[a-f0-9]{64}$/.test(p.artHash||''),'illustration lacks its artwork provenance SHA');
+    if(p.source==='native-game-model-still'){assert(/^[a-f0-9]{64}$/.test(p.renderHash||''),'native still lacks its render recipe SHA');assert(/^[a-f0-9]{64}$/.test(p.portraitModelIdentityHash||''));assert.equal(p.portraitModelIdentityHash,p.modelIdentityHash,'menu still is stale for the current playable model');assert(!p.artHash,'native still cannot reuse an illustration art hash');}
+    else assert(/^[a-f0-9]{64}$/.test(p.artHash||''),'illustration lacks its artwork provenance SHA');
     assert(p.src&&p.srcset&&p.loading!=='lazy','visible portrait must be discoverable, responsive and eager');
     assert(!('textureCount'in p)&&!('rendered'in p),'static illustrations must not claim runtime GPU provenance');
   }return portraits;
@@ -354,9 +361,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert(ready.fonts==='loaded'&&ready.portraits==='ready'&&(legacy||ready.gameAssets==='ready'&&ready.coastalTextures==='ready'&&ready.coastalLighting==='ready'&&ready.coastalFacade==='ready'),`fonts, menu photos and complete scene must be ready: ${JSON.stringify({ready,errors})}`);
       if(!eager){
         assert(ready.boot,'new menu must expose explicit boot lifecycle');assert.equal(ready.heroPresent,false,'menu eagerly constructed a playable actor');
-        assert(photoManifest?.kind==='original-character-illustrations','static portraits have no shipped provenance');
+        assert(['original-character-illustrations','offline-game-renderer-portraits'].includes(photoManifest?.kind),'static portraits have no supported shipped provenance');
         for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
-          const identity=photoManifest.portraits[photo.character];assert.equal(photo.artHash,identity.artHash);
+          const identity=photoManifest.portraits[photo.character];if(photo.source==='native-game-model-still'){assert.equal(photo.renderHash,identity.renderHash);assert.equal(photo.portraitModelIdentityHash,identity.modelIdentityHash);}else assert.equal(photo.artHash,identity.artHash);
           const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait is not one of its documented illustrations');
           const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
           assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256,'displayed portrait bytes differ from their provenance');assert.equal(bytes.length,variant.bytes);
@@ -375,9 +382,9 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const proof=await page.evaluate(readColdMenuProof);
       const menuBytes=verifyColdMenuPrefetch(proof,{manifest:precache,requests:requestedResources,menuPrefetchPlan});
       const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(row=>isEngineResource(row.url)).map(row=>row.url);
-      assert(photoManifest?.kind==='original-character-illustrations','static portraits have no shipped provenance');
+      assert(['original-character-illustrations','offline-game-renderer-portraits'].includes(photoManifest?.kind),'static portraits have no supported shipped provenance');
       for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
-        const identity=photoManifest.portraits[photo.character];assert.equal(photo.artHash,identity.artHash);
+        const identity=photoManifest.portraits[photo.character];if(photo.source==='native-game-model-still'){assert.equal(photo.renderHash,identity.renderHash);assert.equal(photo.portraitModelIdentityHash,identity.modelIdentityHash);}else assert.equal(photo.artHash,identity.artHash);
         const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait has no documented illustration');
         const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
         assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);assert.equal(bytes.length,variant.bytes);

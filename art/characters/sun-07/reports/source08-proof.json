@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "PASS_SOURCE_GEOMETRY_ONLY_NOT_BEAUTY",
+  "actors": {
+    "marc": {
+      "sourceSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+      "inputSHA256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615",
+      "sameAllBodyGarmentHandsAndProxyData": true,
+      "orbitalCorridorAllFiveAbsoluteKeysExact": true,
+      "completeCervicalBandAllFiveKeysExact": true,
+      "eyeGlobeBrowNoseLandmarksAndOpticsExact": true,
+      "minimumTriangleNormalDotAllFiveKeysVsSource07": 0.8653081888728134,
+      "noFlipThreshold": 0.25,
+      "negativeFaces": 0
+    },
+    "claire": {
+      "sourceSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
+      "inputSHA256": "8acd5165b9a8a437c07347554cf15a9c708ace2b003cba272eafe9ff8cbb2d03",
+      "sameAllBodyGarmentHandsAndProxyData": true,
+      "orbitalCorridorAllFiveAbsoluteKeysExact": true,
+      "completeCervicalBandAllFiveKeysExact": true,
+      "eyeGlobeBrowNoseLandmarksAndOpticsExact": true,
+      "minimumTriangleNormalDotAllFiveKeysVsSource07": 0.8986976749761013,
+      "noFlipThreshold": 0.25,
+      "negativeFaces": 0
+    }
+  }
+}

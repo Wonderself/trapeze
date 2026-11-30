@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "kind": "sun07-shared-linear-environment-radiance",
+  "status": "CPU_CANDIDATE_NATIVE_ART_PENDING",
+  "baseCommit": "35fa2fb6303d80dbb9f879f930a4b215e84cc0b6",
+  "files": {
+    "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
+    "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
+    "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
+    "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
+    "game3d/src/environment-biomes.js": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac",
+    "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0"
+  },
+  "responses": {
+    "marina": [
+      0.82,
+      1.1,
+      1.25,
+      1.26
+    ],
+    "airshow": [
+      0.85,
+      1.11,
+      1.22,
+      1.23
+    ],
+    "regatta": [
+      0.8,
+      1.08,
+      1.27,
+      1.25
+    ]
+  },
+  "runtimeContract": {
+    "stage": "__game.environment().stage.radianceResponse array4",
+    "skyUniform": "showEnvironmentAtmosphere.material.uniforms.uSkyRadianceResponse.value.toArray()",
+    "waterUniform": "material.uniforms.uSkyRadianceResponse.value.toArray()",
+    "skyTextureMetadata": "runtimeRadianceResponse",
+    "PMREMTextureMetadata": "runtimeRadianceResponse",
+    "nativeReader": "skyRadianceResponse +sky.radianceResponse +lighting.radianceResponse +waterSkyReferences[].radianceResponse",
+    "requiredEquality": "All arrays equal actual selected profile exactly; Sun07 consumer must require presence, no historical fallback",
+    "exposure": 1
+  },
+  "sourceContract": "Existing pinned RGBM2k alpha/original bytes and HDR512 files unchanged. One authored cool-only response JS/GLSL at decode and in-place pre-existing HDR512 half-float buffer before the one existing PMREM. Not a new source HDR nor exact nonlinear-filter-commuting reconstruction.",
+  "budgets": {
+    "newTextures": 0,
+    "newPasses": 0,
+    "newRenderTargets": 0,
+    "newMeshes": 0,
+    "newVertices": 0,
+    "newPerPixelSamplers": 0,
+    "newTrigonometricCalls": 0,
+    "temporaryHDRColorScratchFloats": 3,
+    "oneTimeHalfFloatPixelsPerSelectedWorld": 131072,
+    "oneTimeRGBComponentConversions": 786432,
+    "performance": "Not measured on phones; adds bounded ALU on sky and3 water samples plus one CPU pre-PMREM loop."
+  }
+}

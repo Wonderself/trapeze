@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "status": "SUN08_LOCAL_NATIVE_REVIEW_PENDING",
+  "character": "claire",
+  "input": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+  "inputSHA256": "8acd5165b9a8a437c07347554cf15a9c708ace2b003cba272eafe9ff8cbb2d03",
+  "operator": "/workspace/trapeze-evidence/sun-07/characters/authoring08/author_sections_lips_08.py",
+  "operatorSHA256": "ca23fe4c1a18a64cb968bfcfca7915833289b5a0306d828aeeea0f4bc7e5f041",
+  "master": "/workspace/trapeze-evidence/sun-07/characters/source08/claire/source.blend",
+  "masterSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
+  "globalNoFlipFactor": 1.0,
+  "minimumDotAllFiveKeysVs07": 0.8986977106017824,
+  "noFlipThreshold": 0.25,
+  "movedMasterVertices": 800,
+  "maximumRawMove": 0.007624038445848736,
+  "maximumNeckCorrectionRaw": 0.007624034635774575,
+  "lowerLipRetractionRaw": 0.0038,
+  "lowerLipThicknessFactor": 0.8200000000000001,
+  "sectionProfile": {
+    "y": [
+      -0.235,
+      -0.215,
+      -0.19,
+      -0.165,
+      -0.14,
+      -0.12
+    ],
+    "radiusX": [
+      0.1,
+      0.098,
+      0.095,
+      0.098,
+      0.105,
+      0.115
+    ],
+    "radiusZ": [
+      0.082,
+      0.09,
+      0.1,
+      0.12,
+      0.145,
+      0.168
+    ],
+    "centerZ": -0.055,
+    "smoothBoundRaw": 0.008
+  },
+  "changedBounds": [
+    [
+      -0.1281779706478119,
+      0.12810322642326355
+    ],
+    [
+      -0.2203568071126938,
+      -0.03514213114976883
+    ],
+    [
+      -0.12398061156272888,
+      0.19183523952960968
+    ]
+  ],
+  "orbitalCorridorNoseLidsExact": true,
+  "completeCervicalBandExact": true,
+  "allOtherMeshesIncludingHair07HandsBodyExact": true,
+  "before": {
+    "bright.bottom": {
+      "position": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "index": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "index": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "index": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "a26f3b51b9f91e01c4deddc1e7fb91c28645a88d23f1bc0cde04967671e81734",
+        "Air inertia": "53b75bc5744a1641743b9ca4874a095d648998600e9a002efe1f5245e11e9efb"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "index": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "ca7e0cb3c478f8b42f776ee77bd8f0e2b70c3c46f2d5a86130916b8c2fbb421a",
+        "Blink": "ec63a8ea6b15e298d0f9e9f3aba88fb45a096d6af3d98f101b31b302ed73a809",
+        "Expression": "8cec16bf95814f88ace2cdcef4051e16a73af12d1dbce04c5a0731e35b384375",
+        "Effort": "ca324eb1b5fe253ab592bd38be636a60b116d24bc26da957e2dde60c7870dcc5",
+        "Relief": "d5bfe2b8821a0db090e4e44a44eb3aae916aae2bf160190de3a8257b9e48891b"
+      }
+    },
+    "bright.top": {
+      "position": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "index": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  },
+  "after": {
+    "bright.bottom": {
+      "position": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "index": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "index": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "index": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "a26f3b51b9f91e01c4deddc1e7fb91c28645a88d23f1bc0cde04967671e81734",
+        "Air inertia": "53b75bc5744a1641743b9ca4874a095d648998600e9a002efe1f5245e11e9efb"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "index": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "22d6fb49ed57a50e2fc6f603f50b08d6d54b173a0675c07f39e68387bd26615b",
+        "Blink": "44c9c1533a2a44e95f93ca7c2b0808461f441887e993e3115850c9d61f19e723",
+        "Expression": "471e1573fa4c379c322ad82e5ac4ea8225c3ccd1939ffb0872e582f55595c15e",
+        "Effort": "75875e7df5ab2475ccb3a5635d831759108ff5d1cd302884e120be46039aaf4b",
+        "Relief": "bc6a5f42d7b9af21f26efe2a65a75c8bd45b699a5ab498ea47989b8c0d440974"
+      }
+    },
+    "bright.top": {
+      "position": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "index": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  }
+}

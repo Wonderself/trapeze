@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "status": "PROMOTED_SEVEN_ROOT_ACCEPTED_ENVIRONMENT_FILES",
+  "publicDirectory": "/workspace/trapeze/game3d/public/assets/welcome",
+  "publicFiles": [
+    "coast-landscape.webp",
+    "coast-portrait.webp",
+    "airshow-landscape.webp",
+    "airshow-portrait.webp",
+    "regatta-landscape.webp",
+    "regatta-portrait.webp",
+    "provenance.json"
+  ],
+  "before": {
+    "coast-landscape.webp": {
+      "sha256": "ba5148b24ace10864ead8fbe50bca0113af6151f84d3aa1dfce4cc0be1634d16",
+      "bytes": 62858
+    },
+    "coast-portrait.webp": {
+      "sha256": "e862199c3ef62986eedac8702cc698cd4be8c5f3b181bf91844d404db0597014",
+      "bytes": 46522
+    },
+    "airshow-landscape.webp": {
+      "sha256": "3ddfa73bd5155b53298f8ae47c740980ed2241dd221cfb8353151b8e9391085f",
+      "bytes": 55428
+    },
+    "airshow-portrait.webp": {
+      "sha256": "c0d9e98e7a6c0270b6eead496f3681a1190ea79597a47a12eb62226f200692b6",
+      "bytes": 54870
+    },
+    "regatta-landscape.webp": {
+      "sha256": "56020f3b9812f8fa4d95022fe9619407aa3aa0d981ea7ba226debab79eeef103",
+      "bytes": 35706
+    },
+    "regatta-portrait.webp": {
+      "sha256": "7a7bfbe7a0ab2a2a24f56a3d95868a3ba54f83538ce254edae60aec14c5ef8bf",
+      "bytes": 35066
+    },
+    "provenance.json": {
+      "sha256": "66edfe328ff75e09b885b06a26a332f6cd4f63ff438b8b7cd294f708c08826d6",
+      "bytes": 8248
+    }
+  },
+  "after": {
+    "coast-landscape.webp": {
+      "sha256": "f39ca4d4ec6cee82249f1df2d3e3eb59a0fecaa1aaabd7c309b86d83c5705846",
+      "bytes": 58430
+    },
+    "coast-portrait.webp": {
+      "sha256": "85374e460dcf808770c860a21ef8cdb9a222370222c8178aadc8a9c5f3fbf08a",
+      "bytes": 47280
+    },
+    "airshow-landscape.webp": {
+      "sha256": "120488ff7b3e4dc8a7425d4c6e6dc5e3547142705a999ad1192a066551f3fea2",
+      "bytes": 58908
+    },
+    "airshow-portrait.webp": {
+      "sha256": "b44a0918bd654f5fc109072955d1d5171ffd99a975addcfedadcf579c38f8b60",
+      "bytes": 51402
+    },
+    "regatta-landscape.webp": {
+      "sha256": "933c0a216568273495c8191b269fbf2a14c680c5f9001115046e6918fa616eeb",
+      "bytes": 32170
+    },
+    "regatta-portrait.webp": {
+      "sha256": "171f37284bd6ae72956d9487421633c4d4e49157c00f4dd27e3c1d244090ac5f",
+      "bytes": 28832
+    },
+    "provenance.json": {
+      "sha256": "c6243893c16b34186dc9f32ff05f79f07652c6bc6be1a67ae7d54f5de5b63fab",
+      "bytes": 12531
+    }
+  },
+  "imagesByteExactToNative": true,
+  "capturedProvenanceChangedOnly": [
+    "nativeAcceptance"
+  ],
+  "sourceCaptureArtifactSHA256": "9a34271eaa8c5a403b7ff808d879ed532dd4a776bdc40ea2b5c4445675f656bf",
+  "capturedActorScope": {
+    "note": "Provisional Source07 loaded and all actors hidden. Source08 local face correction is separate; these environment stills certify no character beauty.",
+    "actorsHidden": true,
+    "finalCharacterAcceptance": "NOT_CERTIFIED_BY_ENVIRONMENT_STILLS",
+    "builtModelIdentityHashes": {
+      "marc": "6c61dc9e299f23c346a0672b2e9e081eb08323aff2ab96982af8296d5b4b1e6d",
+      "claire": "472c5d01e10c663589b8a99025842ab85ae405c3bd3a503c700f0ac904d9a46f"
+    },
+    "builtFullSourceSHA256": "fe48b2204c91702b57fecb4ee4de3aaa95db1246142bc95c763e9a81fea404e6",
+    "actorRuntime": {
+      "character": "marc",
+      "identityHash": "6c61dc9e299f23c346a0672b2e9e081eb08323aff2ab96982af8296d5b4b1e6d",
+      "sourceBlendSHA256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615"
+    }
+  },
+  "currentSixEnvironmentSourceHashes": {
+    "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
+    "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
+    "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
+    "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
+    "game3d/src/environment-biomes.js": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac",
+    "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0"
+  },
+  "rootContactSHA256": "3f2c7718d9405595e3108666477c112857bfe72a7eb712161975ec2f9d1cf015",
+  "archive": "/workspace/trapeze-evidence/sun-07/welcome/archive-whole06/assets/welcome",
+  "imageBytes": 277022,
+  "provenanceBytes": 12531,
+  "totalBytes": 289553,
+  "budget": 300000,
+  "quality": 75,
+  "noGPUByPromoter": true,
+  "characterAcceptance": "NOT_CERTIFIED",
+  "Source08AcceptanceTransfer": false,
+  "CIOrDeployAcceptanceTransfer": false,
+  "frozenNativeEvidenceChanged": false
+}

@@ -9,6 +9,9 @@ let lastLaunch=describeLaunch(),foleyPromise=null;
 const foleyBuffers=new Map(),foleyVoices=new Set(),foleyFailed=[];
 const foleyStats={played:0,maxVoices:0,rope:0,releases:0,catches:0};
 const FOLEY={ropeA:'rope-tension-a.wav',ropeB:'rope-tension-b.wav',cloth:'cloth-release.wav',grip:'grip-leather.wav',body:'body-catch.wav',bar:'bar-tick.wav'};
+// Repeated attached-bar sounds sit 10.46 dB below their former mix. Keep the
+// distinct release, airborne pressure and receiving grip at their own levels.
+const SWING_GAIN=.30;
 const CROWD={ambience:'promenade.mp3',applause:'applause.mp3',boo:'boo.mp3'};
 const crowdBuffers=new Map(),crowdVoices=new Set(),crowdFailed=[],crowdFallbacks=new Map(),crowdEvents=new Set();
 const crowdStats={played:0,applause:0,boos:0,shows:0,fallbackPlayed:0,ambienceStarts:0,maxVoices:0,suppressed:0};
@@ -198,17 +201,18 @@ export function flightAudio(context = {}) {
   const audible = flying || attached;
   const pressure = Math.min(1, Math.max(0, (airSpeed - 1.5) / 11));
   airTarget = audible ? Math.min(.25, movement.wind*.20*(Number.isFinite(intensity)?Math.max(.45,Math.min(1.4,intensity)):1)*(1-movement.apex*.17)) : 0;
+  if(attached)airTarget*=SWING_GAIN;
   ropeLoad=attached?movement.load:0;
   if (!ctx) return;
   approach(airGain?.gain, muted ? 0 : airTarget, phase === 'catch' || !audible ? .022 : .10);
   approach(airFilter?.frequency, 600 + pressure * 3800 + (phase === 'reach' ? 350 : 0)-movement.apex*650, .08);
-  approach(ropeGain?.gain,muted||!attached?0:(movement.flex*.008+movement.effort*.003)*movement.load,.035);
+  approach(ropeGain?.gain,muted||!attached?0:(movement.flex*.008+movement.effort*.003)*movement.load*SWING_GAIN,.035);
   approach(ropeFilter?.frequency,260+movement.load*560+movement.flex*150,.08);
   if(!attached||movement.load<.24)ropePrimed=true;
   if(attached&&ropePrimed&&(movement.load>.38||movement.effort>.55)&&ctx.currentTime-lastRopeAt>.85&&!muted){
     ropePrimed=false;lastRopeAt=ctx.currentTime;foleyStats.rope++;
-    const loaded=playFoley(ropeVariant++%2?'ropeB':'ropeA',ctx.currentTime,.075+movement.load*.09,.82+movement.load*.15,1400);
-    if(!loaded){noise(ctx.currentTime,.16,.025,160,850);osc('triangle',125+movement.load*60,ctx.currentTime,.12,.010,sfxG,90);}
+    const loaded=playFoley(ropeVariant++%2?'ropeB':'ropeA',ctx.currentTime,(.075+movement.load*.09)*SWING_GAIN,.82+movement.load*.15,1400);
+    if(!loaded){noise(ctx.currentTime,.16,.025*SWING_GAIN,160,850);osc('triangle',125+movement.load*60,ctx.currentTime,.12,.010*SWING_GAIN,sfxG,90);}
   }
 }
 

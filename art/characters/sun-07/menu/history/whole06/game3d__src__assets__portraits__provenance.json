@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "kind": "original-character-illustrations",
+  "license": {
+    "kind": "original-generated-artwork",
+    "provider": "OpenAI",
+    "termsURL": "https://openai.com/policies/terms-of-use/",
+    "note": "Original images generated for this project. No third-party photograph or copied character artwork is used. This record does not assert a CC0 license."
+  },
+  "history": [
+    {
+      "file": "art/characters/menu-illustrations/history/previous-provenance.json",
+      "sha256": "4bbbff53282996c57f8c62994d96a8e07e971947e8125788ce409e0660713869",
+      "kind": "offline-rendered-game-model-stills"
+    }
+  ],
+  "note": "Original drawings reference the blond child casting. Artistic facial proportions and pixels are not claims of runtime 3D geometry identity. Runtime model identities are recorded separately.",
+  "portraits": {
+    "marc": {
+      "character": "marc",
+      "source": "original-character-illustration",
+      "generation": {
+        "provider": "OpenAI imagegen",
+        "createdAt": "2026-11-30T17:11:00Z",
+        "createdAtMeaning": "Generation completion minute, recorded from generated image file metadata",
+        "prompt": "Original polished 2D hand-drawn character portrait for a cheerful mobile trapeze adventure game. Premium animated-film concept-art quality rendered as a clean illustration, NOT a 3D render, NOT a photo, NOT realistic skin. Beautiful flowing shapes, soft round childlike cheeks, gently rounded chin, small soft button nose, expressive warm oval eyes, relaxed brows, kind closed-mouth smile. Age about 10 years, clearly a child. Tasteful vibrant cel shading in 3 broad tones, clean subtle colored outlines, no skin pores, no adult facial creases, no harsh jaw, no makeup. Bright vivid colors, sunny, lively and friendly. Vertical portrait composition 4:5. Only one character, centered, head and upper torso, crown entirely visible with generous top/side margins, child shoulders and modest athletic shirt. Flat clean blue-teal background. No text, no logo, no frame, no icons, no props. A blond BOY with soft wheat-blond swept hair in nicely shaped locks, blue eyes, wearing a brilliant turquoise athletic crew-neck top. Confident and approachable, playful but calm. The hair has natural volume and a gentle forelock, no flat buzzcut or helmet."
+      },
+      "sourceImage": {
+        "file": "art/characters/menu-illustrations/sources/marc.png",
+        "sha256": "3db407a125207cbc73393a0549ddf4b9be946bc1841adb6d306c823f9a8df4e2",
+        "bytes": 1585584,
+        "width": 1122,
+        "height": 1402
+      },
+      "casting": {
+        "character": "marc",
+        "ageIntent": "about 10",
+        "hair": "blond",
+        "outfit": "bright turquoise athletic crew-neck top"
+      },
+      "cropPolicy": "center-4:5",
+      "artHash": "986ad72b47978089e5c8957b4a6fa72f2a73cfec26d6879c2c6b246346e2f117",
+      "variants": [
+        {
+          "file": "marc-320.webp",
+          "width": 320,
+          "height": 400,
+          "bytes": 14244,
+          "sha256": "85a7f45c4b3cd7f1cd191275fdee2e999c35125cb545730e235202bc3062158b"
+        },
+        {
+          "file": "marc-640.webp",
+          "width": 640,
+          "height": 800,
+          "bytes": 35296,
+          "sha256": "d99008bde4ee9f0ff662f6d8f4efa7726502bc47611aad58324f2ec7a9682c54"
+        }
+      ]
+    },
+    "claire": {
+      "character": "claire",
+      "source": "original-character-illustration",
+      "generation": {
+        "provider": "OpenAI imagegen",
+        "createdAt": "2026-11-30T17:11:00Z",
+        "createdAtMeaning": "Generation completion minute, recorded from generated image file metadata",
+        "prompt": "Original polished 2D hand-drawn character portrait for a cheerful mobile trapeze adventure game. Premium animated-film concept-art quality rendered as a clean illustration, NOT a 3D render, NOT a photo, NOT realistic skin. Beautiful flowing shapes, soft round childlike cheeks, gently rounded chin, small soft button nose, expressive warm oval eyes, relaxed brows, kind closed-mouth smile. Age about 10 years, clearly a child. Tasteful vibrant cel shading in 3 broad tones, clean subtle colored outlines, no skin pores, no adult facial creases, no harsh jaw, no makeup. Bright vivid colors, sunny, lively and friendly. Vertical portrait composition 4:5. Only one character, centered, head and upper torso, crown entirely visible with generous top/side margins, child shoulders and modest athletic shirt. Flat clean blue-teal background. No text, no logo, no frame, no icons, no props. A blond GIRL with soft light honey-blond hair falling to her shoulders in flowing rounded locks, a small loose side braid, teal-blue eyes, wearing a vivid periwinkle violet athletic crew-neck top. Friendly and adventurous. Hair is a little longer than a bob with gentle outward curls near her shoulders, no helmet-shaped hair."
+      },
+      "sourceImage": {
+        "file": "art/characters/menu-illustrations/sources/claire.png",
+        "sha256": "e44ecf1431009ed708bedde238c1c6fdb57bf5e271590d06ab02c4d40cb90a36",
+        "bytes": 1807227,
+        "width": 1122,
+        "height": 1402
+      },
+      "casting": {
+        "character": "claire",
+        "ageIntent": "about 10",
+        "hair": "blond",
+        "outfit": "vivid periwinkle athletic crew-neck top; shoulder-length hair and loose side braid"
+      },
+      "cropPolicy": "center-4:5",
+      "artHash": "4f351e2e8c8f3945c1237b8223bf92ea8522b204060be9660ec13a96e10be502",
+      "variants": [
+        {
+          "file": "claire-320.webp",
+          "width": 320,
+          "height": 400,
+          "bytes": 18758,
+          "sha256": "5c6668e02fa3f51b659d65965573752db27ed4924699a5c5e4213ae598cf6e1c"
+        },
+        {
+          "file": "claire-640.webp",
+          "width": 640,
+          "height": 800,
+          "bytes": 46740,
+          "sha256": "9dd74235a7c126d17b829f98af1fea04ab5be4580b3449dedc79af9ea58259f4"
+        }
+      ]
+    }
+  }
+}

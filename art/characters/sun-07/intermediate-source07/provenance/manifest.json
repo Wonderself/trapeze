@@ -1,0 +1,36 @@
+{
+  "status": "INTERMEDIATE_SOURCE07_CPU_PENDING_RECORDS_PRESERVED_EXACT",
+  "scope": "Source07 masters before Source08, no native or beauty approval transferred",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 30794,
+      "sha256": "ed3fde42f4300190d04d7a49d8b1cbfae9b0a59e8d8fc53ac6a174cb06509ba6"
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/game3d/public/licenses/child-cast.json",
+      "bytes": 30811,
+      "sha256": "623aadc4bf812e5ebff1cbfdd6f1e195cba079e42aebc0ae4c9b696608ff38b7"
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/game3d/public/licenses/sport-textiles.json",
+      "bytes": 2944,
+      "sha256": "5ec4caaa2d155ff4bf7076a71d358d784a3120f93524afeeb1954fc7c48dc1d7"
+    },
+    "art/characters/sun-07/current-render-manifest.json": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/art/characters/sun-07/current-render-manifest.json",
+      "bytes": 24253,
+      "sha256": "f6abe5e10000273d19fc9a2371de4ff86cba76af94665963297fe54bfbb6bab1"
+    },
+    "art/characters/sun-07/expected-masters.json": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/art/characters/sun-07/expected-masters.json",
+      "bytes": 161,
+      "sha256": "33465118b91baa68ed34446e76cfa277fe17471d2af506559dedbb91d8b1078c"
+    },
+    "docs/SUN-07-CHARACTERS-2026-11-30.md": {
+      "file": "art/characters/sun-07/intermediate-source07/provenance/docs/SUN-07-CHARACTERS-2026-11-30.md",
+      "bytes": 2963,
+      "sha256": "9d4272bab0667dca53bfd5b9cf56c195a2013c20a45ab2810e3264cc350bec2c"
+    }
+  }
+}

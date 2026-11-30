@@ -56,3 +56,9 @@ test('playable character must identify the current source model independently of
   ['non-boolean observed flag',p=>{p.materials[0].isMeshPhysicalMaterial=0;}],
  ]){const wrong=structuredClone(runtime);edit(wrong);assert.throws(()=>verifyRuntimeCharacter(wrong,'marc'),label);}
 });
+
+test('radiance response is either historical identity absence or exact shared stage/dome/water/PMREM values',()=>{
+ const make=()=>{const x=witness();const r=[.82,1.10,1.25,1.26];x.proof.state.stage.radianceResponse=r;x.proof.skyRadianceResponse=[...r];x.proof.sky.radianceResponse=[...r];x.proof.lighting.radianceResponse=[...r];x.proof.waterSkyReferences[0].radianceResponse=[...r];return x;};
+ const good=make();verifyActiveEnvironment(good.proof,good.options);
+ for(const change of[p=>p.skyRadianceResponse[0]+=.01,p=>p.lighting.radianceResponse=null,p=>p.waterSkyReferences[0].radianceResponse[3]+=.01,p=>delete p.state.stage.radianceResponse,p=>p.state.stage.radianceResponse=[1,1,1,Infinity]]){const x=make();change(x.proof);assert.throws(()=>verifyActiveEnvironment(x.proof,x.options));}
+});

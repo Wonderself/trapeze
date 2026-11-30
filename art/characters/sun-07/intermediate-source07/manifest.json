@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4902567,
+      "sha256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615",
+      "status": "sun07-provisional-native-art-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "9ae25e9dd7152cfa06dac629909538b8993190f1604c6091e6997622b9a65c46"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "ab9584c10a9420e4054f1e74c8cdcf177e47e5f7bedc4bf1f18f85c0e3bb930e"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5494344,
+      "sha256": "8acd5165b9a8a437c07347554cf15a9c708ace2b003cba272eafe9ff8cbb2d03",
+      "status": "sun07-provisional-native-art-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "1cb223cd10d8939e0624f168c28b2cdd6687c8e618b37a09be8a67ac3ff6a503"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "71365c2a5875623e296e39c6910b6cd3be3e124abbdb259af7e9bc8a92998869"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "SUN07_PROVISIONAL_NATIVE_ART_REVIEW_PENDING",
+    "scope": [
+      "child casting Source03 orbital corridor and physical rig preserved",
+      "Sun07 mouth/lowerface/throat/hair candidate; real native art review pending"
+    ],
+    "notes": "No final beauty, publication, all-route or hardware-FPS acceptance is claimed."
+  },
+  "currentAuthoringRecipe": "art/characters/sun-07/source-recipe.json"
+}

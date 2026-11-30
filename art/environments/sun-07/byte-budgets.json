@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "kind": "sun07-welcome-generous-row-caps-strict-aggregate-v02",
+  "parentProvenanceSHA256": "66edfe328ff75e09b885b06a26a332f6cd4f63ff438b8b7cd294f708c08826d6",
+  "maximumTotalBytes": 300000,
+  "maximumImagesBytes": 300000,
+  "maximumProvenanceBytes": 15000,
+  "encodingQuality": 75,
+  "rows": {
+    "coast-landscape.webp": {
+      "bytes": 65000,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    "coast-portrait.webp": {
+      "bytes": 50000,
+      "dimensions": [
+        768,
+        1365
+      ]
+    },
+    "airshow-landscape.webp": {
+      "bytes": 60000,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    "airshow-portrait.webp": {
+      "bytes": 60000,
+      "dimensions": [
+        768,
+        1365
+      ]
+    },
+    "regatta-landscape.webp": {
+      "bytes": 37000,
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    "regatta-portrait.webp": {
+      "bytes": 37000,
+      "dimensions": [
+        768,
+        1365
+      ]
+    }
+  },
+  "version": 2,
+  "policy": "Row caps are ceilings only, not total allocation. Capture all six at q75 unchanged dimensions; images+provenance must still be <=300000B at the end. No lower-quality fallback."
+}

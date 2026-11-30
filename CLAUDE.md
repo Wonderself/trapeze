@@ -2,6 +2,20 @@
 
 ## Direction actuelle
 
+La passe active **Sun07** part de `35fa2fb` : bruit répété de balancement
+nettement plus bas ; vrai ciel, eau et lumière plus ensoleillés ; accueil moderne
+et coloré ; visages/coiffures plus agréables. Les nouvelles cartes d’accueil
+doivent montrer **les mêmes modèles jouables** : quatre images statiques320/640
+produites hors ligne avec le héros et le renderer réels du jeu, puis chargées
+par les `<img>` existantes, sans moteur ni WebGL au menu. Cette demande récente
+remplace la conservation des portraits dessinés ; archiver leur provenance et
+leurs sources exactes sans les réétiqueter en captures3D. Le manifeste des cartes
+distingue identité du modèle, recette/rendu et build de capture ; il ne prétend
+pas qu’un build intégrant les nouvelles images puisse avoir le même hash que
+celui qui les a produites. Garder les prises, les six figures, le timing et le
+score de WholeGame06. Les changements de lumière doivent être couplés entre
+dôme, eau et HDR avant PMREM, sans passe ou ressource lourde supplémentaire.
+
 La passe active **WholeGame06** améliore ensemble design, personnages,
 mouvements et gameplay à partir de la release `26dcd10`. Garder le soleil,
 les couleurs, les deux enfants blonds, les portraits dessinés et le menu léger.

@@ -1,0 +1,59 @@
+{
+  "baseCommit": "35fa2fb6303d80dbb9f879f930a4b215e84cc0b6",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 33112,
+      "sha256": "795600ea6d80368ba57f8fe09a2d86e4578fc4afa817db2eae7a4019c1a21701",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/child-cast.json",
+      "bytes": 32992,
+      "sha256": "d694b553f0b43c070af07f261cf0f8f3a94864788bc6b60f2985f635a23b8de1",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/sport-textiles.json",
+      "bytes": 2692,
+      "sha256": "93ce445a12f722cabeb581b26466bf4f15d1d03cb0ab334439782accd696b679",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/character-models.json",
+      "bytes": 8709,
+      "sha256": "1cf2bbc0c63ce1e8060e4192effaf7af70a49ebade257f9fa96befe75b43df5e",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/character-portraits.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/src/assets/portraits/provenance.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/src/assets/portraits/runtime.json",
+      "bytes": 840,
+      "sha256": "f668b611f877b056a0965fd18bea0779b03334784a5bdcc7dfe7a456635a38cc",
+      "served": false
+    },
+    "docs/WHOLE-GAME-06-CHARACTERS-2026-11-30.md": {
+      "file": "art/characters/sun-07/history/whole-game-06/docs/WHOLE-GAME-06-CHARACTERS-2026-11-30.md",
+      "bytes": 6827,
+      "sha256": "fc9721fb52b3b1851b9b68be06d34b4ec90373bd06875ba93c48cfca37753c05",
+      "served": false
+    },
+    "art/characters/whole-game-06/current-render-manifest.json": {
+      "file": "art/characters/sun-07/history/whole-game-06/art/characters/whole-game-06/current-render-manifest.json",
+      "bytes": 25170,
+      "sha256": "d71c01e91f529c8faaf88b1ea01baa2133e4b31d65b9c77b734d76eb17e87fdc",
+      "served": false
+    }
+  }
+}

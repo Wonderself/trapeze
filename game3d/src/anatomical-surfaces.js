@@ -51,7 +51,7 @@ export function makeFaceMaterial(character,color=characterSkinTone(character),ov
  const record=surfaceRecord(character,'face-color'),reference=new THREE.Color(characterSkinTone(record.key)),tint=new THREE.Color(color);
  tint.setRGB(tint.r/reference.r,tint.g/reference.g,tint.b/reference.b);
  tint.multiply(new THREE.Color().setRGB(1,.935,.875));
- const material=makeStandardMaterial({color:tint,map:record.map,vertexColors:true,roughness:.70,envMapIntensity:.85},overrides);
+ const material=makeStandardMaterial({color:tint,map:record.map,vertexColors:true,roughness:.70,envMapIntensity:1.05},overrides);
  if(material.vertexColors)configureFaceSurfaceMaterial(material);
  material.name=`Naturally lit skin ${record.key}`;material.userData={...material.userData,surfaceKind:'face',character:record.key,packing:'albedo-only',textureMode:CHARACTER_RENDER_MODE};
  record.users.add(material);return material;
@@ -109,9 +109,9 @@ export function makeNativeHairMaterial(character,overrides={}){
  const record=surfaceRecord(character,'hair');
  // Multiplicative honey pigment preserves the native fibre/root contrasts.
  // A rougher surface and restrained IBL avoid the pale chalk-like highlight.
- const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.91,.81,.71]:[.87,.76,.66]));
+ const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.97,.90,.83]:[.94,.86,.79]));
  const material=makeStandardMaterial({color:pigment,map:record.map,alphaTest:.33,side:THREE.DoubleSide,
-  transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.64,envMapIntensity:.34},overrides);
+  transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.64,envMapIntensity:.50},overrides);
  material.name=`Native naturally lit hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
  record.users.add(material);return material;
 }

@@ -52,6 +52,46 @@
         "hardwareFPS": "NOT_MEASURED"
       },
       "welcomeStatus": "Six Root-reviewed genuine native stills promoted from Source03 build with humans hidden. Five preserved PNGs plus one native recovery; sixWebP290450B, provenance8248B, qualities75..79. No character appearance acceptance inherited; Sunny05 inputs archived byte-exact."
+    },
+    "sun07": {
+      "baseCommit": "35fa2fb6303d80dbb9f879f930a4b215e84cc0b6",
+      "sourceSHA256": {
+        "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
+        "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
+        "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
+        "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
+        "game3d/src/environment-biomes.js": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac",
+        "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0"
+      },
+      "radianceResponse": {
+        "marina": [
+          0.82,
+          1.1,
+          1.25,
+          1.26
+        ],
+        "airshow": [
+          0.85,
+          1.11,
+          1.22,
+          1.23
+        ],
+        "regatta": [
+          0.8,
+          1.08,
+          1.27,
+          1.25
+        ]
+      },
+      "method": "Shared authored cool-only linear-radiance response in dome/water after exact RGBM decode and original HDR512 half-float input in place before the existing PMREM. Hot solar peaks and warm/neutral radiance protected. No new HDR/texture/RT or postgrade edit.",
+      "couplingLimit": "Same function/parameters on source sky and downsampled IBL. Nonlinear response does not commute exactly with filtering; not a new HDR source.",
+      "nativeAcceptance": {
+        "status": "ROOT_KEEP_ENV07_THREE_WORLDS",
+        "scope": "One Marc portrait/balanced case per world: ready/air/catch game+face controls strict. Root read six baseline/candidate ready views: bluer sky, clearer horizon/water, no observed white clipping, distinct worlds retained. No actor-beauty transfer or hardware FPS claim."
+      },
+      "runtimeProof": "stage.radianceResponse=dome/wateruSkyRadianceResponse=sky/PMREM runtimeRadianceResponse; original RGBM alpha and six source files unchanged.",
+      "cost": "No mesh/vertex/pass/target/sample/trig operation added. Bounded ALU on sky/3water samples; in-place HDR512 response131072texels during preparation,3number scratch. Mobile timing unmeasured.",
+      "welcome": "Sun07 native capture/review separately owned; old posters not relabelled."
     }
   },
   "worlds": {

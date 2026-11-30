@@ -1,8 +1,8 @@
 {
-  "schema": 5,
-  "kind": "whole-game06-four-retained-512-map-set",
-  "documentation": "docs/WHOLE-GAME-06-CHARACTERS-2026-11-30.md",
-  "authoring": "Retained MakeHuman-derived CC0 albedos and original pigment adaptations; Whole-game06 changes materials and geometry, not the four images.",
+  "schema": 6,
+  "kind": "sun07-four-retained-512-map-set",
+  "documentation": "docs/SUN-07-CHARACTERS-2026-11-30.md",
+  "authoring": "Sun07 editable child anatomy/hair and actual Standard materials; four existing CC0-derived maps unchanged.",
   "size": 512,
   "runtimeAssetCount": 4,
   "expectedCompleteRuntimeAssetCount": 4,
@@ -104,11 +104,11 @@
     "mode": "standard",
     "profile": {
       "file": "game3d/src/character-render-profile.json",
-      "bytes": 211,
-      "sha256": "eeb8629d879a33a4bc8df2296632b8c83f67f18e720eb9c1364b60585fde0d82"
+      "bytes": 206,
+      "sha256": "53ffbd6911c78e7a846240d1895fc1f5a1aeec423009c7d3d46314e7fa9e5d11"
     },
     "declared": {
-      "id": "whole-game-06-regional-standard01",
+      "id": "sun-07-coherent-standard-b01",
       "mode": "standard",
       "textureKinds": [
         "face-color",
@@ -154,7 +154,7 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.7,
-          "envMapIntensity": 0.85,
+          "envMapIntensity": 1.05,
           "color": [
             1,
             0.935,
@@ -175,7 +175,7 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.7,
-          "envMapIntensity": 0.85,
+          "envMapIntensity": 1.05,
           "color": [
             1,
             0.935,
@@ -217,11 +217,11 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.64,
-          "envMapIntensity": 0.34,
+          "envMapIntensity": 0.5,
           "color": [
-            0.87,
-            0.76,
-            0.66
+            0.94,
+            0.86,
+            0.79
           ],
           "opacity": 1,
           "gradient": false,
@@ -328,7 +328,7 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.7,
-          "envMapIntensity": 0.85,
+          "envMapIntensity": 1.05,
           "color": [
             1,
             0.935,
@@ -349,7 +349,7 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.7,
-          "envMapIntensity": 0.85,
+          "envMapIntensity": 1.05,
           "color": [
             1,
             0.935,
@@ -391,11 +391,11 @@
           "roughnessMap": false,
           "emissive": 0,
           "roughness": 0.64,
-          "envMapIntensity": 0.34,
+          "envMapIntensity": 0.5,
           "color": [
-            0.91,
-            0.81,
-            0.71
+            0.97,
+            0.9,
+            0.83
           ],
           "opacity": 1,
           "gradient": false,
@@ -497,13 +497,13 @@
         "normalized": true,
         "storage": "Uint8 RGB, linear-albedo multipliers",
         "run": "Once after final sculpt; constant across morphs and gameplay",
-        "sourceSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+        "sourceSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
         "arrayType": "Uint8Array",
         "itemSize": 3,
         "count": 4498,
-        "neutralProtectedVertices": 1641,
-        "changedVertices": 2196,
-        "colorSHA256": "59a4f960aee7a76ce759fe05db19b86e6e2c515210a821a221f2d9d2173be61a"
+        "neutralProtectedVertices": 1635,
+        "changedVertices": 2205,
+        "colorSHA256": "44db77ad7d4bcc98f0a6b44d9c0512a4bcf0ed874bd7a0270119b8a17e1ccab3"
       },
       "claire": {
         "policy": "wholegame06-warm-neutral-neck-rgb8-v1",
@@ -513,13 +513,13 @@
         "normalized": true,
         "storage": "Uint8 RGB, linear-albedo multipliers",
         "run": "Once after final sculpt; constant across morphs and gameplay",
-        "sourceSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+        "sourceSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
         "arrayType": "Uint8Array",
         "itemSize": 3,
         "count": 4548,
-        "neutralProtectedVertices": 1628,
-        "changedVertices": 2470,
-        "colorSHA256": "fd97a4c1832b3d0167952d0a4b649310b5340f4cb00f56bb5353740ef4825c97"
+        "neutralProtectedVertices": 1608,
+        "changedVertices": 2482,
+        "colorSHA256": "520987e5bcf5a181c5cf2ca7276d334f2b30660745d705f7c323e48346045e9e"
       }
     },
     "skinSurfaceResponse": {
@@ -533,7 +533,7 @@
         "storage": "Uint8 R, PBR roughness",
         "baseRoughness": 0.7,
         "run": "Once after final sculpt; constant across morphs and gameplay",
-        "sourceSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+        "sourceSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
         "arrayType": "Uint8Array",
         "itemSize": 1,
         "count": 4498,
@@ -541,7 +541,7 @@
           146,
           206
         ],
-        "roughnessSHA256": "43018b11d1f46c111fdc285eae022ad308e7c9e62f4b255dd03f560d1b924dad"
+        "roughnessSHA256": "502b1c5c3261aa0fc6a445077be027a85dc05433c7e44245350c5373687438e3"
       },
       "claire": {
         "policy": "wholegame06-regional-roughness-r8-v1",
@@ -553,7 +553,7 @@
         "storage": "Uint8 R, PBR roughness",
         "baseRoughness": 0.7,
         "run": "Once after final sculpt; constant across morphs and gameplay",
-        "sourceSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+        "sourceSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
         "arrayType": "Uint8Array",
         "itemSize": 1,
         "count": 4548,
@@ -561,23 +561,25 @@
           146,
           208
         ],
-        "roughnessSHA256": "f0757105e975a0a3bbb1f05d641ecd1948222804ff59498db5421ff56a9a755f"
+        "roughnessSHA256": "71275b4d5e1a261c1b6be62c2a88bb8343d9eb02c64af5e06c155c121a75a084"
       }
     },
     "nativeShaderWitness": {
-      "report": {
-        "file": "art/characters/whole-game-06/review/studio03-review.json",
-        "sha256": "cccbc48a4e6b7828a67209538b49d55f7fed4d50b2650de3222a34c2edc527b4"
-      },
-      "prepared": {
-        "file": "art/characters/whole-game-06/review/studio03-prepared.json",
-        "sha256": "664395117f824fc868b51a1c7370334e00c263b2f58aa8bf8fd06b2057c3af04"
-      },
+      "status": "CURRENT_NATIVE_BUFFERS_AND_COMPILED_HOOK_OBSERVED",
+      "reports": [
+        {
+          "file": "/workspace/trapeze-evidence/sun-07/portraits/capture-source08-idle-04/native-menu-portraits.json",
+          "bytes": 838133,
+          "sha256": "5f240cb57567ec871560ed1fb2863da57c6804d9ea96bf36015eb488bc4cecfc",
+          "bundle": "assets/index-7UbwpEdj.js",
+          "bundleSHA256": "c1ec126d47e8ca75d3f006f9c29b5719060c7b0c1428ab969cee5c7394644914"
+        }
+      ],
       "observed": [
         {
           "actor": "marc",
-          "view": "portrait",
-          "controlsSHA256": "d75392d1a33a6424a7cd840ec74659fdb39a20c76eb89305544bc27335bdb7d6",
+          "sourceSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+          "modelIdentityHash": "d58eeebbf33d49097f28e06fb224d49f1d9259ad75a6151fff024e54b76bbef0",
           "compiled": {
             "policy": "wholegame06-regional-roughness-r8-v1",
             "attribute": "skinRoughness",
@@ -586,16 +588,18 @@
           },
           "attribute": {
             "arrayType": "Uint8Array",
-            "count": 4498,
             "itemSize": 1,
             "normalized": true,
+            "count": 4498,
             "byteLength": 4498
-          }
+          },
+          "colorSHA256": "44db77ad7d4bcc98f0a6b44d9c0512a4bcf0ed874bd7a0270119b8a17e1ccab3",
+          "roughnessSHA256": "502b1c5c3261aa0fc6a445077be027a85dc05433c7e44245350c5373687438e3"
         },
         {
           "actor": "claire",
-          "view": "portrait",
-          "controlsSHA256": "0817c33aeaa12f595bce7378f3fda5dcf4bb6931fc963bdc1ca06995b18ad68c",
+          "sourceSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
+          "modelIdentityHash": "c7ce0dde332ac20ba07347a4bd76e3878d24c8c0e97e8627293462ace2289195",
           "compiled": {
             "policy": "wholegame06-regional-roughness-r8-v1",
             "attribute": "skinRoughness",
@@ -604,61 +608,22 @@
           },
           "attribute": {
             "arrayType": "Uint8Array",
+            "itemSize": 1,
+            "normalized": true,
             "count": 4548,
-            "itemSize": 1,
-            "normalized": true,
             "byteLength": 4548
-          }
-        },
-        {
-          "actor": "marc",
-          "view": "body",
-          "controlsSHA256": "a8d5d03786143059ed5741121c4446b5bd0d6dca852e7803936276f828c98222",
-          "compiled": {
-            "policy": "wholegame06-regional-roughness-r8-v1",
-            "attribute": "skinRoughness",
-            "afterRoughnessMap": true,
-            "normalShaderUnchanged": true
           },
-          "attribute": {
-            "arrayType": "Uint8Array",
-            "count": 4498,
-            "itemSize": 1,
-            "normalized": true,
-            "byteLength": 4498
-          }
-        },
-        {
-          "actor": "claire",
-          "view": "body",
-          "controlsSHA256": "bc082b3cfa5f2ed48d353f83941ec8f57613dd4a200d120fba8c3d9be0bbf301",
-          "compiled": {
-            "policy": "wholegame06-regional-roughness-r8-v1",
-            "attribute": "skinRoughness",
-            "afterRoughnessMap": true,
-            "normalShaderUnchanged": true
-          },
-          "attribute": {
-            "arrayType": "Uint8Array",
-            "count": 4548,
-            "itemSize": 1,
-            "normalized": true,
-            "byteLength": 4548
-          }
+          "colorSHA256": "520987e5bcf5a181c5cf2ca7276d334f2b30660745d705f7c323e48346045e9e",
+          "roughnessSHA256": "71275b4d5e1a261c1b6be62c2a88bb8343d9eb02c64af5e06c155c121a75a084"
         }
       ],
-      "scope": "material-code-only",
-      "sourceSHA256AtCapture": {
-        "marc": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
-        "claire": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205"
-      },
       "currentSourceSHA256": {
-        "marc": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
-        "claire": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+        "marc": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+        "claire": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
       },
-      "currentGeometryNativeObserved": false,
+      "currentGeometryNativeObserved": true,
       "currentAttributeGPUValuesObserved": false,
-      "meaning": "Compilation of exact same four material modules and matching R8 layout only; native source remains the original captured source. No current geometry/beauty/route acceptance transferred."
+      "meaning": "Both loaded native actors expose the exact current CPU geometry RGB/R8 bytes and their real compiled Standard hook. This observes native buffers/hook state, not GPU byte readback, beauty, hardware FPS or full-route acceptance."
     },
     "textureKinds": [
       "face-color",
@@ -694,12 +659,12 @@
       "marc": {
         "master": {
           "file": "art/characters/sculpt/marc/source.blend",
-          "bytes": 4901095,
-          "sha256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+          "bytes": 4899963,
+          "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
         },
         "fullSource": {
           "blend": "art/characters/sculpt/marc/source.blend",
-          "blendSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+          "blendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
           "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
           "blender": "4.3.2",
           "geometryExportMode": "full-native-v1",
@@ -708,7 +673,7 @@
         },
         "headSource": {
           "blend": "art/characters/sculpt/marc/source.blend",
-          "blendSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+          "blendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
           "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
           "blender": "4.3.2"
         }
@@ -716,12 +681,12 @@
       "claire": {
         "master": {
           "file": "art/characters/sculpt/claire/source.blend",
-          "bytes": 5494147,
-          "sha256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+          "bytes": 5491308,
+          "sha256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
         },
         "fullSource": {
           "blend": "art/characters/sculpt/claire/source.blend",
-          "blendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+          "blendSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
           "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
           "blender": "4.3.2",
           "geometryExportMode": "full-native-v1",
@@ -730,7 +695,7 @@
         },
         "headSource": {
           "blend": "art/characters/sculpt/claire/source.blend",
-          "blendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+          "blendSHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
           "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
           "blender": "4.3.2"
         }
@@ -739,24 +704,29 @@
     "full": {
       "file": "game3d/src/data/human-sport.json",
       "bytes": 4138164,
-      "sha256": "229094bd97c7478837c2e1eda7fd07407c8d3469d7d1040123931a8e7a153c72"
+      "sha256": "6fb0deb3d5fac01564a92b757053e84145631dd3ef221361a09217385a3d39f9"
     },
     "head": {
       "file": "game3d/src/data/human-sculpt.json",
-      "bytes": 2190478,
-      "sha256": "331b6fec3216237cd0e60ca3482ad5ad38d8d44732bea6a3e51329eef0407eb4"
+      "bytes": 2191064,
+      "sha256": "4a0fc6c15b139ab73e27dc217dc77fdbb084a07fb1e06dbe5dcdb5c5a785ea28"
     },
     "renderRigVersion": {
       "marc": 21,
       "claire": 21
     },
-    "sourceType": "Editable MakeHuman-derived child anatomy, not a scan. Source02XYZ plus original vertex pigment/roughness adaptation."
+    "sourceType": "Editable MakeHuman CC0 child masters, Sun07 source edits; no scan or illustration-to-mesh identity claim",
+    "freshCanonicalSourceVerification": {
+      "file": "art/characters/sun-07/reports/canonical-receipt.json",
+      "bytes": 6061,
+      "sha256": "4d571a2d6912689f242cf577e2f85c7bc4d32f9aef24862e5320a30b72c7b835"
+    }
   },
   "runtimeMaterialSources": [
     {
       "file": "game3d/src/character-render-profile.json",
-      "bytes": 211,
-      "sha256": "eeb8629d879a33a4bc8df2296632b8c83f67f18e720eb9c1364b60585fde0d82"
+      "bytes": 206,
+      "sha256": "53ffbd6911c78e7a846240d1895fc1f5a1aeec423009c7d3d46314e7fa9e5d11"
     },
     {
       "file": "game3d/src/character-render-profile.js",
@@ -775,13 +745,23 @@
     },
     {
       "file": "game3d/src/anatomical-surfaces.js",
-      "bytes": 9232,
-      "sha256": "35935259ee35310b08f5744ec024657401eda60d18917b3fe8f09e1346b5cbbe"
+      "bytes": 9233,
+      "sha256": "de45f4f5aae93344cb49abfe3e810d8a2419311100032f534e24c520e0fd3e0b"
     },
     {
       "file": "game3d/src/character-surfaces.js",
       "bytes": 2885,
       "sha256": "a797e355b5bcc12d412b759be7d456363d3dbbf633892259892b7cb4ba790d6b"
+    },
+    {
+      "file": "game3d/src/face-geometry.js",
+      "bytes": 15651,
+      "sha256": "f2205cf6aa7eb1be1735e1370c2b8801e8368b905bb9c3a68c4435a64ced3304"
+    },
+    {
+      "file": "game3d/src/face-pigmentation.js",
+      "bytes": 5035,
+      "sha256": "b695e4c0459d5924c7e5deb0c91075bb9464e7229bda937627d7229c73d2b81f"
     },
     {
       "file": "game3d/src/posed-garment-normals.js",
@@ -797,16 +777,6 @@
       "file": "game3d/src/player.js",
       "bytes": 30484,
       "sha256": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553"
-    },
-    {
-      "file": "game3d/src/face-geometry.js",
-      "bytes": 15651,
-      "sha256": "f2205cf6aa7eb1be1735e1370c2b8801e8368b905bb9c3a68c4435a64ced3304"
-    },
-    {
-      "file": "game3d/src/face-pigmentation.js",
-      "bytes": 5035,
-      "sha256": "b695e4c0459d5924c7e5deb0c91075bb9464e7229bda937627d7229c73d2b81f"
     }
   ],
   "reproduction": {
@@ -855,8 +825,8 @@
     "note": "Same retained512files, not a new Whole06 texture bake. Premultiplied filtering resamples hair coverage; not original1024alpha identity."
   },
   "reviewScope": {
-    "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
-    "note": "Current Source03 data recorded from real canonical masters. Prior Source02 native witness certifies only identical Mat06 code/layout, never current geometry/beauty; current actualSun/route acceptance remains separate Root evidence."
+    "kind": "SUN07_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "note": "Editable current sources/factories/four512 maps coupled by hash. Root artistic acceptance, actual game sequences, CI and public/offline proof are separate. No prior Whole06 native approval transfers to this geometry."
   },
   "nativeSources": {
     "marc": {
@@ -935,12 +905,26 @@
     "served": false
   },
   "historicalInputs": "art/characters/toon-light-04/inputs/maps/ (10 original1024 PBR maps; six unused remain unserved)",
-  "menuIllustrations": {
+  "historicalWholeGame06": {
+    "file": "art/characters/sun-07/history/whole-game-06/game3d/public/textures/characters/atlas-provenance.json",
+    "bytes": 33112,
+    "sha256": "795600ea6d80368ba57f8fe09a2d86e4578fc4afa817db2eae7a4019c1a21701",
+    "served": false
+  },
+  "menuPortraits": {
     "record": {
       "file": "game3d/public/licenses/character-portraits.json",
-      "bytes": 5975,
-      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3"
+      "bytes": 50563,
+      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe"
     },
-    "kind": "Separate original OpenAI-generated2Dillustrations; unchanged, not covered by CC0 runtime3Dasset declaration"
+    "kind": "offline-game-renderer-portraits",
+    "nativeModelStills": true,
+    "originalIllustrationsHistory": {
+      "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/character-portraits.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3",
+      "served": false
+    },
+    "scope": "Native game model stills and their exact v3 capture/render/model identities are recorded separately; former OpenAI-generated illustrations remain separate original art, never CC0 relabelled."
   }
 }

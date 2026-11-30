@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
+  "character": "claire",
+  "mapSourceBlend": {
+    "file": "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/claire/source.blend",
+    "sha256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205"
+  },
+  "childBlend": {
+    "file": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+    "sha256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+  },
+  "bindAndPhysicalMatricesExact": true,
+  "checks": {
+    "chest": {
+      "triangles": "f9a967915b228f98eb778e0f29bf247dfb5e28108ad866bbf689dceff48dcf0a",
+      "triangleLoops": "4931e3ba4db959f511f2f2eca69133c30dadc2c737fb1c314d67e9b1087cde72",
+      "uv": "ee9c2b1e9a54341b6c9f848ef85ce53c5743717efe0f7fedbed96bfa98137f70",
+      "weights": "ba385d1c00d5d78ae9ce7ddbf8b3ff94bbbc565305ae8692b3f78ef1a77d7eea",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 7157,
+      "trianglesCount": 14132,
+      "movedMasterVertices": 0
+    },
+    "top": {
+      "triangles": "40f0d7eafed9faecec8f8bca66840ca2286f97e4f5d2379c4012dacda87ea1f4",
+      "triangleLoops": "9c475adddd8c6e43274862630f7e4bc846b38fac61bb61418b8f74b403e7e281",
+      "uv": "e8da6cbac95e9fc4f82769ecfa46130f49fa8eef91b65001f8ab39e464573d2d",
+      "weights": "c4ab6b6c8a32ff953f2aa40a30c75efbcf9d4b5f092f913ef4644c020dbc59d2",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 2307,
+      "trianglesCount": 4260,
+      "movedMasterVertices": 0
+    },
+    "bottom": {
+      "triangles": "50574a2854c37612907f904880422636a082eb830c90a97982af109010964e3b",
+      "triangleLoops": "61fa4b000bdc639bb32d3e84de17c6d2f30e61bdb6e2ee1e8af53065cd529025",
+      "uv": "8b4a0b742f98cb164a7045564a9eeb2b2fe89685799184ecdf5e07e523a8501b",
+      "weights": "2a0d1b690df6cf8fbbd0fbd78db0f1ab916f4f191be1ac427517c70ccb5502d5",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 1928,
+      "trianglesCount": 3688,
+      "movedMasterVertices": 0
+    }
+  },
+  "outputs": {
+    "top": {
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/claire/claire-top-fit-map.json",
+      "sha256": "ab883bc6a591ac0cc6308d631732612962ebbedfd90f9c3c299dd56476ea723f",
+      "sourceBlendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+    },
+    "bottom": {
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/claire/claire-bottom-fit-map.json",
+      "sha256": "f0672d886af0984533192c0bd24f453c2473b91bf26de857cdb20eb0a1f050bc",
+      "sourceBlendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+    }
+  },
+  "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",
+  "blender": "4.3.2"
+}

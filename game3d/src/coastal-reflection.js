@@ -1,3 +1,4 @@
+import {environmentRadianceGLSL} from './environment-radiance.js';
 // Sky and water must use exactly the same projection. New environment packs
 // contain full 360-degree HDR-derived skies. horizon=-1 explicitly selects
 // equirectangular projection in the existing vec3 mapping contract; nonnegative
@@ -20,11 +21,12 @@ vec3 coastalPanoramaCoordinates(vec3 direction,float rotation,float horizon) {
 // Runtime HDR samples are already linear radiance (legacy sRGB textures were
 // hardware decoded too). Do not apply pow(2.2): OutputPass performs display
 // conversion after lighting and the water's Fresnel mix.
-export const coastalReflectionGLSL = coastalPanoramaGLSL + `
+export const coastalReflectionGLSL = coastalPanoramaGLSL + environmentRadianceGLSL + `
 uniform float uSkyRGBMRange;
+uniform vec4 uSkyRadianceResponse;
 vec3 sampleEnvironmentRadiance(sampler2D skyMap,vec2 uv){
   vec4 encoded=texture2D(skyMap,uv);
-  return encoded.rgb*(uSkyRGBMRange>0.?encoded.a*uSkyRGBMRange:1.);
+  return environmentRadianceResponse(encoded.rgb*(uSkyRGBMRange>0.?encoded.a*uSkyRGBMRange:1.),uSkyRadianceResponse);
 }
 vec3 sampleCoastalReflection(
   sampler2D skyMap, vec3 reflectedDirection, vec3 fallbackSky,

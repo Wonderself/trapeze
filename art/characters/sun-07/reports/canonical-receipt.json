@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "status": "PASS_CANONICAL_SUN08_FRESH_FULL16_LIDS_FACE_BIND24",
+  "sources": {
+    "marc": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+    "claire": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
+  },
+  "derived": {
+    "game3d/src/data/human-sport.json": "6fb0deb3d5fac01564a92b757053e84145631dd3ef221361a09217385a3d39f9",
+    "game3d/src/data/human-sculpt.json": "4a0fc6c15b139ab73e27dc217dc77fdbb084a07fb1e06dbe5dcdb5c5a785ea28",
+    "game3d/src/data/posed-garment-normal-groups.json": "bb31afbb597c1bcc80ddea910e97afb974c9b92819a60fe00301e35d259c287d",
+    "game3d/test/fixtures/child-forearm-bind.json": "a0c4d2533ae457084170b8553726b16a6d25b70313111151cef08d07d8c25df1"
+  },
+  "bodyBind24ContoursExact": true,
+  "commands": [
+    [
+      "blender",
+      "--background",
+      "--python-exit-code",
+      "1",
+      "--python",
+      "/workspace/trapeze/art/characters/sun-07/authoring/relink_child_fit_maps.py",
+      "--",
+      "--map-source-blend",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/marc/source.blend",
+      "--child-blend",
+      "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "--top-map",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/marc/top-fit-map.json",
+      "--bottom-map",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/marc/bottom-fit-map.json",
+      "--output-dir",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/marc"
+    ],
+    [
+      "blender",
+      "--background",
+      "--python-exit-code",
+      "1",
+      "--python",
+      "/workspace/trapeze/art/characters/sun-07/authoring/relink_child_fit_maps.py",
+      "--",
+      "--map-source-blend",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/claire/source.blend",
+      "--child-blend",
+      "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "--top-map",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/claire/top-fit-map.json",
+      "--bottom-map",
+      "/workspace/trapeze/art/characters/sun-07/intermediate-source07/claire/bottom-fit-map.json",
+      "--output-dir",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/claire"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_pipeline.mjs",
+      "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "--output-dir=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-marc"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_pipeline.mjs",
+      "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "--output-dir=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-claire"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_merge.mjs",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-marc/human-sport.json",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-claire/human-sport.json",
+      "--output=/workspace/trapeze/game3d/src/data/human-sport.json"
+    ],
+    [
+      "node",
+      "tools/bright_human_merge.mjs",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-marc/head-sculpt.json",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-claire/head-sculpt.json",
+      "--output=/workspace/trapeze/game3d/src/data/human-sculpt.json"
+    ],
+    [
+      "node",
+      "tools/generate_posed_garment_normal_groups.mjs",
+      "--pack",
+      "game3d/src/data/human-sport.json",
+      "--rim-map",
+      "marc=art/characters/sculpt/marc/top-fit-map.json",
+      "--rim-map",
+      "claire=art/characters/sculpt/claire/top-fit-map.json",
+      "--blend",
+      "marc=art/characters/sculpt/marc/source.blend",
+      "--blend",
+      "claire=art/characters/sculpt/claire/source.blend",
+      "--out",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/posed-garment-normal-groups.json",
+      "--report",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/posed-garment-report.json"
+    ],
+    [
+      "node",
+      "/workspace/trapeze/art/characters/sun-07/authoring/generate_child_forearm_fixture.mjs",
+      "--repo",
+      "/workspace/trapeze",
+      "--pack",
+      "game3d/src/data/human-sport.json",
+      "--rim-map",
+      "marc=art/characters/sculpt/marc/top-fit-map.json",
+      "--rim-map",
+      "claire=art/characters/sculpt/claire/top-fit-map.json",
+      "--blend",
+      "marc=art/characters/sculpt/marc/source.blend",
+      "--blend",
+      "claire=art/characters/sculpt/claire/source.blend",
+      "--fresh-dir",
+      "marc=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-marc",
+      "--fresh-dir",
+      "claire=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/export-claire",
+      "--out",
+      "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/child-forearm-bind.json"
+    ],
+    [
+      "node",
+      "tools/record_character_model_identities.mjs",
+      "--repo=/workspace/trapeze",
+      "--output=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/character-models.json"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_verify.mjs",
+      "game3d/src/data/human-sport.json",
+      "game3d/src/data/human-sculpt.json",
+      "--require-render-rig=21",
+      "--require-casting",
+      "--require-source-files",
+      "--report=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/canonical-full-proof.json"
+    ],
+    [
+      "node",
+      "tools/bright_lid_checks.mjs",
+      "--character=all",
+      "--report=/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/canonical-lids-proof.json"
+    ],
+    [
+      "node",
+      "--test",
+      "game3d/test/face-detail.mjs"
+    ]
+  ],
+  "beauty": "PROVISIONAL_NATIVE_SUN_PENDING; no auto-publication approval"
+}

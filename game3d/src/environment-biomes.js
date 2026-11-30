@@ -504,6 +504,8 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
   for(const [target,source]of[['uDeep',p?.deep||p?.deepWater||p?.waterDeep],['uShallow',p?.shallow||p?.shallowWater||p?.waterShallow]])if(source?.isColor)u[target].value.copy(source);
   u.uSkyMap.value=sky?.texture||null;u.uHasSkyMap.value=sky?.texture?1:0;
   u.uSkyRGBMRange.value=sky?.rgbmRange||0;
+  if(sky?.radianceResponse)u.uSkyRadianceResponse.value.copy(sky.radianceResponse);
+  else u.uSkyRadianceResponse.value.set(1,1,1,1);
   if(sky?.texelSize)u.uSkyTexel.value.copy(sky.texelSize);
   if(sky?.panoramaMapping){const s=sky.panoramaMapping;u.uSkyMapping.value.set(s.rotation,s.horizon,s.strength*.28);}
  };

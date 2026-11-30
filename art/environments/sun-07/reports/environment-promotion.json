@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "status": "ROOT_NATIVE_KEEP_PROMOTED_EXACT_SUN07",
+  "files": [
+    {
+      "file": "game3d/src/environment-profiles.js",
+      "bytes": 2468,
+      "sha256": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c"
+    },
+    {
+      "file": "game3d/src/scene.js",
+      "bytes": 28347,
+      "sha256": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80"
+    },
+    {
+      "file": "game3d/src/coastal-reflection.js",
+      "bytes": 2690,
+      "sha256": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8"
+    },
+    {
+      "file": "game3d/src/environment-water.js",
+      "bytes": 8180,
+      "sha256": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73"
+    },
+    {
+      "file": "game3d/src/environment-biomes.js",
+      "bytes": 41332,
+      "sha256": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac"
+    },
+    {
+      "file": "game3d/src/environment-radiance.js",
+      "bytes": 1693,
+      "sha256": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0"
+    },
+    {
+      "file": "game3d/test/environment-radiance.mjs",
+      "bytes": 2883,
+      "sha256": "8925f3d73173a0c8ee2ee0acd5bc3c6506761da8ba8ce90c298e2631b000494a"
+    },
+    {
+      "file": "tools/environment_readiness.test.mjs",
+      "bytes": 10872,
+      "sha256": "8889d7ccc44a9c7b05eee3e92f7d62281fcda6ce2c2fe3f5ec5d6e432e3a6076"
+    },
+    {
+      "file": "tools/routine_browser.mjs",
+      "bytes": 57769,
+      "sha256": "3310e4daff7c78a5705399a810de37613e52df11363077a213490821382665b9"
+    }
+  ],
+  "routineMerge": "Only env prefix; Root native portrait suffix preserved byte-exact",
+  "testRegistered": "game3d/test/environment-radiance.mjs",
+  "actorMaterialIndexChanges": false,
+  "clonesUnchanged": true
+}

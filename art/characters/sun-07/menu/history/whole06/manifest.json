@@ -1,0 +1,49 @@
+{
+  "status": "WHOLE06_ORIGINAL_DRAWN_PORTRAITS_ARCHIVED_BYTE_EXACT",
+  "commit": "35fa2fb6303d80dbb9f879f930a4b215e84cc0b6",
+  "files": [
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__marc-320.webp",
+      "original": "game3d/src/assets/portraits/marc-320.webp",
+      "bytes": 14244,
+      "sha256": "85a7f45c4b3cd7f1cd191275fdee2e999c35125cb545730e235202bc3062158b"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__marc-640.webp",
+      "original": "game3d/src/assets/portraits/marc-640.webp",
+      "bytes": 35296,
+      "sha256": "d99008bde4ee9f0ff662f6d8f4efa7726502bc47611aad58324f2ec7a9682c54"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__claire-320.webp",
+      "original": "game3d/src/assets/portraits/claire-320.webp",
+      "bytes": 18758,
+      "sha256": "5c6668e02fa3f51b659d65965573752db27ed4924699a5c5e4213ae598cf6e1c"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__claire-640.webp",
+      "original": "game3d/src/assets/portraits/claire-640.webp",
+      "bytes": 46740,
+      "sha256": "9dd74235a7c126d17b829f98af1fea04ab5be4580b3449dedc79af9ea58259f4"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__provenance.json",
+      "original": "game3d/src/assets/portraits/provenance.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__src__assets__portraits__runtime.json",
+      "original": "game3d/src/assets/portraits/runtime.json",
+      "bytes": 840,
+      "sha256": "f668b611f877b056a0965fd18bea0779b03334784a5bdcc7dfe7a456635a38cc"
+    },
+    {
+      "file": "art/characters/sun-07/menu/history/whole06/game3d__public__licenses__character-portraits.json",
+      "original": "game3d/public/licenses/character-portraits.json",
+      "bytes": 5975,
+      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3"
+    }
+  ],
+  "license": "Original OpenAI generated artwork record preserved; not relabelled as CC0 or 3D renders."
+}

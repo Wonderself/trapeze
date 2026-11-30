@@ -15,7 +15,7 @@ export function createBiomeOcean(x0, x1, {id, deep, shallow, waveScale = 1}) {
       uShallow: { value: new THREE.Color(shallow) },
       uEvening: { value: 0 },
       uSkyMap: { value: null }, uHasSkyMap: { value: 0 },
-      uSkyRGBMRange:{value:0},
+      uSkyRGBMRange:{value:0},uSkyRadianceResponse:{value:new THREE.Vector4(1,1,1,1)},
       uSkyTexel: { value: new THREE.Vector2(1 / 1774, 1 / 887) },
       uSkyMapping: { value: new THREE.Vector3(0, .64, .27) },
       uBoatTrails: { value: [new THREE.Vector4(0, -500, 1, 0), new THREE.Vector4(0, -500, 1, 0)] },
