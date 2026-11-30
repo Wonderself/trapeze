@@ -1,0 +1,27 @@
+{
+  "tool": "Blender 4.3.2",
+  "generator": "tools/build_character_masters.py",
+  "masterControls": "art/characters/casting-master.json",
+  "runtimePhysicalProxy": "unchanged",
+  "renderAdapter": {
+    "file": "game3d/src/native-wardrobe.js",
+    "sha256": "5a2a68c748a03295c845a1cc7d68bf06edaed3d51d394bbcb260d64161858d2b",
+    "physicalLinks": 15,
+    "skinPaletteEntries": 19,
+    "transportFrames": 6
+  },
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/marc/master.blend",
+      "bytes": 2320366,
+      "sha256": "12f50190082ce7211b528b6793a8466755a077680f533a838b876bedfb394b14"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/claire/master.blend",
+      "bytes": 2377700,
+      "sha256": "ed3f18c8a67655b7665b467d558974b42a4336397e976c02ec7397878e12e4c9"
+    }
+  ]
+}

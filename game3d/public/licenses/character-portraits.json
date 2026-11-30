@@ -1,36 +1,54 @@
 {
   "version": 1,
   "kind": "offline-rendered-game-model-stills",
-  "sourceRevision": "2a5fd88615492f4a378135d181538f631e44c2c3",
+  "sourceRevision": "83809f2c452da4883713dc05a28f3474b3eae4d5",
+  "sourceState": "working-tree",
+  "sourceRevisionMeaning": "Base revision only; actual working-tree geometry, rig and textures are pinned by sourceHashes and identitySources",
   "note": "Photographs of the exact playable identities, authored offline. No external person, image generation or runtime portrait renderer. No hardware frame-rate claim.",
   "studio": {
     "width": 640,
     "height": 800,
     "renderer": "Three.js r160 original photographic setup, ACES, VSM2048, softbox/PMREM",
-    "sourceSHA256": "0d17d873313e84912e984a7b7eb694e3bb41fe93cad571555827363ee854efd5"
+    "sourceSHA256": "2b30e34b4efed6dc2362ca5b050792e6e71c883dd12c993aaa6ecf2fd970847a"
   },
   "sourceHashes": {
-    "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
-    "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
-    "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
-    "src/player.js": "f84ded74889ef53014317f2f4de94b8ac40fba5b18109d9cc3d02b7574fc85ce",
-    "src/face-geometry.js": "f49cbbbbdb3e906b1f90eed0169541bf3edecfa303b57a288f55760720f0ab56",
-    "src/native-wardrobe.js": "e3174fef9278daaf04700e0f73472ae617a2ffcc9e9ba3f00acaa895f1fc2646",
-    "src/character-detail-geometry.js": "244d770be8691d09fe12ec3d354eaf43eb42ffd735cbaa60c87b7a052bd4a59c",
-    "src/anatomical-surfaces.js": "ef667458a3ca53e2eef0b9b3adc01c68199c41e346f86de30f1bdfa21f7a7665",
-    "src/character-surfaces.js": "414d4680799b2260f5fdc450d00c64659fe4672e188a4470a35171900a7cf322"
+    "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+    "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
+    "src/data/human-wardrobe.json": "2efecfb93a6d0519580facf07a87f2df6079f8c7f558e6c4b1e3a18da1a4b158",
+    "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
+    "src/player.js": "7bf04d52678295aa918eb475898cc5b7bf5344806385497a10a04c8166b724e6",
+    "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
+    "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
+    "src/face-geometry.js": "2a6f257dde303384ad84a83bcc0bd3af42c8147e7f77101fccf05ae93222cdbd",
+    "src/native-wardrobe.js": "5a2a68c748a03295c845a1cc7d68bf06edaed3d51d394bbcb260d64161858d2b",
+    "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
+    "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
+    "src/character-detail-geometry.js": "c1de57edaf2297560d14821c256f2bb48eaafe488f0b5131aa42dcebf3b5ba6b",
+    "src/anatomical-surfaces.js": "83ea6d09cf29286705e4f07a0e351a57e86f5544d6bdd4fe863a4c3b0a5e6545",
+    "src/character-surfaces.js": "39dc4f825d622b3b6bdb5bbd5de246921ba5703a30020f5dfab137a80354982c"
   },
   "portraits": {
     "marc": {
       "source": "game-model-still",
       "character": "marc",
-      "identityHash": "364b6f23f63047ad4aa0bdd2e8b8388590cece8fb949126fbaa8fb7a351a87f4",
+      "identityHash": "e586b44d8e48e054d5bfc31468cc0a8d00d538996cabc56379d1fe6d7df9b5c9",
       "identitySources": {
-        "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
-        "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
-        "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
-        "public/textures/characters/marc-face-color.webp": "59da44149448b8e6c2821cf229c3d447aace87149733cb3fb2a7805c362e7ba1",
-        "public/textures/characters/marc-face-surface.webp": "9a844eff3ee127b5df2b608fe6c7a92bccde1f66116b53079da5f070b5511d86",
+        "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+        "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
+        "src/data/human-wardrobe.json": "2efecfb93a6d0519580facf07a87f2df6079f8c7f558e6c4b1e3a18da1a4b158",
+        "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
+        "src/player.js": "7bf04d52678295aa918eb475898cc5b7bf5344806385497a10a04c8166b724e6",
+        "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
+        "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
+        "src/face-geometry.js": "2a6f257dde303384ad84a83bcc0bd3af42c8147e7f77101fccf05ae93222cdbd",
+        "src/native-wardrobe.js": "5a2a68c748a03295c845a1cc7d68bf06edaed3d51d394bbcb260d64161858d2b",
+        "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
+        "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
+        "src/character-detail-geometry.js": "c1de57edaf2297560d14821c256f2bb48eaafe488f0b5131aa42dcebf3b5ba6b",
+        "src/anatomical-surfaces.js": "83ea6d09cf29286705e4f07a0e351a57e86f5544d6bdd4fe863a4c3b0a5e6545",
+        "src/character-surfaces.js": "39dc4f825d622b3b6bdb5bbd5de246921ba5703a30020f5dfab137a80354982c",
+        "public/textures/characters/marc-face-color.webp": "feb20ed885358eb8c89192d33897b054df8984dfc0997d47b40dd603bcb00ba9",
+        "public/textures/characters/marc-face-surface.webp": "44a8736acc331476e6a431e5a9307667164598d501acd2b13c94e6cbf8679250",
         "public/textures/characters/marc-hair.webp": "c650168006ff88b179f16a8da2925a7774134f3d53df829a3baaef310d243b1c",
         "public/textures/characters/marc-top.webp": "7afc9caff5ff124b4544c6f413f08a7930b8cf7083ba323321fd30e9d449a35a",
         "public/textures/characters/marc-bottom.webp": "ac160f5ac5049a24d5eac8ea94ca8f219fca2f2798c5dca4e402e04bfa3e5ee5"
@@ -40,15 +58,15 @@
           "width": 320,
           "height": 400,
           "file": "marc-320.webp",
-          "bytes": 11176,
-          "sha256": "5bf335139cf1feb976bcae8a80c2f051cbcd9755baaa5fb975937df24f6616e7"
+          "bytes": 10690,
+          "sha256": "5302ef0318d8d67f58d88c09961efa65ab740858a44d801f6b5024396abedc7d"
         },
         {
           "width": 640,
           "height": 800,
           "file": "marc-640.webp",
-          "bytes": 19060,
-          "sha256": "29d321d729341c20dd8710daec76cd747aaee447dec89f55aa7706134ec901f9"
+          "bytes": 19244,
+          "sha256": "c22155fc00e811b6eaa7dd491c999f1fafe6f591197886a70ea85c0f21d8064a"
         }
       ],
       "studioMetadata": {
@@ -66,13 +84,24 @@
     "claire": {
       "source": "game-model-still",
       "character": "claire",
-      "identityHash": "ebfbed8bc456a4ecbe0c2049577a313d0a0e6210581e4b3a28ad312c83ec7647",
+      "identityHash": "cadf1463af6dac6b763055cfe856dc198cf6f11b97767030f3d97aa37ae48d1d",
       "identitySources": {
-        "src/data/human-heads.json": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
-        "src/data/human-hair.json": "b1dfaf484e6937ec9d67c45076400459bd9942882f528c04c73ddc3268e2a119",
-        "src/data/human-wardrobe.json": "0b0b88065dad9b6ce852f02cdeb5a1e74cff55ade88395661c8c68b33f8a9d5b",
-        "public/textures/characters/claire-face-color.webp": "7b19eff3d30cb59661ea075884598908dbd99bd5e75abd1c43ba91627be78b76",
-        "public/textures/characters/claire-face-surface.webp": "44bb00a5b4a395d1f72714c8a497f2123c3ffbce0118eb89bcd2d8ac04909702",
+        "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+        "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
+        "src/data/human-wardrobe.json": "2efecfb93a6d0519580facf07a87f2df6079f8c7f558e6c4b1e3a18da1a4b158",
+        "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
+        "src/player.js": "7bf04d52678295aa918eb475898cc5b7bf5344806385497a10a04c8166b724e6",
+        "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
+        "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
+        "src/face-geometry.js": "2a6f257dde303384ad84a83bcc0bd3af42c8147e7f77101fccf05ae93222cdbd",
+        "src/native-wardrobe.js": "5a2a68c748a03295c845a1cc7d68bf06edaed3d51d394bbcb260d64161858d2b",
+        "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
+        "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
+        "src/character-detail-geometry.js": "c1de57edaf2297560d14821c256f2bb48eaafe488f0b5131aa42dcebf3b5ba6b",
+        "src/anatomical-surfaces.js": "83ea6d09cf29286705e4f07a0e351a57e86f5544d6bdd4fe863a4c3b0a5e6545",
+        "src/character-surfaces.js": "39dc4f825d622b3b6bdb5bbd5de246921ba5703a30020f5dfab137a80354982c",
+        "public/textures/characters/claire-face-color.webp": "e26cb12119488de7d6178ce6d8d167abb9542e4c4989f3d61219a994e9b3a663",
+        "public/textures/characters/claire-face-surface.webp": "2cf5b089f46f49d7d73d2826d1c2dc634c7a93115331de67c616897a2b6dc752",
         "public/textures/characters/claire-hair.webp": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c",
         "public/textures/characters/claire-top.webp": "e55a318a0cdb36264abd055f9fdbb5153bbf4a74dd93e56572a684fc6bb48fa9",
         "public/textures/characters/claire-bottom.webp": "0e95bdf6a0f1a3a3d72c09edc03f665a4309ae803e5a5bf88966c267ee5eb251"
@@ -82,15 +111,15 @@
           "width": 320,
           "height": 400,
           "file": "claire-320.webp",
-          "bytes": 12634,
-          "sha256": "1ee8cb4185dfa9bc732ff10c7d98593e5959a047dc9f97a33bca534cb1df0c28"
+          "bytes": 12458,
+          "sha256": "74aa2778759d908ca8ed3e4dee90af563cac58b3efe3609e96d905d95b868871"
         },
         {
           "width": 640,
           "height": 800,
           "file": "claire-640.webp",
-          "bytes": 28078,
-          "sha256": "173ec4153a6053115d013c01b506e1d35f7cef9c3d3cf6ad689f2ff3f70a67d7"
+          "bytes": 28674,
+          "sha256": "7ee0bcd653c31bf629f9a58c67a92d890a12f3a2d07d9c98b8ae2696ef06cfde"
         }
       ],
       "studioMetadata": {

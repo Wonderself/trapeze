@@ -45,14 +45,23 @@ function renderPortraits(canvases) {
     for (const canvas of canvases) {
       const char = canvas.dataset.portrait;
       const hero = createHero(char);
-      poseHero(hero,0,'idle',0,{phase:'idle',holding:false});
+      // The offline close-up has a tightly framed 2048 shadow map. Let the
+      // actual nose, jaw, collar and fabric receive it; a cast-only human
+      // stays artificially flat even in an otherwise photographic studio.
+      hero.traverse(object=>{
+        if(!object.isMesh)return;
+        const materials=Array.isArray(object.material)?object.material:[object.material];
+        const optical=materials.every(material=>material.transparent&&material.opacity<.1);
+        object.receiveShadow=!optical;
+        if(optical)object.castShadow=false;
+      });
       hero.rotation.y = char === 'claire' ? -0.30 : 0.28;
+      poseHero(hero,0,'idle',0,{phase:'idle',holding:false});
       hero.updateMatrixWorld(true);
       const rig = hero.userData.skeleton;
       // Claire keeps a slight three-quarter angle so her real ponytail reads;
       // the articulated eyes meet the lens without replacing any face artwork.
       if (rig?.head) rig.head.rotation.y += char==='claire' ? .08 : -.08;
-      if(hero.userData.face?.morphTargetInfluences.length>1)hero.userData.face.morphTargetInfluences[1]=char==='claire'?.62:.72;
       hero.updateMatrixWorld(true);
       const size = rig?.size || 1;
       const rawFocus = new THREE.Vector3(...(hero.userData.portraitFocus || [0,1.32,.02]));

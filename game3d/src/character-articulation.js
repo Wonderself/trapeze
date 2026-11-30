@@ -37,9 +37,11 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
     handRotations.push(hand.quaternion.toArray());
   }
 
+  const intention=pose.faceIntent||{},attention=clamp(number(intention.attention,reach),0,1);
   const personal=hero.userData.char==='claire'?1.7:.8,cycle=(t+personal)/1.9,k=Math.floor(cycle),saccade=smooth(0,.075,cycle-k);
-  const microYaw=mix(Math.sin((k-1)*17.47),Math.sin(k*17.47),saccade)*.008;
-  const microPitch=mix(Math.sin((k-1)*11.31),Math.sin(k*11.31),saccade)*.003;
+  const steady=1-.75*attention;
+  const microYaw=mix(Math.sin((k-1)*17.47),Math.sin(k*17.47),saccade)*.008*steady;
+  const microPitch=mix(Math.sin((k-1)*11.31),Math.sin(k*11.31),saccade)*.003*steady;
   const wet=state==='water'||['water-impact','swim','panic'].includes(pose.phase);
   const worldTarget=context.eyeTarget||(state==='fly'?context.gripBar:wet?context.sharkTarget:context.lookTarget)
     ||(pose.phase==='catch'?context.gripBar:null);
@@ -56,21 +58,32 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
     eye.rotation.set(pitch,yaw,0);angles.push([pitch,yaw]);
   }
   const blinkPhase=(Math.max(0,t)+(hero.userData.char==='claire'?2.8:1.3))%4.7;
-  const spontaneous=(blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0)*(1-.85*(state==='fly'?reach:0));
-  const blink=clamp(Math.max(spontaneous,.13*load),0,1);
+  const catchAge=number(context.catchAge,Infinity),recentCatch=state==='swing'&&catchAge>=0&&catchAge<.65;
+  const releaseProtection=state==='fly'?1-smooth(.04,.20,number(context.flightT)):0;
+  const contactProtection=recentCatch?1-smooth(.12,.22,catchAge):0;
+  const protection=Math.max(releaseProtection,contactProtection,state==='fly'?reach:0);
+  const spontaneous=(blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0)*(1-protection)*(1-.65*attention);
+  // A short relief blink follows absorption; it never lands on the contact
+  // frame just because a free-running period happened to expire there.
+  const reliefBlink=recentCatch?.48*smooth(.16,.23,catchAge)*(1-smooth(.25,.34,catchAge)):0;
+  const blink=clamp(Math.max(spontaneous,reliefBlink,.13*load*(1-contactProtection)),0,1);
   if(hero.userData.face)hero.userData.face.morphTargetInfluences[0]=blink;
   // A tiny corner/cheek motion on the same native face; no fixed mannequin
   // smile and no change to skull, jaw, landmarks, contacts or mass markers.
-  const facialEffort=clamp(number(context.setEffort)+.45*number(context.anticipation)+.18*load,0,1);
-  const expression=clamp((idle?.26:.10)+.055*Math.sin(t*1.25+personal)-facialEffort*.10,0,.34);
+  const facialEffort=clamp(number(intention.effort,number(context.setEffort)+.45*number(context.anticipation)+.18*load),0,1);
+  const expression=clamp(.12+(idle?.045:0)+.12*number(intention.relief)-.07*facialEffort-.06*number(intention.surprise),0,.34);
   if(hero.userData.face?.morphTargetInfluences.length>1)hero.userData.face.morphTargetInfluences[1]=expression;
+  const intentMorphs=hero.userData.face?.geometry.userData.intentMorphs||{};
+  for(const [name,index]of Object.entries(intentMorphs))if(index>=2&&index<hero.userData.face.morphTargetInfluences.length){
+    hero.userData.face.morphTargetInfluences[index]=clamp(number(intention[name]),0,1);
+  }
 
   const attached=.12+.035*Math.sin(t*2.4+personal)+.045*clamp(Math.abs(number(context.bodySwingOmega))/3,0,1);
   const speed=clamp(Math.hypot(number(context.velocity?.x),number(context.velocity?.y))/12,0,1);
-  const recentCatch=state==='swing'&&context.incomingPose&&number(context.catchAge,Infinity)>=0&&number(context.catchAge,Infinity)<.48;
+  const recentHairCatch=state==='swing'&&context.incomingPose&&number(context.catchAge,Infinity)>=0&&number(context.catchAge,Infinity)<.48;
   let hair=attached;
   if(state==='fly')hair=mix(number(context.releasePose?.hairWind,attached),.37+.18*speed,smooth(0,.20,number(context.flightT)));
-  else if(pose.phase==='catch'||recentCatch)hair=mix(number(context.incomingPose?.hairWind,attached),attached,smooth(0,.48,number(context.catchAge)))+.08*load;
+  else if(pose.phase==='catch'||recentHairCatch)hair=mix(number(context.incomingPose?.hairWind,attached),attached,smooth(0,.48,number(context.catchAge)))+.08*load;
   else if(state==='water'||['water-impact','swim','panic'].includes(pose.phase))hair=mix(number(context.waterPose?.hairWind,attached),.06,smooth(0,.55,number(context.waterAge)));
   else if(state==='fumble')hair=mix(number(context.fallPose?.hairWind,attached),.38+.12*speed,smooth(0,.25,number(context.fallAge)));
   hair=clamp(hair,0,.85);if(hero.userData.nativeHair)hero.userData.nativeHair.morphTargetInfluences[0]=hair;

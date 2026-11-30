@@ -7,8 +7,8 @@ import {registerWelcomeServiceWorker,prepareOfflineGame} from './service-worker-
 // The welcome screen itself is HTML/images and compositor-animated birds.
 const shell=initMenuShell({
   onGesture:intent=>{setMuted(intent.settings.mute);initAudio();},
-  onStarted:()=>{
-    const prepare=()=>{void prepareOfflineGame().catch(()=>{});};
+  onStarted:intent=>{
+    const prepare=()=>{void prepareOfflineGame({character:intent.character,environment:intent.showId}).catch(()=>{});};
     // Give the first real game frame a paint before warming unused actors and
     // remaining districts. Failed starts never compete for these downloads.
     requestAnimationFrame(()=>setTimeout(()=>{

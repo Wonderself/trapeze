@@ -65,23 +65,23 @@
     ]
   },
   "size": 1024,
-  "headsSHA256": "279605d3aae42132f271c88d4c008c5a67c47a9bebd8b153a62e5c3495541662",
+  "headsSHA256": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
   "maps": {
     "marc-face-color.webp": {
-      "bytes": 99038,
-      "sha256": "59da44149448b8e6c2821cf229c3d447aace87149733cb3fb2a7805c362e7ba1"
+      "bytes": 79386,
+      "sha256": "feb20ed885358eb8c89192d33897b054df8984dfc0997d47b40dd603bcb00ba9"
     },
     "marc-face-surface.webp": {
-      "bytes": 473082,
-      "sha256": "9a844eff3ee127b5df2b608fe6c7a92bccde1f66116b53079da5f070b5511d86"
+      "bytes": 378286,
+      "sha256": "44a8736acc331476e6a431e5a9307667164598d501acd2b13c94e6cbf8679250"
     },
     "claire-face-color.webp": {
-      "bytes": 104300,
-      "sha256": "7b19eff3d30cb59661ea075884598908dbd99bd5e75abd1c43ba91627be78b76"
+      "bytes": 94540,
+      "sha256": "e26cb12119488de7d6178ce6d8d167abb9542e4c4989f3d61219a994e9b3a663"
     },
     "claire-face-surface.webp": {
-      "bytes": 344444,
-      "sha256": "44bb00a5b4a395d1f72714c8a497f2123c3ffbce0118eb89bcd2d8ac04909702"
+      "bytes": 299126,
+      "sha256": "2cf5b089f46f49d7d73d2826d1c2dc634c7a93115331de67c616897a2b6dc752"
     },
     "marc-hair.webp": {
       "bytes": 177712,

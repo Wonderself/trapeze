@@ -1,38 +1,50 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import wardrobe from './data/human-wardrobe.json' with {type:'json'};
+import {createCharacterRenderRig,poseCharacterRenderRig} from './character-render-rig.js';
 import {makeGarmentMaterial,makeBodySkinMaterial,makeCharacterMaterial} from './character-surfaces.js';
 
 function shirtSkeleton(source,rig){
-  const bones=[...source.bones],frames=[];
-  for(const [bone,side]of[[3,0],[6,1]]){
-    const helper=new THREE.Object3D();helper.name=`Cloth upper arm ${side}`;helper.matrixWorld.copy(bones[bone].matrixWorld);
-    frames.push({helper,source:bones[bone],elbow:rig.elbows[side],blend:0});bones[bone]=helper;
-  }
-  return {skeleton:new THREE.Skeleton(bones,source.boneInverses.map(matrix=>matrix.clone())),frames};
+  const bones=[...source.bones],frames=[],forearms=[],wrists=[];
+  const create=(bone,target,name,upper=null)=>{
+    const actual=source.bones[bone],helper=new THREE.Object3D();helper.matrixAutoUpdate=false;actual.parent.add(helper);helper.matrix.copy(actual.matrix);helper.name=name;helper.matrixWorld.copy(actual.matrixWorld);
+    const frame={helper,source:actual,elbow:target,upper,blend:0,parentInverse:new THREE.Matrix4()};bones[bone]=helper;return frame;
+  };
+  for(const[bone,side]of[[3,0],[6,1]])frames.push(create(bone,rig.elbows[side],`Cloth upper arm ${side}`));
+  for(const[bone,side]of[[4,0],[7,1]]){const frame=create(bone,rig.wrists[side],`Anatomical forearm ${side}`,frames[side]);frame.side=side;forearms.push(frame);bones[side?18:17]=frame.helper;}
+  for(const[bone,side]of[[5,0],[8,1]]){const frame=create(bone,rig.wrists[side],`Anatomical wrist ${side}`,frames[side]);frame.wrist=true;frame.lower=forearms[side];wrists.push(frame);}
+  return {skeleton:new THREE.Skeleton(bones,source.boneInverses.map(matrix=>matrix.clone())),frames,forearms,wrists};
 }
 
 function updateShirtFrames(wardrobe){
-  const scratch=wardrobe.frameScratch||(wardrobe.frameScratch={origin:new THREE.Vector3(),y:new THREE.Vector3(),front:new THREE.Vector3(),z:new THREE.Vector3(),sourceZ:new THREE.Vector3(),cross:new THREE.Vector3(),axis:new THREE.Vector3(0,1,0),down:new THREE.Vector3(),scale:new THREE.Vector3(),current:new THREE.Quaternion(),roll:new THREE.Quaternion()});
-  const {origin,y,front,z,sourceZ,cross,axis,down,scale,current,roll}=scratch;
+  const scratch=wardrobe.frameScratch||(wardrobe.frameScratch={origin:new THREE.Vector3(),y:new THREE.Vector3(),front:new THREE.Vector3(),z:new THREE.Vector3(),sourceZ:new THREE.Vector3(),cross:new THREE.Vector3(),axis:new THREE.Vector3(0,1,0),down:new THREE.Vector3(),scale:new THREE.Vector3(),current:new THREE.Quaternion(),roll:new THREE.Quaternion(),upperY:new THREE.Vector3(),transport:new THREE.Quaternion()});
+  const {origin,y,front,z,sourceZ,cross,axis,down,scale,current,roll,upperY,transport}=scratch;
   down.set(0,-1,0).transformDirection(wardrobe.torso.matrixWorld);
-  for(const frame of wardrobe.shirtFrames){
-    origin.setFromMatrixPosition(frame.source.matrixWorld);y.setFromMatrixPosition(frame.elbow.matrixWorld).sub(origin).normalize();
-    const amount=THREE.MathUtils.smoothstep(y.dot(down),-.95,.80);frame.blend=amount;
-    if(amount===0){frame.helper.matrixWorld.copy(frame.source.matrixWorld);frame.roll=undefined;continue;}
+  for(const frame of wardrobe.armFrames){
+    origin.setFromMatrixPosition(frame.source.matrixWorld);
+    if(frame.wrist){frame.blend=frame.lower.blend;if(frame.blend===0){frame.helper.matrix.copy(frame.source.matrix);frame.helper.matrixWorld.copy(frame.source.matrixWorld);}else{frame.helper.matrixWorld.copy(frame.lower.helper.matrixWorld).setPosition(origin);frame.parentInverse.copy(frame.helper.parent.matrixWorld).invert();frame.helper.matrix.multiplyMatrices(frame.parentInverse,frame.helper.matrixWorld);}continue;}
+    y.setFromMatrixPosition(frame.elbow.matrixWorld).sub(origin).normalize();
+    const amount=frame.upper?frame.upper.blend:THREE.MathUtils.smoothstep(y.dot(down),-.95,.80);frame.blend=amount;
+    if(amount===0){frame.helper.matrix.copy(frame.source.matrix);frame.helper.matrixWorld.copy(frame.source.matrixWorld);frame.roll=undefined;continue;}
     // The analytical elbow plane can roll a humerus by almost half a turn
-    // while its centreline hardly changes. Distribute that twist in the loose
-    // shirt instead of winding its shoulder/torso blend inside out. This is a
+    // while its centreline hardly changes. One transported anatomical frame
+    // must drive both skin and cloth; sharing only the shirt left the biceps
+    // rolled through its cuff. Continue that frame across the elbow. This is a
     // render-only frame: real joint matrices, centres, grips and mass stay exact.
     front.set(0,0,1).transformDirection(wardrobe.torso.matrixWorld);
-    z.copy(front).addScaledVector(y,-front.dot(y)).normalize();sourceZ.set(0,0,1).transformDirection(frame.source.matrixWorld);
+    if(frame.upper){upperY.set(0,1,0).transformDirection(frame.upper.helper.matrixWorld);z.set(0,0,1).transformDirection(frame.upper.helper.matrixWorld).applyQuaternion(transport.setFromUnitVectors(upperY,y));}
+    else z.copy(front).addScaledVector(y,-front.dot(y)).normalize();
+    sourceZ.set(0,0,1).transformDirection(frame.source.matrixWorld);
     let angle=Math.atan2(y.dot(cross.crossVectors(sourceZ,z)),sourceZ.dot(z));
     if(Number.isFinite(frame.roll))angle+=Math.PI*2*Math.round((frame.roll-angle)/(Math.PI*2));
     frame.roll=angle;
     // Unwrap the roll before blending: shortest-arc quaternion slerp has a
     // discontinuity when this anatomical correction crosses half a turn.
     frame.source.matrixWorld.decompose(origin,current,scale);
-    current.multiply(roll.setFromAxisAngle(axis,angle*amount));frame.helper.matrixWorld.compose(origin,current,scale);
+    current.multiply(roll.setFromAxisAngle(axis,angle*(frame.upper?1:amount)));
+    if(frame.upper)current.multiply(roll.setFromAxisAngle(axis,(wardrobe.renderRig.pose.forearmPronation[frame.side]||0)*.65*amount));
+    frame.helper.matrixWorld.compose(origin,current,scale);
+    frame.parentInverse.copy(frame.helper.parent.matrixWorld).invert();frame.helper.matrix.multiplyMatrices(frame.parentInverse,frame.helper.matrixWorld);
   }
 }
 
@@ -112,7 +124,8 @@ function updateBoneBounds(mesh){
 
 export function* createNativeWardrobeSteps(hero){
   const rig=hero.userData.skeleton,character=hero.userData.char;
-  const objects={pelvis:rig.pelvis,torso:rig.torso,head:rig.head};
+  const renderRig=createCharacterRenderRig(hero);
+  const objects={pelvis:rig.pelvis,torso:rig.torso,head:rig.head,...renderRig.bones};
   for(const [suffix,side]of[['Negative',0],['Positive',1]])Object.assign(objects,{
     ['shoulder'+suffix]:rig.shoulders[side],['elbow'+suffix]:rig.elbows[side],['wrist'+suffix]:rig.wrists[side],
     ['hip'+suffix]:rig.hips[side],['knee'+suffix]:rig.knees[side],['ankle'+suffix]:rig.ankles[side],
@@ -132,7 +145,7 @@ export function* createNativeWardrobeSteps(hero){
     const geometry=geometryFor(source);if(part==='chest')matchNativeNeckNormals(geometry,hero);
     const mesh=new THREE.SkinnedMesh(geometry,material);
     mesh.name='Native '+part;mesh.castShadow=true;mesh.userData.asset=source.asset;rig.body.add(mesh);mesh.updateMatrixWorld(true);
-    mesh.bind(part==='top'?shirt.skeleton:skeleton,mesh.matrixWorld);mesh.normalizeSkinWeights();
+    mesh.bind(part==='bottom'?skeleton:shirt.skeleton,mesh.matrixWorld);mesh.normalizeSkinWeights();
     prepareBoneBounds(mesh);
     // All possible acrobatic poses fit this conservative sphere. Camera boxes
     // use the per-bone envelope; exact ring crossings still skin every vertex.
@@ -152,8 +165,9 @@ export function* createNativeWardrobeSteps(hero){
     detail.name='Round polo buttons';detail.castShadow=true;rig.torso.add(detail);details.push(detail);for(const geometry of pieces)geometry.dispose();probe.material.dispose();
   }
   yield 'wardrobe-buttons';
-  const result={skeleton,parts,details,bones:wardrobe.bones,shirtFrames:shirt.frames,torso:rig.torso};
-  result.refresh=()=>updateNativeWardrobe(result);
+  const result={skeleton,parts,details,bones:wardrobe.bones,shirtFrames:shirt.frames,armFrames:[...shirt.frames,...shirt.forearms,...shirt.wrists],torso:rig.torso,renderRig};
+  renderRig.anatomicalArms=result.armFrames;
+  result.refresh=pose=>updateNativeWardrobe(result,pose);
   return result;
 }
 
@@ -163,7 +177,8 @@ export function createNativeWardrobe(hero){
   return step.value;
 }
 
-export function updateNativeWardrobe(wardrobe){
+export function updateNativeWardrobe(wardrobe,pose){
+  if(pose)poseCharacterRenderRig(wardrobe.renderRig,pose);
   updateShirtFrames(wardrobe);
   for(const mesh of wardrobe.parts)updateBoneBounds(mesh);
 }

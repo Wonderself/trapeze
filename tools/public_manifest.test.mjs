@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {buildPublicManifest,parsePublicManifest,sha256,PUBLIC_ROUTES} from './public_manifest.mjs';
+import {buildPublicManifest,parsePublicManifest,sha256,PUBLIC_ROUTES,PUBLIC_MANIFEST_LIMITS} from './public_manifest.mjs';
 import {checkPublicSite} from './public_smoke.mjs';
 import viteConfig,{isPublicRuntimeAsset} from '../game3d/vite.config.js';
+import {createOfflinePackRegistry} from '../game3d/build/offline-packs.js';
 test('offline manifest includes every emitted lazy chunk, responsive photo and decoder once',()=>{
  const emitted=['assets/index-hash.js','assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/menu-shared.js','assets/marc-320-hash.webp','assets/marc-640-hash.webp','assets/claire-320-hash.webp','assets/claire-640-hash.webp','assets/decoder-hash.wasm'];
  let result;viteConfig.plugins.find(plugin=>plugin.name==='trapeze-offline-assets').generateBundle.call({emitFile(asset){result=JSON.parse(asset.source)}},{},Object.fromEntries(emitted.map(fileName=>[fileName,{fileName,type:fileName.endsWith('.js')?'chunk':'asset',isEntry:fileName==='assets/index-hash.js',imports:fileName==='assets/index-hash.js'?['assets/menu-shared.js']:[],dynamicImports:fileName==='assets/index-hash.js'?['assets/main-hash.js']:[]}])));
@@ -30,10 +31,21 @@ test('offline manifest includes every emitted lazy chunk, responsive photo and d
 test('publication verifies the root game bundle and compatibility redirects',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'trapeze-artifact-'));
  try{
-  const files=[...PUBLIC_ROUTES.map(r=>!r?'index.html':r.endsWith('/')?r+'index.html':r),'assets/new-build.js','assets/style-new.css','assets/lazy/player-hash.js','assets/portraits/marc-320-hash.webp','assets/portraits/marc-640-hash.webp','assets/portraits/claire-320-hash.webp','assets/portraits/claire-640-hash.webp','assets/decoder-hash.wasm','textures/characters/face.webp','audio/foley/rope.wav','audio/foley/LICENSE.txt','icon-192.png','icon-512.png','favicon.svg','.nojekyll','precache-assets.json','sky/coastal-dusk.webp','fonts/display.woff2','fonts/interface.woff2','licenses/makehuman-CC0.txt','sw.js','manifest.json','3d/sw.js','2d/sw.js','3d/manifest.json','2d/manifest.json','404.html'];
+  const files=[...PUBLIC_ROUTES.map(r=>!r?'index.html':r.endsWith('/')?r+'index.html':r),'assets/new-build.js','assets/style-new.css','assets/lazy/player-hash.js','assets/portraits/marc-320-hash.webp','assets/portraits/marc-640-hash.webp','assets/portraits/claire-320-hash.webp','assets/portraits/claire-640-hash.webp','assets/decoder-hash.wasm','decoders/basis/transcoder.wasm','environments/airshow/hash/rocks.glb',...Array.from({length:70},(_,i)=>`environments/airshow/hash/rock-${i}.ktx2`),'textures/characters/face.webp','audio/foley/rope.wav','audio/foley/LICENSE.txt','icon-192.png','icon-512.png','favicon.svg','.nojekyll','precache-assets.json','sky/coastal-dusk.webp','fonts/display.woff2','fonts/interface.woff2','licenses/makehuman-CC0.txt','sw.js','manifest.json','3d/sw.js','2d/sw.js','3d/manifest.json','2d/manifest.json','404.html'];
   const contents=new Map();
-  for(const file of files){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});const body=file==='index.html'?'<script src="./assets/new-build.js"></script><link rel="stylesheet" href="./assets/style-new.css">':file==='precache-assets.json'?JSON.stringify({version:2,buildId:'abc123def456',assets:['./index.html','./assets/lazy/player-hash.js','./textures/characters/face.webp?v=abc123def456','./icon-192.png','./icon-512.png','./favicon.svg'],welcome:['./index.html','./icon-192.png','./icon-512.png','./favicon.svg']}):`synthetic ${file}`;await writeFile(path.join(dir,file),body);contents.set(file,body);}
+  for(const file of files){await mkdir(path.dirname(path.join(dir,file)),{recursive:true});const body=file==='index.html'?'<script src="./assets/new-build.js"></script><link rel="stylesheet" href="./assets/style-new.css">':file==='precache-assets.json'?JSON.stringify({version:2,buildId:'abc123def456',assets:['./index.html','./assets/lazy/player-hash.js','./textures/characters/face.webp?v=abc123def456','./icon-192.png','./icon-512.png','./favicon.svg','./decoders/basis/transcoder.wasm','./environments/airshow/hash/rocks.glb',...Array.from({length:70},(_,i)=>`./environments/airshow/hash/rock-${i}.ktx2`)],welcome:['./index.html','./icon-192.png','./icon-512.png','./favicon.svg']}):`synthetic ${file}`;await writeFile(path.join(dir,file),body);contents.set(file,body);}
   const manifest=parsePublicManifest(await buildPublicManifest(dir,'candidate-sha'));
+  assert(manifest.assets>64,'the fixture must exercise the obsolete coastal-only ceiling');
+  for(const route of files.filter(file=>file.startsWith('environments/')||file.startsWith('decoders/')))assert(manifest.files.some(row=>row.route===route&&row.sha256===sha256(contents.get(route))),`new runtime directory omitted: ${route}`);
+  assert(!manifest.files.some(row=>row.route==='.nojekyll'),'deployment metadata became a public runtime asset');
+  const extra=Array.from({length:PUBLIC_MANIFEST_LIMITS.assets-manifest.assets+1},(_,i)=>({route:`environments/overflow-${i}.bin`,status:200,sha256:sha256('fixture')}));
+  assert.throws(()=>parsePublicManifest({...manifest,assets:manifest.assets+extra.length,files:[...manifest.files,...extra]}),'unbounded public file count accepted');
+  assert.throws(()=>parsePublicManifest({...manifest,commit:'x'.repeat(PUBLIC_MANIFEST_LIMITS.bytes)}),/CI output budget/,'unbounded CI-output payload accepted');
+  assert.throws(()=>parsePublicManifest({...manifest,assets:manifest.assets+.5}),'fractional inventory count accepted');
+  assert.throws(()=>parsePublicManifest({...manifest,files:manifest.files.map(row=>row.route==='assets/new-build.js'?{...row,status:404}:row)}),'missing runtime file was blessed as an expected404');
+  assert.throws(()=>parsePublicManifest({...manifest,offline:manifest.offline.map((row,i)=>i===0?{...row,sha256:sha256('foreign bytes')}:row)}),/matching shipped file\/hash/,'offline URL bytes disagree with the physical artifact');
+  assert.throws(()=>parsePublicManifest({...manifest,offline:[...manifest.offline,{route:'environments/absent.glb',status:200,sha256:sha256('absent')}]}),/matching shipped file\/hash/,'offline declaration refers to an unshipped file');
+  assert.throws(()=>parsePublicManifest({...manifest,offline:[...manifest.offline,manifest.offline[0]]}),'duplicate offline URL accepted');
   assert(manifest.files.some(r=>r.route==='assets/new-build.js'));
   assert(manifest.files.some(r=>r.route==='assets/style-new.css'));
   for(const route of files.filter(file=>file.startsWith('assets/')))assert(manifest.files.some(row=>row.route===route),`emitted lazy/photo/decoder omitted: ${route}`);
@@ -50,12 +62,15 @@ test('publication verifies the root game bundle and compatibility redirects',asy
   assert(manifest.offline.some(row=>row.route==='icon-192.png'));assert(manifest.offline.some(row=>row.route==='textures/characters/face.webp?v=abc123def456'));
   assert.deepEqual(await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl),[]);
   for(const route of ['textures/characters/face.webp?v=bad','textures/characters/face.webp?v=abc123def456&v=abc123def456','textures/characters/face.webp?v=def456abc123','icon-192.png?v=abc123def456','.nojekyll'])assert.throws(()=>parsePublicManifest({...manifest,offline:[...manifest.offline,{route,status:200,sha256:sha256('bad')}]}),'unsafe/off-build offline URL accepted');
-  contents.set('assets/new-build.js','stale bundle');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,1);
-  contents.set('3d/index.html','wrong old game');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,2);
-  contents.set('assets/lazy/player-hash.js','stale lazy player');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,3);
-  contents.set('assets/portraits/claire-640-hash.webp','stale offline portrait');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,4);
-  contents.set('icon-192.png','stale offline icon');assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,5);
-  poisonAtlas=true;assert.equal((await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl)).length,6,'the versioned runtime query was never checked');
+  const changed=new Set(),rows=[...new Map([...manifest.files,...manifest.offline].map(row=>[row.route,row])).values()];
+  const physical=route=>!route?'index.html':route.endsWith('/')?route+'index.html':route.split('?')[0];
+  async function verifyChanged(){
+   const failures=await checkPublicSite(new URL('https://example.test/trapeze/'),manifest,fetchImpl);
+   const affected=rows.filter(row=>changed.has(physical(row.route))||poisonAtlas&&row.route.includes('?v='));assert.equal(failures.length,affected.length);
+   for(const row of affected){const u=new URL(row.route,'https://example.test/trapeze/');u.searchParams.set('release',manifest.commit);assert(failures.some(error=>error.startsWith(u.pathname+u.search+':')),`drift was not detected at exact public URL ${row.route}`);}
+  }
+  for(const[file,body]of [['assets/new-build.js','stale bundle'],['3d/index.html','wrong old game'],['assets/lazy/player-hash.js','stale lazy player'],['assets/portraits/claire-640-hash.webp','stale offline portrait'],['icon-192.png','stale offline icon'],['environments/airshow/hash/rocks.glb','wrong biome'],['decoders/basis/transcoder.wasm','wrong decoder']]){contents.set(file,body);changed.add(file);await verifyChanged();}
+  poisonAtlas=true;await verifyChanged();
   const metadata={...manifest,offline:[{route:'.nojekyll',status:200,sha256:sha256(contents.get('.nojekyll'))}]};
   assert((await checkPublicSite(new URL('https://example.test/trapeze/'),metadata,fetchImpl)).some(error=>error.includes('.nojekyll')),'local metadata HTTP200 concealed a GitHub Pages HTTP404');
   const unknown={...manifest,offline:[{route:'missing-runtime.bin',status:200,sha256:sha256('missing')}]};assert((await checkPublicSite(new URL('https://example.test/trapeze/'),unknown,fetchImpl)).some(error=>error.includes('missing-runtime.bin')));
@@ -66,9 +81,44 @@ test('malformed and foreign-path manifests fail closed',()=>{
  assert.throws(()=>parsePublicManifest({version:2,commit:'x',routes:8,assets:7,files:Array.from({length:16},(_,i)=>({route:i?'../foreign'+i:'',status:200,sha256:sha256('x')}))}));
 });
 
+test('three shipped atmospheres replace the historical sky only with exact licensed pairs and offline hashes',async()=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'trapeze-biome-artifact-'));
+ try{
+  const contents=new Map(),source={schemaVersion:1,license:'CC0-1.0',environments:{}};
+  for(const id of ['marina','airshow','regatta']){
+   const files={};
+   for(const kind of ['sky','lighting']){
+    const body=Buffer.from(`fixture ${id} ${kind}`),hash=sha256(body),file=`${id}-${kind==='sky'?'sky':'ibl'}-${hash.slice(0,12)}.${kind==='sky'?'webp':'hdr'}`,route='textures/environments/'+file;
+    contents.set(route,body);files[kind]={url:'./'+route,file,sha256:hash,bytes:body.length,dimensions:kind==='sky'?[1024,512]:[512,256]};
+   }
+   source.environments[id]={id,source:{license:'CC0-1.0',sha256:sha256(id+' original'),assetUrl:'https://polyhaven.com/a/'+id},projection:'equirectangular',files};
+  }
+  contents.set('textures/environments/provenance.json',JSON.stringify(source));
+  for(const route of [...PUBLIC_ROUTES.map(r=>!r?'index.html':r.endsWith('/')?r+'index.html':r),'assets/index-new.js','fonts/display.woff2','fonts/interface.woff2','licenses/makehuman-CC0.txt','sw.js','manifest.json','404.html'])contents.set(route,route==='index.html'?'<script src="./assets/index-new.js"></script>':'fixture '+route);
+  contents.set('precache-assets.json',JSON.stringify({version:2,buildId:'abc123def456',assets:[...contents.keys()].map(route=>'./'+route),welcome:['./index.html','./assets/index-new.js']}));
+  for(const[route,body]of contents){await mkdir(path.dirname(path.join(dir,route)),{recursive:true});await writeFile(path.join(dir,route),body);}
+  const manifest=await buildPublicManifest(dir,'three-worlds');
+  assert(!manifest.files.some(row=>row.route==='sky/coastal-dusk.webp'),'new-world fixture must not depend on the obsolete coastal panorama');
+  assert.deepEqual(Object.keys(manifest.environments.packs),['marina','airshow','regatta']);
+  const marina=manifest.environments.packs.marina.sky;
+  assert.throws(()=>parsePublicManifest({...manifest,environments:undefined}),/pairs and provenance/);
+  assert.throws(()=>parsePublicManifest({...manifest,offline:manifest.offline.filter(row=>row.route!==marina.route)}),/Environment resource/);
+  assert.throws(()=>parsePublicManifest({...manifest,environments:{...manifest.environments,packs:{...manifest.environments.packs,airshow:manifest.environments.packs.marina}}}),/exact airshow/,'recoloured/shared sky route was accepted as a distinct declared pair');
+  await writeFile(path.join(dir,marina.route),'stale sky bytes');
+  await assert.rejects(()=>buildPublicManifest(dir),/disagree with provenance/);
+  await writeFile(path.join(dir,marina.route),contents.get(marina.route));
+  source.environments.airshow.source.license='unverified';await writeFile(path.join(dir,'textures/environments/provenance.json'),JSON.stringify(source));
+  await assert.rejects(()=>buildPublicManifest(dir),/source provenance/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
 test('welcome installs without an engine; voluntary warmup is atomic and preserves installed records/caches',async()=>{
  const origin='https://example.test/trapeze/',id='new-build',requests=[],stores=new Map(),listeners={};let offline=false,failed='./assets/player-new.js';
- const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js','./textures/characters/claire-face-color.webp?v='+id],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
+ const atmosphere=Object.fromEntries(['marina','airshow','regatta'].map(name=>[name,{sky:`./textures/environments/${name}-sky.webp`,lighting:`./textures/environments/${name}-ibl.hdr`}]));
+ const geology=Object.fromEntries(['airshow','regatta'].map(name=>[name,Object.fromEntries(['albedo','normal','orm'].map(kind=>[kind,`./textures/geology/${name}-${kind}.webp`]))]));
+ const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js',...['marc','claire'].flatMap(character=>['face-color','face-surface','hair','top','bottom'].map(kind=>`./textures/characters/${character}-${kind}.webp?v=${id}`)),...['stone','stucco','timber'].flatMap(material=>['albedo','normal','arm'].map(kind=>`./textures/coast/${material}-${kind}.webp`)),...Object.values(atmosphere).flatMap(value=>[value.sky,value.lighting])],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
+ manifest.assets.push(...Object.values(geology).flatMap(value=>Object.values(value)));
+ Object.assign(manifest,createOfflinePackRegistry({assets:manifest.assets,welcome:manifest.welcome,environmentAssets:atmosphere,environmentGeology:geology}));
  const key=input=>new URL(typeof input==='string'?input:input.url,origin).href;
  const caches={
   async open(name){if(!stores.has(name))stores.set(name,new Map());const rows=stores.get(name);return{async match(input){return rows.get(key(input))?.clone();},async put(input,response){rows.set(key(input),response.clone());}};},
@@ -100,7 +150,8 @@ test('welcome client registers without warming; Play waits for its matching work
  const source=(await readFile(new URL('../game3d/src/service-worker-client.js',import.meta.url),'utf8')).replace(/^export /gm,'');
  const dataset={},messages=[];let registrations=0;
  const old={state:'activated',scriptURL:'https://example.test/trapeze/sw.js?v=old',postMessage(){throw Error('warmup went to the old worker');}};
- const current={state:'activated',scriptURL:'https://example.test/trapeze/sw.js?v=current',postMessage(data,ports){messages.push(data);ports[0].postMessage({type:'TRAPEZE_GAME_READY',buildId:'current'});}};
+ const packs=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
+ const current={state:'activated',scriptURL:'https://example.test/trapeze/sw.js?v=current',postMessage(data,ports){messages.push(data);ports[0].postMessage({type:'TRAPEZE_GAME_READY',buildId:'current',packs});}};
  const registration={active:old};
  class Channel{constructor(){const first={onmessage:null,close(){}};this.port1=first;this.port2={postMessage(data){queueMicrotask(()=>first.onmessage?.({data}));}};}}
  const context=vm.createContext({__TRAPEZE_BUILD_ID__:'current',URL,Date,Promise,Error,MessageChannel:Channel,setTimeout,clearTimeout,document:{documentElement:{dataset}},navigator:{serviceWorker:{async register(){registrations++;return registration;}}}});
@@ -109,5 +160,8 @@ test('welcome client registers without warming; Play waits for its matching work
  assert.equal(messages.length,0,'welcome registration prefetched the engine');assert.equal(registrations,1);
  const first=context.prepareOfflineGame(),second=context.prepareOfflineGame();assert.equal(dataset.offlineGame,'preparing');
  assert.deepEqual(await Promise.all([first,second]),[true,true]);assert.equal(messages.length,1);assert.equal(messages[0].type,'TRAPEZE_PREPARE_GAME');assert.equal(messages[0].buildId,'current');assert.equal(dataset.offlineGame,'ready');
- await context.prepareOfflineGame();assert.equal(messages.length,1);assert.equal(registrations,1);
+ // A subsequent intent revalidates the worker's cache markers: eviction after
+ // an earlier READY must not leave a permanently false client-ready flag.
+ await context.prepareOfflineGame();assert.equal(messages.length,2);assert.equal(registrations,1);
+ const state=JSON.parse(vm.runInContext('JSON.stringify(offlineGameState())',context));assert.equal(state.kind,'byte-cache');assert.equal(state.complete,true);assert.deepEqual(state.cachedPacks,packs);assert.equal(new Set(state.cachedPacks).size,packs.length);
 });

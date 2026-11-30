@@ -7,12 +7,12 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { coastalPanoramaGLSL } from './coastal-reflection.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import {environmentProfile,normalizeEnvironmentId} from './environment-profiles.js';
+import {createEnvironmentResources} from './environment-resources.js';
 
 // The environment is deliberately local: the skyline's light, the water and
 // reflective surfaces all share the same evening rather than unrelated colours.
-const HORIZON = '#f7a28d', ZENITH = '#7995bd';
-const DISTANT_HAZE = '#a3a0ad';
-const SUN = new THREE.Vector3(-0.35, 0.10, -0.93).normalize();
+const INITIAL=environmentProfile('marina');
 
 export function stageQualityProfile(preset, touchScreen=false) {
   if(!['low','balanced','high'].includes(preset))throw new RangeError(`Unknown rendering quality: ${preset}`);
@@ -40,18 +40,23 @@ function createSky(scene) {
   const uniforms = {
     uTime: { value: 0 },
     uDistrict: { value: 0 },
-    uSun: { value: SUN },
-    uHorizon: { value: new THREE.Color(HORIZON) },
-    uZenith: { value: new THREE.Color(ZENITH) },
+    uSun: { value: new THREE.Vector3().fromArray(INITIAL.sunDirection) },
+    uHorizon: { value: new THREE.Color(INITIAL.horizon) },
+    uZenith: { value: new THREE.Color(INITIAL.zenith) },
+    uTop: { value: new THREE.Color(INITIAL.skyTop) },
+    uLower: { value: new THREE.Color(INITIAL.lowerSky) },
+    uSunColor: { value: new THREE.Color(INITIAL.sunColor) },
+    uHalo: { value: INITIAL.sunHalo },
     uNoise: { value: cloudNoise() },
     uPanorama: { value: null },
     uPanoramaMix: { value: 0 },
     uPanoramaRotation: { value: 0 },
-    uPanoramaHorizon: { value: 0.5 },
+    uPanoramaHorizon: { value: -1 },
+    uPanoramaRGBMRange: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    toneMapped: false,
+    toneMapped: true,
     uniforms,
     vertexShader: `varying vec3 vDirection;
       void main() {
@@ -61,8 +66,8 @@ function createSky(scene) {
     fragmentShader: `
       precision highp float;
       varying vec3 vDirection;
-      uniform float uTime, uDistrict, uPanoramaMix, uPanoramaRotation, uPanoramaHorizon;
-      uniform vec3 uSun, uHorizon, uZenith;
+      uniform float uTime, uDistrict, uPanoramaMix, uPanoramaRotation, uPanoramaHorizon, uHalo, uPanoramaRGBMRange;
+      uniform vec3 uSun, uHorizon, uZenith, uTop, uLower, uSunColor;
       uniform sampler2D uNoise, uPanorama;
       const float PI = 3.14159265359;
       ${coastalPanoramaGLSL}
@@ -76,15 +81,15 @@ function createSky(scene) {
         vec3 d = normalize(vDirection);
         float elevation = max(0.0, d.y);
         float towardsSun = max(0.0, dot(d,uSun));
-        vec3 upper = mix(uZenith,vec3(.12,.14,.28),smoothstep(.0,.88,elevation));
-        vec3 horizon = mix(uHorizon,vec3(.66,.39,.52),uDistrict*.35);
+        vec3 upper = mix(uZenith,uTop,smoothstep(.0,.88,elevation));
+        vec3 horizon = uHorizon;
         vec3 sky = mix(horizon,upper,pow(smoothstep(-.045,.65,d.y),.63));
         // A warm lower atmosphere and broad scattering halo, not a flat colour.
-        sky += vec3(.29,.10,.035) * pow(towardsSun,5.0) * exp(-elevation*3.0);
-        sky += vec3(.32,.13,.055) * pow(towardsSun,35.0);
+        sky += uSunColor*uHalo * pow(towardsSun,5.0) * exp(-elevation*3.0);
+        sky += uSunColor*uHalo*.6 * pow(towardsSun,35.0);
         float disk = smoothstep(cos(.025),cos(.021),towardsSun);
-        sky += vec3(2.9,1.7,.78) * disk;
-        sky += vec3(.26,.08,.025) * pow(towardsSun,400.0);
+        sky += uSunColor*4.*uHalo * disk;
+        sky += uSunColor*uHalo * pow(towardsSun,400.0);
         // Two distant layers of softly wind-sheared maritime cloud.
         if(d.y > .015 && d.y < .84) {
           vec2 plane = d.xz / (d.y + .12);
@@ -96,47 +101,80 @@ function createSky(scene) {
           float cirrus = smoothstep(.55,.76,wisps)*.20;
           cirrus *= smoothstep(.1,.3,d.y)*(1.0-smoothstep(.58,.82,d.y));
           float sunlight = pow(towardsSun,5.0);
-          vec3 cloud = mix(vec3(.32,.31,.43),vec3(.91,.58,.38),sunlight);
-          cloud = mix(cloud,vec3(.76,.66,.64),smoothstep(.52,.62,body)*.42);
+          vec3 cloud = mix(uTop,uSunColor,sunlight*.5);
+          cloud = mix(cloud,uHorizon,smoothstep(.52,.62,body)*.42);
           float silver = smoothstep(.48,.55,body)*(1.0-smoothstep(.55,.61,body));
-          cloud += vec3(.32,.18,.08)*silver*sunlight;
+          cloud += uSunColor*.15*silver*sunlight;
           sky = mix(sky,cloud,min(.82,layer*.66+cirrus));
         }
         // An optional authored panorama adds distant coastal detail while the
         // foreground, water, buildings and palms remain real moving geometry.
         if(uPanoramaMix>.001) {
           vec3 panorama=coastalPanoramaCoordinates(d,uPanoramaRotation,uPanoramaHorizon);
-          vec3 coast=texture2D(uPanorama,panorama.xy).rgb;
-          float horizonBand=(1.0-smoothstep(.30,.76,abs(d.y)))*(1.0-smoothstep(-.40,-.02,d.z))*panorama.z;
+          vec4 encoded=texture2D(uPanorama,panorama.xy);
+          vec3 coast=encoded.rgb*(uPanoramaRGBMRange>0.?encoded.a*uPanoramaRGBMRange:1.);
+          float horizonBand=uPanoramaHorizon<0.?1.:(1.0-smoothstep(.30,.76,abs(d.y)))*(1.0-smoothstep(-.40,-.02,d.z))*panorama.z;
           sky=mix(sky,coast,uPanoramaMix*horizonBand);
         }
-        sky = mix(sky,vec3(.095,.17,.23),(1.0-smoothstep(-.25,.02,d.y)));
+        sky = mix(sky,uLower,(1.0-smoothstep(-.35,-.04,d.y)));
         gl_FragColor=vec4(sky,1.0);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(800, 40, 20), material);
-  dome.name = 'coastalAtmosphere';
+  dome.name = 'showEnvironmentAtmosphere';
   dome.frustumCulled = false;
   dome.renderOrder = -100;
   scene.add(dome);
-  return { dome, uniforms };
+  return { dome, uniforms,dispose(){dome.removeFromParent();dome.geometry.dispose();material.dispose();uniforms.uNoise.value.dispose();} };
 }
 
-function reflectionEnvironment() {
-  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0,0,0,128);
-  gradient.addColorStop(0,'#354767'); gradient.addColorStop(.33,ZENITH);
-  gradient.addColorStop(.50,HORIZON); gradient.addColorStop(.58,'#5d7d88');
-  gradient.addColorStop(1,'#152c3b');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,256,128);
-  const halo=ctx.createRadialGradient(51,60,1,51,60,22);
-  halo.addColorStop(0,'rgba(255,228,178,1)');halo.addColorStop(.20,'rgba(255,202,153,.9)');halo.addColorStop(1,'rgba(255,170,128,0)');
-  ctx.fillStyle=halo;ctx.fillRect(20,25,65,65);
-  const map=new THREE.CanvasTexture(canvas);
-  map.colorSpace=THREE.SRGBColorSpace;map.mapping=THREE.EquirectangularReflectionMapping;
-  return map;
+const yieldPreparation=()=>new Promise(resolve=>setTimeout(resolve,0));
+function aborted(signal){if(signal.aborted)throw new DOMException('Environment intention superseded','AbortError');}
+function disposeEnvironmentResource(resource){
+  resource.sky?.dispose();resource.sky?.image?.close?.();resource.ibl?.dispose();resource.environment?.dispose();
+}
+async function rgbmTexture(buffer,signal){
+  const blob=new Blob([buffer],{type:'image/webp'});let image;
+  if(typeof createImageBitmap==='function')image=await createImageBitmap(blob,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});
+  else{
+    const url=URL.createObjectURL(blob);image=new Image();
+    try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('RGBM image decode failed'));image.src=url;});}
+    finally{URL.revokeObjectURL(url);}
+  }
+  if(signal.aborted){image.close?.();aborted(signal);}
+  const texture=new THREE.Texture(image);texture.flipY=!image.close;texture.colorSpace=THREE.NoColorSpace;texture.premultiplyAlpha=false;
+  texture.wrapS=THREE.RepeatWrapping;texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=false;texture.needsUpdate=true;return texture;
+}
+async function loadEnvironmentResource(renderer,profile,{signal:requestedSignal}){
+  const controller=new AbortController(),signal=controller.signal,cancel=()=>controller.abort();
+  requestedSignal.addEventListener('abort',cancel,{once:true});if(requestedSignal.aborted)cancel();
+  const timeout=setTimeout(cancel,20000);
+  let sky,ibl,environment;
+  try{
+    const results=await Promise.allSettled([profile.sky,profile.lighting].map(async url=>{const response=await fetch(url,{signal});if(!response.ok)throw Error(`Atmosphere HTTP ${response.status}`);return response.arrayBuffer();}));
+    const failure=results.find(row=>row.status==='rejected');if(failure)throw failure.reason;
+    const skyBuffer=results[0].value,buffer=results[1].value;
+    const hash=async bytes=>{const digest=globalThis.crypto?.subtle?await crypto.subtle.digest('SHA-256',bytes):null;return digest?[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join(''):null;};
+    const [sourceSHA256,lightingSHA256]=await Promise.all([hash(skyBuffer),hash(buffer)]);
+    aborted(signal);await yieldPreparation();aborted(signal);
+    const parsed=new RGBELoader().setDataType(THREE.HalfFloatType).parse(buffer);
+    ibl=new THREE.DataTexture(parsed.data,parsed.width,parsed.height,THREE.RGBAFormat,THREE.HalfFloatType);
+    ibl.name=`${profile.id}-linear-IBL512`;ibl.colorSpace=THREE.LinearSRGBColorSpace;ibl.minFilter=ibl.magFilter=THREE.LinearFilter;ibl.generateMipmaps=false;ibl.flipY=true;ibl.mapping=THREE.EquirectangularReflectionMapping;ibl.needsUpdate=true;
+    ibl.userData={environmentId:profile.id,sourceUrl:new URL(profile.lighting,document.baseURI).href,sourceSHA256:lightingSHA256,linearRadiance:true,borrowedEnvironment:true};
+    sky=await rgbmTexture(skyBuffer,signal);sky.name=`${profile.id}-RGBM2k-linear-atmosphere`;
+    sky.userData={environmentId:profile.id,sourceUrl:new URL(profile.sky,document.baseURI).href,sourceSHA256,linearRadiance:false,encoding:'rgbm',rgbmRange:profile.rgbmRange,borrowedEnvironment:true};
+    await yieldPreparation();aborted(signal);
+    const pmrem=new THREE.PMREMGenerator(renderer),started=performance.now();
+    try{environment=pmrem.fromEquirectangular(ibl);}finally{pmrem.dispose();}
+    environment.texture.userData={sourceUrl:ibl.userData.sourceUrl,sourceSHA256:lightingSHA256,generatedPMREM:true,sourceDimensions:[parsed.width,parsed.height]};
+    const pmremSubmissionMs=performance.now()-started;
+    await yieldPreparation();aborted(signal);
+    renderer.initTexture(sky);
+    return{id:profile.id,sky,ibl,environment,rgbmRange:profile.rgbmRange,pmremSubmissionMs,urls:[profile.sky,profile.lighting]};
+  }catch(error){disposeEnvironmentResource({sky,ibl,environment});throw error;}
+  finally{clearTimeout(timeout);requestedSignal.removeEventListener('abort',cancel);}
 }
 
 const CoastalGrade = {
@@ -209,7 +247,7 @@ export function createStage(container) {
   const parameters=new URLSearchParams(location.search),lowfx=parameters.has('lowfx');
   const requested=parameters.get('quality');
   let profile=stageQualityProfile(['low','balanced','high'].includes(requested)?requested:lowfx?'low':touchScreen?'balanced':'high',touchScreen);
-  // Photo finish calls toBlob immediately after render, in the same task.
+  // Photo readback/encoding is owned by the bounded asynchronous photo module.
   // The browser can discard the displayed drawing buffer between frames.
   const renderer=new THREE.WebGLRenderer({antialias:lowfx,powerPreference:'high-performance',preserveDrawingBuffer:false});
   const viewportDprLimit=()=>Math.min(window.devicePixelRatio||1,profile.maxDpr,Math.sqrt(profile.pixelBudget/(innerWidth*innerHeight)));
@@ -223,17 +261,12 @@ export function createStage(container) {
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
   const scene=new THREE.Scene();
-  scene.background=new THREE.Color(HORIZON);
-  scene.fog=new THREE.FogExp2(DISTANT_HAZE,.0022);
-  scene.environment=reflectionEnvironment();
-  const lightingReady=new Promise(resolve=>new RGBELoader().load('./textures/coast/dusk-light.hdr',texture=>{
-    const pmrem=new THREE.PMREMGenerator(renderer);
-    const environment=pmrem.fromEquirectangular(texture);
-    scene.environment=environment.texture;
-    texture.dispose();pmrem.dispose();
-    document.documentElement.dataset.coastalLighting='ready';resolve(true);
-  },undefined,()=>{document.documentElement.dataset.coastalLighting='fallback';resolve(false);}));
-  document.documentElement.dataset.coastalLighting='loading';
+  scene.background=new THREE.Color(INITIAL.horizon);
+  scene.fog=new THREE.FogExp2(INITIAL.fog,INITIAL.fogDensity);
+  // Construction has no default biome download. Main prepares the selected
+  // show explicitly; a Regatta start never requests a hidden Marina skyline.
+  scene.environment=null;
+  document.documentElement.dataset.coastalLighting='unprepared';
   const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,1200);
   camera.position.set(-8,5,16);
   const sky=createSky(scene);
@@ -252,36 +285,69 @@ export function createStage(container) {
   // broad post-process filter softens. Phones retain the lighter FXAA path.
   const post=createStagePostprocessing(renderer,scene,camera,{lowfx,touchScreen,width:innerWidth,height:innerHeight,qualityPreset:profile.preset});
   const {composer,grade,fxaa,msaaSamples,postprocessing}=post;
-  const coastalSky={sunDirection:SUN,waterHorizon:new THREE.Color(HORIZON),waterZenith:new THREE.Color(ZENITH),
-    texture:null,texelSize:new THREE.Vector2(1/1774,1/887),panoramaMapping:{rotation:0,horizon:.64,strength:.96}};
-  let district=0,districtTarget=0,sceneCalls=0;
+  const sunDirection=new THREE.Vector3().fromArray(INITIAL.sunDirection);
+  const coastalSky={environmentId:null,status:'unprepared',projection:'equirectangular',encoding:'rgbm',rgbmRange:0,sunDirection,waterHorizon:new THREE.Color(INITIAL.horizon),waterZenith:new THREE.Color(INITIAL.zenith),
+    texture:null,texelSize:new THREE.Vector2(1/1024,1/512),panoramaMapping:{rotation:0,horizon:-1,strength:1}};
+  const palette={sunDirection,sunColor:new THREE.Color(INITIAL.sunColor),horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith,water:new THREE.Color(INITIAL.water),deepWater:new THREE.Color(INITIAL.deepWater),shallowWater:new THREE.Color(INITIAL.shallowWater),fog:new THREE.Color(INITIAL.fog)};
+  palette.deep=palette.deepWater;palette.shallow=palette.shallowWater;
+  let activeId=null,currentProfile=INITIAL,progress=0,wind=0,sceneCalls=0,disposed=false;
+  const resources=createEnvironmentResources({load:(id,options)=>loadEnvironmentResource(renderer,environmentProfile(id),options),dispose:disposeEnvironmentResource,
+    onChange:state=>{
+      if(disposed)return;
+      const record=state.records.find(item=>item.id===state.requested),status=record?.status||'unprepared';
+      document.documentElement.dataset.environmentReady=status==='ready'?(state.active===state.requested?'ready':'prepared'):status;
+      document.documentElement.dataset.stageEnvironment=activeId||state.requested||'';
+      document.documentElement.dataset.coastalLighting=status==='ready'&&state.active===state.requested?'ready':status==='error'?'fallback':status==='ready'?'prepared':status;
+    }});
+  function prepareEnvironment(value){return resources.prepare(normalizeEnvironmentId(value));}
+  function setEnvironment(value,context={}){
+    const id=normalizeEnvironmentId(value),options=typeof context==='number'?{progress:context}:context||{},state=resources.state();
+    // A late old intention must never replace a newer selected show.
+    if(id!==activeId&&state.requested!==id)return false;
+    const resource=id===activeId?resources.get(id):resources.activate(id);
+    if(!resource)return false;
+    if(activeId!==id){
+      activeId=id;currentProfile=environmentProfile(id);const p=currentProfile;
+      scene.userData.environmentId=id;coastalSky.environmentId=id;coastalSky.status='ready';
+      palette.sunDirection.fromArray(p.sunDirection).normalize();palette.sunColor.set(p.sunColor);palette.horizon.set(p.horizon);palette.zenith.set(p.zenith);palette.water.set(p.water);palette.deepWater.set(p.deepWater);palette.shallowWater.set(p.shallowWater);palette.fog.set(p.fog);
+      scene.background.set(p.horizon);scene.fog.color.set(p.fog);scene.environment=resource.environment.texture;
+      ambient.color.set(p.ambientSky);ambient.groundColor.set(p.ambientGround);ambient.intensity=p.ambientIntensity;
+      key.color.set(p.keyColor);key.intensity=p.keyIntensity;rim.color.set(p.rimColor);rim.intensity=p.rimIntensity;fill.color.set(p.fillColor);fill.intensity=p.fillIntensity;renderer.toneMappingExposure=p.exposure;
+      sky.uniforms.uSun.value.copy(palette.sunDirection);sky.uniforms.uHorizon.value.copy(palette.horizon);sky.uniforms.uZenith.value.copy(palette.zenith);
+      sky.uniforms.uTop.value.set(p.skyTop);sky.uniforms.uLower.value.set(p.lowerSky);sky.uniforms.uSunColor.value.set(p.sunColor);sky.uniforms.uHalo.value=p.sunHalo;
+      coastalSky.texture=resource.sky;coastalSky.texelSize.set(1/resource.sky.image.width,1/resource.sky.image.height);
+      coastalSky.rgbmRange=resource.rgbmRange;sky.uniforms.uPanoramaRGBMRange.value=resource.rgbmRange;
+      sky.uniforms.uPanorama.value=resource.sky;sky.uniforms.uPanoramaMix.value=1;sky.uniforms.uPanoramaRotation.value=0;sky.uniforms.uPanoramaHorizon.value=-1;
+      progress=0;wind=0;
+    }
+    if(Number.isFinite(options.progress))progress=THREE.MathUtils.clamp(options.progress,0,1);
+    const incomingWind=typeof options.wind==='number'?options.wind:options.wind?.x;
+    if(Number.isFinite(incomingWind))wind=incomingWind;
+    scene.fog.density=currentProfile.fogDensity+progress*currentProfile.fogProgress;
+    document.documentElement.dataset.coastalLighting='ready';document.documentElement.dataset.environmentReady='ready';document.documentElement.dataset.stageEnvironment=id;
+    return true;
+  }
+  function environmentState(){
+    const state=resources.state(),record=state.records.find(item=>item.id===(state.requested||activeId)),resource=resources.get(activeId);
+    return{id:activeId,requested:state.requested,status:record?.status||'unprepared',progress,wind,projection:coastalSky.projection,encoding:coastalSky.encoding,rgbmRange:coastalSky.rgbmRange,
+      sourceAsset:activeId?currentProfile.sourceAsset:null,skyUrl:activeId?currentProfile.sky:null,lightingUrl:activeId?currentProfile.lighting:null,
+      residentEnvironments:state.resident,residentCount:state.resident.length,pmremSubmissionMs:resource?.pmremSubmissionMs??null,error:record?.error||null};
+  }
 
   const epoch=performance.now();
   function updateAtmosphere(time=(performance.now()-epoch)/1000,focusX=camera.position.x) {
     sky.uniforms.uTime.value=time;
-    district+=(districtTarget-district)*.025;
-    sky.uniforms.uDistrict.value=district;
+    sky.uniforms.uDistrict.value=progress;
     sky.dome.position.copy(camera.position);
     // Keep a high quality shadow volume around the visible coastal course.
     const shadowX=Math.round(focusX*16)/16;
     key.target.position.set(shadowX,-3.5,0);
-    key.position.set(shadowX-36,22,-50);
-    scene.fog.density=.0022+district*.00035;
+    key.position.copy(palette.sunDirection).multiplyScalar(90).add(key.target.position);
+    scene.fog.density=currentProfile.fogDensity+progress*currentProfile.fogProgress;
   }
-  function setDistrict(value){districtTarget=THREE.MathUtils.clamp((Number(value)||0)/3,0,1);}
-  function setPanorama(url,{rotation=0,horizon=.64,strength=.96}={}){
-    return new Promise(resolve=>new THREE.TextureLoader().load(url,texture=>{
-      texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;
-      texture.mapping=THREE.EquirectangularReflectionMapping;
-      coastalSky.texture=texture;
-      coastalSky.texelSize.set(1/texture.image.width,1/texture.image.height);
-      Object.assign(coastalSky.panoramaMapping,{rotation,horizon,strength});
-      texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-      sky.uniforms.uPanorama.value=texture;sky.uniforms.uPanoramaMix.value=strength;
-      sky.uniforms.uPanoramaRotation.value=rotation;sky.uniforms.uPanoramaHorizon.value=horizon;
-      resolve(true);
-    },undefined,()=>resolve(false)));
-  }
+  // Historical API is progress only. It can never select a biome or restore
+  // the old coast on physical-sector boundaries.
+  function setDistrict(value){if(activeId)setEnvironment(activeId,{progress:THREE.MathUtils.clamp((Number(value)||0)/3,0,1)});}
   function resize(){
     const w=innerWidth,h=innerHeight;
     maxDpr=viewportDprLimit();
@@ -305,16 +371,14 @@ export function createStage(container) {
     resize();return quality();
   }
   resize();addEventListener('resize',resize);
-  // The authored horizon is part of the shipped scene, cached with the game.
-  const panoramaReady=setPanorama('./sky/coastal-dusk.webp',{strength:.74});
   renderer.info.autoReset=false;
   scene.onAfterRender=()=>{sceneCalls=renderer.info.render.calls;};
   function render(){
     updateAtmosphere();renderer.info.reset();
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
-  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,ready:Promise.all([lightingReady,panoramaReady]),
+  function dispose(){disposed=true;removeEventListener('resize',resize);scene.environment=null;sky.uniforms.uPanorama.value=null;coastalSky.texture=null;resources.dispose();sky.dispose();for(const pass of composer.passes)pass.dispose?.();composer.dispose();key.shadow.map?.dispose();renderer.dispose();renderer.domElement.remove();}
+  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,get ready(){return resources.ready();},
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
-    updateAtmosphere,setDistrict,setPanorama,coastalSky,postprocessing,setQualityPreset,quality,
-    palette:{sunDirection:SUN,horizon:coastalSky.waterHorizon,zenith:coastalSky.waterZenith}};
+    updateAtmosphere,setDistrict,prepareEnvironment,setEnvironment,environmentState,cancelPreparation:resources.cancel,coastalSky,postprocessing,setQualityPreset,quality,palette,dispose};
 }

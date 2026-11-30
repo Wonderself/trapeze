@@ -1,0 +1,39 @@
+// Rejection witnesses for the native evidence reader; no browser is launched.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
+import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
+const baseURL='https://example.test/trapeze/',ids=['marina','airshow','regatta'],hash='a'.repeat(64);
+function witness(id='airshow'){
+ const urls=id==='marina'?['stucco','timber','stone'].flatMap(surface=>['albedo','normal','arm'].map(kind=>`./textures/coast/${surface}-${kind}.webp`)):[`./textures/geology/${id}-albedo.webp`,`./textures/geology/${id}-normal.webp`,`./textures/geology/${id}-orm.webp`];
+ const hdr=`./textures/environments/${id}-ibl-${hash.slice(0,12)}.hdr`,skyHash='b'.repeat(64),sky=`./textures/environments/${id}-sky-${skyHash.slice(0,12)}.webp`,absolute=url=>new URL(url,baseURL).href;
+ const texture={isTexture:true,url:absolute(sky),width:2048,height:1024,dataTexture:false,dataLength:0,linearRadiance:false,sourceSHA256:skyHash,encoding:'rgbm',rgbmRange:16,colorSpace:'',format:1023,type:1009,premultiplyAlpha:false,flipY:false,imageBitmap:true,bitmapDecode:{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}};
+ return{options:{baseURL,atmospheres:{environments:{[id]:{files:{sky:{url:sky,sha256:skyHash,dimensions:[2048,1024],encoding:{kind:'rgbm',range:16}},lighting:{url:hdr,sha256:hash,dimensions:[512,256]}}}}},precache:{packsVersion:1,assets:[hdr,sky,...urls],packs:{['environment:'+id]:{requirements:{sky,lighting:hdr,surfaces:urls}}}}},proof:{programme:{environment:id==='airshow'?'boardwalk':id},state:{id,assets:'ready',stage:{id,status:'ready',residentCount:1,skyUrl:sky,lightingUrl:hdr},world:{activeId:id,activePacks:1,building:false,pack:{environmentId:id,disposed:false,assets:{expected:urls.length,loaded:urls.length,failed:[],urls}}}},root:{attached:true,children:1,environmentId:id},actual:{meshes:4,triangles:400,textures:urls.map(url=>({isTexture:true,url:absolute(url),width:512,height:512}))},sky:texture,skyDecodeRange:16,bitmapDecodeSupported:true,lighting:{isTexture:true,width:384,height:512,url:absolute(hdr),sourceSHA256:hash,sourceDimensions:[512,256],generatedPMREM:true,renderTargetTexture:true,mapping:306},waterSkyReferences:[{sameAsDome:true,hasSkyMap:1,rgbmRange:16}],sceneId:id,gameAssets:'ready'}};
+}
+test('native environment gate accepts the real RGBM2k/IBL512 contract and rejects stale selected-world evidence',()=>{
+ for(const id of ids){const {proof,options}=witness(id);assert.equal(verifyActiveEnvironment(proof,options),proof);}
+ for(const edit of [p=>{p.root.children=2;},p=>{p.state.stage.id='marina';},p=>{p.state.world.pack.environmentId='marina';},p=>{p.actual.meshes=0;},p=>{p.state.stage.residentCount=2;}]){const {proof,options}=witness();edit(proof);assert.throws(()=>verifyActiveEnvironment(proof,options));}
+});
+test('native gate requires real RGBM channels, observed bitmap decode, shared water decoder and generated PMREM',()=>{
+ for(const edit of [p=>{p.sky.sourceSHA256='c'.repeat(64);},p=>{p.sky.url=baseURL+'textures/environments/marina.webp';},p=>{p.sky.linearRadiance=true;},p=>{p.sky.width=1024;p.sky.height=512;},p=>{p.sky.dataTexture=true;},p=>{p.sky.premultiplyAlpha=true;},p=>{p.sky.colorSpace='srgb';},p=>{p.sky.type=1016;},p=>{p.sky.rgbmRange=8;},p=>{p.skyDecodeRange=0;},p=>{p.sky.imageBitmap=false;},p=>{p.sky.bitmapDecode=null;},p=>{p.sky.bitmapDecode.premultiplyAlpha='premultiply';},p=>{p.sky.bitmapDecode.colorSpaceConversion='default';},p=>{p.waterSkyReferences[0].rgbmRange=0;},p=>{p.actual.textures[0].width=1;},p=>{p.actual.textures.pop();},p=>{p.waterSkyReferences[0].sameAsDome=false;},p=>{p.lighting.isTexture=false;},p=>{p.lighting.generatedPMREM=false;},p=>{p.lighting.renderTargetTexture=false;},p=>{p.lighting.mapping=303;},p=>{p.lighting.sourceDimensions=[1024,512];},p=>{p.lighting.sourceSHA256='c'.repeat(64);}]){const {proof,options}=witness();edit(proof);assert.throws(()=>verifyActiveEnvironment(proof,options));}
+});
+test('a WebP without RGBM metadata cannot bypass the decoder/range/hash gate',()=>{
+ for(const edit of [asset=>delete asset.encoding,asset=>asset.encoding.kind='display-srgb',asset=>asset.encoding.range=32]){const {proof,options}=witness();edit(options.atmospheres.environments.airshow.files.sky);assert.throws(()=>verifyActiveEnvironment(proof,options));}
+});
+test('matching zero ranges cannot disable RGBM decoding while claiming readiness',()=>{
+ const {proof,options}=witness();options.atmospheres.environments.airshow.files.sky.encoding.range=0;proof.sky.rgbmRange=0;proof.skyDecodeRange=0;proof.waterSkyReferences[0].rgbmRange=0;
+ assert.throws(()=>verifyActiveEnvironment(proof,options),/multiplier range/);
+});
+test('bitmap QA observes options actually passed to the real decoder and keeps its returned bitmap',async()=>{
+ const bitmap={},blob={size:4,type:'image/webp'},calls=[],window={createImageBitmap:function(...args){calls.push(args);return Promise.resolve(bitmap);}},context=vm.createContext({window});
+ vm.runInContext(`(${observeImageBitmapDecodes.toString()})()`,context);const wrapped=window.createImageBitmap;
+ const options={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'},result=await window.createImageBitmap(blob,options);
+ assert.equal(result,bitmap);assert.equal(calls.length,1);assert.equal(calls[0][0],blob);assert.equal(calls[0][1],options);
+ assert.deepEqual(JSON.parse(JSON.stringify(window.__trapezeBitmapDecodes.get(bitmap))),options);
+ vm.runInContext(`(${observeImageBitmapDecodes.toString()})()`,context);assert.equal(window.createImageBitmap,wrapped,'the native QA observer wrapped the decoder twice');
+});
+test('playable character must identify the same current source model as its static selection photo',()=>{
+ const paths=['face-color','face-surface','hair','top','bottom'].map(kind=>`/trapeze/textures/characters/marc-${kind}.webp?v=abc123def456`),runtime={character:'marc',identityHash:hash,portraitIdentityHash:hash,paths,dimensions:Object.fromEntries(paths.map(url=>[url,[1024,1024]]))};
+ verifyRuntimeCharacter(runtime,'marc');assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:null},'marc'));assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:'b'.repeat(64)},'marc'));
+});

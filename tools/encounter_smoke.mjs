@@ -13,6 +13,21 @@ function checkRing(r){
   if(r.passed)assert.equal(r.pending,150,'a real ring passage did not create its pending reward');
   return{id:r.id,bar:r.bar,clearance,passed:r.passed,bounds:r.bodyBounds,center:r.center,radius:r.radius};
 }
+async function mountedEnvironment(showId){
+ const value=await game.page.evaluate(()=>{
+  const diagnostic=__game.environment(),frame=__game.inspectFrame(),root=frame.scene.getObjectByName('activeEnvironmentWorld');
+  const groups=(root?.children||[]).filter(o=>o.visible),group=groups[0],geometry=new Set();let meshes=0,vertices=0,triangles=0;
+  group?.traverse(o=>{if(o.isMesh){meshes++;if(!geometry.has(o.geometry)){geometry.add(o.geometry);const p=o.geometry.attributes.position;vertices+=p?.count||0;triangles+=(o.geometry.index?.count||p?.count||0)/3;}}});
+  return{diagnostic,groups:groups.length,groupId:group?.userData.environmentId,uuid:group?.uuid,meshes,vertices,triangles,sector:__game.state().world};
+ });
+ const e=value.diagnostic,topology={marina:'horizontal-urban-quay',airshow:'vertical-karst-gorge',regatta:'disconnected-basalt-archipelago'};
+ assert.equal(e.id,showId);assert.equal(e.assets,'ready');assert.equal(e.stage.id,showId);assert.equal(e.stage.status,'ready');
+ assert.equal(e.world.activeId,showId);assert.equal(e.world.activePacks,1);assert.equal(e.world.building,false);
+ assert.equal(value.groups,1);assert.equal(value.groupId,showId);assert(value.meshes>0&&value.vertices>1000,'the selected biome is only metadata');
+ assert.equal(e.world.pack.topology,topology[showId]);assert.equal(e.world.pack.surfaceY,-8.35);
+ assert.deepEqual(e.world.pack.assets.failed,[]);assert.equal(e.world.pack.assets.loaded,e.world.pack.assets.expected);
+ return value;
+}
 async function lineFlight(index){
   const before=await game.read(),boost=before.encounter?.current?.type==='monkey';
   const precision=before.show.id==='regatta'&&before.show.route.ringLaunches.includes(before.active),hold=precision?TAP_HOLD:boost?CHARGED_HOLD:TAP_HOLD;
@@ -40,8 +55,8 @@ async function lineFlight(index){
 async function authoredRoutes(){
   const run={kind:'three authored shows and real low/high lines',character:'marc',shows:[]};suite.report.runs.push(run);
   for(const show of SHOWS){
-    const started=await game.start(show.id);const part={id:show.id,flights:[]};run.shows.push(part);
-    for(let i=0;i<started.show.transfers;i++)part.flights.push(await lineFlight(i));
+    const started=await game.start(show.id);const part={id:show.id,flights:[],environment:await mountedEnvironment(show.id),sectorBoundaries:[]};run.shows.push(part);
+    for(let i=0;i<started.show.transfers;i++){const flight=await lineFlight(i);part.flights.push(flight);if(flight.end.active===48||flight.end.active===72){const environment=await mountedEnvironment(show.id);assert.equal(environment.uuid,part.environment.uuid,'the biome changed at a physical sector boundary');assert.equal(environment.sector,Math.floor(flight.end.active/24));part.sectorBoundaries.push({active:flight.end.active,environment});}}
     const end=await game.read();assert(end.result?.finished);part.result=end.result;part.frame=await game.capture(`${show.id}-lines-result`);
     const ringGoal=end.result.objectives.find(g=>g.id==='rings');if(ringGoal)assert(ringGoal.done,'the intended low/open route never banks the authored ring objective');
   }

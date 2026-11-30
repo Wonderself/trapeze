@@ -1,0 +1,22 @@
+{
+  "license": "CC0-1.0",
+  "sources": [
+    {
+      "file": "base.obj",
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    {
+      "file": "rig.json",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/rig.json",
+      "sha256": "24f89f82febeee7c405c32d866a686b189b9ed46a53878bb8dd18c2ad19b6eb6"
+    },
+    {
+      "file": "skin.bin.gz",
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/skin.bin.gz",
+      "sha256": "2edd3cfa11135d0f76e7c64ac97bff8131dc5183a01c112ff890986f895763dd"
+    }
+  ],
+  "generator": "tools/prepare_character_hands.py",
+  "outputSHA256": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6"
+}

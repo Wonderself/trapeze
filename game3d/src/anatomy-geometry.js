@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createNativeHandGeometry} from './native-hands.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -142,13 +143,7 @@ export function createSleeveGeometry() {
     relief:(x,y,front)=>.0014*Math.exp(-.5*(((y-(.137+x*.35))/.009)**2))*Math.max(0,front)**2,
   });
 }
-export function createHandGeometry(side = 1) {
-  const open = handShape(side, false), closed = handShape(side, true);
-  open.morphAttributes.position = [closed.attributes.position];
-  open.morphAttributes.normal = [closed.attributes.normal];
-  open.morphTargetsRelative = false;
-  return open;
-}
+export function createHandGeometry(side = 1) {return createNativeHandGeometry(side);}
 
 function nailShape(side,closed) {
   const positions=[],uv=[],indices=[],rows=4,cols=6;
@@ -177,9 +172,7 @@ function nailShape(side,closed) {
 
 // Five subtle keratin surfaces share one draw call and the skin's exact curl
 // topology. They remain attached to the distal phalanges through the grip.
-export function createHandNailsGeometry(side=1) {
-  const open=nailShape(side,false),closed=nailShape(side,true);open.morphAttributes.position=[closed.attributes.position];open.morphAttributes.normal=[closed.attributes.normal];open.morphTargetsRelative=false;closed.dispose();return open;
-}
+export function createHandNailsGeometry(side=1) {return createNativeHandGeometry(side,true);}
 
 export function createHairCapGeometry() {
   const positions = [], uv = [], indices = [], rows = 30, segments = 72;

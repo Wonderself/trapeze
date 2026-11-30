@@ -2,7 +2,9 @@
 
 [![Publication main](https://github.com/Wonderself/trapeze/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/Wonderself/trapeze/actions/workflows/deploy-pages.yml?query=branch%3Amain)
 
-Un seul jeu de trapèze pour Marc & Claire, sur une côte tropicale au crépuscule.
+Un seul jeu de trapèze pour Marc & Claire, dans trois lieux distincts : une baie
+Art déco au soleil couchant, une gorge tropicale et un archipel volcanique à
+l’heure bleue.
 Trois spectacles — **MARINA**, **AIRSHOW**, **REGATTA** — proposent désormais
 **20, 28 et 36 traversées**, des anneaux, des prises mobiles et jusqu'à trois
 étoiles. Chaque spectacle a trois variantes de parcours.
@@ -59,8 +61,8 @@ les étapes de l'envol. Les sons sont locaux, CC0 et disponibles hors ligne :
 voir [provenance audio](docs/AUDIO-ASSETS.md).
 
 Le choix affiche deux photos fixes exportées des modèles réels, avec des
-images adaptées au petit écran. L’accueil utilise un fond de côte fixe, adapté
-au format ; seuls des oiseaux
+images adaptées au petit écran. L’accueil utilise un fond fixe du spectacle choisi,
+adapté au format ; seuls des oiseaux
 légers bougent. Le moteur et les données 3D ne se téléchargent qu’après PLAY
 ou Daily. Le menu ne crée ni contexte WebGL ni deux personnages ni studio de
 portrait. Le modèle jouable choisi se prépare après cette intention.
@@ -72,25 +74,35 @@ conserve les dix textures locales
 des deux personnages ; seules les cinq cartes du personnage choisi sont
 attachées à son modèle pour sa première partie. Les URL versionnées empêchent
 une ancienne installation de fournir de vieux atlas au nouveau modèle.
-La côte reçoit neuf cartes de matériaux, un HDR local de crépuscule et des
-modules de façade CC0 avec textures issues de photographies. Cette direction
-vise un rendu plus naturel et cinématographique ; sa revue finale reste une
-étape distincte des tests de physique.
+Chaque spectacle construit sa propre géométrie : loggias, patios et jetée pour
+Marina ; calcaire, corniches végétales et cascade pour Airshow ; basalte,
+voiliers et caldeira pour Regatta. Un seul environnement est résident après
+activation. Le ciel et l’eau partagent une image RGBM locale haute définition, décodée en
+lumière linéaire ; les reflets sont précalculés depuis le même HDR source ;
+les deux derniers mondes utilisent leurs propres matières photographiques de
+roche CC0. L’identité du décor est indépendante des quatre secteurs physiques.
+Voir [la direction des personnages](docs/CHARACTER-ART-DIRECTION.md),
+[la vie des environnements](docs/ENVIRONMENT-LIFE.md) et
+[les critères de validation](docs/QA-TROIS-MONDES-2026-11-29.md).
 
-Le prototype de cet accueil a été contrôlé sans moteur : zéro contexte WebGL
-et aucune requête 3D avant PLAY. Sa charge JavaScript avant PLAY est de
-46 889 octets (18 224 gzip local). Ces chiffres décrivent le prototype mesuré,
-pas une mesure de fluidité sur téléphone ni un temps de chargement garanti.
-La publication canonique est conditionnée à trois jobs QA, au déploiement et
-aux empreintes publiques ; son état est indiqué par le badge CI ci-dessus. Voir
-[la note de cette passe](docs/LIGHT-NATURAL-2026-11-29.md) et [l'audit](AUDIT.md).
+Les personnages possèdent des mains anatomiques continues, des corrections de
+prise, des articulations secondaires de clavicule et d’avant-bras, et des
+expressions liées à l’effort et à la réception. Les sources Blender éditables
+et les générateurs sont sous `art/characters/` et `tools/`. Une empreinte des
+vrais modèles, du rig et des cartes relie chaque portrait à son acteur jouable.
+Le cache distingue sept packs d’octets ; le marqueur global hors ligne exige
+les deux personnages et les trois mondes complets, sans construire trois
+scènes GPU. Les sources haute définition ne sont pas distribuées au navigateur.
 
-Les bras, poignets et raccords des chemises ont été repris dans les vraies
-poses de vol. Les photos de réception gardent une première prise, une composition
-améliorée et la finale, au lieu de capturer chaque barre. La copie P2 a
-produit une vraie photo PNG lisible avec une capture GPU différée ; une lecture
-CPU ultérieure subsiste. Ces mesures locales sont distinctes du statut de
-publication indiqué par la CI.
+L’accueil final a été contrôlé sans moteur : zéro contexte WebGL et aucune
+requête 3D avant PLAY. Son JavaScript initial mesure 51 665 octets
+(environ 19,4 Ko avec `gzipSync` local par défaut). Les quatre variantes de photos
+totalisent 71 066 octets ; le navigateur choisit la taille utile.
+Ces chiffres ne sont ni des temps de chargement garantis, ni des FPS mesurés sur
+un téléphone. La publication canonique exige trois jobs QA, les mêmes octets
+construits, le déploiement et leurs empreintes publiques ; le badge CI indique
+son état. Les captures de réception utilisent une lecture GPU différée, avec
+lecture CPU de secours et un nombre de photos borné par partie.
 
 Le logo à deux lignes et les polices locales Bowlby One SC / Barlow Condensed
 remplacent la précédente typographie générique.

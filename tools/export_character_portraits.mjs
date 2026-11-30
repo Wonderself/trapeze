@@ -8,6 +8,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createServer} from '../game3d/node_modules/vite/dist/node/index.js';
 import {launchChromium} from './browser_helpers.mjs';
+import {characterIdentity,CHARACTER_IDENTITY_SOURCES} from './character_identity.mjs';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const option=name=>process.argv.find(arg=>arg.startsWith(name+'='))?.slice(name.length+1);
 const revision=option('--revision'),output=path.resolve(option('--output')||path.join(repo,'game3d/src/assets/portraits'));
@@ -34,23 +35,22 @@ try{
  await page.waitForFunction(()=>!!window.__portraitExport,null,{timeout:120000});
  const exported=await page.evaluate(()=>__portraitExport());
  if(exported.state!=='ready'||exported.images.length!==2||exported.images.some(image=>Number(image.metadata.textureCount)!==10)||errors.length)throw Error(JSON.stringify({exported:exported.state,errors}));
- const identityFiles=['src/data/human-heads.json','src/data/human-hair.json','src/data/human-wardrobe.json'];
- const sourceFiles=[...identityFiles,'src/player.js','src/face-geometry.js','src/native-wardrobe.js','src/character-detail-geometry.js','src/anatomical-surfaces.js','src/character-surfaces.js'];
+ const sourceFiles=CHARACTER_IDENTITY_SOURCES;
  const sourceHashes=Object.fromEntries(await Promise.all(sourceFiles.map(async file=>[file,sha(await readFile(path.join(root,file)))])));
  const portraits={};
  for(const image of exported.images){
   const png=path.join(evidence,`${image.character}-studio.png`);await writeFile(png,Buffer.from(image.dataURL.split(',')[1],'base64'));
-  const files=[...identityFiles,...['face-color','face-surface','hair','top','bottom'].map(kind=>`public/textures/characters/${image.character}-${kind}.webp`)];
-  const identity=Object.fromEntries(await Promise.all(files.map(async file=>[file,sha(await readFile(path.join(root,file)))])));
-  const identityHash=sha(Buffer.from(JSON.stringify(identity))),variants=[];
+  const identity=characterIdentity(root,image.character);
+  const identityHash=identity.hash,variants=[];
   for(const width of[320,640]){
    const name=`${image.character}-${width}.webp`,target=path.join(output,name);
    execFileSync('python',['-c',"from PIL import Image;import sys;im=Image.open(sys.argv[1]).convert('RGBA');im=im.resize((int(sys.argv[3]),int(sys.argv[3])*5//4),Image.Resampling.LANCZOS);im.save(sys.argv[2],format='WEBP',quality=90,method=6,exact=True)",png,target,String(width)]);
    const bytes=await readFile(target);variants.push({width,height:width*5/4,file:name,bytes:bytes.length,sha256:sha(bytes)});
   }
-  portraits[image.character]={source:'game-model-still',character:image.character,identityHash,identitySources:identity,variants,studioMetadata:image.metadata};
+  portraits[image.character]={source:'game-model-still',character:image.character,identityHash,identitySources:identity.sources,variants,studioMetadata:image.metadata};
  }
  const provenance={version:1,kind:'offline-rendered-game-model-stills',sourceRevision:revision||execFileSync('git',['rev-parse','HEAD'],{cwd:repo,encoding:'utf8'}).trim(),
+  sourceState:revision?'git-revision':'working-tree',sourceRevisionMeaning:revision?'Exact exported revision':'Base revision only; actual working-tree geometry, rig and textures are pinned by sourceHashes and identitySources',
   note:'Photographs of the exact playable identities, authored offline. No external person, image generation or runtime portrait renderer. No hardware frame-rate claim.',
   studio:{width:640,height:800,renderer:'Three.js r160 original photographic setup, ACES, VSM2048, softbox/PMREM',sourceSHA256:sha(await readFile(path.join(repo,'game3d/tools/portrait-studio.js')))},sourceHashes,portraits};
  const json=JSON.stringify(provenance,null,2)+'\n';await writeFile(path.join(output,'provenance.json'),json);

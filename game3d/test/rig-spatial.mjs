@@ -377,7 +377,7 @@ test('the native clothing mask prevents the recorded armpit skin from appearing 
   }
 });
 
-test('the trousers hide the recorded covered hip while preserving the exposed waist in tuck and twist',()=>{
+test('authored top and trousers cover the real hip while retaining the remaining exposed tuck waist',()=>{
   for(const frame of nativeWaistOcclusion){
     const hero=createHero('claire');hero.position.fromArray(frame.root);hero.rotation.y=Math.PI/2;
     // Freeze the actual articulated film pose; no game trajectory or camera
@@ -386,10 +386,14 @@ test('the trousers hide the recorded covered hip while preserving the exposed wa
       figure:{type:frame.type,phase:'active',age:0,pitch:frame.pose.pitch,twist:frame.pose.twist,fold:frame.pose.tuck}});
     const camera=new THREE.PerspectiveCamera(frame.camera.fov,390/844,.1,1000);
     camera.position.fromArray(frame.camera.position);camera.quaternion.fromArray(frame.camera.quaternion);camera.updateMatrixWorld(true);
-    const ray=new THREE.Raycaster(),pixels=frame.frame===49?[[224,480]]:frame.frame===22?[[210,315],[220,318]]:[[220,430]];
+    const ray=new THREE.Raycaster(),pixels=frame.frame===49?[[224,480]]:frame.frame===22?[[210,310],[220,318]]:[[220,430]];
     for(const [x,y]of pixels){
       ray.setFromCamera(new THREE.Vector2(x/390*2-1,1-y/844*2),camera);
-      assert.equal(ray.intersectObject(hero,true)[0]?.object.name,frame.frame===49?'Native bottom':'Native chest',
+      // The old second "exposed waist" pixel in frame22 actually had native
+      // skin 6.95mm ahead of top triangle556. Its measured section transport
+      // closes that crossing. The anatomically transported hem now covers
+      // 210,315 too; 210,310 is still actual skin outside the hem (no top hit).
+      assert.equal(ray.intersectObject(hero,true)[0]?.object.name,frame.frame===49?'Native bottom':frame.frame===42||frame.frame===22&&x===220?'Native top':'Native chest',
         `film frame ${frame.frame}, pixel ${x},${y}: cloth covers the hip, while a real exposed waist remains skin`);
     }
   }

@@ -125,7 +125,7 @@ export function makeEyeMaterial(kind,character='marc',overrides={}){
     pupil:{color:0x080b0c,roughness:.38,metalness:0,specularIntensity:.25,envMapIntensity:.3},
     // A single thin shell, no transmission pass or off-screen render target.
     cornea:{color:0xffffff,roughness:.055,metalness:0,ior:1.38,specularIntensity:.9,envMapIntensity:.72,
-      clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.065,depthWrite:false},
+      clearcoat:1,clearcoatRoughness:.025,transparent:true,opacity:.025,depthWrite:false},
   };
   if(!presets[kind])throw new Error(`Unknown eye surface: ${kind}`);
   const material=new THREE.MeshPhysicalMaterial({...presets[kind],...overrides});

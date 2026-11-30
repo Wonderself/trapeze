@@ -34,6 +34,51 @@ function carryPose(pose, source, amount) {
   if(source.elbowHints)pose.elbowHints=elbowHintsForPose(pose).map((point,i)=>vector(source.elbowHints[i],point,amount));
 }
 
+// Rendering can distribute a shoulder/forearm action over richer bones while
+// the anatomical proxy, lengths and palm constraints remain authoritative.
+// These are absolute, pose-derived targets, not another integrated body motion.
+function renderArticulation(pose,context){
+  const state=context.state||'swing',phase=context.phase||state;
+  const air=state==='fly'||['launch','rise','apex','reach'].includes(phase),wet=state==='water'||['water','water-impact','swim','panic'].includes(phase);
+  const falling=state==='fumble'||phase==='fall';
+  const catchAge=finite(context.catchAge,Infinity),recentCatch=state==='swing'&&!wet&&!falling&&catchAge>=0&&catchAge<1.1;
+  const grip=clamp(finite(pose.handGrip,pose.anchor)),reach=clamp(finite(pose.reachIntent,pose.anchor));
+  const charge=clamp(context.charging?finite(context.chargeProgress):0),load=clamp(finite(pose.catchLoad));
+  const effort=clamp(.50*charge+.35*finite(context.setEffort)+.25*finite(context.anticipation)+.35*load);
+  const attention=clamp(air?.45+.55*reach:recentCatch?.85:wet?.45:charge*.65+.20);
+  const relief=recentCatch?smooth(.12,.30,catchAge)*(1-smooth(.45,.95,catchAge))*(1-.75*charge):0;
+  const surprise=falling?smooth(0,.14,finite(context.fallAge))*(1-.25*smooth(.25,.70,finite(context.fallAge)))
+    :wet?smooth(.35,.80,finite(context.waterAge)):0;
+  pose.faceIntent={attention,effort,relief,surprise};
+  const origin=shoulderFrame(pose);
+  pose.clavicleLift=[];pose.shoulderRoll=[];pose.forearmPronation=[];
+  for(let i=0;i<2;i++){
+    const side=i?1:-1,hand=pose.hands[i],x=hand[0]-side*.25,y=hand[1]-origin.y,z=hand[2]-origin.z;
+    const length=Math.max(.001,Math.hypot(x,y,z)),elevation=Math.acos(clamp(-y/length,-1,1));
+    const raised=smooth(.60,2.55,elevation),forward=clamp(z/length,-1,1);
+    pose.clavicleLift[i]=clamp(.014*raised+.004*effort-.003*load,-.018,.018);
+    pose.shoulderRoll[i]=side*(.105*raised+.035*forward*(1-raised));
+    // A hanging/receiving palm stays fixed. Released forearms turn gently
+    // alongside the ribs, rather than putting all pronation in the wrist.
+    pose.forearmPronation[i]=-side*(.22+.28*(1-raised))*(1-grip)*(1-.72*reach)||0;
+  }
+  let source,age=0,duration=.18;
+  const figure=context.figure;
+  if(air&&figure&&['opening','open'].includes(figure.phase)){
+    source=context.openingPose||figure.openingPose;age=finite(figure.openAge);duration=.30;
+  }else if(air&&figure?.phase==='active'){
+    source=context.figurePose||figure.sourcePose;age=finite(figure.age);duration=.26;
+  }else if(air){source=context.releasePose;age=finite(context.flightT);}
+  else if(recentCatch){source=context.incomingPose;age=catchAge;duration=.26;}
+  else if(falling){source=context.fallPose;age=finite(context.fallAge);}
+  else if(wet){source=context.waterPose||context.fallPose;age=finite(context.waterAge);duration=.28;}
+  if(source){
+    const amount=smooth(0,duration,age);
+    for(const key of ['clavicleLift','shoulderRoll','forearmPronation'])if(source[key])pose[key]=pose[key].map((value,i)=>mix(finite(source[key][i],value),value,amount));
+    if(source.faceIntent)for(const key of Object.keys(pose.faceIntent))pose.faceIntent[key]=mix(finite(source.faceIntent[key],pose.faceIntent[key]),pose.faceIntent[key],amount);
+  }
+}
+
 function finish(pose, context) {
   const physicalPitch=Number.isFinite(context.figure?.pitch)?context.figure.pitch:context.attitudeAngle;
   const physicalTwist=Number.isFinite(context.figure?.twist)?context.figure.twist:context.twistAngle;
@@ -77,6 +122,7 @@ function finish(pose, context) {
     // Meeting the bar changes support, not where the eyes look in one frame.
     pose.headPitch = mix(context.incomingPose.headPitch, pose.headPitch, smooth(0, .42, context.catchAge));
   }
+  renderArticulation(pose,context);
   return pose;
 }
 

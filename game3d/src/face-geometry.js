@@ -5,7 +5,7 @@ import humanHeads from './data/human-heads.json' with { type: 'json' };
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
 export function* createFaceGeometrySteps({ female = false } = {}) {
   const source = humanHeads.heads[female ? 'claire' : 'marc'];
-  const sourceP=[...source.positions], sourceUV=humanHeads.uv, cut=-.34;
+  const sourceP=[...source.positions], sourceUV=humanHeads.uv, cut=-.34,neckRadius=source.neckRadius||[.080,.064];
   // Keep the real neck topology and the same native skin UVs through the
   // collar. The former separate constant-colour tube read as a plastic band.
   // Only the low native trapezius flare is tailored to fit beneath the shirt.
@@ -13,7 +13,7 @@ export function* createFaceGeometrySteps({ female = false } = {}) {
     const y=sourceP[i+1];if(y>=-.205)continue;
     const u=Math.max(0,Math.min(1,(-y-.205)/.095)),blend=u*u*(3-2*u);
     const angle=Math.atan2(sourceP[i],sourceP[i+2]+.065);
-    const x=Math.sin(angle)*(.080/.62),z=Math.cos(angle)*(.064/.62)-(.003/.62);
+    const x=Math.sin(angle)*(neckRadius[0]/.62),z=Math.cos(angle)*(neckRadius[1]/.62)-(.003/.62);
     sourceP[i]+=(x-sourceP[i])*blend;sourceP[i+2]+=(z-sourceP[i+2])*blend;
   }
   const positions=[],uv=[],indices=[],lookup=new Map(),boundary=new Map(),outNormals=[];
@@ -110,16 +110,34 @@ export function* createFaceGeometrySteps({ female = false } = {}) {
     expression.setZ(i,z+corners*.0007+cheek*.0006);
   }
   yield 'head-expression';
+  // Coordinated adult acting correctives on native anatomy. Orbital tension
+  // and mouth corners move together; no painted smile or independent jaw toy.
+  const effort=geometry.attributes.position.clone(),relief=geometry.attributes.position.clone();
+  for(let i=0;i<effort.count;i++){
+    const x=effort.getX(i),y=effort.getY(i),z=effort.getZ(i),front=THREE.MathUtils.smoothstep(z,.095,.145);
+    const innerBrow=gaussian(Math.abs(x)-.037,.030)*gaussian(y-.078,.028)*front;
+    const outerBrow=gaussian(Math.abs(x)-.086,.038)*gaussian(y-.086,.026)*front;
+    const lip=gaussian(x,.050)*gaussian(y-mouth[1],.015)*front;
+    const corners=gaussian(Math.abs(x)-.043,.019)*gaussian(y-mouth[1],.028)*front;
+    effort.setY(i,y-innerBrow*.0045-outerBrow*.0015+(mouth[1]-y)*lip*.08);
+    effort.setZ(i,z+innerBrow*.0015+lip*.0010);
+    relief.setY(i,y+corners*.0050-innerBrow*.0008);
+    relief.setZ(i,z+corners*.0012);
+  }
+  yield 'head-effort';yield 'head-relief';
   const morphNormals=attribute=>{
     const shaped=geometry.clone();shaped.setAttribute('position',attribute);shaped.computeVertexNormals();
     const normal=shaped.attributes.normal;
     for(const duplicates of groups.values())if(duplicates.length>1){const n=new THREE.Vector3();for(const i of duplicates)n.add(new THREE.Vector3().fromBufferAttribute(normal,i));n.normalize();for(const i of duplicates)normal.setXYZ(i,n.x,n.y,n.z);}
     const result=normal.clone();shaped.dispose();return result;
   };
-  geometry.morphAttributes.position=[blink,expression];
+  geometry.morphAttributes.position=[blink,expression,effort,relief];
   const blinkNormal=morphNormals(blink);yield 'head-blink-normal';
   const expressionNormal=morphNormals(expression);yield 'head-expression-normal';
-  geometry.morphAttributes.normal=[blinkNormal,expressionNormal];
+  const effortNormal=morphNormals(effort);yield 'head-effort-normal';
+  const reliefNormal=morphNormals(relief);yield 'head-relief-normal';
+  geometry.morphAttributes.normal=[blinkNormal,expressionNormal,effortNormal,reliefNormal];
+  geometry.userData.intentMorphs={effort:2,relief:3};
   geometry.morphTargetsRelative=false;
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
   return geometry;

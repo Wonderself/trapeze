@@ -18,13 +18,28 @@ function healthyCatch(before,after,label){
  assert(after.catchEnergyAfter<=after.catchEnergyBefore+1e-8,'capture injected energy');
  assert.equal(after.routine.pending.score,0,'a caught routine was not banked/cleared');assert.equal(after.routine.banked,after.score);
 }
+async function mountedEnvironment(game,showId){
+ const value=await game.page.evaluate(()=>{
+  const diagnostic=__game.environment(),frame=__game.inspectFrame(),root=frame.scene.getObjectByName('activeEnvironmentWorld');
+  const groups=(root?.children||[]).filter(o=>o.visible),group=groups[0],geometry=new Set();let meshes=0,vertices=0,triangles=0;
+  group?.traverse(o=>{if(o.isMesh){meshes++;if(!geometry.has(o.geometry)){geometry.add(o.geometry);const p=o.geometry.attributes.position;vertices+=p?.count||0;triangles+=(o.geometry.index?.count||p?.count||0)/3;}}});
+  return{diagnostic,groups:groups.length,groupId:group?.userData.environmentId,uuid:group?.uuid,meshes,vertices,triangles,sector:__game.state().world};
+ });
+ const e=value.diagnostic,topology={marina:'horizontal-urban-quay',airshow:'vertical-karst-gorge',regatta:'disconnected-basalt-archipelago'};
+ assert.equal(e.id,showId);assert.equal(e.assets,'ready');assert.equal(e.stage.id,showId);assert.equal(e.stage.status,'ready');
+ assert.equal(e.world.activeId,showId);assert.equal(e.world.activePacks,1);assert.equal(e.world.building,false);
+ assert.equal(value.groups,1);assert.equal(value.groupId,showId);assert(value.meshes>0&&value.vertices>1000,'environment metadata has no real mounted geometry');
+ assert.equal(e.world.pack.topology,topology[showId]);assert.equal(e.world.pack.surfaceY,-8.35);
+ assert.deepEqual(e.world.pack.assets.failed,[]);assert.equal(e.world.pack.assets.loaded,e.world.pack.assets.expected);
+ return value;
+}
 try{
  for(const character of tailOnly?[]:['marc','claire']){
   const game=await suite.open(character,true);
   try{
    const original=await game.legacy();assert.deepEqual(original,LEGACY_RECORDS);
    for(const show of SHOWS){
-    await game.start(show.id);const run={character,show:show.id,catches:0,figureBanks:0,physical:[],launchWait:[],result:null};
+    await game.start(show.id);const run={character,show:show.id,catches:0,figureBanks:0,physical:[],launchWait:[],result:null,environment:await mountedEnvironment(game,show.id),sectorBoundaries:[]};
     console.log('CHECK',character,show.id,'complete six-style Flow show');
     for(let index=0;index<show.end-show.start;index++){
      const launch=await game.launch(.02),samples=[...launch.trace,launch.flight];run.launchWait.push(launch.flight.routine.lastLaunchWait);
@@ -35,6 +50,7 @@ try{
      samples.push(...await game.advance(360,'land'));const caught=await game.read();healthyCatch(launch.before,caught,`${character}/${show.id}/${index}`);
      run.physical.push(validatePhysical(samples,'short show'));run.catches++;
      assert(caught.routine.autoOpenTriggered,'Flow did not recover the selected figure');assert(caught.show.lastBank.figures.includes(style),`the real ${style} never qualified/banked`);run.figureBanks+=caught.show.lastBank.figures.length;
+     if(caught.active===48||caught.active===72){const environment=await mountedEnvironment(game,show.id);assert.equal(environment.uuid,run.environment.uuid,'crossing a physical sector rebuilt/replaced the selected artistic world');assert.equal(environment.sector,Math.floor(caught.active/24));run.sectorBoundaries.push({active:caught.active,environment});}
     }
     const final=await game.read();assert.equal(final.mode,'over');assert.equal(final.active,show.end);assert(final.result.finished&&final.result.stars>=1&&final.result.objectives.length===3);
     assert(final.result.objectives[0].done);assert.equal(final.result.score,final.score);assert.equal(final.show.progress.current,show.end-show.start);

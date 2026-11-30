@@ -3,6 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import {createOfflinePackRegistry} from './build/offline-packs.js';
+import {characterIdentities} from '../tools/character_identity.mjs';
 export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.'));
 const root = path.dirname(fileURLToPath(import.meta.url));
 function walk(relativeDir) {
@@ -13,7 +15,7 @@ function walk(relativeDir) {
 }
 function sourceFingerprint() {
   const hash = createHash('sha256');
-  for (const file of ['index.html','package.json','package-lock.json','vite.config.js',...walk('public'),...walk('src')].sort()) {
+  for (const file of ['index.html','package.json','package-lock.json','vite.config.js','../tools/character_identity.mjs',...walk('build'),...walk('public'),...walk('src')].sort()) {
     hash.update(file); hash.update('\0'); hash.update(readFileSync(path.join(root,file))); hash.update('\0');
   }
   return hash.digest('hex').slice(0,12);
@@ -24,6 +26,7 @@ export default defineConfig({
   base:'./',
   plugins:[{
     name:'trapeze-offline-assets',
+    transformIndexHtml(){return[{tag:'meta',attrs:{name:'trapeze-build',content:buildId},injectTo:'head'}];},
     generateBundle(_options,bundle) {
       const publicAssets = walk('public').filter(isPublicRuntimeAsset).map(file => './' + file.slice(7))
         .map(file => /^\.\/textures\/characters\/[^/]+\.webp$/.test(file) ? file + '?v=' + encodeURIComponent(buildId) : file);
@@ -46,9 +49,12 @@ export default defineConfig({
         ...assets.filter(file => /^\.\/assets\/(?:marc|claire)-(?:320|640)-[^/]+\.webp$/.test(file) || /^\.\/assets\/welcome\/(?:coast-(?:portrait|landscape)\.webp|provenance\.json)$/.test(file)),
         ...[...welcomeChunks].flatMap(file => [...(bundle[file].viteMetadata?.importedCss || [])].map(css => './' + css))
       ])].filter(file => assets.includes(file)).sort();
-      this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:2,buildId,assets,welcome},null,2)+'\n'});
+      const environmentAssets=JSON.parse(readFileSync(path.join(root,'src/environment-assets.json'),'utf8'));
+      const environmentGeology=JSON.parse(readFileSync(path.join(root,'src/environment-geology.json'),'utf8'));
+      const registry=createOfflinePackRegistry({assets,welcome,environmentAssets,environmentGeology});
+      this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:2,buildId,assets,welcome,...registry},null,2)+'\n'});
     }
   }],
-  define:{__TRAPEZE_BUILD_ID__:JSON.stringify(buildId)},
+  define:{__TRAPEZE_BUILD_ID__:JSON.stringify(buildId),__TRAPEZE_CHARACTER_IDENTITIES__:JSON.stringify(characterIdentities(root))},
   build:{outDir:'dist',target:'es2020',assetsInlineLimit:0}
 });

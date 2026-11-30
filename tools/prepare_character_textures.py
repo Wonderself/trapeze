@@ -167,6 +167,15 @@ for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
     tone=np.median(native[neckring],axis=0).astype('uint8') if np.any(neckring) else np.array(reference,dtype='uint8')
     report['skinTones'][character]=[int(v)for v in tone]
     albedo=np.where(coverage[...,None],native,tone).astype(np.float32)
+    # Subdue the legacy diffuse's unusually red orbital rim without painting
+    # illumination or erasing its real eyelid structure. Preserve local value.
+    orbit=np.zeros_like(x)
+    for key in ['leftEyeCenter','rightEyeCenter']:
+        eye=head['landmarks'][key]
+        orbit=np.maximum(orbit,np.exp(-.5*(((x-eye[0])/.043)**2+((y-eye[1])/.024)**2))*smooth(eye[2]-.012,eye[2]+.024,z))
+    excess=np.maximum(0,albedo[...,0]-(albedo[...,1]+albedo[...,2])*.5-27)
+    amount=orbit*excess*.24
+    albedo[...,0]-=amount*.65;albedo[...,1]+=amount*.32;albedo[...,2]+=amount*.33
     albedo=pad_edges(albedo,coverage).astype('uint8')
     # The shared native UVs allow real authored fine skin relief. Remove broad
     # mole/painted crease shapes, then add restrained detail; female strength is

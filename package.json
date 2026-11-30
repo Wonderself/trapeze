@@ -15,14 +15,14 @@
     "test:logic": "npm run test:storage && node game3d/test/transitions3d.mjs && node game3d/test/network3d.mjs && node game3d/test/flight3d.mjs && node game3d/test/capture3d.mjs && npm run test:motion && npm run test:routine && npm run test:shows && node --test game3d/test/player-boot.mjs game3d/test/frame-loop.mjs game3d/test/menu-shell.mjs game3d/test/photo-policy.mjs game3d/test/photo-capture.mjs game3d/test/timing-gauge.mjs game3d/test/crowd-audio.mjs && node game3d/test/launch-timing.mjs",
     "test:routine": "node game3d/test/routine-controller.mjs",
     "test:shows": "node --test game3d/test/show-programme.mjs",
-    "test:publication": "node --test tools/public_manifest.test.mjs",
+    "test:publication": "node --test tools/public_manifest.test.mjs tools/service_worker_packs.test.mjs tools/character_identity.test.mjs tools/environment_readiness.test.mjs game3d/test/welcome-environments.mjs",
     "test:input": "node tools/real_input_smoke.mjs _site",
     "test:risk": "node tools/routine_risk_smoke.mjs _site",
     "test:experience": "node tools/experience_smoke.mjs _site",
     "test:encounters": "node tools/encounter_smoke.mjs _site",
     "test:events": "node --test game3d/test/monkey-guide.mjs game3d/test/water-fall.mjs game3d/test/flight-feel.mjs",
     "test:motion": "node --test game3d/test/motion3d.mjs",
-    "test:rig": "node --test game3d/test/rig3d.mjs game3d/test/character-details.mjs game3d/test/rig-spatial.mjs game3d/test/face-detail.mjs game3d/test/support-occlusion.mjs game3d/test/character-select.mjs game3d/test/character-surface-retry.mjs tools/renderer-pipeline-test.mjs game3d/test/world-landscape.mjs game3d/test/world-construction.mjs game3d/test/air-inertia.mjs",
+    "test:rig": "node --test game3d/test/rig3d.mjs game3d/test/character-details.mjs game3d/test/rig-spatial.mjs game3d/test/face-detail.mjs game3d/test/support-occlusion.mjs game3d/test/character-select.mjs game3d/test/character-surface-retry.mjs tools/renderer-pipeline-test.mjs game3d/test/world-landscape.mjs game3d/test/world-construction.mjs game3d/test/air-inertia.mjs game3d/test/character-production.mjs game3d/test/environment-audit.mjs game3d/test/environment-stage.mjs game3d/test/environment-geology.mjs game3d/test/environment-life.mjs game3d/test/native-trouser-fit.mjs game3d/test/native-waist-fit.mjs",
     "test:choreography": "node --test game3d/test/trick-choreography.mjs",
     "test:audio": "node tools/audio_native.mjs _site"
   }

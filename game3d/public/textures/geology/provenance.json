@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "generator": "tools/build_environment_geology.py",
+  "generatorSHA256": "59e29839fd3e837798a2c7d0809bfa7fd4df704a2fb6fbcffff7ce14e9b54ef3",
+  "pillowVersion": "13.0.0",
+  "numpyVersion": "2.3.5",
+  "note": "Photographed cliff/seaside detail, artistically adapted to authored limestone/basalt. These textures are not scans of the full environments.",
+  "environments": {
+    "airshow": {
+      "sourceAsset": "rock_06",
+      "assetUrl": "https://polyhaven.com/a/rock_06",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "sources": {
+        "diff": {
+          "file": "rock_06_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_diff_1k.jpg",
+          "sha256": "0f9f0fc0438f99cdd9e33cfadc9ba01c527f74c1085fdac425e06e6a808a7736",
+          "bytes": 913680
+        },
+        "nor_gl": {
+          "file": "rock_06_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_nor_gl_1k.jpg",
+          "sha256": "e48374ac46351f6e3c45385074cc95bb936612ce9820bf78827b0d846de24869",
+          "bytes": 703275
+        },
+        "arm": {
+          "file": "rock_06_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_arm_1k.jpg",
+          "sha256": "d8db6a1f855a35cf1ec4928c2cc3e8710d165e5d41621aa8594a212d85c1f7d5",
+          "bytes": 105457
+        }
+      },
+      "processing": {
+        "runtimeSize": 512,
+        "saturation": 0.55,
+        "linearRGBGain": [
+          1.03,
+          1.06,
+          1.13
+        ],
+        "normal": "GL +Y, renormalized after resize, lossless WebP",
+        "orm": "AO red / roughness green / metallic blue forced to zero, lossless"
+      },
+      "normalCompression": {
+        "meanDegrees": 0.14006904893619543,
+        "p95Degrees": 0.26286595929464024,
+        "maxDegrees": 0.3641030798812824
+      },
+      "files": {
+        "albedo": {
+          "url": "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+          "bytes": 121654,
+          "sha256": "39a9ec2808e5cb18f0f6fee58af9faffe215cfd65cd27fce022d7768d46b827b",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        "normal": {
+          "url": "./textures/geology/airshow-normal-7ea65655b462.webp",
+          "bytes": 398624,
+          "sha256": "7ea65655b4624579f512d7941d9d5857a4fa82d0ecb9e83822a383125fb399ba",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "linear-data"
+        },
+        "orm": {
+          "url": "./textures/geology/airshow-orm-18b46ddd3346.webp",
+          "bytes": 199734,
+          "sha256": "18b46ddd3346c9f705607100f84b4de1c6f78c6f1f143a0b6218a0a4fa145c40",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "linear-data"
+        }
+      }
+    },
+    "regatta": {
+      "sourceAsset": "rock_3",
+      "assetUrl": "https://polyhaven.com/a/rock_3",
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "sources": {
+        "diff": {
+          "file": "rock_3_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_diff_1k.jpg",
+          "sha256": "e68a81e113a4173c0e19f58bedda41b3b13adcfdeb2f8ae4808f63ec5de10225",
+          "bytes": 850585
+        },
+        "nor_gl": {
+          "file": "rock_3_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_nor_gl_1k.jpg",
+          "sha256": "a83383a7468879605b0f2e72ffc7432b0b813f02a12c169a204409040f6ea4b3",
+          "bytes": 1188433
+        },
+        "arm": {
+          "file": "rock_3_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_3/rock_3_arm_1k.jpg",
+          "sha256": "1f70aecc7751b3db721f92ab208d4f667a26bfb3da80cfc5640836114213d191",
+          "bytes": 200186
+        }
+      },
+      "processing": {
+        "runtimeSize": 512,
+        "saturation": 0.32,
+        "linearRGBGain": [
+          0.88,
+          0.91,
+          0.96
+        ],
+        "normal": "GL +Y, renormalized after resize, lossless WebP",
+        "orm": "AO red / roughness green / metallic blue forced to zero, lossless"
+      },
+      "normalCompression": {
+        "meanDegrees": 0.16054185282633898,
+        "p95Degrees": 0.26869390654039327,
+        "maxDegrees": 0.37071035524513757
+      },
+      "files": {
+        "albedo": {
+          "url": "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+          "bytes": 106870,
+          "sha256": "bba203d99f2e5d94807a4ec9a982437cf8e7ef4b2fb21140527ea82adc8bf821",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        "normal": {
+          "url": "./textures/geology/regatta-normal-54c7a90bafdf.webp",
+          "bytes": 518924,
+          "sha256": "54c7a90bafdf26fcd0beff2de94e7726309742a2e96931eddc999558404ec035",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "linear-data"
+        },
+        "orm": {
+          "url": "./textures/geology/regatta-orm-6e3d7be31814.webp",
+          "bytes": 288116,
+          "sha256": "6e3d7be31814ccdddcfcf3fcf89f713bab8100bb4c663c7857ed532ab883005b",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "linear-data"
+        }
+      }
+    }
+  }
+}

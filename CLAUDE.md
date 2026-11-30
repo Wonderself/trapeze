@@ -2,11 +2,22 @@
 
 ## Direction actuelle
 
+La refonte courante suit le
+[méga-prompt personnages et trois mondes](docs/MEGAPROMPT-PERSONNAGES-TROIS-MONDES-2026-11-29.md).
+Marina est une baie Art déco dorée, Airshow une gorge karstique tropicale,
+Regatta un archipel basaltique à l’heure bleue. `environmentId` provient du
+spectacle, avec `boardwalk` comme alias historique d’Airshow ; il ne remplace
+jamais `bar.w` ou `G.world`, qui restent les quatre secteurs physiques du rail.
+Le contrôleur construit uniquement le pack choisi et libère le précédent.
+Préserver les nouveaux mains/rig/expression et leurs sources éditables ; les
+portraits doivent être réexportés après tout changement d’une source incluse
+dans `tools/character_identity.mjs`, puis validés contre l’empreinte runtime.
+
 La priorité utilisateur actuelle est **un accueil fixe : deux photos des
-personnages, une image de côte adaptée au format et seulement des oiseaux
+personnages, une image du spectacle choisi adaptée au format et seulement des oiseaux
 légers en mouvement**. Cette demande remplace le décor WebGL animé au menu.
 Le moteur, Three.js, la scène, les personnages, leurs atlas, les matériaux,
-le HDR et l'audio ne doivent jamais être téléchargés avant une intention
+les atmosphères et les fichiers audio ne doivent jamais être téléchargés avant une intention
 explicite PLAY ou Daily, y compris par le service worker. Aucun contexte WebGL
 ni boucle du moteur au premier accueil. Au retour HOME, arrêter la boucle 3D
 et retrouver cet accueil ; ne pas reconstruire le monde ou les portraits.
@@ -146,10 +157,17 @@ précachées, avec la même query de build que leurs URL runtime pour échapper 
 les manches et les cheveux doivent rester raccordés dans les mouvements,
 y compris bras levés, carpé et vrille.
 
-La côte emploie neuf cartes PBR, un HDR local et des modules de façade CC0
-avec textures dérivées de photographies. Les provenances sont livrées sous
-`game3d/public/textures/coast/provenance.json` et
-`game3d/public/models/coastal-facade/provenance.json`. La référence visuelle
+Marina emploie les neuf cartes PBR côtières ; Airshow et Regatta ont chacun
+trois cartes de géologie propres. Chaque environnement partage une texture
+RGBM 2048×1024 entre dôme et eau, décodée en radiance linéaire dans les shaders ;
+son IBL HDR512 provient de la même source et de la même transformation.
+Préserver le canal multiplicateur alpha, l’absence de prémultiplication et le
+range explicite ; une WebP RGBM n’est pas une image de couleur sRGB ordinaire.
+Les sources et hashes sont sous
+`game3d/public/textures/environments/provenance.json` et
+`game3d/public/textures/geology/provenance.json`. L’ancienne façade et le
+panorama urbain ne font plus partie du graphe runtime ; leur historique reste
+dans Git et leur petite provenance documentaire peut être conservée. La référence visuelle
 oriente le travail ; ne pas déclarer un niveau AAA ou GTA VI atteint.
 Les copies P1/P2 rejetées pour déformations ou visage masqué ne sont pas une
 validation de la copie suivante. La revue doit vérifier le bind des vêtements,
@@ -213,14 +231,17 @@ les commandes, les migrations PWA et le bundle exact avant de publier Pages.
 Séparer la preuve du menu de celle du jeu : images statiques et choix ne
 nécessitent aucun acteur. Après Play, attendre `whenReady()` et le bon héros,
 puis vérifier cinq cartes réelles attachées et l'animation du monde. Pour les
-captures finales du décor, attendre aussi `gameAssets`, `coastalTextures`,
-`coastalLighting` et `coastalFacade` à `ready`, sans bloquer le menu sur cette
-finition. Les textures téléchargées mais absentes du matériau ne satisfont
+captures finales du décor, attendre `gameAssets` et le pack exact exposé par
+`__game.environment()` : stage prêt, un seul groupe actif, ciel/eau sur le vrai
+ciel RGBM et son IBL HDR réellement décodés, et toutes les cartes du monde attachées. Les anciens flags de
+façade ne s’appliquent qu’aux publications historiques. Les textures téléchargées mais absentes du matériau ne satisfont
 pas la provenance. Les chunks lazy, toutes les tailles de photos et les
 décodeurs émis par Vite doivent être précachés après PLAY et warmup terminé ;
 avant PLAY, seul le sous-ensemble accueil est autorisé. Tester le premier Play
-de Claire hors ligne même si elle n'a jamais été chargée en ligne, après
-`offlineGame` à `ready`. Relever 404, erreurs GLSL et
+de Claire hors ligne même si elle n'a jamais été chargée en ligne, puis Airshow
+et Regatta jamais visités, après `offlineGame` à `ready` pour les sept packs.
+Ce statut concerne les octets du cache ; il ne charge pas trois mondes GPU.
+Relever 404, erreurs GLSL et
 requêtes externes ; vérifier rechargement hors ligne et mises à jour de cache.
 Les captures sont à relire visuellement. Un test vert ne suffit pas à déclarer
 un jeu agréable ; distinguer les critères mesurés et le jugement de qualité.

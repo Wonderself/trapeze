@@ -1,6 +1,7 @@
 import {createShowProgramme} from './show-programme.js';
 import {createShowUI} from './show-ui.js';
 import {createMenuController,readMenuSettings,saveMenuSetting,readMenuScores} from './menu-state.js';
+import {createWelcomeBackdrop} from './welcome-environments.js';
 
 let instance;
 export const getMenuShell=()=>instance;
@@ -39,6 +40,7 @@ export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},befor
  if(instance)return instance;
  const $=id=>doc.getElementById(id),root=doc.documentElement,readProgramme=()=>createShowProgramme({storage});
  let programme=readProgramme(),progress=programme.progress(),controller,gamepad;
+ const renderBackdrop=createWelcomeBackdrop(doc);
  const view=createShowUI({onSelectShow:id=>controller.update({showId:id,variant:0}),onNextShow:()=>controller.nextShow()});
  function renderSettings(state){
   const {mute,reduceFx,autoOpen}=state.settings;
@@ -48,6 +50,7 @@ export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},befor
   $('autoOpenBtn')?.setAttribute('aria-pressed',String(autoOpen));
  }
  function render(state){
+  renderBackdrop(state.showId);
   root.dataset.menuShell='ready';root.dataset.sceneBoot=state.pending?'loading':state.phase==='error'?'error':state.sceneLoaded?'ready':'deferred';
   root.dataset.menuActive=String(state.phase!=='playing');root.dataset.menuStage=state.phase;
   for(const card of doc.querySelectorAll('.pick[data-char]')){const selected=card.dataset.char===state.character;card.classList.toggle('sel',selected);card.setAttribute('aria-pressed',String(selected));card.disabled=false;}

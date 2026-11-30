@@ -1,44 +1,55 @@
+// Structural gates for the actual three authored builders. Art fixtures are
+// deliberately not frozen before native composition/identity review.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
-import {coastalLandform,coastalLandformHeight,createWorldLandscape} from '../src/world-landscape.js';
+import * as THREE from '../node_modules/three/build/three.module.js';
+import {createWorld} from '../src/world.js';
+import {createCourse} from '../src/course.js';
+import {createShowProgramme} from '../src/show-programme.js';
+import {environmentGeometrySnapshot,assertDistinctEnvironmentGeometry,collectEnvironmentResources} from '../../tools/environment_audit.mjs';
 
-const segments=[[-16,129.46266450],[129.46266450,268.52834877],[268.52834877,415.20999518],[415.20999518,580.87769853]].map(([x0,x1])=>({x0,x1}));
+const ids=['marina','airshow','regatta'],bars=createCourse(),segs=Array.from({length:4},(_,i)=>({x0:i?bars[i*24].x:-16,x1:bars[Math.min(95,(i+1)*24-1)].x+14}));
+const courseBefore=JSON.stringify(bars),programme=createShowProgramme({storage:null});
 
-test('sculpted shores are deterministic, upward-facing and share their anchor-height sampling',()=>{
-  const settings={x:-250,z:-185,width:100,depth:48,height:11,seed:412};
-  const a=coastalLandform(settings),b=coastalLandform(settings),p=a.attributes.position,n=a.attributes.normal;
-  assert.deepEqual(p.array,b.attributes.position.array);assert.deepEqual(a.index.array,b.index.array);
-  for(let i=0;i<p.count;i++){
-    const v=new THREE.Vector3().fromBufferAttribute(p,i),normal=new THREE.Vector3().fromBufferAttribute(n,i);
-    assert(v.toArray().every(Number.isFinite));assert(Math.abs(normal.length()-1)<1e-5);
-    assert(normal.y>0,'terrain has an inverted face');
-    assert(Math.abs(v.y-coastalLandformHeight(settings,v.x,v.z))<2e-5,'landmark/tree anchor drifts from its terrain');
+test('three real biomes have distinct triangle geometry, not renamed/recoloured coastal clones',async()=>{
+ const records={};
+ for(const id of ids){
+  const scene=new THREE.Scene(),world=createWorld(scene,segs,{environmentId:id});await world.ready;
+  const state=world.inspectEnvironment(),pack=world.group.children[0];
+  assert.equal(state.activeId,id);assert.equal(world.group.children.length,1);assert.equal(pack.userData.environmentId,id);
+  // The common ocean cannot be the evidence of a different landscape.
+  records[id]=environmentGeometrySnapshot(pack,{excludeObjects:[world.water]});
+  assert.equal(state.pack.surfaceY,-8.35,'presentation changed the physical impact plane');
+  const resources=collectEnvironmentResources(pack);
+  for(const geometry of resources.geometries){
+   for(const attribute of Object.values(geometry.attributes))for(const value of attribute.array)assert(Number.isFinite(value),'actual authored attribute contains NaN/Infinity');
+   // Collapsed tip triangles have no rendered area and can legitimately have
+   // zero normals. Require usable normals on each actually rendered face.
+   const n=geometry.getAttribute('normal'),p=geometry.getAttribute('position'),index=geometry.index,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+   if(n)for(let offset=0;offset<(index?.count||p.count);offset+=3){const indices=[0,1,2].map(j=>index?index.getX(offset+j):offset+j);a.fromBufferAttribute(p,indices[0]);b.fromBufferAttribute(p,indices[1]).sub(a);c.fromBufferAttribute(p,indices[2]).sub(a);if(b.cross(c).lengthSq()<1e-16)continue;for(const i of indices){const length=Math.hypot(n.getX(i),n.getY(i),n.getZ(i));assert(length>.90&&length<1.10,'a non-degenerate rendered face has unusable normals');}}
   }
-  a.dispose();b.dispose();
+  const {geometryShapes,...evidence}=records[id];console.log(JSON.stringify({environment:id,actualGeometry:evidence,textureDecode:'Node has no DOM: no image decoding/GPU residency claim',artReview:'PENDING native silhouette/composition/human judgment'}));
+  world.dispose();assert.equal(scene.children.length,0);
+ }
+ assertDistinctEnvironmentGeometry(records);assert.equal(JSON.stringify(bars),courseBefore,'a scenery builder changed course mechanics');
 });
 
-test('96-bar landscape covers the final coast, stays clear of flight and has bounded pooled geometry',()=>{
-  const parent=new THREE.Group(),landscape=createWorldLandscape(parent,segments,{palmMaterial:new THREE.MeshStandardMaterial()});
-  assert.equal(landscape.stats.zones,4);assert.equal(landscape.stats.palms,12);
-  assert(landscape.stats.meshes<=30);assert(landscape.stats.triangles<=36000,'decoration exceeded its explicit geometry envelope');
-  assert.equal(landscape.stats.networkTextures,0);
-  const before=[];landscape.group.traverse(o=>{if(o.isMesh){before.push(o.geometry.uuid);assert(o.frustumCulled);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)assert(p.getZ(i)<-20,'scenery entered the acrobat/water-fall lane');}});
-  const finalPark=landscape.group.getObjectByName('coastal-park-3');assert(finalPark);
-  assert(new THREE.Box3().setFromObject(finalPark).max.x>566,'last receiving bars have no shore detail');
-  // A placement check for the portrait camera's actual front-quarter bearing,
-  // not a substitute for the full-frame native screenshot review.
-  const camera=new THREE.PerspectiveCamera(50,390/844,.1,1200),yaw=THREE.MathUtils.degToRad(52);
-  for(const [index,feature]of landscape.stats.landmarks.entries()){
-    const focus=segments[index+1].x0;
-    camera.position.set(focus+Math.sin(yaw)*6.6,3.06,Math.cos(yaw)*6.6);camera.lookAt(focus,2,0);camera.updateMatrixWorld();
-    const screen=new THREE.Vector3().fromArray(feature.position).project(camera);
-    assert(Math.abs(screen.x)<.8&&Math.abs(screen.y)<.9,`${feature.kind} lies outside its intended ordinary-play vista`);
+test('nine real programmes reuse only their biome, preserve the lane, and update finite pooled objects',async()=>{
+ for(const id of ids){
+  const scene=new THREE.Scene(),world=createWorld(scene,segs,{environmentId:id});await world.ready;
+  const pack=world.group.children[0],owned=collectEnvironmentResources(pack),first=world.inspectEnvironment().preparedCount;
+  pack.updateWorldMatrix(true,true);
+  // Actual transformed vertices vs mechanical z=0 lane; original dock is below it.
+  const vertex=new THREE.Vector3();pack.traverse(object=>{if(!object.isMesh||object===world.water||object.isInstancedMesh)return;const p=object.geometry.attributes.position;for(let i=0;i<p.count;i++){vertex.fromBufferAttribute(p,i).applyMatrix4(object.matrixWorld);if(Math.abs(vertex.z)<3)assert(vertex.y<-2,'landscape enters the athlete/receiving-bar lane');}});
+  for(let variant=0;variant<3;variant++){
+   const selected=programme.start({id,variant});world.setProgramme(selected);assert.equal(await world.prepareEnvironment(selected.environment,{programme:selected}),true);
+   const inspection=world.inspectEnvironment();assert.equal(inspection.activeId,id);assert.equal(inspection.pack.variant,variant);assert.equal(inspection.pack.route.startIndex,selected.startIndex);assert.equal(inspection.pack.route.endIndex,selected.endIndex);assert.equal(world.group.children[0],pack);assert.equal(inspection.preparedCount,first,'variant rebuilt another hidden landscape');
+   const before=world.lifeState().birds;
+   for(let frame=0;frame<=120;frame++)world.update(variant*3+frame/60,{mode:'playing',phase:'swing',active:selected.startIndex,hero:{x:bars[selected.startIndex].x,y:3,z:0},bars,wind:.2,releaseCount:0,catchAt:-1e6});
+   const after=world.lifeState().birds;assert(after.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));assert.notDeepEqual(after,before,'authored flock never moves');
+   const current=collectEnvironmentResources(pack);for(const key of ['geometries','materials','textures'])assert.deepEqual(current[key],owned[key],`update/variant appended ${key} instead of reusing its finite pool`);
   }
-  for(let i=0;i<240;i++)landscape.update(i/60,{hero:{x:i/239*566}});
-  const after=[];landscape.group.traverse(o=>{if(o.isMesh)after.push(o.geometry.uuid);});assert.deepEqual(after,before);
-  assert.equal(landscape.state().vista,3);
-  assert.equal(landscape.group.getObjectByName('coastal-park-0').visible,false,'distant small details were never culled');
-  assert.equal(landscape.group.getObjectByName('coastal-vista-0').visible,true,'LOD removed a real headland silhouette');
-  landscape.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+  assert.equal(world.inspectEnvironment().activePacks,1);assert.equal(scene.children.length,1);world.dispose();
+ }
+ assert.equal(JSON.stringify(bars),courseBefore);
 });

@@ -61,6 +61,16 @@ same skin atlases as the face, preserving only the union of exposed UV regions
 the face atlas resolution is unchanged.
 No avatar service, login or runtime external asset request is required.
 
+The acrobatic-fit correction uses the actual thigh scale for pelvis-weighted
+trouser points below the source hip, instead of extrapolating the short
+hip/pelvis interval. Claire's lowered hem transports the original textile
+allowance and anatomical weights onto native body sections at its new height.
+Adaptive local samples prevent the original waist cage's straight chords from
+cutting the more curved pelvis. The existing UVs and all body geometry/masks
+remain intact; there is no runtime cloth simulation or new draw call. Exact
+film fixtures and measurements are described in
+[CHARACTER-ART-DIRECTION.md](CHARACTER-ART-DIRECTION.md).
+
 Regenerate with Python and Pillow:
 
 ```sh

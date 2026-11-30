@@ -337,3 +337,63 @@ test('the quick charge sets the shoulders before gathering the pelvis and knees,
   for(const name of ['lift','hipShift','spine','shoulderLift'])near(departure[name],charged[name]);
   for(const name of ['thighs','knees','ankles','hands'])assert.deepEqual(departure[name],charged[name]);
 });
+
+test('render shoulders and pronation follow the actual arm shape while grip stays authoritative',()=>{
+  const idle=sampleMotion({state:'idle',t:1}),hang=sampleMotion({state:'swing',bodySwingAngle:0,catchAge:Infinity});
+  const free=air(.44,{duration:1.95,attitudeAngle:.1,reachAlpha:0});
+  assert(hang.clavicleLift.every((value,i)=>value>idle.clavicleLift[i]),'raising the arms carries the visual clavicles');
+  assert.deepEqual(hang.forearmPronation,[0,0],'a held palm cannot be turned by relaxed-arm decoration');
+  assert(free.forearmPronation[0]>0&&free.forearmPronation[1]<0,'free forearms turn in mirrored anatomical senses');
+  for(const pose of [idle,hang,free])for(const [key,limit]of [['clavicleLift',.018],['shoulderRoll',.16],['forearmPronation',.55]]){
+    assert.equal(pose[key].length,2);assert(pose[key].every(value=>Number.isFinite(value)&&Math.abs(value)<=limit));
+  }
+  near(hang.anchor,1);near(hang.handGrip,1);near(free.pitch,.1);
+});
+
+test('render articulation carries the measured source through release, figure changes, OPEN and contact',()=>{
+  const source=sampleMotion({state:'swing',charging:true,chargeProgress:1,bodySwingAngle:.2,catchAge:Infinity});
+  const keys=['clavicleLift','shoulderRoll','forearmPronation'];
+  const release=sampleMotion({state:'fly',flightT:0,duration:2.3,releasePose:source,attitudeAngle:.2});
+  for(const key of keys)assert.deepEqual(release[key],source[key]);assert.deepEqual(release.faceIntent,source.faceIntent);
+  for(const type of ['tuck','layout','twist','pike','star','corkscrew']){
+    const active=sampleMotion({state:'fly',flightT:.5,duration:2.3,figurePose:release,
+      figure:{type,phase:'active',age:0,pitch:-3,twist:2,opening:0,fold:type==='tuck'?1:.1}});
+    for(const key of keys)assert.deepEqual(active[key],release[key]);
+    const opening=sampleMotion({state:'fly',flightT:1.75,duration:2.3,openingPose:active,
+      figure:{type,phase:'opening',age:1,openAge:0,openDuration:.4,pitch:-5,twist:3,opening:0,fold:.2}});
+    for(const key of keys)assert.deepEqual(opening[key],active[key]);
+    const contact=sampleMotion({state:'swing',phase:'catch',catchAge:0,incomingPose:opening,bodySwingAngle:.2,attitudeAngle:.2});
+    for(const key of keys)assert.deepEqual(contact[key],opening[key]);assert.deepEqual(contact.faceIntent,opening.faceIntent);
+    near(contact.anchor,1);near(contact.pitch,.2);
+  }
+});
+
+test('facial intention follows exertion and relief rather than a free-running smile',()=>{
+  const base={state:'swing',bodySwingAngle:.2,bodySwingOmega:1.4,anticipation:.2,catchAge:Infinity};
+  const quiet=sampleMotion({...base,t:.1}),later=sampleMotion({...base,t:9.1});
+  assert.deepEqual(quiet.faceIntent,later.faceIntent,'global time cannot change the emotional meaning of the same action');
+  const charged=sampleMotion({...base,charging:true,chargeProgress:1,setEffort:.8});
+  assert(charged.faceIntent.effort>quiet.faceIntent.effort+.5);
+  const incoming=air(.88,{attitudeAngle:.2,reachAlpha:1}),contact=sampleMotion({...base,phase:'catch',catchAge:0,incomingPose:incoming});
+  const relieved=sampleMotion({...base,phase:'catch',catchAge:.35,incomingPose:incoming});
+  assert.deepEqual(contact.faceIntent,incoming.faceIntent);assert(relieved.faceIntent.relief>.7);
+  for(const value of Object.values(relieved.faceIntent))assert(value>=0&&value<=1);
+  const beforeEnd=sampleMotion({...base,phase:'catch',catchAge:.649,incomingPose:incoming});
+  const afterEnd=sampleMotion({...base,phase:'catch',catchAge:.651,incomingPose:incoming});
+  assert(Math.abs(beforeEnd.faceIntent.relief-afterEnd.faceIntent.relief)<.02,'relief cannot disappear at a phase timer boundary');
+  near(sampleMotion({...base,catchAge:1.1}).faceIntent.relief,0);
+});
+
+test('the same physical moments give the same render articulation at30/60/120Hz',()=>{
+  const reference=new Map(),keys=['clavicleLift','shoulderRoll','forearmPronation','faceIntent'];
+  const release=sampleMotion({state:'swing',bodySwingAngle:.2,bodySwingOmega:1.4,charging:true,chargeProgress:1,catchAge:Infinity});
+  for(const hz of [30,60,120])for(const type of ['tuck','layout','twist','pike','star','corkscrew']){
+    for(let frame=0;frame<=hz*2;frame++){
+      const time=frame/hz,pose=sampleMotion({state:'fly',flightT:time,duration:2.3,releasePose:release,figurePose:release,
+        velocity:{x:6,y:11.5-10*time},figure:{type,phase:'active',age:time,pitch:.2-8*time,twist:6*time,opening:0,fold:type==='tuck'?1:.1}});
+      if(frame%(hz/10)!==0)continue;
+      const key=`${type}:${Math.round(time*10)}`,fields=Object.fromEntries(keys.map(k=>[k,pose[k]]));
+      if(hz===30)reference.set(key,fields);else assert.deepEqual(fields,reference.get(key),'render cadence cannot change a pose-derived intention');
+    }
+  }
+});

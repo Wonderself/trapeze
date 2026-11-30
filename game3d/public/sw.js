@@ -5,16 +5,37 @@ const BUILD_ID = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE = CACHE_PREFIX + BUILD_ID;
 const MANIFEST_URL = new URL('./precache-assets.json', self.location.href).href;
 const READY_URL = new URL('./__offline_game_ready__?v=' + encodeURIComponent(BUILD_ID), self.location.href).href;
+const PACK_IDS=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
+const packReadyURL=id=>new URL('./__offline_pack_ready__?v='+encodeURIComponent(BUILD_ID)+'&pack='+encodeURIComponent(id),self.location.href).href;
 const downloads = new Map();
 let manifestPromise, warming;
 const assetURL = asset => new URL(asset, self.location.href).href;
-const validAsset = asset => typeof asset === 'string' && asset.startsWith('./') && !asset.includes('..') && !asset.includes(':');
+const validAsset = asset => typeof asset === 'string' && asset.startsWith('./') && !/[#:%\\]/.test(asset) && !asset.slice(2).split('?')[0].split('/').some(part=>!part||part.startsWith('.'));
 
 function validateManifest(manifest) {
   if (manifest.version !== 2 || manifest.buildId !== BUILD_ID || !Array.isArray(manifest.assets) || !Array.isArray(manifest.welcome) ||
       manifest.assets.some(asset => !validAsset(asset)) || manifest.welcome.some(asset => !validAsset(asset) || !manifest.assets.includes(asset)) ||
       new Set(manifest.assets).size !== manifest.assets.length || new Set(manifest.welcome).size !== manifest.welcome.length ||
-      !manifest.welcome.includes('./index.html')) throw new Error('Invalid two-stage offline manifest');
+      !manifest.welcome.includes('./index.html')||manifest.packsVersion!==1||!Array.isArray(manifest.packOrder)||!manifest.packs||
+      manifest.packOrder.length!==PACK_IDS.length||new Set(manifest.packOrder).size!==PACK_IDS.length||Object.keys(manifest.packs).length!==PACK_IDS.length||PACK_IDS.some(id=>!manifest.packOrder.includes(id)||!manifest.packs[id])) throw new Error('Invalid two-stage offline manifest');
+  const owners=new Set();
+  for(const[id,pack]of Object.entries(manifest.packs)){
+    if(!Array.isArray(pack.assets)||!Array.isArray(pack.dependsOn)||new Set(pack.assets).size!==pack.assets.length||
+       pack.assets.some(asset=>!manifest.assets.includes(asset)||owners.has(asset))||pack.dependsOn.some(dep=>!manifest.packs[dep]||manifest.packOrder.indexOf(dep)>=manifest.packOrder.indexOf(id)))throw Error('Invalid pack dependency '+id);
+    for(const asset of pack.assets)owners.add(asset);
+    const dependencies=id==='welcome'?[]:id==='shared'?['welcome']:['shared'];
+    if(pack.dependsOn.length!==dependencies.length||dependencies.some(dep=>!pack.dependsOn.includes(dep))||(id==='welcome'||id==='shared')&&pack.kind!==id)throw Error('Invalid pack kind '+id);
+    if(id.startsWith('character:')){
+      const character=id.slice(10),kinds=['face-color','face-surface','hair','top','bottom'];
+      if(pack.kind!=='character'||pack.character!==character||pack.expectedTextures!==5||!Array.isArray(pack.textureAssets)||pack.textureAssets.length!==5||pack.assets.length!==5||
+        kinds.some(kind=>!pack.textureAssets.includes(`./textures/characters/${character}-${kind}.webp?v=${BUILD_ID}`))||pack.textureAssets.some(asset=>!pack.assets.includes(asset)))throw Error('Invalid character pack '+id);
+    }else if(id.startsWith('environment:')){
+      const environment=id.slice(12),requirements=pack.requirements;
+      if(pack.kind!=='environment'||pack.environment!==environment||!requirements||!pack.assets.includes(requirements.sky)||!pack.assets.includes(requirements.lighting)||
+        !Array.isArray(requirements.surfaces)||requirements.surfaces.length!==(environment==='marina'?9:3)||new Set(requirements.surfaces).size!==requirements.surfaces.length||requirements.surfaces.some(asset=>!pack.assets.includes(asset))||requirements.preview&&!pack.assets.includes(requirements.preview)||requirements.proceduralGeometry!==true)throw Error('Invalid environment pack '+id);
+    }
+  }
+  if(owners.size!==manifest.assets.length||manifest.assets.some(asset=>!owners.has(asset))||manifest.packs.welcome.assets.length!==manifest.welcome.length||manifest.welcome.some(asset=>!manifest.packs.welcome.assets.includes(asset)))throw Error('Offline pack coverage mismatch');
   return manifest;
 }
 async function getManifest(fresh = false) {
@@ -28,42 +49,62 @@ async function getManifest(fresh = false) {
   })().catch(error => { manifestPromise = null; throw error; });
   return manifestPromise;
 }
-async function fetchAndRemember(request) {
+async function fetchAndRemember(request,{priority='auto'}={}) {
   const key = request.url;
   if (!downloads.has(key)) downloads.set(key, (async () => {
-    const response = await fetch(request);
+    const response = await fetch(request,{priority});
     if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
     return response;
   })().finally(() => downloads.delete(key)));
   return (await downloads.get(key)).clone();
 }
-async function cacheAssets(assets) {
-  const cache = await caches.open(CACHE); let next = 0;
-  await Promise.all(Array.from({length:Math.min(4, assets.length)}, async () => {
-    while (next < assets.length) {
+async function cacheAssets(assets,{background=false}={}) {
+  const cache = await caches.open(CACHE); let next = 0,failure=null;
+  // Drain every in-flight worker before rejecting. A retry can never overlap
+  // orphaned pools from a previous failed Promise.all.
+  const workers=Array.from({length:Math.min(background?3:2, assets.length)}, async () => {
+    while (!failure&&next < assets.length) {
       const asset = assets[next++], request = new Request(assetURL(asset), {cache:'reload'});
-      if (await cache.match(request)) continue;
-      const response = await fetchAndRemember(request);
-      if (!response.ok) throw new Error('Unable to cache ' + asset + ': ' + response.status);
+      try{
+        if (await cache.match(request)) continue;
+        const response = await fetchAndRemember(request,{priority:background?'low':'auto'});
+        if (!response.ok) throw new Error('Unable to cache ' + asset + ': ' + response.status);
+      }catch(error){failure=failure||error;}
     }
-  }));
+  });
+  await Promise.allSettled(workers);if(failure)throw failure;
 }
 async function retireOldCaches() {
   await Promise.all((await caches.keys()).filter(key =>
     key.startsWith(CACHE_PREFIX) && key !== CACHE || key.startsWith('trapeze-2d-') || key.startsWith('trapeze-3d-') || LEGACY_CACHES.has(key)
   ).map(key => caches.delete(key)));
 }
-async function prepareGame() {
+async function cachedPack(cache,id,pack){
+  if(!await cache.match(packReadyURL(id)))return false;
+  const found=await Promise.all(pack.assets.map(asset=>cache.match(assetURL(asset))));return found.every(Boolean);
+}
+function preparationOrder(manifest,priority={}){
+ const result=[],visit=id=>{if(!manifest.packs[id]||result.includes(id))return;for(const dep of manifest.packs[id].dependsOn)visit(dep);result.push(id);};
+ visit('character:'+priority.character);visit('environment:'+priority.environment);for(const id of manifest.packOrder)visit(id);return result;
+}
+async function prepareGame(priority={},notify=()=>{}) {
   if (warming) return warming;
   warming = (async () => {
     const cache = await caches.open(CACHE), manifest = await getManifest();
-    if (!await cache.match(READY_URL)) {
-      await cacheAssets(manifest.assets);
-      await cache.put(READY_URL, new Response(JSON.stringify({buildId:BUILD_ID,assets:manifest.assets.length}), {headers:{'content-type':'application/json'}}));
+    const completed=[];
+    for(const id of preparationOrder(manifest,priority)){
+      const pack=manifest.packs[id];
+      if(!await cachedPack(cache,id,pack)){
+        if(cache.delete)await cache.delete(READY_URL);
+        await cacheAssets(pack.assets,{background:true});
+        await cache.put(packReadyURL(id),new Response(JSON.stringify({buildId:BUILD_ID,pack:id,assets:pack.assets.length,kind:'byte-cache'}),{headers:{'content-type':'application/json'}}));
+      }
+      completed.push(id);notify({type:'TRAPEZE_PACK_READY',buildId:BUILD_ID,pack:id,completed:[...completed],kind:'byte-cache'});
     }
+    await cache.put(READY_URL,new Response(JSON.stringify({buildId:BUILD_ID,assets:manifest.assets.length,packs:completed,kind:'byte-cache'}),{headers:{'content-type':'application/json'}}));
     // Keep an old installed release intact until the whole new release is ready.
     await retireOldCaches();
-    return {type:'TRAPEZE_GAME_READY',buildId:BUILD_ID,assets:manifest.assets.length};
+    return {type:'TRAPEZE_GAME_READY',buildId:BUILD_ID,assets:manifest.assets.length,packs:completed,kind:'byte-cache'};
   })().finally(() => { warming = null; });
   return warming;
 }
@@ -73,16 +114,30 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
-  if (await (await caches.open(CACHE)).match(READY_URL)) await retireOldCaches();
+  const cache=await caches.open(CACHE);
+  if(await cache.match(READY_URL)){
+    const manifest=await getManifest(),complete=await Promise.all(manifest.packOrder.map(id=>cachedPack(cache,id,manifest.packs[id])));
+    if(complete.every(Boolean))await retireOldCaches();
+  }
   await self.clients.claim();
 })()));
 self.addEventListener('message', event => {
   if (event.data?.type !== 'TRAPEZE_PREPARE_GAME' || event.data.buildId !== BUILD_ID) return;
-  const reply = value => { if (event.ports?.[0]) event.ports[0].postMessage(value); else event.source?.postMessage(value); };
-  event.waitUntil(prepareGame().then(reply, error => reply({type:'TRAPEZE_GAME_UNAVAILABLE',buildId:BUILD_ID,error:error.message})));
+  const reply = value => { if (event.ports?.[0]) {event.ports[0].postMessage(value);if(value.type!=='TRAPEZE_PACK_READY')event.ports[0].close?.();} else event.source?.postMessage(value); };
+  event.waitUntil(prepareGame(event.data.priority,reply).then(reply, error => reply({type:'TRAPEZE_GAME_UNAVAILABLE',buildId:BUILD_ID,error:error.message,kind:'byte-cache'})));
 });
 async function networkFirst(request) {
-  try { return await fetchAndRemember(request); }
+  try {
+    const response=await fetch(request);
+    if(response.ok){
+      const html=await response.clone().text(),match=html.match(/<meta\s+name=["']trapeze-build["']\s+content=["']([^"']+)["']/i);
+      // An older controller may serve a newly published welcome over the
+      // network. Never overwrite its complete old HTML with that new release
+      // before the replacement's own cache has become complete.
+      if(match?.[1]===BUILD_ID)await(await caches.open(CACHE)).put(request,response.clone());
+    }
+    return response;
+  }
   catch {
     // A new welcome must never fall back to an old HTML/new-main mixture.
     const cache = await caches.open(CACHE);

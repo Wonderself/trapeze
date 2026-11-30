@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "title": "Trapeze Stars — three authored playable environments",
+  "date": "2026-11-29",
+  "authoring": {
+    "method": "Deterministic, editable geometry authoring in metres; local generators are the source assets, not an AI image or a downloaded opaque scene.",
+    "sources": [
+      "game3d/src/environment-biomes.js",
+      "game3d/src/environment-geometry.js",
+      "game3d/src/environment-water.js",
+      "game3d/src/environment-life.js"
+    ],
+    "reproduce": "Import createBiomeSteps(environmentId), consume the generator, await pack.ready. The synchronous and cooperative world constructors consume identical geometry.",
+    "seedFamilies": {
+      "marina": 311,
+      "airshow": 701,
+      "regatta": 159
+    },
+    "physicalContract": {
+      "waterY": -8.35,
+      "courseBars": 96,
+      "physicalSectors": 4,
+      "environmentDoesNotModifyPhysics": true
+    }
+  },
+  "worlds": {
+    "marina": {
+      "transfers": 20,
+      "routeIndices": [
+        0,
+        20
+      ],
+      "structure": "Horizontal Art Deco waterfront, inhabited loggias, curved pavilion, genuine patio and connected lighthouse jetty.",
+      "exclusiveSetpieces": [
+        "tide-pavilion",
+        "courtyard-hotel",
+        "lighthouse-jetty"
+      ],
+      "materials": "Existing locally hosted photographed stone, stucco and timber; see upstream provenance below. Original mesh architecture, palm geometry and original finite sailing fleet.",
+      "textureProvenance": "game3d/public/textures/coast/provenance.json"
+    },
+    "airshow": {
+      "transfers": 28,
+      "routeIndices": [
+        24,
+        52
+      ],
+      "structure": "Vertical broken karst walls, genuine open stone portal, side cascade and eagle lookout; no city, road, palm avenue or yacht infrastructure.",
+      "exclusiveSetpieces": [
+        "stone-portal",
+        "hanging-cascade",
+        "eagles-belvedere"
+      ],
+      "materials": "Original metre-scale karst geometry with real ledges and buttresses; CC0 photographed rock_06 surface adapted by the project, three local colour/normal/ORM maps. Broadleaf mesh vegetation and dark timber anchors.",
+      "textureProvenance": "game3d/public/textures/geology/provenance.json"
+    },
+    "regatta": {
+      "transfers": 36,
+      "routeIndices": [
+        56,
+        92
+      ],
+      "structure": "Disconnected basalt islets and navigable water gaps, irregular submerged organ columns, detailed bowed racing sails and a crescent caldera rim.",
+      "exclusiveSetpieces": [
+        "sunken-organ-pipes",
+        "fan-sail-trimaran",
+        "caldera-crown"
+      ],
+      "materials": "Original fractured basalt islands and chipped columns; CC0 photographed rock_3 surface adapted by the project, three local colour/normal/ORM maps. This is an art-directed basalt interpretation, not a mesh scan. Matte bowed sails, hulls and practical lamps are authored.",
+      "textureProvenance": "game3d/public/textures/geology/provenance.json"
+    }
+  },
+  "lifecycle": "Only the requested pack is built. A generation token cancels stale work at cooperative boundaries; local geometry, materials and per-pack textures are disposed on replacement. Scene-owned sky/IBL is borrowed and never disposed by the world. Only the requested external rock or masonry texture pack is loaded; no three worlds are built and hidden.",
+  "visibility": "Setpiece placements follow the actual back-looking portrait camera corridor; native image review remains required and is not replaced by CPU bounds/counts.",
+  "limits": "This source manifest proves editable production and dependencies. It does not claim a Blender sculpt, photogrammetry, AAA parity, a phone FPS measurement or successful final visual acceptance."
+}

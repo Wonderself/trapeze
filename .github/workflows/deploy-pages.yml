@@ -51,7 +51,7 @@ jobs:
         id: public_manifest
         run: echo "manifest=$(node tools/public_manifest.mjs _site)" >> "$GITHUB_OUTPUT"
       - name: Check publication verification contract
-        run: node --test tools/public_manifest.test.mjs
+        run: npm run test:publication
       - name: Check the single game, responsive layout and compatibility redirects
         run: npm run test:site -- --screenshots game3d/test/out/pages
       - name: Check the lightweight welcome, deferred engine, retry and stopped Home loop

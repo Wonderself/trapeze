@@ -1,5 +1,5 @@
 // Prepare only an intended player. The animated title scene has no actor dependency.
-export function createPlayerBoot({loadModule,compileActor=async()=>{},yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0)),onState=()=>{},activate}){
+export function createPlayerBoot({loadModule,prepareScene=async()=>null,cancelScene=()=>{},compileActor=async()=>{},yieldControl=()=>new Promise(resolve=>setTimeout(resolve,0)),onState=()=>{},activate}){
  const actors=new Map(),builds=new Map();let modulePromise,pending=null,sequence=0;
  let state={phase:'idle',selectedCharacter:null,preparedCharacter:null,pendingPlay:false,characterAssets:null,progress:0,error:null};
  const publish=patch=>{state={...state,...patch};onState({...state});};
@@ -17,9 +17,7 @@ export function createPlayerBoot({loadModule,compileActor=async()=>{},yieldContr
    if(assets.loaded!==assets.expected||assets.failed?.length)throw new Error('Selected character textures unavailable');
    report(character,{phase:'building',progress:.35});
    const actor=await module.createHeroAsync(character,{yieldControl,onProgress:p=>report(character,{phase:'building',progress:.35+.45*Math.max(0,Math.min(1,p.progress||0))})});
-   report(character,{phase:'compiling',progress:.85});
-   await compileActor(actor,module,yieldControl);
-   const result={actor,module,assets};actors.set(character,result);return result;
+   const result={actor,module,assets,compiledFor:new Set()};actors.set(character,result);return result;
   })();
   builds.set(character,promise);
   try{return await promise;}catch(error){builds.delete(character);modulePromise=null;throw error;}
@@ -28,9 +26,25 @@ export function createPlayerBoot({loadModule,compileActor=async()=>{},yieldContr
   const key=JSON.stringify(intent);if(pending?.key===key)return pending.promise;
   const token=++sequence;pending={key,token,intent:{...intent},promise:null};
   publish({phase:'module',selectedCharacter:intent.character,preparedCharacter:null,pendingPlay:true,characterAssets:null,progress:0,error:null});
-  const promise=prepare(intent.character).then(result=>{
+  // A world and an actor may load in parallel. Neither can activate until both
+  // belong to the latest intention. Compile against the selected world's light
+  // and IBL, rather than warming a character against an empty/obsolete scene.
+  const scenePromise=Promise.resolve().then(()=>{
    if(pending?.token!==token)return null;
-   activate(result,{...intent});
+   return prepareScene({...intent},{isCurrent:()=>pending?.token===token,report:patch=>{
+    if(pending?.token===token)publish(patch);
+   }});
+  });
+  const promise=Promise.all([prepare(intent.character),scenePromise]).then(async([result,scene])=>{
+   if(pending?.token!==token)return null;
+   const compileKey=scene?.cacheKey??intent.show??'default';
+   publish({phase:'compiling',progress:.85});
+   if(!result.compiledFor.has(compileKey)){
+    await compileActor(result.actor,result.module,yieldControl);
+    result.compiledFor.add(compileKey);
+   }
+   if(pending?.token!==token)return null;
+   activate(result,{...intent},scene);
    pending=null;publish({phase:'ready',selectedCharacter:intent.character,preparedCharacter:intent.character,pendingPlay:false,characterAssets:result.assets,progress:1,error:null});
    return result;
   }).catch(error=>{
@@ -42,6 +56,6 @@ export function createPlayerBoot({loadModule,compileActor=async()=>{},yieldContr
   if(pending?.token===token)pending.promise=promise;
   return promise;
  }
- function cancel(){sequence++;pending=null;publish({phase:'idle',pendingPlay:false,progress:0,error:null});}
+ function cancel(){sequence++;pending=null;cancelScene();publish({phase:'idle',pendingPlay:false,progress:0,error:null});}
  return {request,cancel,whenReady:()=>pending?.promise||Promise.resolve(null),snapshot:()=>({...state}),preparedCount:()=>actors.size};
 }

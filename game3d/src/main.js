@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createStage } from './scene.js';
 import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed, createSalto, sampleSalto, MIN_GRIP_TIME, JUMP_LOAD_TIME, launchProfile, sampleWaterEntry, diveClearsPlatform, figureInertia } from './flight.js';
 import {createPlayerBoot} from './player-boot.js';
+import {characterIdentityHash} from './character-identity.js';
 import {evaluateLaunchTiming,planTimedLaunch} from './launch-timing.js';
 import {createTimingGauge} from './timing-gauge.js';
 import {createPhotoCapture} from './photo-capture.js';
@@ -178,9 +179,9 @@ function startLoop(){if(frameRequest||frameExecuting)return;last=performance.now
 const stage = createStage(app);
 const { scene, camera } = stage;
 const worldBuildStats={};
-performance.mark('trapeze-world-build-start');
-const world=await createWorldAsync(scene,worldSegs,{budgetMs:8,stats:worldBuildStats});
-performance.mark('trapeze-world-build-ready');
+performance.mark('trapeze-world-controller-start');
+const world=await createWorldAsync(scene,worldSegs,{environmentId:null,deferEnvironment:true,budgetMs:8,stats:worldBuildStats});
+performance.mark('trapeze-world-controller-ready');
 const flightFeel = createFlightFeel(stage);
 const monkeyGuide = createMonkeyGuide(stage);
 const waterFall = createWaterFall(stage);
@@ -461,17 +462,46 @@ function updateWind(dt) {
 }
 
 /* ══════════════ HERO & STATE ══════════════ */
-const sceneAssetsReady=Promise.all([stage.ready,world.ready]);
-document.documentElement.dataset.gameAssets='loading';
+let sceneAssetsReady=Promise.resolve(false);
+document.documentElement.dataset.gameAssets='idle';
 document.documentElement.dataset.characterTextures='idle';
 document.documentElement.dataset.characterTextureCount='0';
-sceneAssetsReady.then(([lighting,coast])=>{
-  document.documentElement.dataset.gameAssets=coast&&lighting.every(Boolean)?'ready':'fallback';
-}).catch(()=>{document.documentElement.dataset.gameAssets='fallback';});
+async function prepareSceneForIntent(intent,{isCurrent,report}){
+  const show=PROGRAMME.definitions().find(item=>item.id===intent.show)||PROGRAMME.definitions()[0];
+  const id=show.environment==='boardwalk'?'airshow':show.environment;
+  const programme={...show,variant:intent.variant,status:'preparing',progress:{current:0,total:show.transfers}};
+  const d=document.documentElement.dataset;
+  performance.mark('trapeze-environment-prepare-start');
+  d.gameAssets='loading';d.environment=id;
+  report({environmentState:'loading',environmentId:id});
+  const preparation=(async()=>{
+    const results=await Promise.all([stage.prepareEnvironment(id),world.prepareEnvironment(id,{programme})]);
+    if(results.some(result=>result===false))throw new Error('Selected environment unavailable');
+    if(!isCurrent())return null;
+    const resources=await Promise.all([stage.ready,world.ready]);
+    if(resources.some(result=>result===false||(Array.isArray(result)&&result.some(value=>value===false))))throw new Error('Selected environment textures unavailable');
+    if(!isCurrent())return null;
+    stage.setEnvironment(id,{progress:0,wind:0});
+    world.applyMood(stage,barDefs[show.startIndex].x);
+    await stage.renderer.compileAsync(scene,camera);
+    if(!isCurrent())return null;
+    performance.mark('trapeze-environment-ready');
+    d.gameAssets='ready';
+    report({environmentState:'ready',environmentId:id});
+    return {cacheKey:id,environmentId:id};
+  })();
+  sceneAssetsReady=preparation;
+  try{return await preparation;}catch(error){
+    if(isCurrent()){d.gameAssets='fallback';report({environmentState:'error'});}
+    throw error;
+  }
+}
 let hero=null,poseHero,getCOM,getInertia;
 const playableHeroes=new Map();
 const playerBoot=createPlayerBoot({
   loadModule:()=>import('./player.js'),
+  prepareScene:prepareSceneForIntent,
+  cancelScene:()=>{world.cancelPreparation?.();stage.cancelPreparation?.();},
   compileActor:warmPlayer,
   onState:state=>{
     const d=document.documentElement.dataset;
@@ -488,6 +518,7 @@ const playerBoot=createPlayerBoot({
     if(hero)hero.visible=false;
     ({poseHero,getCOM,getInertia}=prepared.module);
     hero=prepared.actor;playableHeroes.set(intent.character,hero);
+    hero.userData.identityHash=characterIdentityHash(intent.character);
     if(!hero.parent)scene.add(hero);
     hero.rotation.y=Math.PI/2;hero.visible=false;
     beginGame(intent.daily);
@@ -872,8 +903,12 @@ function finishShow(success=false){
 }
 function startGame(daily) {
   initAudio();
+  // Keep the last composed result frame while its next environment is being
+  // replaced. No old-run render can flash a half-built world behind the UI.
+  if(G.mode==='menu'||G.mode==='over')stopLoop();
   return playerBoot.request({character:G.char,show:G.selectedShow,variant:G.selectedVariant,daily:!!daily});
 }
+function setShowSoundtrack(){setAudioWorld(({marina:0,airshow:1,regatta:2})[G.selectedShow]??0);}
 function beginGame(daily) {
   initAudio();
   G.daily = !!daily;
@@ -908,7 +943,8 @@ function beginGame(daily) {
   pendingPhoto = false;photoCapture.cancel();photoPolicy.reset();
   if (lastPhotoURL) { URL.revokeObjectURL(lastPhotoURL); lastPhotoURL = null; lastPhotoBlob = null; }
   ui.entry.classList.add('hidden');ui.photoWrap.classList.remove('show');ui.shareBtn.classList.add('hidden');ui.photoImg.removeAttribute('src');
-  ui.worldTag.textContent = WORLD_NAMES[0].toUpperCase();
+  ui.worldTag.textContent = programme.name;
+  setShowSoundtrack();
   ui.wind.style.opacity = '0';
   for (const n of nets) { n.used = false; n.flashT = 0; }
   bars[G.active].theta=-.65;bars[G.active].omega=1;
@@ -1258,9 +1294,9 @@ function enterWorld(w) {
   if (G.lap > 0) G.diffN++;   // endless: every world crossed raises the pace
   ui.bannerTxt.textContent = '';
   ui.banner.classList.remove('show');
-  ui.worldTag.textContent = WORLD_NAMES[w].toUpperCase() + (G.lap > 0 ? ' · LAP ' + (G.lap + 1) : '');
+  ui.worldTag.textContent = PROGRAMME.snapshot().name + (G.lap > 0 ? ' · LAP ' + (G.lap + 1) : '');
   flash(0.3); vibrate(18);
-  setAudioWorld(w); sfx.fanfare(); sfx.applause(); refreshHUD();
+  setShowSoundtrack(); sfx.fanfare(); sfx.applause(); refreshHUD();
 }
 
 /* endless mode: finishing the 4-world tour loops back to bar 0, faster */
@@ -1279,7 +1315,7 @@ function lapComplete() {
   ui.bannerTxt.textContent = '';
   ui.banner.classList.remove('show');
   burst(hero.position, 60, true, 8); flash(0.35); vibrate(25);
-  setAudioWorld(0); sfx.applause(); sfx.fanfare();
+  setShowSoundtrack(); sfx.applause(); sfx.fanfare();
 }
 
 function doCatch(ci) {
@@ -1654,6 +1690,7 @@ window.__game = {
   boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char}),
   whenReady:()=>playerBoot.whenReady(),
   renderPipeline:()=>stage.postprocessing(),
+  environment:()=>({id:document.documentElement.dataset.environment||null,stage:stage.environmentState?.(),world:world.inspectEnvironment?.(),assets:document.documentElement.dataset.gameAssets}),
   quality:()=>stage.quality(),
   setQuality:preset=>stage.setQualityPreset(preset),
   playerAssets:()=>{
@@ -1667,7 +1704,7 @@ window.__game = {
   supportOcclusion:()=>supportOcclusion.inspect(),
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
-  inspectFrame: () => ({hero,scene,camera,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  inspectFrame: () => ({hero,scene,camera,environment:world.group,renderer:stage.renderer,render:stage.render,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
   construction:()=>({...worldBuildStats}),
   loop:()=>({scheduled:!!frameRequest,frames:framesRun,renders:renderedFrames,mode:G.mode}),
   perf: () => ({ scene: stage.calls ? stage.calls() : stage.renderer.info.render.calls, total: stage.callsTotal ? stage.callsTotal() : stage.renderer.info.render.calls }),
@@ -1696,7 +1733,7 @@ window.__game = {
     flips: G.lastFlips, flipBonus: G.lastFlipBonus,
     theta: bars[G.active] ? bars[G.active].theta : 0, omega: bars[G.active] ? bars[G.active].omega : 0,
     amp: G.pumpAmp, timeScale: G.timeScale, hero: hero?.position.toArray()||null,heroPresent:!!hero,selectedCharacter:G.char,preparedCharacter:hero?.userData.char||null,
-    world: G.world, worldName: WORLD_NAMES[G.world], netSaves: G.netSaves,
+    world: G.world, worldName: PROGRAMME.snapshot().name,sectorName:WORLD_NAMES[G.world], netSaves: G.netSaves,
     wind: +G.wind.toFixed(2), windOff: +G.windOff.toFixed(2),
     diveQueued:G.diveQueued,encounter:bars[G.active]?.encounter?.type,launchPower:G.launchPower,ringPasses:G.ringPasses,waterPhase:waterFall.state?.phase,
     lap: G.lap, diffN: G.diffN, starsGot: G.starsGot, flipsTot: G.flipsTot, maxCombo: G.maxCombo,
@@ -1763,7 +1800,7 @@ window.__game = {
       barHorizontal: Math.abs(b.bar.rotation.x - Math.PI / 2) < 0.001, barAxis: 'z', travelAxis: 'x', heroYaw: hero.rotation.y,
       handGap: +gripGap.toFixed(3), comError: +getCOM(hero).distanceTo(G.com).toFixed(6), barToCOM: +barP.distanceTo(getCOM(hero)).toFixed(6), gripGap: +gripGap.toFixed(3), handSpan: +handSpan.toFixed(3),
       wireGap: +wireGap.toFixed(3), ropeAngle: +b.ropes[0].rotation.z.toFixed(3), theta: +b.theta.toFixed(3),
-      environment: 'coastal', supportZ: b.mast.position.z };
+      environment: document.documentElement.dataset.environment||null, supportZ: b.mast.position.z };
   },
   // daily challenge (3D-7): seed + the first bars of the current rail (determinism check)
   daily: () => ({
@@ -1785,12 +1822,12 @@ window.__game = {
     layoutBar(b);
     resetSuspension(b, -0.6);
     snapPlayCamera();
-    ui.worldTag.textContent = WORLD_NAMES[G.world].toUpperCase();
-    setAudioWorld(G.world);updateControlCue();
+    ui.worldTag.textContent = PROGRAMME.snapshot().name;
+    setShowSoundtrack();updateControlCue();
   },
   pick: (c) => selectChar(c),
   menu: () => ({
-    visible: !ui.menu.classList.contains('hidden'), portraitSelection: true, pooledActors: playableHeroes.size, setting: 'coastal', platform: world.menuPlatform || { x: PODX, y: PODTOP, z: 0 },
+    visible: !ui.menu.classList.contains('hidden'), portraitSelection: true, pooledActors: playableHeroes.size, setting: G.selectedShow, platform: world.menuPlatform || { x: PODX, y: PODTOP, z: 0 },
     heroes: 0,
     curtainOpen: 1, // compatibility for historical automation; no curtains are rendered
     char: G.char,
@@ -1845,7 +1882,7 @@ function updateFrame(now){
   const sdt = dt * G.timeScale;
 
   world.update(G.t,{hero:hero?.position||menuPosition,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind});
-  world.applyMood(stage,G.mode==='menu'?PODX:(hero?.position.x??PODX));
+  world.applyMood(stage,G.mode==='menu'?PODX:(hero?.position.x??PODX),{wind:G.wind});
   // Moving targets must be current before flight/catch physics, but visible
   // ropes and bars are laid out after the pendulum step to avoid a frame of lag.
   if (G.mode==='menu') for (const b of bars) if (b.mv) b.x = b.bx + Math.sin(G.t * b.mvSpd + b.mvPh) * b.mv;

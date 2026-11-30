@@ -4,6 +4,7 @@
 // remain separate so early/late mistakes are never silently corrected by QA.
 // Browser creation is explicit: importing this module cannot occupy the GPU.
 import assert from 'node:assert/strict';
+import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
@@ -23,7 +24,62 @@ const EAGER_MENU_BUNDLES=new Set([...LEGACY_ASSET_BUNDLES,'f96fbe81e756a6da3ee89
 // Unknown/new builds must satisfy the deferred-engine shell contract.
 const SCENE_MENU_BASELINES=new Set([...EAGER_MENU_BUNDLES,'f1365afe6491743918525bd81ff6492cfb9c4e22934da8999b6c9b7fb76817e4']);
 export const isSceneMenuBaseline=sha=>SCENE_MENU_BASELINES.has(sha);
-export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three)(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr(?:$|\?)/.test(new URL(url,'http://local').pathname);
+export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three|environment)(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast|environments|geology)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr(?:$|\?)/.test(new URL(url,'http://local').pathname);
+// Observe the real active pack and textures. This does not construct another
+// world, infer beauty from counters, or equate cached bytes with GPU residency.
+export function readActiveEnvironment(){
+  const frame=__game.inspectFrame(),state=__game.environment?.(),root=frame.environment||frame.scene?.getObjectByName('activeEnvironmentWorld');
+  const textureInfo=texture=>{const image=texture?.image;return{isTexture:!!texture?.isTexture,name:texture?.name||'',url:texture?.userData.sourceUrl||image?.currentSrc||image?.src||null,sourceSHA256:texture?.userData.sourceSHA256||null,linearRadiance:texture?.userData.linearRadiance===true,encoding:texture?.userData.encoding||null,rgbmRange:texture?.userData.rgbmRange||0,colorSpace:texture?.colorSpace,format:texture?.format,type:texture?.type,premultiplyAlpha:texture?.premultiplyAlpha,flipY:texture?.flipY,imageBitmap:typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap,bitmapDecode:window.__trapezeBitmapDecodes?.get(image)||null,generatedPMREM:texture?.userData.generatedPMREM===true,sourceDimensions:texture?.userData.sourceDimensions||null,renderTargetTexture:texture?.isRenderTargetTexture===true,mapping:texture?.mapping,width:image?.naturalWidth||image?.width||0,height:image?.naturalHeight||image?.height||0,dataTexture:!!texture?.isDataTexture,dataLength:image?.data?.length||0};};
+  const geometry=new Set(),materials=new Set(),textures=new Set();let meshes=0,triangles=0;
+  root?.traverse(object=>{if(!object.isMesh)return;meshes++;const g=object.geometry;geometry.add(g);triangles+=(g.index?.count||g.attributes.position.count)/3*(object.isInstancedMesh?object.count:1);for(const material of(Array.isArray(object.material)?object.material:[object.material])){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);for(const value of Object.values(material.uniforms||{}))if(value?.value?.isTexture)textures.add(value.value);}});
+  const dome=frame.scene?.getObjectByName('showEnvironmentAtmosphere'),sky=dome?.material.uniforms?.uPanorama?.value;
+  const waterSkyReferences=[];root?.traverse(object=>{const u=object.material?.uniforms;if(u?.uSkyMap)waterSkyReferences.push({sameAsDome:u.uSkyMap.value===sky,hasSkyMap:u.uHasSkyMap?.value,rgbmRange:u.uSkyRGBMRange?.value,texture:textureInfo(u.uSkyMap.value)});});
+  return{state,programme:__game.showProgramme().snapshot,root:root?{uuid:root.uuid,name:root.name,attached:root.parent===frame.scene,children:root.children.length,childUUID:root.children[0]?.uuid,childName:root.children[0]?.name,environmentId:root.children[0]?.userData.environmentId}:null,
+    actual:{meshes,triangles,geometries:geometry.size,materials:materials.size,textures:[...textures].map(textureInfo)},sky:textureInfo(sky),bitmapDecodeSupported:typeof window.createImageBitmap==='function',skyDecodeRange:dome?.material.uniforms.uPanoramaRGBMRange?.value,waterSkyReferences,lighting:textureInfo(frame.scene?.environment),sceneId:frame.scene?.userData.environmentId,gameAssets:document.documentElement.dataset.gameAssets};
+}
+export function verifyActiveEnvironment(proof,{atmospheres,precache,baseURL}={}){
+  const id=proof.programme.environment==='boardwalk'?'airshow':proof.programme.environment,world=proof.state?.world,stage=proof.state?.stage;
+  assert(['marina','airshow','regatta'].includes(id),'show selected no authored environment');
+  assert.equal(proof.state?.id,id);assert.equal(proof.sceneId,id);assert.equal(proof.gameAssets,'ready');assert.equal(proof.state.assets,'ready');
+  assert.equal(stage?.id,id);assert.equal(stage.status,'ready');assert.equal(stage.residentCount,1,'stage retained multiple decoded environment packs');
+  assert.equal(world?.activeId,id);assert.equal(world.activePacks,1);assert.equal(world.building,false);assert.equal(world.pack?.environmentId,id);assert.equal(world.pack.disposed,false);
+  assert(proof.root?.attached&&proof.root.children===1,'real scene must contain exactly one mounted world pack');assert.equal(proof.root.environmentId,id);
+  assert(proof.actual.meshes>0&&proof.actual.triangles>0,'metadata describes a pack without real render geometry');
+  assert.equal(world.pack.assets.loaded,world.pack.assets.expected);assert.deepEqual(world.pack.assets.failed,[]);
+  const expected=atmospheres?.environments?.[id];assert(expected,'active environment lacks shipped atmosphere provenance');
+  const absolute=route=>new URL(route,baseURL).href,offlinePack=precache?.packs?.['environment:'+id];
+  for(const[kind,field]of [['sky','skyUrl'],['lighting','lightingUrl']]){
+    const route=offlinePack?.requirements[kind]||stage[field],asset=Object.values(expected.files).find(row=>absolute(row.url)===absolute(route));assert(asset,`${id} ${kind} is not a provenance-identified atmosphere`);
+    const url=absolute(route);assert.equal(absolute(stage[field]),url,'stage selected a different atmosphere than its exact offline pack');
+    assert(precache?.assets.includes(route),`offline inventory omitted ${id} ${kind}`);
+    assert(proof[kind].isTexture&&proof[kind].width>1&&proof[kind].height>1,`${id} ${kind} is not a real decoded texture`);
+    if(kind==='sky'){
+      assert.equal(absolute(proof.sky.url),url,'visible dome uses another panorama');
+      assert.deepEqual([proof.sky.width,proof.sky.height],asset.dimensions,'decoded panorama dimensions differ from the actual atmosphere manifest');
+      if(route.endsWith('.hdr')){assert(proof.sky.dataTexture&&proof.sky.linearRadiance,'HDR sky was clipped to a placeholder/LDR image');assert.equal(proof.sky.dataLength,asset.dimensions[0]*asset.dimensions[1]*4,'HDR RGBA pixel storage does not match the declared panorama');assert.equal(proof.sky.sourceSHA256,asset.sha256,'visible HDR bytes differ from the shipped provenance');}
+      else{
+        assert.equal(asset.encoding?.kind,'rgbm','a non-HDR sky must declare its real RGBM encoding');
+        assert(Number.isFinite(asset.encoding.range)&&asset.encoding.range>0&&[16,32].includes(asset.encoding.range),'RGBM multiplier range must enable the actual bounded decoder');
+        assert.equal(proof.sky.encoding,'rgbm');assert.equal(proof.sky.colorSpace,'','RGBM channel data was sRGB decoded');assert.equal(proof.sky.format,1023);assert.equal(proof.sky.type,1009);assert.equal(proof.sky.dataTexture,false,'RGBM image is not a float HDR DataTexture');assert.equal(proof.sky.dataLength,0);assert.equal(proof.sky.linearRadiance,false,'RGBM bytes must not masquerade as decoded float radiance');assert.equal(proof.sky.premultiplyAlpha,false);
+        assert.equal(proof.sky.rgbmRange,asset.encoding.range);assert.equal(proof.skyDecodeRange,asset.encoding.range);assert.equal(proof.sky.sourceSHA256,asset.sha256);
+        assert(proof.waterSkyReferences.every(row=>row.rgbmRange===asset.encoding.range),'water does not decode the same RGBM radiance');
+        if(proof.bitmapDecodeSupported){
+          assert.equal(proof.sky.imageBitmap,true);assert.equal(proof.sky.flipY,false);
+          assert.deepEqual(proof.sky.bitmapDecode,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'},'real ImageBitmap decode used a destructive alpha/colour conversion');
+        }
+      }
+    }else if(offlinePack?.requirements.sky!==offlinePack?.requirements.lighting){
+      assert.equal(proof.lighting.url,url);assert.equal(proof.lighting.sourceSHA256,asset.sha256);assert.deepEqual(proof.lighting.sourceDimensions,asset.dimensions);
+      assert.equal(proof.lighting.generatedPMREM,true);assert.equal(proof.lighting.renderTargetTexture,true);assert.equal(proof.lighting.mapping,306,'scene.environment is not the actual CubeUV PMREM target');
+    }
+  }
+  assert(proof.waterSkyReferences.length>0&&proof.waterSkyReferences.every(row=>row.sameAsDome&&row.hasSkyMap===1),'water and visible sky do not share the actual selected panorama');
+  const expectedSurfaces=[...world.pack.assets.urls].map(absolute).sort(),actualSurfaces=[...new Set(proof.actual.textures.filter(t=>t.url&&/\/textures\/(?:coast|geology)\//.test(new URL(t.url,baseURL).pathname)).map(t=>absolute(t.url)))].sort();
+  assert.deepEqual(actualSurfaces,expectedSurfaces,'active geometry uses missing, stale or foreign surface maps');
+  for(const url of expectedSurfaces){const texture=proof.actual.textures.find(t=>t.url&&absolute(t.url)===url);assert(texture.width>1&&texture.height>1,'active surface is a fallback pixel');assert(precache.assets.some(route=>absolute(route)===url),'active surface omitted from offline inventory');}
+  if(precache.packsVersion===1){assert(offlinePack,'selected biome has no offline pack');assert.deepEqual([...offlinePack.requirements.surfaces].map(absolute).sort(),expectedSurfaces);}
+  return proof;
+}
 // This observes the real lightweight UI bridge/DOM, never an emulated __game.
 export function readMenuState(){
   const shell=window.__menuShell?.snapshot?.();
@@ -72,10 +128,11 @@ export function readRuntimeCharacter(){
     else if(material.userData?.surfaceKind==='native-garment')sources.garments[material.userData.garment]=mapPath(material.map);
   }});
   paths.push(sources.face,sources.surface,sources.hair,...Object.values(sources.garments));
-  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,sources,dimensions,paths,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,portraitIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.identityHash||null,sources,dimensions,paths,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
 }
 export function verifyRuntimeCharacter(runtime,character){
   assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');
+  assert(/^[a-f0-9]{64}$/.test(runtime.identityHash||''),'playable geometry/material inputs have no current identity hash');assert.equal(runtime.identityHash,runtime.portraitIdentityHash,'selected photo and actual playable character describe different model/material inputs');
   const expected=[`${character}-face-color.webp`,`${character}-face-surface.webp`,`${character}-hair.webp`,`${character}-top.webp`,`${character}-bottom.webp`];
   assert.equal(runtime.paths.length,5,'chosen actor must use its five native maps');
   assert.deepEqual(runtime.paths.map(p=>new URL(p,'http://local').pathname.split('/').pop()).sort(),expected.sort());
@@ -210,12 +267,14 @@ export async function createRoutineSuite(siteArg,outArg,name){
   const bundle=html.match(/src="\.\/(assets\/[^"\s]+\.js)"/)?.[1];assert(bundle,'immutable built entry required');
   const photoManifest=await readFile(path.join(site,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
   const precache=await readFile(path.join(site,'precache-assets.json'),'utf8').then(JSON.parse).catch(()=>null);
+  const atmospheres=await readFile(path.join(site,'textures/environments/provenance.json'),'utf8').then(JSON.parse).catch(()=>null);
   const report={name,definition:'Native inputs: skilled departures use the same public launch gauge as the player; raw timing-risk scenarios never wait for it. Fixed60Hz simulation is not hardware FPS or a human playtest. Geometry is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
   const started=Date.now(),server=await startStaticServer(site);let browser;
   try{browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});}
   catch(error){await server.close();throw error;}
   async function open(character='marc',touch=true,{fullfx=false,landscape=false,viewport=null,deviceScaleFactor=1,initialStorage={}}={}){
     const context=await browser.newContext({viewport:viewport||(landscape?{width:844,height:390}:touch?{width:390,height:844}:{width:1280,height:800}),deviceScaleFactor,hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
+    await context.addInitScript(observeImageBitmapDecodes);
     await context.addInitScript(legacy=>{
       // Seed a fresh scenario once. Reloads must preserve real app writes so
       // storage-recovery and persistence checks cannot be reset by the harness.
@@ -316,6 +375,18 @@ export async function createRoutineSuite(siteArg,outArg,name){
     }
     async function waitSceneReady(){
       if(isSceneMenuBaseline(report.bundleSHA256))return;
+      if(atmospheres){
+        let proof;const deadline=Date.now()+60000;
+        do{
+          await page.evaluate(()=>{__game.setRender(false);__routineTick();__routineTick();});proof=await page.evaluate(readActiveEnvironment);
+          assert(!proof.state?.stage?.error,`stage preparation failed: ${JSON.stringify(proof.state)}`);
+          assert(!proof.state?.world?.pack?.assets?.failed?.length,`world material preparation failed: ${JSON.stringify(proof.state)}`);
+          if(proof.gameAssets==='ready'&&proof.state?.stage?.status==='ready'&&proof.state?.world?.activePacks===1)break;
+          await page.waitForTimeout(20);
+        }while(Date.now()<deadline);
+        verifyActiveEnvironment(proof,{atmospheres,precache,baseURL:server.origin+'/'});
+        (report.sceneReadiness??=[]).push({character,...proof});return proof;
+      }
       let ready;const deadline=Date.now()+60000;
       do{
         ready=await page.evaluate(()=>{__game.setRender(false);__routineTick();__routineTick();const d=document.documentElement.dataset,frame=__game.inspectFrame();return{gameAssets:d.gameAssets,coastalTextures:d.coastalTextures,coastalLighting:d.coastalLighting,coastalFacade:d.coastalFacade,facade:frame.scene.getObjectByName('native-coastal-facades')?.userData.asset};});
@@ -438,7 +509,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       }return sample;
     }
     const reload=async()=>{loadedAssets.clear();requestedAssets.clear();await page.reload({timeout:60000});await waitReady();return read();};
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState};
+    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState,environment:()=>page.evaluate(readActiveEnvironment)};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../node_modules/three/build/three.module.js';
-import {createHero,poseHero,getCOM,COM_Y} from '../src/player.js';
+import {createHero,poseHero,getCOM,getInertia,COM_Y} from '../src/player.js';
+import {poseCharacterDetails} from '../src/character-articulation.js';
+import {updateNativeWardrobe} from '../src/native-wardrobe.js';
 import {createShoeGeometry} from '../src/character-detail-geometry.js';
 import {BODY_REST_LENGTH} from '../src/flight.js';
 
@@ -53,4 +55,65 @@ test('the actual shoe surface is outward-facing and closed at its toe and heel',
   const top=cast(new THREE.Vector3(0,.2,.04),new THREE.Vector3(0,-1,0));assert(top&&top.face.normal.y>0,'the exterior upper faces the light, not the hollow interior');
   const toe=cast(new THREE.Vector3(0,-.128,.4),new THREE.Vector3(0,0,-1));assert(toe&&toe.face.normal.z>0,'the toe is a real closed surface');
   const heel=cast(new THREE.Vector3(0,-.113,-.4),new THREE.Vector3(0,0,1));assert(heel&&heel.face.normal.z<0,'the heel is closed too');
+});
+
+test('a periodic blink cannot close the eyes on release or contact; relief follows absorption',()=>{
+  for(const char of ['marc','claire']){
+    const hero=createHero(char),rig=hero.userData.skeleton;hero.rotation.y=Math.PI/2;
+    const bar={x:2,y:4,z:0},com={x:2,y:4-BODY_REST_LENGTH*rig.size,z:0};
+    const grips=[new THREE.Vector3(2,4,.34*rig.size),new THREE.Vector3(2,4,-.34*rig.size)];
+    hero.position.set(com.x,com.y-COM_Y,0);
+    const t=4.7-(char==='claire'?2.8:1.3)+.08;
+    poseHero(hero,t,'fly',0,{com,gripTargets:grips,flightT:1.9,duration:1.95,reachAlpha:1,attitudeAngle:0,velocity:{x:6,y:-3}});
+    const incomingPose=structuredClone(hero.userData.motionState);
+    poseHero(hero,t,'swing',0,{com,gripTargets:grips,phase:'catch',catchAge:0,incomingPose,bodySwingAngle:0,attitudeAngle:0});
+    assert.equal(hero.userData.motionState.eyeBlink,0,'an unrelated global blink cycle cannot obscure the critical contact');
+    poseHero(hero,t,'swing',0,{com,gripTargets:grips,phase:'catch',catchAge:.24,incomingPose,bodySwingAngle:0,attitudeAngle:0});
+    assert(hero.userData.motionState.eyeBlink>.3,'the person can blink after the shoulder has absorbed contact');
+  }
+});
+
+test('render-only intentions leave every proxy joint, palm, mass centre and inertia unchanged',()=>{
+  for(const char of ['marc','claire']){
+    const hero=createHero(char),rig=hero.userData.skeleton;hero.rotation.y=Math.PI/2;
+    const com=new THREE.Vector3(2,1.5,0),bar=new THREE.Vector3(2,1.5+BODY_REST_LENGTH*rig.size,0);
+    const grips=[bar.clone().add(new THREE.Vector3(0,0,.34*rig.size)),bar.clone().add(new THREE.Vector3(0,0,-.34*rig.size))];
+    hero.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
+    poseHero(hero,1,'swing',0,{com,gripTargets:grips,bodySwingAngle:0,attitudeAngle:0,catchAge:1});
+    const nodes=[rig.body,rig.pelvis,rig.torso,rig.head,...rig.shoulders,...rig.elbows,...rig.wrists,...rig.hips,...rig.knees,...rig.ankles];
+    const matrices=nodes.map(n=>n.matrixWorld.toArray()),center=getCOM(hero),inertia=getInertia(hero),root=hero.position.clone();
+    const pose={...hero.userData.motionState,clavicleLift:[.018,-.018],shoulderRoll:[.16,-.16],forearmPronation:[.5,-.5],
+      faceIntent:{attention:1,effort:1,relief:0,surprise:0}};
+    const adapter=hero.userData.renderRig;
+    assert(adapter&&adapter.clavicles.length===2&&adapter.twists.length===2,'the native actor must connect the render-only shoulder/forearm adapter');
+    const renderBefore=[...adapter.clavicles,...adapter.twists].map(n=>n.matrixWorld.toArray());
+    poseCharacterDetails(hero,3,'swing',pose,{catchAge:1},grips);
+    if(hero.userData.wardrobe)updateNativeWardrobe(hero.userData.wardrobe,pose);
+    hero.updateMatrixWorld(true);
+    assert.notDeepEqual([...adapter.clavicles,...adapter.twists].map(n=>n.matrixWorld.toArray()),renderBefore,'the richer render joints must actually articulate');
+    assert(Math.abs(adapter.clavicles[0].rotation.z+adapter.clavicles[1].rotation.z)<1e-12,'mirrored shoulder actions must not acquire the same clavicle rotation');
+    assert.deepEqual(nodes.map(n=>n.matrixWorld.toArray()),matrices);
+    assert(getCOM(hero).distanceTo(center)<1e-12);assert.equal(getInertia(hero),inertia);assert(hero.position.equals(root));
+    assert(rig.wrists.every((w,i)=>w.getWorldPosition(new THREE.Vector3()).distanceTo(grips[i])<1e-6));
+  }
+});
+
+test('native facial correctives show exertion and relief from the carried intention',()=>{
+  for(const char of ['marc','claire']){
+    const hero=createHero(char),face=hero.userData.face,indices=face.geometry.userData.intentMorphs;
+    assert(Number.isInteger(indices?.effort)&&Number.isInteger(indices?.relief),'the native face must expose real intention correctives');
+    poseHero(hero,1,'swing',0,{bodySwingAngle:.2,bodySwingOmega:1.4,charging:true,chargeProgress:1,setEffort:.8,anticipation:.4,catchAge:Infinity});
+    assert(face.morphTargetInfluences[indices.effort]>.8,'real muscular loading must reach the face corrective');
+    const source=structuredClone(hero.userData.motionState);
+    poseHero(hero,1,'fly',0,{flightT:0,duration:2.3,releasePose:source,attitudeAngle:.2});
+    assert.equal(face.morphTargetInfluences[indices.effort],source.faceIntent.effort,'release cannot reset an acquired expression');
+    poseHero(hero,1.3,'swing',0,{phase:'catch',catchAge:.35,incomingPose:source,bodySwingAngle:.2,attitudeAngle:.2});
+    assert(face.morphTargetInfluences[indices.relief]>.7,'relief is earned after a real receiving phase');
+    const point=new THREE.Vector3(),before=[],after=[];
+    for(let i=0;i<face.geometry.attributes.position.count;i+=19)before.push(face.getVertexPosition(i,point).toArray());
+    const pose={...hero.userData.motionState,faceIntent:{attention:1,effort:1,relief:0,surprise:0}};
+    poseCharacterDetails(hero,1.3,'swing',pose,{catchAge:.35},null);
+    for(let i=0;i<face.geometry.attributes.position.count;i+=19)after.push(face.getVertexPosition(i,point).toArray());
+    assert(before.some((p,i)=>p.some((v,k)=>Math.abs(v-after[i][k])>1e-5)),'an intention counter alone is not a facial deformation');
+  }
 });

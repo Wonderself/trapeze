@@ -6,6 +6,7 @@ The original asset declarations and every pinned checksum are recorded below.
 from pathlib import Path
 from collections import defaultdict
 import argparse, gzip, hashlib, json, shutil, struct, urllib.request
+from character_cast_master import head_point as cast_head, hair_point
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--cache', default='/tmp/trapeze-character-hair')
@@ -72,7 +73,7 @@ for char, sex, asset in [('marc','male','short04'),('claire','female','braid01')
         refs=fields['refs'][i*3:i*3+3]; weights=fields['weights'][i*3:i*3+3]
         offset=fields['offsets'][i*3:i*3+3]
         fitted.append(point([sum(values[ref][axis]*weight for ref,weight in zip(refs,weights))+offset[axis]*scale[axis] for axis in range(3)]))
-    positions=[n for source in fields['source'] for n in fitted[source]]
+    positions=[n for source in fields['source'] for n in hair_point(cast_head(fitted[source],char),char)]
     result[char]={'asset':asset,'positions':positions,'uv':[round(v,6) for v in fields['uv']],'index':fields['indices']}
     target=repo/'game3d/public/textures/characters'/f'{char}-hair.webp'
     target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(cache/f'{asset}.webp',target)

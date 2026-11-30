@@ -1,17 +1,21 @@
 {
   "version": 2,
-  "buildId": "8193ef77a151",
+  "buildId": "7f4e05f59256",
   "assets": [
-    "./assets/claire-320-Cy56nd_j.webp",
-    "./assets/claire-640-C9uyhtgn.webp",
-    "./assets/index-DxduOcQT.js",
-    "./assets/main-aK-6KYUo.js",
-    "./assets/marc-320-Du6f_FIb.webp",
-    "./assets/marc-640-BS0zNNPz.webp",
-    "./assets/player-BozeNDaK.js",
+    "./assets/claire-320-Cf8fn6X-.webp",
+    "./assets/claire-640-CpvhuZnm.webp",
+    "./assets/index-CwUeMiN2.js",
+    "./assets/main-DKRZSNHe.js",
+    "./assets/marc-320-BlheRxXV.webp",
+    "./assets/marc-640-DvjcDCgr.webp",
+    "./assets/player-Ctrwtkjq.js",
+    "./assets/welcome/airshow-landscape.webp",
+    "./assets/welcome/airshow-portrait.webp",
     "./assets/welcome/coast-landscape.webp",
     "./assets/welcome/coast-portrait.webp",
     "./assets/welcome/provenance.json",
+    "./assets/welcome/regatta-landscape.webp",
+    "./assets/welcome/regatta-portrait.webp",
     "./audio/crowd/CROWD-ASSETS.json",
     "./audio/crowd/applause.mp3",
     "./audio/crowd/boo.mp3",
@@ -36,31 +40,22 @@
     "./licenses/makehuman-CC0.txt",
     "./licenses/mindfront-skin-CC0.txt",
     "./manifest.json",
-    "./models/coastal-facade/facade-modules.glb",
     "./models/coastal-facade/provenance.json",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_objects_arm_1k.webp",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_objects_diff_1k.webp",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_objects_nor_gl_1k.webp",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_plaster_arm_1k.webp",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_plaster_diff_1k.webp",
-    "./models/coastal-facade/textures/modular_urban_apartments_facade_plaster_nor_gl_1k.webp",
     "./shots/fly.jpg",
     "./shots/menu.jpg",
     "./shots/space.jpg",
     "./showcase.html",
-    "./sky/coastal-dusk.webp",
     "./textures/characters/atlas-provenance.json",
-    "./textures/characters/claire-bottom.webp?v=8193ef77a151",
-    "./textures/characters/claire-face-color.webp?v=8193ef77a151",
-    "./textures/characters/claire-face-surface.webp?v=8193ef77a151",
-    "./textures/characters/claire-hair.webp?v=8193ef77a151",
-    "./textures/characters/claire-top.webp?v=8193ef77a151",
-    "./textures/characters/marc-bottom.webp?v=8193ef77a151",
-    "./textures/characters/marc-face-color.webp?v=8193ef77a151",
-    "./textures/characters/marc-face-surface.webp?v=8193ef77a151",
-    "./textures/characters/marc-hair.webp?v=8193ef77a151",
-    "./textures/characters/marc-top.webp?v=8193ef77a151",
-    "./textures/coast/dusk-light.hdr",
+    "./textures/characters/claire-bottom.webp?v=7f4e05f59256",
+    "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
+    "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
+    "./textures/characters/claire-hair.webp?v=7f4e05f59256",
+    "./textures/characters/claire-top.webp?v=7f4e05f59256",
+    "./textures/characters/marc-bottom.webp?v=7f4e05f59256",
+    "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
+    "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
+    "./textures/characters/marc-hair.webp?v=7f4e05f59256",
+    "./textures/characters/marc-top.webp?v=7f4e05f59256",
     "./textures/coast/provenance.json",
     "./textures/coast/stone-albedo.webp",
     "./textures/coast/stone-arm.webp",
@@ -70,14 +65,28 @@
     "./textures/coast/stucco-normal.webp",
     "./textures/coast/timber-albedo.webp",
     "./textures/coast/timber-arm.webp",
-    "./textures/coast/timber-normal.webp"
+    "./textures/coast/timber-normal.webp",
+    "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
+    "./textures/environments/airshow-sky-3f2a379224f1.webp",
+    "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+    "./textures/environments/marina-sky-deaf931ca153.webp",
+    "./textures/environments/provenance.json",
+    "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+    "./textures/environments/regatta-sky-6c4df574b12c.webp",
+    "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+    "./textures/geology/airshow-normal-7ea65655b462.webp",
+    "./textures/geology/airshow-orm-18b46ddd3346.webp",
+    "./textures/geology/provenance.json",
+    "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+    "./textures/geology/regatta-normal-54c7a90bafdf.webp",
+    "./textures/geology/regatta-orm-6e3d7be31814.webp"
   ],
   "welcome": [
-    "./assets/claire-320-Cy56nd_j.webp",
-    "./assets/claire-640-C9uyhtgn.webp",
-    "./assets/index-DxduOcQT.js",
-    "./assets/marc-320-Du6f_FIb.webp",
-    "./assets/marc-640-BS0zNNPz.webp",
+    "./assets/claire-320-Cf8fn6X-.webp",
+    "./assets/claire-640-CpvhuZnm.webp",
+    "./assets/index-CwUeMiN2.js",
+    "./assets/marc-320-BlheRxXV.webp",
+    "./assets/marc-640-DvjcDCgr.webp",
     "./assets/welcome/coast-landscape.webp",
     "./assets/welcome/coast-portrait.webp",
     "./assets/welcome/provenance.json",
@@ -88,5 +97,206 @@
     "./icon-512.png",
     "./index.html",
     "./manifest.json"
-  ]
+  ],
+  "packsVersion": 1,
+  "packOrder": [
+    "welcome",
+    "shared",
+    "character:marc",
+    "character:claire",
+    "environment:marina",
+    "environment:airshow",
+    "environment:regatta"
+  ],
+  "packs": {
+    "welcome": {
+      "kind": "welcome",
+      "dependsOn": [],
+      "assets": [
+        "./assets/claire-320-Cf8fn6X-.webp",
+        "./assets/claire-640-CpvhuZnm.webp",
+        "./assets/index-CwUeMiN2.js",
+        "./assets/marc-320-BlheRxXV.webp",
+        "./assets/marc-640-DvjcDCgr.webp",
+        "./assets/welcome/coast-landscape.webp",
+        "./assets/welcome/coast-portrait.webp",
+        "./assets/welcome/provenance.json",
+        "./favicon.svg",
+        "./fonts/display.woff2",
+        "./fonts/interface.woff2",
+        "./icon-192.png",
+        "./icon-512.png",
+        "./index.html",
+        "./manifest.json"
+      ]
+    },
+    "shared": {
+      "kind": "shared",
+      "dependsOn": [
+        "welcome"
+      ],
+      "assets": [
+        "./assets/main-DKRZSNHe.js",
+        "./assets/player-Ctrwtkjq.js",
+        "./audio/crowd/CROWD-ASSETS.json",
+        "./audio/crowd/applause.mp3",
+        "./audio/crowd/boo.mp3",
+        "./audio/crowd/promenade.mp3",
+        "./audio/foley/LICENSE.txt",
+        "./audio/foley/bar-tick.wav",
+        "./audio/foley/body-catch.wav",
+        "./audio/foley/cloth-release.wav",
+        "./audio/foley/grip-leather.wav",
+        "./audio/foley/rope-tension-a.wav",
+        "./audio/foley/rope-tension-b.wav",
+        "./fonts/SOURCES.md",
+        "./fonts/display-OFL.txt",
+        "./fonts/interface-OFL.txt",
+        "./licenses/character-portraits.json",
+        "./licenses/makehuman-CC0.txt",
+        "./licenses/mindfront-skin-CC0.txt",
+        "./models/coastal-facade/provenance.json",
+        "./shots/fly.jpg",
+        "./shots/menu.jpg",
+        "./shots/space.jpg",
+        "./showcase.html",
+        "./textures/characters/atlas-provenance.json",
+        "./textures/coast/provenance.json",
+        "./textures/environments/provenance.json",
+        "./textures/geology/provenance.json"
+      ]
+    },
+    "character:marc": {
+      "kind": "character",
+      "character": "marc",
+      "dependsOn": [
+        "shared"
+      ],
+      "expectedTextures": 5,
+      "textureAssets": [
+        "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
+        "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
+        "./textures/characters/marc-hair.webp?v=7f4e05f59256",
+        "./textures/characters/marc-top.webp?v=7f4e05f59256",
+        "./textures/characters/marc-bottom.webp?v=7f4e05f59256"
+      ],
+      "assets": [
+        "./textures/characters/marc-bottom.webp?v=7f4e05f59256",
+        "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
+        "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
+        "./textures/characters/marc-hair.webp?v=7f4e05f59256",
+        "./textures/characters/marc-top.webp?v=7f4e05f59256"
+      ]
+    },
+    "character:claire": {
+      "kind": "character",
+      "character": "claire",
+      "dependsOn": [
+        "shared"
+      ],
+      "expectedTextures": 5,
+      "textureAssets": [
+        "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
+        "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
+        "./textures/characters/claire-hair.webp?v=7f4e05f59256",
+        "./textures/characters/claire-top.webp?v=7f4e05f59256",
+        "./textures/characters/claire-bottom.webp?v=7f4e05f59256"
+      ],
+      "assets": [
+        "./textures/characters/claire-bottom.webp?v=7f4e05f59256",
+        "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
+        "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
+        "./textures/characters/claire-hair.webp?v=7f4e05f59256",
+        "./textures/characters/claire-top.webp?v=7f4e05f59256"
+      ]
+    },
+    "environment:marina": {
+      "kind": "environment",
+      "environment": "marina",
+      "dependsOn": [
+        "shared"
+      ],
+      "requirements": {
+        "sky": "./textures/environments/marina-sky-deaf931ca153.webp",
+        "lighting": "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+        "surfaces": [
+          "./textures/coast/stone-albedo.webp",
+          "./textures/coast/stone-arm.webp",
+          "./textures/coast/stone-normal.webp",
+          "./textures/coast/stucco-albedo.webp",
+          "./textures/coast/stucco-arm.webp",
+          "./textures/coast/stucco-normal.webp",
+          "./textures/coast/timber-albedo.webp",
+          "./textures/coast/timber-arm.webp",
+          "./textures/coast/timber-normal.webp"
+        ],
+        "proceduralGeometry": true
+      },
+      "assets": [
+        "./textures/coast/stone-albedo.webp",
+        "./textures/coast/stone-arm.webp",
+        "./textures/coast/stone-normal.webp",
+        "./textures/coast/stucco-albedo.webp",
+        "./textures/coast/stucco-arm.webp",
+        "./textures/coast/stucco-normal.webp",
+        "./textures/coast/timber-albedo.webp",
+        "./textures/coast/timber-arm.webp",
+        "./textures/coast/timber-normal.webp",
+        "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+        "./textures/environments/marina-sky-deaf931ca153.webp"
+      ]
+    },
+    "environment:airshow": {
+      "kind": "environment",
+      "environment": "airshow",
+      "dependsOn": [
+        "shared"
+      ],
+      "requirements": {
+        "sky": "./textures/environments/airshow-sky-3f2a379224f1.webp",
+        "lighting": "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
+        "surfaces": [
+          "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+          "./textures/geology/airshow-normal-7ea65655b462.webp",
+          "./textures/geology/airshow-orm-18b46ddd3346.webp"
+        ],
+        "proceduralGeometry": true
+      },
+      "assets": [
+        "./assets/welcome/airshow-landscape.webp",
+        "./assets/welcome/airshow-portrait.webp",
+        "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
+        "./textures/environments/airshow-sky-3f2a379224f1.webp",
+        "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+        "./textures/geology/airshow-normal-7ea65655b462.webp",
+        "./textures/geology/airshow-orm-18b46ddd3346.webp"
+      ]
+    },
+    "environment:regatta": {
+      "kind": "environment",
+      "environment": "regatta",
+      "dependsOn": [
+        "shared"
+      ],
+      "requirements": {
+        "sky": "./textures/environments/regatta-sky-6c4df574b12c.webp",
+        "lighting": "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+        "surfaces": [
+          "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+          "./textures/geology/regatta-normal-54c7a90bafdf.webp",
+          "./textures/geology/regatta-orm-6e3d7be31814.webp"
+        ],
+        "proceduralGeometry": true
+      },
+      "assets": [
+        "./assets/welcome/regatta-landscape.webp",
+        "./assets/welcome/regatta-portrait.webp",
+        "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+        "./textures/environments/regatta-sky-6c4df574b12c.webp",
+        "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+        "./textures/geology/regatta-normal-54c7a90bafdf.webp",
+        "./textures/geology/regatta-orm-6e3d7be31814.webp"
+      ]
+    }
+  }
 }

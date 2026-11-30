@@ -1,21 +1,25 @@
 // Native wall-clock evidence: the complete welcome shell works without a
 // game module, renderer, character, HDR or 3D download. No controlled rAF.
 import assert from 'node:assert/strict';
+import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
-import {LEGACY_RECORDS,readMenuState,readMenuPortraits,verifyMenuPortraits,waitForMenuShell,waitForNativePlay,isEngineResource} from './routine_browser.mjs';
+import {LEGACY_RECORDS,readMenuState,readMenuPortraits,verifyMenuPortraits,waitForMenuShell,waitForNativePlay,isEngineResource,readActiveEnvironment,verifyActiveEnvironment} from './routine_browser.mjs';
 const root=path.resolve(process.argv[2]||'_site'),out=path.resolve(process.argv[3]||'game3d/test/out/startup');
 await mkdir(out,{recursive:true});
 const precache=JSON.parse(await readFile(path.join(root,'precache-assets.json'),'utf8'));assert.equal(precache.version,2);
+const atmospheres=await readFile(path.join(root,'textures/environments/provenance.json'),'utf8').then(JSON.parse).catch(()=>null);
+const hdrPaths=new Set(precache.assets.filter(url=>new URL(url,'https://qa.invalid/').pathname.endsWith('.hdr')).map(url=>new URL(url,'https://qa.invalid/').pathname));
 const server=await startStaticServer(root),browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return{promise,resolve};};
 const mainGate=deferred(),actorGate=deferred(),hdrGate=deferred();
 const report={status:'FAIL',definition:'Native wall-clock Chromium/SwiftShader shell/engine lifecycle and input races. These timings are not physical-phone FPS or VRAM measurements.',runs:[]};
 const engineModule=url=>/\/assets\/main-[^/]+\.js$/.test(new URL(url).pathname);
 async function instrument(context){
+ await context.addInitScript(observeImageBitmapDecodes);
  await context.addInitScript(legacy=>{
   for(const[key,value]of Object.entries(legacy))localStorage.setItem(key,value);
   const get=HTMLCanvasElement.prototype.getContext,contexts=new WeakSet(),raf=requestAnimationFrame,cancel=cancelAnimationFrame,pending=new Set();
@@ -50,7 +54,7 @@ try{
   const url=route.request().url(),pathname=new URL(url).pathname;requests.push({url,pathname,at:Date.now()});
   if(engineModule(url))await mainGate.promise;
   else if(/\/assets\/player-[^/]+\.js$|\/textures\/characters\/[^/]+\.webp$/.test(pathname))await actorGate.promise;
-  else if(pathname.endsWith('/textures/coast/dusk-light.hdr'))await hdrGate.promise;
+  else if(hdrPaths.has(pathname))await hdrGate.promise;
   await route.continue();
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||/Shader Error|THREE\.WebGLProgram|GL_INVALID_OPERATION/i.test(m.text()))errors.push(m.text());});page.on('response',r=>{if(r.status()>=400)errors.push(`HTTP${r.status()} ${r.url()}`);});
@@ -81,7 +85,10 @@ try{
  await page.waitForFunction(()=>!!window.__game,null,{timeout:60000});const heldActor=await inspect(page);assert.equal(heldActor.state.mode,'menu','gameplay started before the chosen actor was ready');assert.equal(heldActor.gl.count,1);
  actorGate.resolve();hdrGate.resolve();const ready=await waitForNativePlay(page,{tick:'',character:'claire'});const playing=await inspect(page);
  assert.equal(playing.state.score,0);assert.equal(playing.state.lives,3);assert.equal(playing.state.releaseCount,0);assert.equal(await page.evaluate(()=>__game.showProgramme().snapshot.id),'airshow','the most recent show intent was ignored');
- assert.equal(playing.gl.count,1);await page.waitForFunction(()=>['gameAssets','coastalTextures','coastalLighting','coastalFacade'].every(key=>document.documentElement.dataset[key]==='ready'),null,{timeout:60000});const runId=await page.evaluate(()=>__game.showProgramme().snapshot.runId);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>__game.showProgramme().snapshot.runId),runId,'duplicate Play taps created multiple runs');
+ assert.equal(playing.gl.count,1);
+ const environment=atmospheres?verifyActiveEnvironment(await page.evaluate(readActiveEnvironment),{atmospheres,precache,baseURL:server.origin+'/'}):null;
+ if(!atmospheres)await page.waitForFunction(()=>['gameAssets','coastalTextures','coastalLighting','coastalFacade'].every(key=>document.documentElement.dataset[key]==='ready'),null,{timeout:60000});
+ const runId=await page.evaluate(()=>__game.showProgramme().snapshot.runId);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>__game.showProgramme().snapshot.runId),runId,'duplicate Play taps created multiple runs');
  await page.locator('#pauseBtn').tap();await page.locator('#pauseMenuBtn').tap();await page.waitForFunction(()=>__game.state().mode==='menu'&&!__game.loop().scheduled,null,{timeout:10000});await page.waitForTimeout(150);
  const stopped=await inspect(page);await page.waitForTimeout(450);const stoppedAfter=await inspect(page);
  assert.deepEqual(stoppedAfter.loop,stopped.loop,'engine frames/renders continued behind the returned welcome screen');assert.equal(stoppedAfter.raf.executed,stopped.raf.executed,'application rAF callbacks continued in the returned menu');assert.equal(stoppedAfter.raf.pending,0);assert.equal(stoppedAfter.gl.count,1);
@@ -91,7 +98,7 @@ try{
  const timing=await page.evaluate(()=>({...__startupTiming,marks:performance.getEntriesByType('mark').map(e=>({name:e.name,startTime:e.startTime})),resources:performance.getEntriesByType('resource').map(e=>({url:e.name,startTime:e.startTime,responseEnd:e.responseEnd}))}));
  const firstIntent=timing.intents[0],fcp=timing.paint.find(p=>p.name==='first-contentful-paint'),photoPaint=timing.largestContentfulPaint.find(p=>p.poster||p.portrait),firstMain=timing.resources.find(r=>/\/assets\/main-[^/]+\.js$/.test(new URL(r.url).pathname));
  assert(firstIntent?.trusted&&fcp&&photoPaint&&fcp.startTime<firstIntent.at&&photoPaint.startTime<firstIntent.at,'welcome photos were not painted before the first real Play intent');assert(firstMain&&firstMain.startTime>=firstIntent.at,'main was prefetched before Play');
- assert.deepEqual(errors,[]);report.runs.push({kind:'cold interactive shell, deferred engine, latest intent, warm Daily and stopped return loop',status:'PASS',portraitsReadyWallMs,photos,initialJavaScript:initialJS,first,beforeBirds,afterBirds,archive,beforeIntent,heldMain,heldActor,ready,playing,stopped,stoppedAfter,dailyReady,timing,errors,requests});
+ assert.deepEqual(errors,[]);report.runs.push({kind:'cold interactive shell, deferred engine, latest intent, warm Daily and stopped return loop',status:'PASS',portraitsReadyWallMs,photos,initialJavaScript:initialJS,first,beforeBirds,afterBirds,archive,beforeIntent,heldMain,heldActor,ready,playing,environment,stopped,stoppedAfter,dailyReady,timing,errors,requests});
  await context.close();context=null;
  // A real failed import is visible/retryable. No invented bootstrap object.
  context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});await instrument(context);let failedMain=false;const retryRequests=[],retryErrors=[],expectedNetworkErrors=[];

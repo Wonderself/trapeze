@@ -37,3 +37,42 @@ test('a failed selected texture never starts a run and a retry can recover',asyn
  assert.equal(f.boot.snapshot().phase,'error');assert.equal(f.activated.length,0);assert.equal(f.events.some(e=>e[0]==='build'),false);
  missing=false;await f.boot.request(intent('claire'));assert.equal(f.boot.snapshot().phase,'ready');assert.equal(f.activated.length,1);
 });
+
+test('an actor waits for its chosen world and compiles with that world ready',async()=>{
+ const scene=deferred(),events=[];
+ const boot=createPlayerBoot({
+  loadModule:async()=>({prepareCharacterSurfaces:async()=>({expected:5,loaded:5}),createHeroAsync:async()=>({})}),
+  prepareScene:async()=>{events.push('world-start');await scene.promise;events.push('world-ready');return {cacheKey:'airshow'};},
+  compileActor:async()=>events.push('compile'),activate:()=>events.push('activate'),
+ });
+ const start=boot.request({...intent('claire'),show:'airshow'});
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.deepEqual(events,['world-start']);assert.equal(boot.snapshot().pendingPlay,true);
+ scene.resolve();assert.ok(await start);
+ assert.deepEqual(events,['world-start','world-ready','compile','activate']);
+});
+
+test('a delayed old environment cannot activate after a newer world is selected',async()=>{
+ const old=deferred(),active=[];
+ const boot=createPlayerBoot({
+  loadModule:async()=>({prepareCharacterSurfaces:async()=>({expected:5,loaded:5}),createHeroAsync:async()=>({})}),
+  prepareScene:async request=>{if(request.show==='airshow')await old.promise;return {cacheKey:request.show};},
+  activate:(_result,request)=>active.push(request.show),
+ });
+ const first=boot.request({...intent('marc'),show:'airshow'});
+ await new Promise(resolve=>setTimeout(resolve,0));
+ await boot.request({...intent('marc'),show:'regatta'});
+ old.resolve();assert.equal(await first,null);assert.deepEqual(active,['regatta']);
+});
+
+test('a failed environment is a retryable boot error without a run',async()=>{
+ let failed=true,started=0;
+ const boot=createPlayerBoot({
+  loadModule:async()=>({prepareCharacterSurfaces:async()=>({expected:5,loaded:5}),createHeroAsync:async()=>({})}),
+  prepareScene:async()=>{if(failed)throw new Error('Sky decode failed');return {cacheKey:'marina'};},
+  activate:()=>started++,
+ });
+ assert.equal(await boot.request(intent('marc')),null);assert.equal(started,0);
+ assert.equal(boot.snapshot().error,'Sky decode failed');
+ failed=false;assert.ok(await boot.request(intent('marc')));assert.equal(started,1);
+});

@@ -1,0 +1,20 @@
+// Build/authoring-only identity contract. It hashes the actual runtime inputs,
+// so a stale studio photo cannot claim to represent a newly changed model.
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import path from 'node:path';
+
+export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
+ 'src/data/human-heads.json','src/data/human-hair.json','src/data/human-wardrobe.json','src/data/human-hands.json',
+ 'src/player.js','src/player-metadata.js','src/anatomy-geometry.js','src/face-geometry.js',
+ 'src/native-wardrobe.js','src/native-hands.js','src/character-render-rig.js',
+ 'src/character-detail-geometry.js','src/anatomical-surfaces.js','src/character-surfaces.js',
+]);
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+export function characterIdentity(gameRoot,character){
+ if(!['marc','claire'].includes(character))throw new RangeError('Unknown character identity');
+ const files=[...CHARACTER_IDENTITY_SOURCES,...['face-color','face-surface','hair','top','bottom'].map(kind=>`public/textures/characters/${character}-${kind}.webp`)];
+ const sources=Object.fromEntries(files.map(file=>[file,hash(readFileSync(path.join(gameRoot,file)))]));
+ return{hash:hash(Buffer.from(JSON.stringify(sources))),sources};
+}
+export const characterIdentities=gameRoot=>Object.fromEntries(['marc','claire'].map(id=>[id,characterIdentity(gameRoot,id).hash]));

@@ -7,7 +7,7 @@ import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, po
 import { poseCharacterDetails } from './character-articulation.js';
 import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
 import {createNativeWardrobeSteps,updateNativeWardrobe} from './native-wardrobe.js';
-import { makeCharacterMaterial, makeFaceMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
+import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
 // All body scaling happens about the hands, not about the feet.
@@ -54,7 +54,7 @@ function* assembleHero(char) {
   const pelvisArt = new THREE.Group(); pelvisArt.position.y = -0.20; pelvis.add(pelvisArt);
   const headPivot = new THREE.Group(); headPivot.position.y = 0.70; torsoPivot.add(headPivot);
   const headArt = new THREE.Group(); headArt.position.y = -1.12; headPivot.add(headArt);
-  const skin = makeCharacterMaterial('skin', characterSkinTone(char));
+  const skin = makeBodySkinMaterial(char);
   const nailColor=new THREE.Color(characterSkinTone(char)).lerp(new THREE.Color('#f0d8c8'),.18);
   const nailMaterial=makeCharacterMaterial('skin',nailColor,{roughness:.66,specularIntensity:.32,normalScale:new THREE.Vector2(.08,.08)});
   const faceSkin = makeFaceMaterial(char);
@@ -98,7 +98,8 @@ function* assembleHero(char) {
     const gaze=new THREE.Group();eyeGroup.add(gaze);
     const irisMesh=mesh(gaze,createIrisGeometry(),iris,0,0,0);irisMesh.castShadow=false;
     const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,32),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
-    const corneal=mesh(gaze,new THREE.SphereGeometry(.0254,32,20,0,Math.PI*2,0,Math.PI),cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
+    const cornealGeometry=new THREE.SphereGeometry(.0254,24,12,0,Math.PI*2,0,.62);cornealGeometry.rotateX(Math.PI/2);
+    const corneal=mesh(gaze,cornealGeometry,cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
     eyes.push(gaze);
     const brow = landmarks[index === 0 ? 'leftBrow' : 'rightBrow'];
     const eyebrow=mesh(headArt,createEyebrowGeometry(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
@@ -176,7 +177,7 @@ function* assembleHero(char) {
 // Both entry points consume the exact same assembly. The async path yields
 // real completed work between small model/material chunks, never just wraps
 // the full constructor in a promise or one idle callback.
-const HERO_STAGE_COUNT=27;
+const HERO_STAGE_COUNT=31;
 export function createHero(char){
   const steps=assembleHero(char);let step;
   do{step=steps.next();}while(!step.done);
@@ -441,7 +442,7 @@ export function poseHero(hero, t, state, spin, context = {}) {
   for(const sleeve of rig.raglanSleeves)poseRaglanSleeve(sleeve.mesh.geometry,sleeve.shoulder,rig.torsoArt);
   poseWaistSurfaces(rig.waistSurfaces,rig.torsoArt,rig.pelvisArt);
   poseCharacterDetails(hero,t,state,pose,context,gripTargets());
-  if(hero.userData.wardrobe)updateNativeWardrobe(hero.userData.wardrobe);
+  if(hero.userData.wardrobe)updateNativeWardrobe(hero.userData.wardrobe,pose);
   if (hero.userData.looseHair) hero.userData.looseHair.rotation.x = (state === 'fly' ? -.16 : 0) + Math.sin(t * 2.4) * .018;
   if (cape) cape.rotation.x = -0.1 + Math.sin(t * 5) * 0.045 + (state === 'fly' ? 0.35 : 0);
   if (braid) {

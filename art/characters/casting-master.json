@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "title": "Marc and Claire \u2014 authored adult acrobat casting",
+  "license": "CC0-1.0",
+  "source": "Pinned MakeHuman hm08 anatomy, UVs and proxy garments in docs/HUMAN-ASSETS.md and HUMAN-WARDROBE.md",
+  "units": "head-local before HEAD_SCALE; body-local for garments; physical proxy unchanged",
+  "marc": {
+    "description": "Adult coastal athlete: broader mandibular angle, shorter chin, pronounced but soft cheek plane, individual nasal bridge and slight original asymmetry.",
+    "head": [
+      {
+        "name": "mandible",
+        "center": [
+          0,
+          -0.133,
+          0.105
+        ],
+        "radius": [
+          0.14,
+          0.064,
+          0.105
+        ],
+        "delta": [
+          0,
+          0.009,
+          0.006
+        ],
+        "spreadX": 0.1
+      },
+      {
+        "name": "chin",
+        "center": [
+          0,
+          -0.182,
+          0.122
+        ],
+        "radius": [
+          0.066,
+          0.038,
+          0.085
+        ],
+        "delta": [
+          0.0015,
+          0.012,
+          0.009
+        ]
+      },
+      {
+        "name": "cheekbone",
+        "mirror": true,
+        "center": [
+          0.094,
+          -0.022,
+          0.125
+        ],
+        "radius": [
+          0.049,
+          0.046,
+          0.067
+        ],
+        "delta": [
+          0.006,
+          0.002,
+          0.01
+        ]
+      },
+      {
+        "name": "brow-plane",
+        "mirror": true,
+        "center": [
+          0.066,
+          0.087,
+          0.124
+        ],
+        "radius": [
+          0.05,
+          0.029,
+          0.055
+        ],
+        "delta": [
+          0,
+          -0.002,
+          0.005
+        ]
+      },
+      {
+        "name": "nasal-bridge",
+        "center": [
+          0,
+          -0.014,
+          0.176
+        ],
+        "radius": [
+          0.025,
+          0.062,
+          0.05
+        ],
+        "delta": [
+          0.0015,
+          0,
+          0.005
+        ]
+      },
+      {
+        "name": "forehead",
+        "center": [
+          0,
+          0.171,
+          0.08
+        ],
+        "radius": [
+          0.115,
+          0.09,
+          0.11
+        ],
+        "delta": [
+          0.001,
+          -0.002,
+          -0.003
+        ]
+      }
+    ],
+    "eyeAperture": 1.0,
+    "waistTaper": 0.009,
+    "chestDrape": 0.006,
+    "foldScale": 1.0,
+    "neckRadius": [
+      0.073,
+      0.062
+    ],
+    "upperLidLift": 0.0045,
+    "lowerLidLift": 0.0013
+  },
+  "claire": {
+    "description": "Adult acrobat: higher zygomatic plane, clear mandibular taper, composed orbital shape, subtle asymmetric nose and rounded original chin; fitted contemporary cotton jersey.",
+    "head": [
+      {
+        "name": "jaw-taper",
+        "center": [
+          0,
+          -0.116,
+          0.104
+        ],
+        "radius": [
+          0.14,
+          0.055,
+          0.092
+        ],
+        "delta": [
+          0,
+          -0.002,
+          0.005
+        ],
+        "spreadX": -0.045
+      },
+      {
+        "name": "cheek-plane",
+        "mirror": true,
+        "center": [
+          0.093,
+          -0.012,
+          0.124
+        ],
+        "radius": [
+          0.043,
+          0.043,
+          0.064
+        ],
+        "delta": [
+          0.005,
+          0.004,
+          0.009
+        ]
+      },
+      {
+        "name": "chin",
+        "center": [
+          0,
+          -0.163,
+          0.116
+        ],
+        "radius": [
+          0.061,
+          0.036,
+          0.079
+        ],
+        "delta": [
+          -0.001,
+          0.001,
+          0.006
+        ]
+      },
+      {
+        "name": "nasal-bridge",
+        "center": [
+          0,
+          -0.01,
+          0.164
+        ],
+        "radius": [
+          0.023,
+          0.064,
+          0.047
+        ],
+        "delta": [
+          -0.0012,
+          0.001,
+          0.004
+        ]
+      },
+      {
+        "name": "orbital-rim",
+        "mirror": true,
+        "center": [
+          0.067,
+          0.083,
+          0.123
+        ],
+        "radius": [
+          0.048,
+          0.03,
+          0.055
+        ],
+        "delta": [
+          0,
+          -0.002,
+          0.003
+        ]
+      }
+    ],
+    "eyeAperture": 1.0,
+    "waistTaper": 0.005,
+    "chestDrape": 0.004,
+    "foldScale": 0.85,
+    "neckRadius": [
+      0.066,
+      0.057
+    ],
+    "upperLidLift": 0.0035,
+    "lowerLidLift": 0.001,
+    "rejectedShoulderGuide": {
+      "description": "Continuous native braid carried around the right shoulder, transported sections with rooted C1 blend; no new hair cards.",
+      "sourceTop": -0.19,
+      "sourceLength": 0.7732,
+      "control": [
+        [
+          0.01,
+          -0.19,
+          -0.185
+        ],
+        [
+          0.58,
+          -0.29,
+          -0.22
+        ],
+        [
+          0.55,
+          -0.49,
+          0.42
+        ],
+        [
+          0.34,
+          -0.77,
+          0.34
+        ]
+      ]
+    },
+    "braidFinish": {
+      "description": "Native braid falls naturally behind the back, with a slimmer cross-section and small posterior clearance. The rejected shoulder transport is archived above for provenance only.",
+      "blendTop": -0.2,
+      "blendEnd": -0.43,
+      "crossScaleX": 0.62,
+      "crossScaleZ": 0.68,
+      "centerX": 0.01,
+      "centerZ": -0.22,
+      "backClearance": 0.035
+    }
+  }
+}

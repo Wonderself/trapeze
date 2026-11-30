@@ -1,6 +1,7 @@
 from pathlib import Path
 from collections import defaultdict
 import json, hashlib, urllib.request, argparse
+from character_cast_master import head_point as cast_head, MASTER
 
 parser = argparse.ArgumentParser(description='Rebuild the two CC0 anatomical head meshes used by Trapeze Stars.')
 parser.add_argument('--cache', default='/tmp/trapeze-makehuman-assets')
@@ -63,12 +64,14 @@ for char,sex in [('marc','male'),('claire','female')]:
     sy = (.262-.035)/(top-eye_y)
     sz = .18
     def point(p): return [round(p[0]*sx,6),round((p[1]-eye_y)*sy+.035,6),round((p[2]-eye_z)*sz+.110,6)]
-    positions = [n for i in vertex_ids for n in point(values[i])]
+    eyes=[point(left),point(right)]
+    base_points=[point(values[i])for i in vertex_ids]
+    positions = [n for p in base_points for n in cast_head(p,char,eyes)]
     points=[positions[i:i+3]for i in range(0,len(positions),3)]
-    def surface(x,y):
+    def surface(x,y,source_points=None):
         closest=[]
         for j in range(0,len(indices),3):
-            a,b,c=(points[indices[j+k]]for k in range(3))
+            a,b,c=((source_points if source_points is not None else points)[indices[j+k]]for k in range(3))
             det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
             if abs(det)<1e-10:continue
             u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/det
@@ -76,16 +79,16 @@ for char,sex in [('marc','male'),('claire','female')]:
             w=1-u-v
             if min(u,v,w)>=-.00001:closest.append(u*a[2]+v*b[2]+w*c[2])
         return [x,y,max(closest)if closest else .12]
-    lc,rc=point(left),point(right)
+    lc,rc=cast_head(point(left),char),cast_head(point(right),char)
     mouth_y=-.126 if char=='marc' else -.106
     nose_candidates=[p for p in points if abs(p[0])<.025 and -.08<p[1]<.025]
     nose=max(nose_candidates,key=lambda p:p[2])
     landmarks={'leftEyeCenter':lc,'rightEyeCenter':rc,
         'leftEyeSocket':surface(lc[0],lc[1]),'rightEyeSocket':surface(rc[0],rc[1]),
         'leftBrow':surface(lc[0],lc[1]+.039),'rightBrow':surface(rc[0],rc[1]+.039),
-        'mouth':surface(0,mouth_y),'noseTip':nose,
+        'mouth':cast_head(surface(0,mouth_y,base_points),char,eyes),'noseTip':nose,
         'leftCheek':surface(-.10,mouth_y+.035),'rightCheek':surface(.10,mouth_y+.035),
-        'chin':surface(0,mouth_y-.068)}
-    result['heads'][char]={'positions':positions,'landmarks':landmarks}
+        'chin':cast_head(surface(0,mouth_y-.068,base_points),char,eyes)}
+    result['heads'][char]={'positions':positions,'landmarks':landmarks,'neckRadius':MASTER[char]['neckRadius']}
 mesh_output.write_text(json.dumps(result,separators=(',',':')))
 print(json.dumps({'vertices':len(vertex_ids),'triangles':len(indices)//3,'bytes':mesh_output.stat().st_size,'heads':{k:v['landmarks']for k,v in result['heads'].items()}},indent=2))

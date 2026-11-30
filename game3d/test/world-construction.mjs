@@ -1,37 +1,73 @@
-import test from 'node:test';import fs from 'node:fs';import assert from 'node:assert/strict';import {performance} from 'node:perf_hooks';import {createHash} from 'node:crypto';import * as THREE from '../node_modules/three/build/three.module.js';import {GLTFLoader} from '../node_modules/three/examples/jsm/loaders/GLTFLoader.js';
-test('cooperative world preserves the independently recorded geometry and live scene',async()=>{
-const grad=()=>({addColorStop(){}}),ctx=new Proxy({getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:grad,createRadialGradient:grad,measureText:()=>({width:30})},{get:(o,k)=>k in o?o[k]:(..._args)=>{}});
-globalThis.self=globalThis;
-globalThis.Image=class{constructor(){this.width=this.height=1;}set src(value){this.url=value;queueMicrotask(()=>this.onload?.());}};
-globalThis.document={documentElement:{dataset:{}},createElement:()=>({width:1,height:1,getContext:()=>ctx})};
-THREE.TextureLoader.prototype.load=function(url,onLoad){const t=new THREE.Texture({width:1,height:1});t.name=url;queueMicrotask(()=>onLoad?.(t));return t;};
-const glb=fs.readFileSync(new URL('../public/models/coastal-facade/facade-modules.glb',import.meta.url));GLTFLoader.prototype.loadAsync=function(){return this.parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength),'./models/coastal-facade/');};
-const A=await import('../src/world.js'),B=A,{createCourse,BARS_PER_WORLD,WORLD_COUNT,BAR_COUNT}=await import('../src/course.js');
-const bars=createCourse(),length=bars[BAR_COUNT-1].x,segs=Array.from({length:WORLD_COUNT},(_,w)=>({x0:w===0?-16:(bars[w*BARS_PER_WORLD-1].x+bars[w*BARS_PER_WORLD].x)/2,x1:w===WORLD_COUNT-1?length+14:(bars[(w+1)*BARS_PER_WORLD-1].x+bars[(w+1)*BARS_PER_WORLD].x)/2}));
-const hash=x=>createHash('sha256').update(x).digest('hex'),bytes=a=>hash(Buffer.from(a.buffer,a.byteOffset,a.byteLength));
-function value(v,seen=new Set()){
- if(v===null||typeof v==='number'||typeof v==='string'||typeof v==='boolean')return v;
- if(typeof v==='function')return v.toString();if(v===undefined)return null;
- if(ArrayBuffer.isView(v))return{type:v.constructor.name,sha:bytes(v),length:v.length};
- if(v.isTexture)return{type:'Texture',name:v.name,repeat:v.repeat.toArray(),offset:v.offset.toArray(),wrapS:v.wrapS,wrapT:v.wrapT,anisotropy:v.anisotropy,colour:v.colorSpace,data:v.image?.data?bytes(v.image.data):null,width:v.image?.width,height:v.image?.height};
- if(v.toArray&&['Vector2','Vector3','Vector4','Color','Matrix3','Matrix4','Quaternion','Euler'].includes(v.constructor.name))return v.toArray();
- if(seen.has(v))return'[cycle]';seen.add(v);let r;
- if(Array.isArray(v))r=v.map(x=>value(x,new Set(seen)));else{r={};for(const k of Object.keys(v).sort())if(!['uuid','id','version','_listeners','_maxInstanceCount'].includes(k))r[k]=value(v[k],new Set(seen));}return r;
-}
-function sceneSnapshot(root){let vertices=0,meshes=0;const records=[];root.updateMatrixWorld(true);root.traverse(o=>{const r={type:o.type,name:o.name,position:o.position.toArray(),q:o.quaternion.toArray(),scale:o.scale.toArray(),visible:o.visible,layers:o.layers.mask,cast:o.castShadow,receive:o.receiveShadow,order:o.renderOrder,cull:o.frustumCulled,children:o.children.length,userData:value(o.userData)};if(o.isMesh){meshes++;const g=o.geometry;vertices+=g.attributes.position?.count||0;r.geometry={attributes:Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,{size:a.itemSize,normalized:a.normalized,type:a.array.constructor.name,bytes:bytes(a.array)}])),index:g.index?bytes(g.index.array):null,groups:g.groups,drawRange:g.drawRange};r.material=value(Array.isArray(o.material)?o.material:[o.material]);if(o.instanceMatrix){r.instanceMatrix=bytes(o.instanceMatrix.array);r.instanceColor=o.instanceColor?bytes(o.instanceColor.array):null;r.count=o.count;}}records.push(r);});return{meshes,vertices,records};}
-function digest(s){return hash(JSON.stringify(s));}
-const oldScene=new THREE.Scene(),beforeStart=performance.now(),old=A.createWorld(oldScene,segs),syncMs=performance.now()-beforeStart;await old.ready;const before=sceneSnapshot(oldScene),stats={},slices=[],newScene=new THREE.Scene(),newer=await B.createWorldAsync(newScene,segs,{budgetMs:8,stats,onProgress:s=>slices.push({...s}),yieldControl:()=>new Promise(r=>setImmediate(r))});await newer.ready;const after=sceneSnapshot(newScene);
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import * as THREE from '../node_modules/three/build/three.module.js';
+import {createWorld,createWorldAsync} from '../src/world.js';
+import {createCourse} from '../src/course.js';
+import {collectEnvironmentResources} from '../../tools/environment_audit.mjs';
 
-assert.equal(digest(before),digest(after),'finished scene differs');
-for(const t of[0,1.2,3.8]){const context={mode:'playing',phase:'swing',active:0,hero:{x:5,y:3,z:0},velocity:{x:2,y:1},bars,releaseCount:0,catchAt:-1e6};old.update(t,context);newer.update(t,context);assert.deepEqual(old.lifeState(),newer.lifeState());assert.equal(digest(sceneSnapshot(oldScene)),digest(sceneSnapshot(newScene)),'live scene differs after identical updates');}
-const report={definition:'Exact CPU geometry/material/transform/instance/state proof, including actual local GLB facade geometry. Texture decode and canvas raster mocked, no GL/phone timing claim.',syncMs,geometrySHA:hash(JSON.stringify(before.records.map(r=>({type:r.type,name:r.name,position:r.position,q:r.q,scale:r.scale,geometry:r.geometry,instanceMatrix:r.instanceMatrix,instanceColor:r.instanceColor,count:r.count})))),sceneSHA:digest(before),records:before.records.length,meshes:before.meshes,vertices:before.vertices,stats,slices};// Recorded independently from the former 7accb4c synchronous constructor,
-// including the real local GLB facade. This is not a hash of source code.
-assert.equal(report.geometrySHA,'8c8cdc6c88e76a159ec4cfef5688efc597843878133e8ea29b5b4e781c64ed5f');
-assert.equal(report.meshes,139);assert.equal(report.vertices,883659);
-assert(stats.yields>0&&slices.length>1,'assembly must actually return control to the host');
-assert(stats.maxUnitMs>0&&stats.maxUnitMs<=stats.maxSliceMs,'unit diagnostics must describe measured work inside a slice');
-assert.equal(typeof stats.slowestPhase,'string');
-assert.equal(slices.at(-1).phase,'ready');
-console.log(JSON.stringify({worldConstruction:'PASS',meshes:report.meshes,vertices:report.vertices,yields:stats.yields,maxSliceMs:stats.maxSliceMs,maxUnitMs:stats.maxUnitMs,slowestPhase:stats.slowestPhase,geometrySHA:report.geometrySHA}));
+const bytes=a=>createHash('sha256').update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest('hex');
+function snapshot(root){
+ const records=[];root.updateMatrixWorld(true);
+ root.traverse(o=>{if(!o.isMesh)return;records.push({name:o.name,type:o.type,m:o.matrixWorld.toArray(),attributes:Object.fromEntries(Object.entries(o.geometry.attributes).map(([key,a])=>[key,{itemSize:a.itemSize,bytes:bytes(a.array)}])),index:o.geometry.index?bytes(o.geometry.index.array):null,instances:o.instanceMatrix?bytes(o.instanceMatrix.array):null,material:o.material.name,colour:o.material.color?.toArray(),roughness:o.material.roughness});});
+ return records;
+}
+const bars=createCourse(),segs=Array.from({length:4},(_,i)=>({x0:i?bars[i*24].x:-16,x1:bars[Math.min(95,(i+1)*24-1)].x+14}));
+for(const id of ['marina','airshow','regatta'])test(`cooperative ${id} preserves every actual mesh/attribute/instance through live updates`,async()=>{
+ const a=new THREE.Scene(),b=new THREE.Scene(),sync=createWorld(a,segs,{environmentId:id}),stats={},slices=[];
+ const asyncWorld=await createWorldAsync(b,segs,{environmentId:id,budgetMs:1,stats,onProgress:s=>slices.push(s),yieldControl:()=>new Promise(r=>setImmediate(r))});
+ assert.deepEqual(snapshot(a),snapshot(b));
+ for(const t of[0,1.2,3.8]){const index=id==='airshow'?24:id==='regatta'?56:0,c={mode:'playing',phase:'swing',active:index,hero:{x:bars[index].x,y:3,z:0},velocity:{x:2,y:1},bars,releaseCount:0,catchAt:-1e6};sync.update(t,c);asyncWorld.update(t,c);assert.deepEqual(snapshot(a),snapshot(b));}
+ assert(stats.yields>0&&slices.length>1,'real host scheduling must occur during geometry construction');assert(stats.maxUnitMs>0);assert.equal(slices.at(-1).phase,'ready');
+ assert.equal(asyncWorld.inspectEnvironment().activePacks,1);assert.equal(asyncWorld.group.children.length,1);
+ assert.equal(asyncWorld.water.position.y,-8.35);assert.equal(asyncWorld.inspectEnvironment().pack.landmarks.length,3);
+ console.log(JSON.stringify({environment:id,geometry:asyncWorld.inspectEnvironment().pack.geometry,cooperativeCPU:stats,definition:'Node construction timings, no texture decode or GPU/phone FPS claim'}));
+ sync.dispose();asyncWorld.dispose();assert.equal(a.children.length,0);assert.equal(b.children.length,0);
 });
 
+test('deferred controller constructs no default coast, and cancellation prevents a stale pack attaching',async()=>{
+ const scene=new THREE.Scene(),world=await createWorldAsync(scene,segs,{environmentId:null,deferEnvironment:true});
+ assert.equal(world.group.children.length,0);assert.equal(world.water,null);assert.equal(world.inspectEnvironment().activeId,null);
+ // Cancel after real materials/textures exist, not at the initial empty yield.
+ let resume,signal,hostYields=0;const allocated=new Promise(resolve=>{signal=resolve;});
+ const dispatched=[],dispatch=THREE.EventDispatcher.prototype.dispatchEvent;
+ THREE.EventDispatcher.prototype.dispatchEvent=function(event){if(event.type==='dispose')dispatched.push(this);return dispatch.call(this,event);};
+ try{
+  const first=world.prepareEnvironment('marina',{budgetMs:0,yieldControl:()=>{hostYields++;if(hostYields===2){signal();return new Promise(r=>{resume=r;});}return Promise.resolve();}});
+  await allocated;assert.equal(world.inspectEnvironment().building,true,'cancellation witness never allocated a partial biome');
+  world.cancelPreparation();const latest=world.prepareEnvironment('boardwalk',{yieldControl:()=>Promise.resolve()});resume();
+  assert.equal(await first,false);assert.equal(await latest,true);
+ }finally{THREE.EventDispatcher.prototype.dispatchEvent=dispatch;}
+ assert(dispatched.some(value=>value.isMaterial),'partial build retained all allocated materials');assert(dispatched.some(value=>value.isTexture),'partial build retained its authored normal textures');
+ assert.equal(world.inspectEnvironment().activeId,'airshow');assert.equal(world.group.children.length,1);assert(!world.group.getObjectByName('environment-marina'));
+ const before=bars.map(v=>[v.x,v.py,v.w]);world.update(1,{hero:{x:bars[48].x,y:3,z:0},wind:4});world.applyMood({setEnvironment:(id,{progress,wind})=>{assert.equal(id,'airshow');assert(progress>0&&progress<1);assert.equal(wind,4);}},bars[48].x);assert.deepEqual(bars.map(v=>[v.x,v.py,v.w]),before);
+ world.dispose();assert.equal(scene.children.length,0);
+});
+
+test('pack resources dispose exactly once without disposing borrowed sky textures',async()=>{
+ const scene=new THREE.Scene(),world=await createWorldAsync(scene,segs,{environmentId:'airshow'}),owned=collectEnvironmentResources(world.group),resources=new Set([...owned.geometries,...owned.materials,...owned.textures]),calls=new Map();
+ for(const r of resources)r.addEventListener('dispose',()=>calls.set(r,(calls.get(r)||0)+1));
+ const sky=new THREE.Texture();sky.userData.borrowedEnvironment=true;let skyDeletes=0;sky.addEventListener('dispose',()=>skyDeletes++);
+ world.applyMood({coastalSky:{texture:sky,texelSize:new THREE.Vector2(1/100,1/50),panoramaMapping:{rotation:0,horizon:-1,strength:1}}},bars[25].x);
+ assert.equal(world.water.material.uniforms.uSkyMap.value,sky,'borrowed-resource witness was never attached to the actual water material');
+ await world.prepareEnvironment('regatta');for(const r of resources)assert.equal(calls.get(r),1,`${r.type} was retained or double disposed`);assert.equal(skyDeletes,0);
+ const replacement=collectEnvironmentResources(world.group),replacementCalls=new Map();for(const value of new Set([...replacement.geometries,...replacement.materials,...replacement.textures].filter(value=>value!==sky)))value.addEventListener('dispose',()=>replacementCalls.set(value,(replacementCalls.get(value)||0)+1));
+ world.dispose();world.dispose();assert.equal(skyDeletes,0);assert([...replacementCalls.values()].every(count=>count===1),'final disposal released a resource repeatedly');assert.equal(replacementCalls.size,replacement.geometries.size+replacement.materials.size+replacement.textures.size-(replacement.textures.has(sky)?1:0),'final controller retained a real resource');
+});
+
+test('repeated real biome swaps reach a stable resident-resource plateau',async()=>{
+ const scene=new THREE.Scene(),world=await createWorldAsync(scene,segs,{environmentId:null,deferEnvironment:true}),container=world.group,baselines=new Map(),released=[];
+ let previous=null;
+ for(const id of ['marina','airshow','regatta','marina','airshow','regatta']){
+  await world.prepareEnvironment(id,{yieldControl:()=>Promise.resolve()});
+  if(previous)for(const [resource,count]of previous)assert.equal(count.value,1,`${resource.type} survived or was disposed twice across a biome switch`);
+  assert.equal(world.group,container);assert.equal(scene.children.length,1);assert.equal(container.children.length,1);
+  const actual=collectEnvironmentResources(scene),sizes=Object.fromEntries(Object.entries(actual).map(([key,set])=>[key,set.size]));
+  if(baselines.has(id))assert.deepEqual(sizes,baselines.get(id),`${id} retained more resident resources after a round trip`);else baselines.set(id,sizes);
+  previous=new Map();for(const resource of new Set([...actual.geometries,...actual.materials,...actual.textures])){const count={value:0};resource.addEventListener('dispose',()=>count.value++);previous.set(resource,count);}
+  released.push(previous);
+ }
+ world.dispose();assert.equal(scene.children.length,0);
+ for(const batch of released)for(const [resource,count]of batch)assert.equal(count.value,1,`${resource.type} resource was leaked/released repeatedly`);
+ assert.equal(world.inspectEnvironment().preparedCount,6);assert.equal(world.inspectEnvironment().disposedCount,6);
+});
