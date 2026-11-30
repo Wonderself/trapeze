@@ -1,5 +1,24 @@
 # Native clothing and upper-chest assets
 
+The current game consumes the complete, edited FULL21 casting exported from
+`art/characters/sculpt/{marc,claire}/source.blend`. Marc wears a sleeveless
+teal singlet; Claire wears a coral sporting top. Both have fitted technical
+trousers. Their complete body surfaces remain present under the garments;
+the current casting does not use the historical clothing deletion masks below.
+Authored fit maps, positive normalized weights, four forearm stations and
+rendered garment normals preserve the accepted poses and real palm contacts.
+See [the current casting record](../CHARACTERS.md),
+[the editable pipeline](HUMAN-SCULPT-PIPELINE.md) and
+[posed garment normals](POSED-GARMENT-NORMALS.md).
+
+## Historical source assets and archived wardrobe
+
+The following records describe the upstream assets and earlier wardrobe.
+Their exact runtime archive is retained for authoring and historical regression
+tests in `art/characters/native/legacy-wardrobe.json`; it is outside the browser
+import graph. Current source and map hashes are recorded in the canonical
+sculpt manifest and the shipped atlas/textile provenance.
+
 The playable characters use modified **CC0-1.0 MakeHuman community assets**.
 Their meshes, native UVs, textures and skin weights are asset data. No upstream
 avatar editor or application code is included in the game.
@@ -54,7 +73,7 @@ The two cuboid buttons in the source polo are replaced with small, shallow
 round buttons made for this game. Garment hems are tailored to meet the native
 trouser waists. The existing actor names and animation API remain unchanged.
 
-The generated data is `game3d/src/data/human-wardrobe.json`; four local WebP
+The generated data is the authoring-only archive `art/characters/native/legacy-wardrobe.json`; four local WebP
 atlases live in `game3d/public/textures/characters/`. Native body skin reuses the
 same skin atlases as the face, preserving only the union of exposed UV regions
 (arms, clavicles, neck and waist). Covered torso pixels use a neutral skin tone;
@@ -81,3 +100,28 @@ The rig tests exercise the actual skinned vertices, UV seam continuity,
 non-negative normalized influences, bounds after deformation, mass-centre and
 bar contacts. Their success is separate from the required rendered portrait
 and gameplay review.
+
+
+## Complete actors and the historical authoring source
+
+Runtime uses `human-sport.json` and the small `native-wardrobe-bind.json` bind
+palette/frame definition. The exact historical meshes live only in
+`art/characters/native/legacy-wardrobe.json`; the browser graph has no static or
+deferred import of this archive or a Node authoring helper. Production requires
+a complete authored actor rather than silently falling back to old meshes.
+
+Node tools read the byte-pinned archive through `legacy_wardrobe_source.mjs`.
+Tools deliberately setting FullHumanDisabled install it explicitly through
+`legacy_wardrobe_authoring.mjs` and restore both injection and prior flags in
+finally. This includes snapshot, full verifier, the independently spawned head
+normal checker, baseline lid checks, extremity metrology and legacy source-fit
+mode. Authored source-fit mode retains its actual FULL constructor/template.
+Compile/merge and anatomical authoring use only the small bind metadata where
+mesh data is not needed. Historical fixture source and actual playable-surface
+checks remain separate, with their original thresholds.
+
+Legacy generation refuses to overwrite the pinned archive; isolated studies
+write their own archive paths, including when using an older external template.
+Texture baking preserves the Float32 GPU-coordinate then Float64 raster path.
+Runtime identity records the source selector and bind metadata; final portrait
+provenance follows the existing studio workflow after integration.

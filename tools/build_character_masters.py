@@ -9,7 +9,7 @@ import bpy,json,math,subprocess,tempfile,hashlib
 from mathutils import Vector,Matrix
 ROOT=Path(__file__).resolve().parent.parent;TMP=Path(tempfile.gettempdir())/'trapeze-cast-master-input.json'
 subprocess.run(['node',str(ROOT/'tools/export_character_master_input.mjs'),str(TMP)],check=True)
-G=json.loads(TMP.read_text());WARD=json.loads((ROOT/'game3d/src/data/human-wardrobe.json').read_text());PARAM=json.loads((ROOT/'art/characters/casting-master.json').read_text())
+G=json.loads(TMP.read_text());WARD=json.loads((ROOT/'art/characters/native/legacy-wardrobe.json').read_text());PARAM=json.loads((ROOT/'art/characters/casting-master.json').read_text())
 def point(p):return (p[0],-p[2],p[1])
 def vec(a,b):return [x+y for x,y in zip(a,b)]
 def mat(char,kind):

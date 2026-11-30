@@ -6,7 +6,7 @@
   "coordinates": "Head local runtime metres before HEAD_SCALE; Blender stores (x,-z,y). Physical joints, palm targets, UVs and vertex order remain fixed.",
   "productionOrder": "Marc pilot only after body gate 2. Claire is a research brief until pilot gate 4 passes.",
   "marc": {
-    "identity": "Contemporary coastal acrobat, early thirties; compact lower face, high cheek support, straight nasal bridge, relaxed closed mouth and short swept hair. An adult individual rather than a widened generic mannequin.",
+    "identity": "Contemporary coastal acrobat, early thirties; compact lower face with a broad rounded chin plane, high cheek support, straight nasal bridge, relaxed closed mouth and short swept hair. The observed pointed projected chin is shortened without narrowing the whole mandible into a V.",
     "construction": {
       "jaw": "A continuous horizontal section cage removes the broad bulb below the cheeks, shortens the chin slightly and keeps a clear mandibular corner. The sublabial plane separates the lower lip from the chin.",
       "cheek": "A high, outward zygomatic shelf carries the orbit; the lower buccal plane recedes gradually. Do not draw a thin groove or paint a cheekbone.",
@@ -17,49 +17,387 @@
       "hair": "Native cards follow the cranial remap, with a lifted temple entry, a softer central hairline and asymmetric swept crown. The edit preserves alpha UVs and does not add a shiny shell."
     },
     "sectionCage": [
-      [-0.340, 1.000, 0.000, 0.000],
-      [-0.230, 1.000, 0.000, 0.000],
-      [-0.195, 0.940, 0.007, 0.001],
-      [-0.155, 0.925, 0.006, -0.001],
-      [-0.115, 0.945, 0.003, -0.001],
-      [-0.065, 0.990, 0.000, 0.000],
-      [-0.015, 1.010, 0.001, 0.000],
-      [0.045, 1.000, 0.000, 0.000],
-      [0.100, 0.975, 0.002, -0.003],
-      [0.170, 0.965, 0.006, -0.006],
-      [0.235, 0.980, 0.009, -0.002],
-      [0.280, 1.000, 0.010, 0.000]
+      [
+        -0.34,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.23,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.195,
+        1.06,
+        0.012,
+        -0.004
+      ],
+      [
+        -0.155,
+        1.01,
+        0.008,
+        -0.003
+      ],
+      [
+        -0.115,
+        0.985,
+        0.003,
+        -0.001
+      ],
+      [
+        -0.065,
+        0.99,
+        0.0,
+        0.0
+      ],
+      [
+        -0.015,
+        1.01,
+        0.001,
+        0.0
+      ],
+      [
+        0.045,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.1,
+        0.98,
+        0.001,
+        -0.003
+      ],
+      [
+        0.17,
+        0.97,
+        0.003,
+        -0.004
+      ],
+      [
+        0.235,
+        0.985,
+        0.005,
+        -0.001
+      ],
+      [
+        0.28,
+        1.0,
+        0.006,
+        0.0
+      ]
     ],
     "planes": {
-      "zygomaProjection": 0.016,
-      "zygomaLift": 0.008,
-      "zygomaWidth": 0.005,
-      "buccalRecession": 0.0075,
-      "browProjection": 0.006,
-      "bridgeProjection": 0.005,
-      "bridgeWidth": 0.88,
-      "tipRecession": 0.007,
-      "alarWidth": 0.94,
+      "zygomaProjection": 0.0125,
+      "zygomaLift": 0.007,
+      "zygomaWidth": 0.004,
+      "buccalRecession": 0.0055,
+      "browProjection": 0.002,
+      "bridgeProjection": 0.003,
+      "bridgeWidth": 0.9,
+      "tipRecession": 0.0075,
+      "alarWidth": 0.95,
       "lipWidth": 1.045,
-      "lowerLipProjection": 0.003,
+      "lowerLipProjection": 0.0005,
+      "lipSetback": 0.0015,
       "philtrumProjection": 0.002,
       "sublabialRecession": 0.0035,
-      "eyeVerticalScale": 0.90,
+      "eyeVerticalScale": 0.9,
       "hairTempleLift": 0.014,
       "hairCentralDrop": 0.007,
-      "hairCrownSweep": 0.008
+      "hairCrownSweep": 0.008,
+      "blinkUpperOverlap": 0.0014,
+      "blinkLowerOverlap": 0.0007
     },
-    "protected": ["Exact head cut ring y=-0.34", "Native lower-neck transition y<=-0.23", "Posterior and lateral cervical sections y<=-0.16; the lower face changes only the anterior chin", "Both eyeball centres", "Eye socket attachment centres", "Native topology, UV corners and absolute acting keys"],
-    "reject": ["Cheek shelf reads as an isolated lump", "Lids expose the globe through the skin or fail to close", "Jaw becomes a pointed V", "Nose loses nostril thickness", "Hair cards float off the temple", "Gain only visible in the menu photograph"]
+    "protected": [
+      "Exact source head cut ring (accepted source05c: y=-0.235, 94 boundary edges)",
+      "Native lower-neck transition y<=-0.23",
+      "Posterior and lateral cervical sections y<=-0.16; the lower face changes only the anterior chin",
+      "Both eyeball centres",
+      "Eye socket attachment centres",
+      "Native topology, UV corners and four absolute acting keys"
+    ],
+    "reject": [
+      "Cheek shelf reads as an isolated lump",
+      "Lids expose the globe through the skin or fail to close",
+      "Jaw becomes a pointed V",
+      "Nose loses nostril thickness",
+      "Hair cards float off the temple",
+      "Gain only visible in the menu photograph"
+    ]
   },
   "claireResearch": {
     "identity": "Contemporary acrobat, early thirties; a longer oval than Marc, a distinct chin and nose profile, warm expressive gaze, high but soft cheek support. Do not copy Marc's cage or change only scale.",
     "hair": "Open both brows and orbital apertures. Keep the actual slim rear braid, remove the heavy front overhang by a rooted local crown/forelock redesign. Never transport the braid around the shoulder; that topology produced rejected floating loops.",
-    "requirements": ["A separate authored section cage", "Hairline tested face/profile/back", "Same eye-closure and native six-figure film gate", "Stage 5 begins only after pilot gate 4"]
+    "requirements": [
+      "A separate authored section cage",
+      "Hairline tested face/profile/back",
+      "Same eye-closure and native six-figure film gate",
+      "Stage 5 begins only after pilot gate 4",
+      "Dispatch recipe now exists as design.claire, unexecuted; numeric values are first-candidate controls, not approval."
+    ]
   },
   "review": {
-    "views": ["Matte clay face", "Matte clay profile", "Matte clay three quarters", "Same-camera baseline comparison", "Actual portrait", "Actual phone gameplay at ordinary and deformed poses"],
+    "views": [
+      "Matte clay face",
+      "Matte clay profile",
+      "Matte clay three quarters",
+      "Same-camera baseline comparison",
+      "Actual portrait",
+      "Actual phone gameplay at ordinary and deformed poses"
+    ],
     "metricsAreDiagnostics": "Moved vertices and millimetres demonstrate transfer; they do not approve human beauty or realism.",
     "rebuild": "Run sculpt_human_face.py on a private authoritative source copy, then bright_human_export.py and bright_human_compile.mjs into a fresh directory. Rebuilding runtime never overwrites the source .blend."
+  },
+  "claire": {
+    "character": "claire",
+    "stage": "Research recipe only; first application waits for pilot gate 4 and root GO",
+    "identity": "Adult contemporary acrobat, early thirties. A long soft oval with a real mandibular corner, rounded chin, high continuous cheek support, gently defined nasal bridge and a composed open gaze. Broader upper vault and less compressed eyelid aperture distinguish Claire from Marc; do not reuse his shorter broad chin or squared hairline.",
+    "observedBaseline": {
+      "leftEyeCenter": [
+        -0.063967,
+        0.036076,
+        0.114709
+      ],
+      "rightEyeCenter": [
+        0.063942,
+        0.036076,
+        0.114709
+      ],
+      "noseTip": [
+        -0.000933,
+        -0.02419,
+        0.200252
+      ],
+      "mouth": [
+        -0.000627,
+        -0.10697,
+        0.170796
+      ],
+      "chin": [
+        -0.000953,
+        -0.174118,
+        0.147635
+      ],
+      "sourceHeadSHA256": "68fb7a0196543493d5c44fe81a7a0f357d810b4bf750447419dde29b1611f070",
+      "neckProfile": {
+        "cut": -0.235,
+        "tailorNeck": false
+      },
+      "headBoundaryEdges": 96,
+      "reference": "cervical-source-migration-01/new-native-baseline-initial-bind-witness.json; never the obsolete seed-native-claire-preparation.blend"
+    },
+    "protectedNeckMaximumY": -0.23,
+    "sectionCage": [
+      [
+        -0.34,
+        1,
+        0,
+        0
+      ],
+      [
+        -0.23,
+        1,
+        0,
+        0
+      ],
+      [
+        -0.195,
+        1.02,
+        0.002,
+        0
+      ],
+      [
+        -0.165,
+        1.005,
+        -0.002,
+        -0.001
+      ],
+      [
+        -0.115,
+        0.975,
+        -0.002,
+        0
+      ],
+      [
+        -0.065,
+        1.005,
+        -0.001,
+        0
+      ],
+      [
+        0,
+        1.015,
+        0.002,
+        -0.001
+      ],
+      [
+        0.055,
+        1,
+        0,
+        0
+      ],
+      [
+        0.11,
+        1.01,
+        0.001,
+        -0.003
+      ],
+      [
+        0.18,
+        1.015,
+        0.003,
+        -0.002
+      ],
+      [
+        0.245,
+        1.008,
+        0.004,
+        0
+      ],
+      [
+        0.285,
+        1,
+        0.004,
+        0
+      ]
+    ],
+    "anchors": {
+      "cheek": [
+        0.098,
+        -0.004,
+        0.12
+      ],
+      "buccal": [
+        0.09,
+        -0.064,
+        0.117
+      ],
+      "brow": [
+        0.064,
+        0.082,
+        0.143
+      ],
+      "bridge": [
+        0,
+        0.026,
+        0.166
+      ],
+      "tip": [
+        -0.000933,
+        -0.02419,
+        0.195
+      ],
+      "alar": [
+        0,
+        -0.04,
+        0.171
+      ]
+    },
+    "planes": {
+      "zygomaProjection": 0.0095,
+      "zygomaLift": 0.0045,
+      "zygomaWidth": 0.003,
+      "buccalRecession": 0.0035,
+      "browProjection": 0.0015,
+      "browArchLift": 0.0024,
+      "bridgeProjection": 0.0028,
+      "bridgeWidth": 0.94,
+      "tipRecession": 0.0045,
+      "tipDrop": 0.003,
+      "alarWidth": 0.97,
+      "noseAsymmetryX": -0.0003,
+      "lipWidth": 1.025,
+      "lowerLipProjection": 0.0015,
+      "lipSetback": 0.0008,
+      "philtrumProjection": 0.0016,
+      "sublabialRecession": 0.0023,
+      "lipCornerLift": [
+        0.0005,
+        0.0007
+      ],
+      "eyeVerticalScale": 0.96,
+      "blinkUpperOverlap": 0.0011,
+      "blinkLowerOverlap": 0.0006
+    },
+    "hair": {
+      "method": "Actual-sculpted-skull surface slide for all nine frontal cap/ribbon layers; preserve native UV and alpha. No pure vertical translation, displaced eyeball, new occlusion mask or braid around the shoulder.",
+      "unchangedBelowY": -0.1,
+      "frontStartZ": 0.075,
+      "frontFullZ": 0.135,
+      "frontFullHalfWidth": 0.1,
+      "frontEndHalfWidth": 0.155,
+      "minimumCranialYAboveBrow": 0.02,
+      "braid": "Keep the existing slim posterior braid and continuous nape attachment. Native source wind is exactly zero above Y=-.10; all points at/below this boundary remain exact under this recipe.",
+      "review": "First inspect full scalp and front/right/left/profile/back, hair opacity in front of both brows, true temple/card stand-off, positive triangle areas and source wind. This recipe is unexecuted and has no visual acceptance.",
+      "foreheadClearanceAboveBrow": 0.045,
+      "temporalLowering": 0.016,
+      "crownY": 0.23,
+      "oldFrontLine": [
+        [
+          -0.155,
+          -0.02
+        ],
+        [
+          -0.11,
+          0.012
+        ],
+        [
+          -0.09,
+          0.029
+        ],
+        [
+          -0.045,
+          0.054
+        ],
+        [
+          0,
+          0.077
+        ],
+        [
+          0.055,
+          0.1
+        ],
+        [
+          0.105,
+          0.11
+        ],
+        [
+          0.155,
+          0.02
+        ]
+      ],
+      "layerTransport": "Complete residual rotated between source/target surface normals; field evaluated on canonical 10mm depth so separate layers do not acquire different flows."
+    },
+    "construction": {
+      "jaw": "Soft oval with a rounded chin pad, shallow sublabial plane and a supported mandibular angle, without a needle V.",
+      "cheek": "Higher and softer zygomatic support than Marc. Connect orbital floor to cheek and keep a gentle lower buccal plane.",
+      "nose": "Keep Claire’s individual short nasal profile; reduce the bulb modestly, define bridge/alar transition and slightly lower the tip without making a pointed or identical Marc nose.",
+      "eyes": "Actual centers, globes, canthi and attachments remain exact. Aperture adjustment is .96 rather than Marc .90; closure overlap is a Claire starting calibration and must be measured, not presumed good.",
+      "brows": "A small outer orbital arch supports the real brows; no black painted line or makeup used instead of form. Both brows must read at menu size after hair is opened.",
+      "hair": "Open the asymmetrical opaque curtain while keeping a swept-back brunette crown and a genuinely rear braid. Move all nine overlaid frontal layers coherently over the actual skull, not only the largest component."
+    },
+    "reject": [
+      "Marc face scaled or recolored",
+      "Orbital opening enlarged to suggest beauty",
+      "Hair or a dark mask hiding poor lids",
+      "Braid carried around the shoulder or floating neck loop",
+      "All frontal vertices flattened onto one hairline",
+      "Nine layers collapsed or inverted during slide",
+      "Pores/material changes used to approve unchanged form"
+    ],
+    "closureGate": {
+      "command": "node tools/bright_lid_checks.mjs --character=all --report=REPORT.json",
+      "closedCombinations": "Blink1 x Expression(.12,.30) x Effort(0,1) x Relief(0,1)",
+      "requirements": [
+        "Zero sampled visible native globe for every closed case, with actual radius/center and original 4 absolute slots",
+        "Open and half controls must remain visible and anatomically distinct",
+        "Same actual native face film in all three lights, then linked menu portrait",
+        "Inspect immutable cervical geometry and stable normals separately from eyelid closure"
+      ]
+    }
   }
 }

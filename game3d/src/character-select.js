@@ -1,4 +1,4 @@
-import provenance from './assets/portraits/provenance.json' with {type:'json'};
+import portraitRuntime from './assets/portraits/runtime.json' with {type:'json'};
 
 // The browser discovers these still photographs in the initial HTML. Selection
 // never imports a model, loads its textures or creates another render context.
@@ -13,7 +13,7 @@ export function initCharacterSelect(){
       :images.some(image=>image.dataset.portraitState==='unavailable')?'unavailable':'loading';
   };
   initialized=Promise.all(images.map(image=>new Promise(resolve=>{
-    const identity=provenance.portraits[image.dataset.portrait],attempted=new Set();let settled=false,epoch=0;
+    const identity=portraitRuntime.portraits[image.dataset.portrait],attempted=new Set();let settled=false,epoch=0;
     const finish=()=>{refresh();if(!settled){settled=true;resolve();}};
     image.dataset.source='game-model-still';image.dataset.character=image.dataset.portrait;
     image.dataset.identityHash=identity?.identityHash||'';image.dataset.portraitState='loading';

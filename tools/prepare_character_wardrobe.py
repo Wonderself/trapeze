@@ -12,6 +12,9 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--cache',default='/tmp/trapeze-character-wardrobe')
 args=parser.parse_args();cache=Path(args.cache);cache.mkdir(parents=True,exist_ok=True)
 repo=Path(__file__).resolve().parent.parent
+wardrobe_output=repo/'art/characters/native/legacy-wardrobe.json'
+if wardrobe_output.exists():raise SystemExit('Historical wardrobe exists; generate only in a new isolated authoring directory')
+wardrobe_output.parent.mkdir(parents=True,exist_ok=True)
 asset_sha='1435345c66da752e0e7a3b6cbae2c09bb1766c98'
 head_sha='a8bc2d54ff0ac92e78ff71431b1023eda42bf482'
 asset_root=f'https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/{asset_sha}/'
@@ -366,5 +369,5 @@ for character,sex in [('marc','male'),('claire','female')]:
     parts['chest']={'asset':'MakeHuman continuous native neck/upper body/arms','positions':positions,'uv':uvs,'index':indices,'visibleIndex':visible_indices,'skinIndex':joint_ids,'skinWeight':skin_values,'occlusionAsset':native_top,'pantsOcclusionAsset':native_bottom,'coveredFaces':covered_faces}
     parts['bindArms']=bind_arms;result['characters'][character]=parts
     print(character,{part:{'vertices':len(data['positions'])//3,'triangles':len(data['index'])//3}for part,data in parts.items()if isinstance(data,dict)and'positions'in data})
-(repo/'game3d/src/data/human-wardrobe.json').write_text(json.dumps(result,separators=(',',':'))+'\n')
+wardrobe_output.write_text(json.dumps(result,separators=(',',':'))+'\n')
 (repo/'docs/HUMAN-WARDROBE-SOURCES.json').write_text(json.dumps({'license':'CC0-1.0','surfaceRetargetOnly':True,'sources':provenance},indent=2)+'\n')

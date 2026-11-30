@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
     'airshow': {
         'asset': 'rock_06', 'gain': [1.03, 1.06, 1.13], 'saturation': .55,
+        'targetLinearY': .42, 'detailContrast': .52, 'tint': [1.04, 1.015, .94],
         'hashes': {
             'diff': '0f9f0fc0438f99cdd9e33cfadc9ba01c527f74c1085fdac425e06e6a808a7736',
             'nor_gl': 'e48374ac46351f6e3c45385074cc95bb936612ce9820bf78827b0d846de24869',
@@ -26,6 +27,7 @@ SOURCES = {
     },
     'regatta': {
         'asset': 'rock_3', 'gain': [.88, .91, .96], 'saturation': .32,
+        'targetLinearY': .11, 'detailContrast': .75, 'tint': [.94, 1.0, 1.06],
         'hashes': {
             'diff': 'e68a81e113a4173c0e19f58bedda41b3b13adcfdeb2f8ae4808f63ec5de10225',
             'nor_gl': 'a83383a7468879605b0f2e72ffc7432b0b813f02a12c169a204409040f6ea4b3',
@@ -86,6 +88,15 @@ def main():
         encoded = np.asarray(diffuse, dtype=np.float64)/255
         linear = np.where(encoded <= .04045, encoded/12.92, ((encoded+.055)/1.055)**2.4)
         linear = np.clip(linear*np.asarray(settings['gain']), 0, 1)
+        # Author low-frequency material value; preserve bounded pigment variation.
+        # This changes albedo only, not the normal/ORM data or lighting exposure.
+        weights = np.array([.2126, .7152, .0722])
+        luminance = linear @ weights
+        median = max(float(np.median(luminance)), 1e-6)
+        detail = np.exp(settings['detailContrast'] * np.log(np.maximum(luminance, 1e-6)/median))
+        chroma = np.clip(linear/np.maximum(luminance[:,:,None], 1e-6), .75, 1.25)
+        tint = np.asarray(settings['tint']); tint = tint/(tint @ weights)
+        linear = np.clip(settings['targetLinearY']*detail[:,:,None]*chroma*tint, 0, .86)
         encoded = np.where(linear <= .0031308, linear*12.92, 1.055*linear**(1/2.4)-.055)
         diffuse = Image.fromarray(np.rint(encoded*255).astype(np.uint8))
 
@@ -117,12 +128,13 @@ def main():
             'sourceAsset': asset, 'assetUrl': f'https://polyhaven.com/a/{asset}',
             'author': 'Rob Tuytel', 'license': 'CC0-1.0', 'sources': inputs,
             'processing': {'runtimeSize': 512, 'saturation': settings['saturation'],
-                           'linearRGBGain': settings['gain'], 'normal': 'GL +Y, renormalized after resize, lossless WebP',
+                           'linearRGBGain': settings['gain'], 'targetLinearY': settings['targetLinearY'],
+                           'detailContrast': settings['detailContrast'], 'tint': settings['tint'], 'normal': 'GL +Y, renormalized after resize, lossless WebP',
                            'orm': 'AO red / roughness green / metallic blue forced to zero, lossless'},
             'normalCompression': normal_error, 'files': files,
         }
         runtime[identity] = {role: item['url'] for role,item in files.items()}
-        runtime[identity]['normalScale'] = .58 if identity=='airshow' else .64
+        runtime[identity]['normalScale'] = .32 if identity=='airshow' else .38
         print(identity, sum(item['bytes'] for item in files.values()), normal_error)
     (target/'provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
     (ROOT/'game3d/src/environment-geology.json').write_text(json.dumps(runtime,indent=2)+'\n')

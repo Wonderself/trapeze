@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "licenseUrl": "https://polyhaven.com/license",
   "generator": "tools/build_environment_geology.py",
-  "generatorSHA256": "59e29839fd3e837798a2c7d0809bfa7fd4df704a2fb6fbcffff7ce14e9b54ef3",
+  "generatorSHA256": "557066e9e41019561f8669eb443413d68b4121f2abec9bd45d6c03ba2367a4f9",
   "pillowVersion": "13.0.0",
   "numpyVersion": "2.3.5",
   "note": "Photographed cliff/seaside detail, artistically adapted to authored limestone/basalt. These textures are not scans of the full environments.",
@@ -41,6 +41,13 @@
           1.06,
           1.13
         ],
+        "targetLinearY": 0.42,
+        "detailContrast": 0.52,
+        "tint": [
+          1.04,
+          1.015,
+          0.94
+        ],
         "normal": "GL +Y, renormalized after resize, lossless WebP",
         "orm": "AO red / roughness green / metallic blue forced to zero, lossless"
       },
@@ -51,9 +58,9 @@
       },
       "files": {
         "albedo": {
-          "url": "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
-          "bytes": 121654,
-          "sha256": "39a9ec2808e5cb18f0f6fee58af9faffe215cfd65cd27fce022d7768d46b827b",
+          "url": "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
+          "bytes": 109586,
+          "sha256": "2e7dce3becbc451d9d27dec3ba890f6163618e10891e277d610cbe68d6b1118d",
           "width": 512,
           "height": 512,
           "colorSpace": "srgb"
@@ -109,6 +116,13 @@
           0.91,
           0.96
         ],
+        "targetLinearY": 0.11,
+        "detailContrast": 0.75,
+        "tint": [
+          0.94,
+          1.0,
+          1.06
+        ],
         "normal": "GL +Y, renormalized after resize, lossless WebP",
         "orm": "AO red / roughness green / metallic blue forced to zero, lossless"
       },
@@ -119,9 +133,9 @@
       },
       "files": {
         "albedo": {
-          "url": "./textures/geology/regatta-albedo-bba203d99f2e.webp",
-          "bytes": 106870,
-          "sha256": "bba203d99f2e5d94807a4ec9a982437cf8e7ef4b2fb21140527ea82adc8bf821",
+          "url": "./textures/geology/regatta-albedo-1f52dafc59bf.webp",
+          "bytes": 94168,
+          "sha256": "1f52dafc59bf384da22dc24b2e1958a3c21ac32a775d39f3a2bc1a01599d41c3",
           "width": 512,
           "height": 512,
           "colorSpace": "srgb"

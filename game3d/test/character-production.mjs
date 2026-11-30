@@ -1,9 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../node_modules/three/build/three.module.js';
-import {createHero,poseHero,getCOM,getInertia,COM_Y} from '../src/player.js';
+import {createHero,poseHero,getCOM,getInertia,getInertiaAboutAxis,COM_Y} from '../src/player.js';
 import master from '../../art/characters/casting-master.json' with{type:'json'};
 import hands from '../src/data/human-hands.json' with{type:'json'};
+import authoredHumans from '../src/data/human-sport.json' with{type:'json'};
+import {readLegacyWardrobeSource} from '../../tools/legacy_wardrobe_source.mjs';
+import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
+const historicalWardrobe=readLegacyWardrobeSource();
+
+// FULL21 uses its own saved source and current pose inputs. The historical
+// P5 joint overrides, collar rays and strict wrist-radius bounds stay below.
+test('FULL21 explicitly consumes the complete source and immutable nineteen-entry bind prefix',()=>{
+  assert.equal(authoredHumans.schema,1);assert.equal(authoredHumans.bones.length,21);
+  assert.deepEqual(authoredHumans.bones.slice(0,19),historicalWardrobe.bones);
+  assert.deepEqual(authoredHumans.bones.slice(19),['forearmProximalNegative','forearmProximalPositive']);
+  for(const character of ['marc','claire']){
+    const actor=authoredHumans.characters[character],hero=createHero(character),wardrobe=hero.userData.wardrobe;
+    assert.equal(actor.renderRigVersion,21);assert.equal(wardrobe.renderRigVersion,21);
+    assert.deepEqual(wardrobe.bones,authoredHumans.bones);assert.deepEqual(wardrobe.authoredSource,actor.source);
+    assert.deepEqual(actor.bindArms,historicalWardrobe.characters[character].bindArms);
+    for(const [i,name]of ['top','bottom','chest'].entries()){
+      const part=wardrobe.parts[i],source=actor[name],g=part.geometry;
+      for(const [key,values,ArrayType]of [['position',source.positions,Float32Array],['uv',source.uv,Float32Array],['skinIndex',source.skinIndex,Uint16Array],['skinWeight',source.skinWeight,Float32Array]])assert.deepEqual(g.attributes[key].array,new ArrayType(values),character+' '+name+' exact source '+key);
+      assert.deepEqual(Array.from(g.index.array),source.index);
+      assert(g.attributes.skinIndex.array.every(index=>index<21));assert.equal(part.skeleton.bones.length,21);assert(part.skeleton.bones.every(Boolean));
+      assert.deepEqual(part.skeleton.boneInverses.map(matrix=>matrix.toArray()),actor.renderBind.boneInverses);
+      assert.deepEqual(part.skeleton.boneInverses[19].toArray(),part.skeleton.boneInverses[4].toArray());
+      assert.deepEqual(part.skeleton.boneInverses[20].toArray(),part.skeleton.boneInverses[7].toArray());
+      assert.equal(g.userData.authoredHuman.sourceSHA256,actor.source.blendSHA256);
+    }
+  }
+});
+
+test('FULL21 current spread, folded and catching inputs preserve every real physical and contact frame exactly',()=>{
+  const physical=hero=>{const r=hero.userData.skeleton;return{matrices:r.matrixNodes.map(node=>node.matrixWorld.toArray()),palms:hero.userData.hands.map(node=>node.matrixWorld.toArray()),com:getCOM(hero).toArray(),inertia:[getInertia(hero),...[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)].map(axis=>getInertiaAboutAxis(hero,axis))]};};
+  for(const character of ['marc','claire']){
+    const hero=createHero(character),reference=createHistoricalHero(character),com=new THREE.Vector3(2,3,0);
+    const cases=[{name:'idle',state:'idle',context:{phase:'idle'}},...['tuck','layout','twist','pike','star','corkscrew'].map(type=>({name:type,state:'fly',context:{phase:'apex',com,flightT:.5,duration:2.3,figure:{type,phase:'active',age:.4,fold:.8,pitch:.5,twist:.9}}})),{name:'catch',state:'swing',context:{phase:'catch',catchAge:.35}}];
+    for(const sample of cases){
+      for(const h of [hero,reference]){h.rotation.y=Math.PI/2;h.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));poseHero(h,1,sample.state,0,sample.context);}
+      assert.deepEqual(physical(hero),physical(reference),character+' '+sample.name+' exact real physics, palms and inertia');
+      assert(Number.isFinite(getInertia(hero)));assert.equal(Object.keys(hero.userData.renderRig.bones).length,4);
+      if(sample.state==='fly'){assert(getCOM(hero).distanceTo(com)<5e-6);assert(Math.max(...hero.userData.motionRig.handErrors)<1e-6);}
+    }
+  }
+});
+
+function createHistoricalHero(character){
+  const key='__TRAPEZE_FULL_HUMAN_DISABLED__',present=Object.hasOwn(globalThis,key),previous=globalThis[key];
+  const releaseLegacy=installLegacyWardrobeForAuthoring();
+  globalThis[key]=true;
+  try{return createHero(character);}
+  finally{releaseLegacy();if(present)globalThis[key]=previous;else delete globalThis[key];}
+}
+
 
 test('the authored casting has distinct adult structure and a fixed neck seam',()=>{
   assert.notDeepEqual(master.marc.head,master.claire.head);
@@ -14,14 +65,14 @@ test('native continuous hands use identical topology for real finger closure and
   for(const side of['negative','positive']){const s=hands.characters[side];assert(s.positions.length>1500);assert.equal(s.positions.length,s.closed.length);assert(s.nailIndex.length>30);let moved=0,stationary=0;for(let i=0;i<s.positions.length;i+=3){const d=Math.hypot(...s.positions.slice(i,i+3).map((v,k)=>v-s.closed[i+k]));if(d>.008)moved++;if(d<1e-7)stationary++;}assert(moved>200,'actual native phalanges curl');assert(stationary>20,'the anatomical wrist does not follow the fingertips');}
 });
 
-test('the richer render skeleton leaves the physical proxy exact through spread, folded and catching poses',()=>{
-  for(const char of['marc','claire']){const h=createHero(char);h.rotation.y=Math.PI/2;const com=new THREE.Vector3(2,3,0);h.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
+test('historical legacy: the richer render skeleton leaves the physical proxy exact through spread, folded and catching poses',()=>{
+  for(const char of['marc','claire']){const h=createHistoricalHero(char);h.rotation.y=Math.PI/2;const com=new THREE.Vector3(2,3,0);h.position.copy(com).add(new THREE.Vector3(0,-COM_Y,0));
     for(const type of['tuck','layout','twist','pike','star','corkscrew']){poseHero(h,1,'fly',0,{phase:'apex',com,flightT:.5,duration:2.3,figure:{type,phase:'active',age:.4,fold:.8,pitch:.5,twist:.9}});const r=h.userData.skeleton;assert.equal(h.userData.wardrobe.bones.length,19);assert.equal(Object.keys(h.userData.renderRig.bones).length,4);assert(getCOM(h).distanceTo(com)<5e-6);assert(Number.isFinite(getInertia(h)));assert(Math.max(...h.userData.motionRig.handErrors)<1e-6);for(const part of h.userData.wardrobe.parts){assert(part.geometry.attributes.skinIndex.array.every(i=>i<19));assert(part.skeleton.bones.every(Boolean));}}
   }
 });
 
-test('the real portrait shoulder is covered after the studio turns the already posed actor',()=>{
-  const hero=createHero('claire');poseHero(hero,0,'idle',0,{phase:'idle'});hero.rotation.y=-.30;hero.userData.skeleton.head.rotation.y+=.08;hero.updateMatrixWorld(true);
+test('historical legacy: the real portrait shoulder is covered after the studio turns the already posed actor',()=>{
+  const hero=createHistoricalHero('claire');poseHero(hero,0,'idle',0,{phase:'idle'});hero.rotation.y=-.30;hero.userData.skeleton.head.rotation.y+=.08;hero.updateMatrixWorld(true);
   const size=hero.userData.skeleton.size,focus=hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*size,0)),distance=.68*size/(2*Math.tan(THREE.MathUtils.degToRad(12)));
   const camera=new THREE.PerspectiveCamera(24,.8,.1,10);camera.position.copy(focus).add(new THREE.Vector3(0,.14*size,distance));camera.lookAt(focus);camera.updateMatrixWorld(true);const ray=new THREE.Raycaster();
   for(const[x,y]of[[550,550],[590,580],[520,545],[570,610],[532,560]]){ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);assert.equal(ray.intersectObjects(hero.userData.wardrobe.parts)[0]?.object.name,'Native top','the garment really occludes the previously exposed triangular shoulder pixels');}
@@ -35,8 +86,8 @@ test('render-only sleeve frames remain covariant when any observer moves an alre
   }
 });
 
-test('a sewn native collar stand owns the actual old collar gap pixels',()=>{
-  for(const character of['marc','claire']){const hero=createHero(character);poseHero(hero,0,'idle',0,{phase:'idle'});hero.rotation.y=character==='claire'?-.30:.28;hero.userData.skeleton.head.rotation.y+=character==='claire'?.08:-.08;hero.updateMatrixWorld(true);
+test('historical legacy: a sewn native collar stand owns the actual old collar gap pixels',()=>{
+  for(const character of['marc','claire']){const hero=createHistoricalHero(character);poseHero(hero,0,'idle',0,{phase:'idle'});hero.rotation.y=character==='claire'?-.30:.28;hero.userData.skeleton.head.rotation.y+=character==='claire'?.08:-.08;hero.updateMatrixWorld(true);
     const size=hero.userData.skeleton.size,focus=hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*size,0)),d=.68*size/(2*Math.tan(THREE.MathUtils.degToRad(12))),camera=new THREE.PerspectiveCamera(24,.8,.1,10);camera.position.copy(focus).add(new THREE.Vector3(0,.14*size,d));camera.lookAt(focus);camera.updateMatrixWorld(true);const ray=new THREE.Raycaster(),top=hero.userData.wardrobe.parts[0];
     for(const[x,y]of character==='marc'?[[420,492],[412,510],[400,526]]:[[240,504],[250,520]]){ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);const hit=ray.intersectObjects(hero.userData.wardrobe.parts)[0];assert.equal(hit?.object,top,'real collar cloth closes the former open slit');const points=[hit.face.a,hit.face.b,hit.face.c].map(i=>top.getVertexPosition(i,new THREE.Vector3()));assert(new THREE.Vector3().crossVectors(points[1].clone().sub(points[0]),points[2].clone().sub(points[0])).length()>1e-9,'the covering surface has real area, not a degenerate triangle');}
   }
@@ -48,9 +99,9 @@ test('the refined native braid remains fine and behind the back instead of formi
   assert(tail>1000,'the actual long native braid is present');
 });
 
-test('the exact native P5 free-flight pose keeps skin behind both real sleeve cuffs without changing its proxy',async()=>{
+test('historical legacy: the exact native P5 free-flight pose keeps skin behind both real sleeve cuffs without changing its proxy',async()=>{
   const {default:fixture}=await import('./fixtures/ordinary-sleeve-pierce.json',{with:{type:'json'}});
-  const hero=createHero(fixture.character),apply=(o,v)=>{o.position.fromArray(v.position);o.quaternion.fromArray(v.quaternion);o.scale.fromArray(v.scale);};
+  const hero=createHistoricalHero(fixture.character),apply=(o,v)=>{o.position.fromArray(v.position);o.quaternion.fromArray(v.quaternion);o.scale.fromArray(v.scale);};
   apply(hero,fixture.root);for(const[name,value]of Object.entries(fixture.joints))apply(hero.getObjectByName(name),value);hero.updateMatrixWorld(true);
   const rig=hero.userData.skeleton,before=rig.matrixNodes.map(o=>o.matrixWorld.toArray()),com=getCOM(hero).clone(),inertia=getInertia(hero);
   hero.userData.wardrobe.refresh(fixture.renderPose);hero.updateMatrixWorld(true);
@@ -62,8 +113,8 @@ test('the exact native P5 free-flight pose keeps skin behind both real sleeve cu
   ray.setFromCamera(new THREE.Vector2(fixture.barePixel[0]/780*2-1,1-fixture.barePixel[1]/1688*2),camera);assert.equal(ray.intersectObjects([top,skin])[0]?.object,skin,'the exposed arm beyond the cuff is retained');
 });
 
-test('the anatomical arm correction preserves the real distal forearm volume instead of pinching at the wrist',async()=>{
-  const {default:f}=await import('./fixtures/ordinary-sleeve-pierce.json',{with:{type:'json'}}),hero=createHero(f.character),apply=(o,v)=>{o.position.fromArray(v.position);o.quaternion.fromArray(v.quaternion);o.scale.fromArray(v.scale);};apply(hero,f.root);for(const[name,value]of Object.entries(f.joints))apply(hero.getObjectByName(name),value);hero.updateMatrixWorld(true);hero.userData.wardrobe.refresh(f.renderPose);hero.updateMatrixWorld(true);
+test('historical legacy: the anatomical arm correction preserves the real distal forearm volume instead of pinching at the wrist',async()=>{
+  const {default:f}=await import('./fixtures/ordinary-sleeve-pierce.json',{with:{type:'json'}}),hero=createHistoricalHero(f.character),apply=(o,v)=>{o.position.fromArray(v.position);o.quaternion.fromArray(v.quaternion);o.scale.fromArray(v.scale);};apply(hero,f.root);for(const[name,value]of Object.entries(f.joints))apply(hero.getObjectByName(name),value);hero.updateMatrixWorld(true);hero.userData.wardrobe.refresh(f.renderPose);hero.updateMatrixWorld(true);
   const skin=hero.userData.wardrobe.parts[2],actual=[...skin.skeleton.bones],baseline=[...hero.userData.wardrobe.skeleton.bones],g=skin.geometry;
   const radius=(side,t)=>{const E=hero.userData.skeleton.elbows[side].getWorldPosition(new THREE.Vector3()),W=hero.userData.skeleton.wrists[side].getWorldPosition(new THREE.Vector3()),length=E.distanceTo(W),Y=W.clone().sub(E).normalize(),X=new THREE.Vector3(1,0,0).addScaledVector(Y,-Y.x).normalize(),Z=new THREE.Vector3().crossVectors(X,Y).normalize(),ids=new Set(side?[6,7,8,18]:[3,4,5,17]),points=[];
     for(let i=0;i<g.attributes.position.count;i++){let own=0;for(let k=0;k<4;k++)if(ids.has(g.attributes.skinIndex.array[i*4+k]))own+=g.attributes.skinWeight.array[i*4+k];if(own<.75)continue;const p=skin.localToWorld(skin.getVertexPosition(i,new THREE.Vector3())).sub(E);if(Math.abs(p.dot(Y)/length-t)<.07)points.push([p.dot(X),p.dot(Z)]);}

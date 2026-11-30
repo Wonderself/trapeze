@@ -38,5 +38,5 @@
       "sha256": "d34638826d48d6fdb632f3a18296999630edf2879e7301356dfa60e6d61808f7"
     }
   ],
-  "usage": "Authored native normal/specular skin detail, filtered and packed with regional roughness. Only exposed head/upper-thorax UV regions ship. Original diffuse is not used; this is not described as a face scan."
+  "usage": "Native normal/specular skin detail is filtered and packed with regional roughness for the selected authored head and body UV coverage. Original diffuse from this detail pack is not used. These maps are not described as face scans."
 }

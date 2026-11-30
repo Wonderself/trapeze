@@ -3,10 +3,20 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertia} from '../src/player.js';
-import wardrobeData from '../src/data/human-wardrobe.json' with {type:'json'};
+import {readLegacyWardrobeSource} from '../../tools/legacy_wardrobe_source.mjs';
+import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
+const wardrobeData=readLegacyWardrobeSource();
 import fixture from './fixtures/native-waist-transport.json' with {type:'json'};
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+function createHistoricalHero(character){
+  const key='__TRAPEZE_FULL_HUMAN_DISABLED__',present=Object.hasOwn(globalThis,key),previous=globalThis[key];
+  const releaseLegacy=installLegacyWardrobeForAuthoring();
+  globalThis[key]=true;
+  try{return createHero(character);}
+  finally{releaseLegacy();if(present)globalThis[key]=previous;else delete globalThis[key];}
+}
 
 test('the tailored tee preserves the actual body, original UV islands and a bounded local refinement',()=>{
   const {top,chest}=wardrobeData.characters.claire;
@@ -16,9 +26,13 @@ test('the tailored tee preserves the actual body, original UV islands and a boun
   assert(top.index.length/3<3500,'avoid subdividing the entire tee to repair its lower section');
 });
 
-test('the actual filmed TUCK, LAYOUT and STAR keep real waist skin behind the transported textile',()=>{
+// These films and rays belong to the historical tee. The authored sport
+// casting's distinct high waist is guarded by authored-waist-ownership.json
+// in rig-spatial.mjs, against its own actual surfaces.
+test('the historical filmed TUCK, LAYOUT and STAR keep real waist skin behind their transported tee',()=>{
   for(const frame of fixture.frames){
-    const hero=createHero('claire'),rig=hero.userData.skeleton;
+    const hero=createHistoricalHero('claire'),rig=hero.userData.skeleton;
+    assert.equal(!!hero.userData.wardrobe.authoredSource,false,'retain the exact historical garment witness');
     hero.rotation.set(0,frame.rootYaw,frame.rootRotation);hero.position.fromArray(frame.root);
     poseHero(hero,frame.t,'fly',0,{phase:'apex',com:frame.com,figurePose:frame.pose,
       figure:{type:frame.type,phase:'active',age:0,pitch:frame.pose.pitch,twist:frame.pose.twist}});

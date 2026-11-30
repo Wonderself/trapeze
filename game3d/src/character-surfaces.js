@@ -1,3 +1,4 @@
+import {configurePosedNormalMaterial} from './posed-garment-normals.js';
 import * as THREE from 'three';
 import {characterTextureUrl} from './asset-url.js';
 import { anatomicalSurfaceStats,prepareCharacterSurfaces as prepareHeadSurfaces } from './anatomical-surfaces.js';
@@ -140,3 +141,5 @@ export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}
 }
 
 export function characterSurfaceStats(){return {kinds:[...cache.keys()],textures:cache.size*3,size:SIZE,mapSizes:Object.fromEntries([...cache.keys()].map(kind=>[kind,kind==='hair'?256:SIZE])),deterministic:true,anatomical:anatomicalSurfaceStats(),garments:[...garments.values()].map(record=>({key:record.key,ready:record.ready,failed:[...record.failed]}))};}
+
+export function enableGarmentPosedNormals(material){return configurePosedNormalMaterial(material);}

@@ -1,14 +1,14 @@
 {
   "version": 2,
-  "buildId": "7f4e05f59256",
+  "buildId": "b414807953fb",
   "assets": [
-    "./assets/claire-320-Cf8fn6X-.webp",
-    "./assets/claire-640-CpvhuZnm.webp",
-    "./assets/index-CwUeMiN2.js",
-    "./assets/main-DKRZSNHe.js",
-    "./assets/marc-320-BlheRxXV.webp",
-    "./assets/marc-640-DvjcDCgr.webp",
-    "./assets/player-Ctrwtkjq.js",
+    "./assets/claire-320-DSJ9Yd-l.webp",
+    "./assets/claire-640-DpificF5.webp",
+    "./assets/index-CR0pbwP9.js",
+    "./assets/main-DTg4_x4V.js",
+    "./assets/marc-320-DWNzRdtX.webp",
+    "./assets/marc-640-BaQz8mwy.webp",
+    "./assets/player-Bt3x8U6O.js",
     "./assets/welcome/airshow-landscape.webp",
     "./assets/welcome/airshow-portrait.webp",
     "./assets/welcome/coast-landscape.webp",
@@ -39,6 +39,7 @@
     "./licenses/character-portraits.json",
     "./licenses/makehuman-CC0.txt",
     "./licenses/mindfront-skin-CC0.txt",
+    "./licenses/sport-textiles.json",
     "./manifest.json",
     "./models/coastal-facade/provenance.json",
     "./shots/fly.jpg",
@@ -46,16 +47,17 @@
     "./shots/space.jpg",
     "./showcase.html",
     "./textures/characters/atlas-provenance.json",
-    "./textures/characters/claire-bottom.webp?v=7f4e05f59256",
-    "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
-    "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
-    "./textures/characters/claire-hair.webp?v=7f4e05f59256",
-    "./textures/characters/claire-top.webp?v=7f4e05f59256",
-    "./textures/characters/marc-bottom.webp?v=7f4e05f59256",
-    "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
-    "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
-    "./textures/characters/marc-hair.webp?v=7f4e05f59256",
-    "./textures/characters/marc-top.webp?v=7f4e05f59256",
+    "./textures/characters/claire-bottom.webp?v=b414807953fb",
+    "./textures/characters/claire-face-color.webp?v=b414807953fb",
+    "./textures/characters/claire-face-surface.webp?v=b414807953fb",
+    "./textures/characters/claire-hair.webp?v=b414807953fb",
+    "./textures/characters/claire-top.webp?v=b414807953fb",
+    "./textures/characters/marc-bottom.webp?v=b414807953fb",
+    "./textures/characters/marc-face-color.webp?v=b414807953fb",
+    "./textures/characters/marc-face-surface.webp?v=b414807953fb",
+    "./textures/characters/marc-hair.webp?v=b414807953fb",
+    "./textures/characters/marc-top.webp?v=b414807953fb",
+    "./textures/coast/bright-albedo-report.json",
     "./textures/coast/provenance.json",
     "./textures/coast/stone-albedo.webp",
     "./textures/coast/stone-arm.webp",
@@ -68,25 +70,25 @@
     "./textures/coast/timber-normal.webp",
     "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
     "./textures/environments/airshow-sky-3f2a379224f1.webp",
-    "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
-    "./textures/environments/marina-sky-deaf931ca153.webp",
+    "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
+    "./textures/environments/marina-sky-c128eb13fb8c.webp",
     "./textures/environments/provenance.json",
-    "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
-    "./textures/environments/regatta-sky-6c4df574b12c.webp",
-    "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+    "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
+    "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+    "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
     "./textures/geology/airshow-normal-7ea65655b462.webp",
     "./textures/geology/airshow-orm-18b46ddd3346.webp",
     "./textures/geology/provenance.json",
-    "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+    "./textures/geology/regatta-albedo-1f52dafc59bf.webp",
     "./textures/geology/regatta-normal-54c7a90bafdf.webp",
     "./textures/geology/regatta-orm-6e3d7be31814.webp"
   ],
   "welcome": [
-    "./assets/claire-320-Cf8fn6X-.webp",
-    "./assets/claire-640-CpvhuZnm.webp",
-    "./assets/index-CwUeMiN2.js",
-    "./assets/marc-320-BlheRxXV.webp",
-    "./assets/marc-640-DvjcDCgr.webp",
+    "./assets/claire-320-DSJ9Yd-l.webp",
+    "./assets/claire-640-DpificF5.webp",
+    "./assets/index-CR0pbwP9.js",
+    "./assets/marc-320-DWNzRdtX.webp",
+    "./assets/marc-640-BaQz8mwy.webp",
     "./assets/welcome/coast-landscape.webp",
     "./assets/welcome/coast-portrait.webp",
     "./assets/welcome/provenance.json",
@@ -113,11 +115,11 @@
       "kind": "welcome",
       "dependsOn": [],
       "assets": [
-        "./assets/claire-320-Cf8fn6X-.webp",
-        "./assets/claire-640-CpvhuZnm.webp",
-        "./assets/index-CwUeMiN2.js",
-        "./assets/marc-320-BlheRxXV.webp",
-        "./assets/marc-640-DvjcDCgr.webp",
+        "./assets/claire-320-DSJ9Yd-l.webp",
+        "./assets/claire-640-DpificF5.webp",
+        "./assets/index-CR0pbwP9.js",
+        "./assets/marc-320-DWNzRdtX.webp",
+        "./assets/marc-640-BaQz8mwy.webp",
         "./assets/welcome/coast-landscape.webp",
         "./assets/welcome/coast-portrait.webp",
         "./assets/welcome/provenance.json",
@@ -136,8 +138,8 @@
         "welcome"
       ],
       "assets": [
-        "./assets/main-DKRZSNHe.js",
-        "./assets/player-Ctrwtkjq.js",
+        "./assets/main-DTg4_x4V.js",
+        "./assets/player-Bt3x8U6O.js",
         "./audio/crowd/CROWD-ASSETS.json",
         "./audio/crowd/applause.mp3",
         "./audio/crowd/boo.mp3",
@@ -155,12 +157,14 @@
         "./licenses/character-portraits.json",
         "./licenses/makehuman-CC0.txt",
         "./licenses/mindfront-skin-CC0.txt",
+        "./licenses/sport-textiles.json",
         "./models/coastal-facade/provenance.json",
         "./shots/fly.jpg",
         "./shots/menu.jpg",
         "./shots/space.jpg",
         "./showcase.html",
         "./textures/characters/atlas-provenance.json",
+        "./textures/coast/bright-albedo-report.json",
         "./textures/coast/provenance.json",
         "./textures/environments/provenance.json",
         "./textures/geology/provenance.json"
@@ -174,18 +178,18 @@
       ],
       "expectedTextures": 5,
       "textureAssets": [
-        "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
-        "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
-        "./textures/characters/marc-hair.webp?v=7f4e05f59256",
-        "./textures/characters/marc-top.webp?v=7f4e05f59256",
-        "./textures/characters/marc-bottom.webp?v=7f4e05f59256"
+        "./textures/characters/marc-face-color.webp?v=b414807953fb",
+        "./textures/characters/marc-face-surface.webp?v=b414807953fb",
+        "./textures/characters/marc-hair.webp?v=b414807953fb",
+        "./textures/characters/marc-top.webp?v=b414807953fb",
+        "./textures/characters/marc-bottom.webp?v=b414807953fb"
       ],
       "assets": [
-        "./textures/characters/marc-bottom.webp?v=7f4e05f59256",
-        "./textures/characters/marc-face-color.webp?v=7f4e05f59256",
-        "./textures/characters/marc-face-surface.webp?v=7f4e05f59256",
-        "./textures/characters/marc-hair.webp?v=7f4e05f59256",
-        "./textures/characters/marc-top.webp?v=7f4e05f59256"
+        "./textures/characters/marc-bottom.webp?v=b414807953fb",
+        "./textures/characters/marc-face-color.webp?v=b414807953fb",
+        "./textures/characters/marc-face-surface.webp?v=b414807953fb",
+        "./textures/characters/marc-hair.webp?v=b414807953fb",
+        "./textures/characters/marc-top.webp?v=b414807953fb"
       ]
     },
     "character:claire": {
@@ -196,18 +200,18 @@
       ],
       "expectedTextures": 5,
       "textureAssets": [
-        "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
-        "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
-        "./textures/characters/claire-hair.webp?v=7f4e05f59256",
-        "./textures/characters/claire-top.webp?v=7f4e05f59256",
-        "./textures/characters/claire-bottom.webp?v=7f4e05f59256"
+        "./textures/characters/claire-face-color.webp?v=b414807953fb",
+        "./textures/characters/claire-face-surface.webp?v=b414807953fb",
+        "./textures/characters/claire-hair.webp?v=b414807953fb",
+        "./textures/characters/claire-top.webp?v=b414807953fb",
+        "./textures/characters/claire-bottom.webp?v=b414807953fb"
       ],
       "assets": [
-        "./textures/characters/claire-bottom.webp?v=7f4e05f59256",
-        "./textures/characters/claire-face-color.webp?v=7f4e05f59256",
-        "./textures/characters/claire-face-surface.webp?v=7f4e05f59256",
-        "./textures/characters/claire-hair.webp?v=7f4e05f59256",
-        "./textures/characters/claire-top.webp?v=7f4e05f59256"
+        "./textures/characters/claire-bottom.webp?v=b414807953fb",
+        "./textures/characters/claire-face-color.webp?v=b414807953fb",
+        "./textures/characters/claire-face-surface.webp?v=b414807953fb",
+        "./textures/characters/claire-hair.webp?v=b414807953fb",
+        "./textures/characters/claire-top.webp?v=b414807953fb"
       ]
     },
     "environment:marina": {
@@ -217,8 +221,8 @@
         "shared"
       ],
       "requirements": {
-        "sky": "./textures/environments/marina-sky-deaf931ca153.webp",
-        "lighting": "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+        "sky": "./textures/environments/marina-sky-c128eb13fb8c.webp",
+        "lighting": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
         "surfaces": [
           "./textures/coast/stone-albedo.webp",
           "./textures/coast/stone-arm.webp",
@@ -242,8 +246,8 @@
         "./textures/coast/timber-albedo.webp",
         "./textures/coast/timber-arm.webp",
         "./textures/coast/timber-normal.webp",
-        "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
-        "./textures/environments/marina-sky-deaf931ca153.webp"
+        "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
+        "./textures/environments/marina-sky-c128eb13fb8c.webp"
       ]
     },
     "environment:airshow": {
@@ -256,7 +260,7 @@
         "sky": "./textures/environments/airshow-sky-3f2a379224f1.webp",
         "lighting": "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
         "surfaces": [
-          "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+          "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
           "./textures/geology/airshow-normal-7ea65655b462.webp",
           "./textures/geology/airshow-orm-18b46ddd3346.webp"
         ],
@@ -267,7 +271,7 @@
         "./assets/welcome/airshow-portrait.webp",
         "./textures/environments/airshow-ibl-88caeb98ed87.hdr",
         "./textures/environments/airshow-sky-3f2a379224f1.webp",
-        "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+        "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
         "./textures/geology/airshow-normal-7ea65655b462.webp",
         "./textures/geology/airshow-orm-18b46ddd3346.webp"
       ]
@@ -279,10 +283,10 @@
         "shared"
       ],
       "requirements": {
-        "sky": "./textures/environments/regatta-sky-6c4df574b12c.webp",
-        "lighting": "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+        "sky": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+        "lighting": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
         "surfaces": [
-          "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+          "./textures/geology/regatta-albedo-1f52dafc59bf.webp",
           "./textures/geology/regatta-normal-54c7a90bafdf.webp",
           "./textures/geology/regatta-orm-6e3d7be31814.webp"
         ],
@@ -291,9 +295,9 @@
       "assets": [
         "./assets/welcome/regatta-landscape.webp",
         "./assets/welcome/regatta-portrait.webp",
-        "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
-        "./textures/environments/regatta-sky-6c4df574b12c.webp",
-        "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+        "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
+        "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+        "./textures/geology/regatta-albedo-1f52dafc59bf.webp",
         "./textures/geology/regatta-normal-54c7a90bafdf.webp",
         "./textures/geology/regatta-orm-6e3d7be31814.webp"
       ]

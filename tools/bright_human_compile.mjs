@@ -2,12 +2,18 @@
 // Normal transport preserves the original clipped-head/UV-seam normal field.
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {captureSculptFactoryBases} from './bright_human_factory_bases.mjs';
+import {factorSculptDeltasV2} from './bright_human_sculpt_codec.mjs';
 import * as THREE from '../game3d/node_modules/three/build/three.module.js';
+import {createPointMatcher} from '../game3d/src/skin-seam.js';
 
 const args=process.argv.slice(2),input=args[0];
 const option=key=>args.find(value=>value.startsWith(key+'='))?.slice(key.length+1);
 const output=option('--output'),reportPath=option('--report');
 if(!input||!output)throw Error('Usage: node tools/bright_human_compile.mjs RAW.json --output=PATCH.json [--report=REPORT.json]');
+const sculptSchema=Number(option('--sculpt-schema')||1);
+if(![1,2].includes(sculptSchema))throw Error('Explicit sculpt schema 1 or 2 required');
 const raw=JSON.parse(fs.readFileSync(input,'utf8'));
 if(raw.schema!==1||raw.kind!=='bright-human-blender-export')throw Error('Unknown source export');
 const quantize=value=>Math.round(value*1e7)/1e7;
@@ -25,6 +31,26 @@ const apply=(base,delta)=>{
   for(let i=0;i<delta.length;i+=4)for(let axis=0;axis<3;axis++)result[delta[i]*3+axis]+=delta[i+axis+1];
   return result;
 };
+// Preserve exact consumed Float32 targets for the explicit source normal
+// policy. Decimal 1e-7 quantization can otherwise leave a one-ULP static jump.
+const exactNormalSparse=(base,target)=>{
+ const result=[];for(let offset=0;offset<base.length;offset+=3){
+  const delta=[0,1,2].map(axis=>Math.fround(target[offset+axis])-Math.fround(base[offset+axis]));
+  if(delta.some(value=>value!==0))result.push(offset/3,...delta);
+ }
+ const consumed=apply(base,result);
+ if(consumed.some((value,index)=>value!==Math.fround(target[index])))throw Error('Normal target is not exactly additive in Float32');
+ return result;
+};
+function normalNeighborhoods(index,groups,count){
+ const adjacent=Array.from({length:count},(_,i)=>new Set([i]));
+ for(let offset=0;offset<index.length;offset+=3){const triangle=index.slice(offset,offset+3);for(const vertex of triangle)for(const other of triangle)adjacent[vertex].add(other);}
+ const result=new Map();for(const ids of groups.values()){
+  const union=new Set();for(const id of ids)for(const neighbor of adjacent[id])union.add(neighbor);
+  for(const id of ids)result.set(id,[...union]);
+ }
+ return result;
+}
 function normalField(position,index,normalGroups){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setIndex(index);geometry.computeVertexNormals();
@@ -49,6 +75,8 @@ function transportedNormals(referencePosition,editedPosition,referenceNormal,ind
 const parts={},report={schema:1,source:raw.source,parts:{},invariants:{topology:true,cornerUV:true,weights:true,objectTransforms:true,physicalProxy:'not exported or writable'}};
 for(const [part,edited]of Object.entries(raw.parts)){
   const reference=raw.baseline.parts[part],delta=sparse(reference.position,edited.position);
+  const basisTransport=edited.morphNormalPolicy==='basis-transport';
+  if(basisTransport&&part!=='head')throw Error('Basis morph-normal transport is explicitly head-only');
   const patch={vertexCount:reference.vertexCount,baseGeometrySHA256:reference.baseGeometrySHA256,
     indexSHA256:reference.indexSHA256,uvSHA256:reference.uvSHA256,morphTargetsRelative:reference.morphTargetsRelative,
     positionDelta:delta,normalDelta:[],morphPositionDelta:[],morphNormalDelta:[]};
@@ -88,27 +116,42 @@ for(const [part,edited]of Object.entries(raw.parts)){
       const head=raw.baseline.parts.head,headPatch=parts.head;
       const headPosition=apply(head.position,headPatch?.positionDelta||[]),headNormal=apply(head.normal,headPatch?.normalDelta||[]);
       const transform=new THREE.Matrix4().fromArray(head.displayMatrix),normalTransform=new THREE.Matrix3().getNormalMatrix(transform);
-      const lookup=new Map(),point=new THREE.Vector3(),normal=new THREE.Vector3();
-      const key=p=>p.toArray().map(value=>Math.round(value*1e4)).join(',');
+      const entries=[],point=new THREE.Vector3(),normal=new THREE.Vector3();
       for(let vertex=0;vertex<head.vertexCount;vertex++){
         point.fromArray(headPosition,vertex*3).applyMatrix4(transform);if(point.y>1.13)continue;
         normal.fromArray(headNormal,vertex*3).applyMatrix3(normalTransform).normalize();
-        const k=key(point);if(!lookup.has(k))lookup.set(k,[]);lookup.get(k).push({point:point.clone(),normal:normal.clone()});
+        entries.push({point:point.clone(),normal:normal.clone()});
       }
+      const matchHead=createPointMatcher(entries);
       let coupled=0;
       for(let vertex=0;vertex<reference.vertexCount;vertex++){
         point.fromArray(editedPositions,vertex*3);
-        const match=lookup.get(key(point))?.find(entry=>entry.point.distanceTo(point)<2e-6);
+        const match=matchHead(point);
         if(match){match.normal.toArray(normals,vertex*3);coupled++;}
       }
-      patch.finalHeadNormalCoupling={matchedVertices:coupled,policy:'same 3D lookup and normal transform as matchNativeNeckNormals'};
+      patch.finalHeadNormalCoupling={matchedVertices:coupled,policy:'skin-seam neighbor-cell 3D matcher and actual head normal transform'};
     }
     patch.normalDelta=sparse(reference.normal,normals);
   }
+  const editedBasis=apply(reference.position,delta),consumedBasisNormal=apply(reference.normal,patch.normalDelta);
+  const neighborhoods=basisTransport?normalNeighborhoods(reference.index,groups,reference.vertexCount):null;
+  const morphNormalReport=[];
+  if(basisTransport){patch.morphNormalPolicy='basis-transport';patch.morphNormalEncoding='exact-float32-difference';}
   for(let index=0;index<reference.morphPosition.length;index++){
     const name=reference.morphNames[index],morphDelta=sparse(reference.morphPosition[index],edited.morphPosition[index]);
-    if(morphDelta.length){
-      patch.morphPositionDelta.push({index,name,delta:morphDelta});
+    if(morphDelta.length)patch.morphPositionDelta.push({index,name,delta:morphDelta});
+    if(basisTransport&&reference.morphNormal[index]){
+      const targetPosition=apply(reference.morphPosition[index],morphDelta);
+      const targetNormal=transportedNormals(reference.position,targetPosition,reference.normal,reference.index,groups,protectedVertices);
+      let stationary=0;for(let vertex=0;vertex<reference.vertexCount;vertex++){
+        if(neighborhoods.get(vertex).every(id=>[0,1,2].every(axis=>targetPosition[id*3+axis]===editedBasis[id*3+axis]))){
+          targetNormal.set(consumedBasisNormal.slice(vertex*3,vertex*3+3),vertex*3);stationary++;
+        }
+      }
+      const delta=exactNormalSparse(reference.morphNormal[index],targetNormal);
+      if(delta.length)patch.morphNormalDelta.push({index,name,delta});
+      morphNormalReport.push({index,name,stationaryOneRingVertices:stationary,changedNormals:delta.length/4});
+    }else if(morphDelta.length){
       if(reference.morphNormal[index])patch.morphNormalDelta.push({index,name,delta:sparse(reference.morphNormal[index],
         transportedNormals(reference.morphPosition[index],apply(reference.morphPosition[index],morphDelta),reference.morphNormal[index],reference.index,groups,protectedVertices))});
     }
@@ -119,17 +162,22 @@ for(const [part,edited]of Object.entries(raw.parts)){
     }
     if(Object.keys(landmarks).length)patch.landmarks=landmarks;
   }
-  const changed=delta.length||patch.morphPositionDelta.length||patch.landmarks;
+  const changed=delta.length||patch.morphPositionDelta.length||patch.morphNormalDelta.some(value=>value.delta.length)||patch.landmarks;
   if(changed)parts[part]=patch;
   let maximum=0;for(let i=0;i<delta.length;i+=4)maximum=Math.max(maximum,Math.hypot(...delta.slice(i+1,i+4)));
   report.parts[part]={changed:!!changed,vertices:reference.vertexCount,movedVertices:delta.length/4,maxBasisDisplacement:maximum,
     changedNormals:patch.normalDelta.length/4,morphs:patch.morphPositionDelta.map(value=>({index:value.index,name:value.name,movedVertices:value.delta.length/4})),
     protectedSeamVertices:protectedVertices.size,normalReferenceVertices:(patch.normalReference||[]).length/4,
-    finalHeadNormalCoupledVertices:patch.finalHeadNormalCoupling?.matchedVertices||0};
+    finalHeadNormalCoupledVertices:patch.finalHeadNormalCoupling?.matchedVertices||0,
+    morphAuthoring:edited.morphAuthoring||null,morphNormalPolicy:edited.morphNormalPolicy||'reference-morph-transport',morphNormalReport};
 }
-const patch={schema:1,kind:'bright-human-sculpt-deltas',quantization:1e-7,
+let patch={schema:1,kind:'bright-human-sculpt-deltas',quantization:1e-7,
   normalPolicy:'source-derived differential rotation of area-weighted UV-welded normals; protected seam preserved',
   source:raw.source,characters:Object.keys(parts).length?{[raw.character]:parts}:{}};
+if(sculptSchema===2){
+ const originalText=JSON.stringify(patch),bases=captureSculptFactoryBases(patch),encoded=factorSculptDeltasV2(patch,bases,'basis');
+ patch=JSON.parse(encoded.text);report.codec={schema:2,encoding:patch.morphDeltaEncoding,originalV1SHA256:createHash('sha256').update(originalText+'\n').digest('hex'),statistics:encoded.stats};
+}
 for(const filename of [output,reportPath].filter(Boolean))fs.mkdirSync(path.dirname(path.resolve(filename)),{recursive:true});
 fs.writeFileSync(output,JSON.stringify(patch)+'\n');
 if(reportPath)fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');

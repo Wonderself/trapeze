@@ -12,9 +12,9 @@ export const normalizeEnvironmentId=id=>id==='boardwalk'?'airshow':ENVIRONMENT_I
 const COURSE=createCourse();
 const ROUTES={marina:[0,20],airshow:[24,52],regatta:[56,92]};
 const P={
- marina:{deep:'#174f65',shallow:'#277d86',waves:.72,stone:'#d7c9ad',wood:'#9e7c58',leaf:'#718457',metal:'#6c7974',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
- airshow:{deep:'#163e43',shallow:'#356b65',waves:.46,stone:'#a29b7e',wood:'#5c5547',leaf:'#496b48',metal:'#596968',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
- regatta:{deep:'#173e57',shallow:'#355f6c',waves:1.15,stone:'#48545d',wood:'#676763',leaf:'#617467',metal:'#657986',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
+ marina:{deep:'#206c86',shallow:'#64cfc6',waves:.72,stone:'#d9ccb1',wood:'#af8155',leaf:'#598a47',metal:'#6f8a8a',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
+ airshow:{deep:'#236f70',shallow:'#75cbb2',waves:.46,stone:'#d9d0af',wood:'#827052',leaf:'#58a35d',metal:'#687c74',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
+ regatta:{deep:'#205a84',shallow:'#45aebc',waves:1.15,stone:'#465d70',wood:'#8c7c65',leaf:'#6f8f6a',metal:'#718da0',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
 };
 export function environmentRoute(id){const range=ROUTES[normalizeEnvironmentId(id)];return{startIndex:range[0],endIndex:range[1],startX:COURSE[range[0]].x,endX:COURSE[range[1]].x};}
 const viewX=(x,z)=>x+z*1.22;
@@ -33,10 +33,10 @@ function makeMaterials(id,kit){
  const map=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;kit.textures.add(t);return t;};
  rock.normalMap=map(normal);rock.normalScale=new THREE.Vector2(.25,.25);rock.roughnessMap=map(rough);
  const m={rock,stone:standard('cut-stone',palette.stone),wood:standard('marine-timber',palette.wood),metal:standard('patinated-metal',palette.metal,{metalness:.65,roughness:.42}),
-  cream:standard('mineral-ivory','#e6d4ae'),terracotta:standard('terracotta','#b97864'),sage:standard('sage-stucco','#8caa9b'),
+  cream:standard('mineral-ivory','#ead9b5'),terracotta:standard('terracotta','#cd795f'),sage:standard('sage-stucco','#91b9a4'),
   glass:standard('recessed-glazing','#3a5a60',{metalness:.58,roughness:.20,envMapIntensity:1.1}),
   leaf:standard('broadleaf',palette.leaf,{side:THREE.DoubleSide,roughness:.93,vertexColors:false}),
-  sail:standard('woven-sail','#d7d6c5',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#b87563':'#d8dfd9',{roughness:.36,metalness:.12}),
+  sail:standard('woven-sail','#f0e4c8',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#df795e':'#e5ede5',{roughness:.36,metalness:.12}),
   soffit:standard('shaded-soffits','#726f62'),room:standard('room-curtains','#d1c6b0'),seam:standard('sail-seams','#9aa9aa',{roughness:1}),foam:standard('waterfall','#b4ced1',{roughness:.32,metalness:.1,side:THREE.DoubleSide}),poolFoam:standard('cascade-foam','#a4bebc',{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
   warm:standard('practical-lamps','#e4b67a',{emissive:'#d6a35f',emissiveIntensity:id==='regatta'?.85:.15,roughness:.7})};
  interiorGlass(m.glass,{warm:true});
@@ -148,8 +148,46 @@ function jungleCanopy(kit,m,x,y,z,seed){
  for(let j=0;j<6;j++){
   const angle=j*2.39996,length=1.8+rnd()*1.4,bx=x+.5+Math.cos(angle)*length,bz=z+Math.sin(angle)*length,by=top-.8+rnd()*1.2;
   kit.beam(m.wood,[x+.45,y+4.8,z-.15],[bx,by,bz],.065,6);
-  for(let leaf=0;leaf<3;leaf++)kit.add(leafGeometry(2.4+rnd()*.7,.70+rnd()*.22,.60),m.leaf,bx,by,bz,1,1,1,angle+leaf*2.1,.90+rnd()*.45,.10*Math.sin(j));
+  // Small leaves attach to two real secondary twigs; keep the same shared
+  // opaque leaf material and spatial batches as the original canopy.
+  for(let twig=0;twig<2;twig++){
+   const yaw=angle+(twig?1:-1)*.58,tx=bx+Math.cos(yaw)*.78,tz=bz+Math.sin(yaw)*.78,ty=by+.18+rnd()*.28;
+   kit.beam(m.wood,[bx,by,bz],[tx,ty,tz],.025,5);
+   for(let leaf=0;leaf<3;leaf++){
+    const t=.32+leaf*.30,lx=bx+(tx-bx)*t,ly=by+(ty-by)*t,lz=bz+(tz-bz)*t;
+    kit.add(leafGeometry(.82+rnd()*.34,.21+rnd()*.11,.20),m.leaf,lx,ly,lz,1,1,1,yaw+(leaf%2?-.78:.78),.72+rnd()*.40,.13*Math.sin(j+leaf));
+   }
+  }
  }
+}
+function cappedKarstLedge(){
+ const segments=20,rings=5,g=islandGeometry({rx:5.2,rz:3.5,height:1.7,seed:881,kind:'coastal',segments,rings});
+ // Islands normally hide their open underside under the sea. This raised
+ // ledge has a real underside, sharing the exact eroded outer boundary.
+ const p=Array.from(g.attributes.position.array),uv=Array.from(g.attributes.uv.array),c=Array.from(g.attributes.color.array),index=Array.from(g.index.array),center=p.length/3;
+ for(let i=0;i<=segments;i++)p[i*3+1]=.55; // one real centre, not coincident vertical spikes
+ p.push(0,-1.65,0);uv.push(0,0);c.push(...c.slice(rings*(segments+1)*3,rings*(segments+1)*3+3));
+ const rim=p.length/3;
+ for(let i=0;i<=segments;i++){const n=rings*(segments+1)+i;p.push(...p.slice(n*3,n*3+3));uv.push(p[n*3]/3,p[n*3+2]/3);c.push(...c.slice(n*3,n*3+3));}
+ for(let i=0;i<segments;i++)index.push(center,rim+i,rim+i+1);
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(index);g.deleteAttribute('normal');g.computeVertexNormals();return g;
+}
+function groundedKarstGrove(kit,m,ledge,x,y,z){
+ // One authored portal ledge, sampled on its actual triangles during build.
+ // No per-frame raycast, added texture, transparency or animation.
+ const surface=new THREE.Mesh(ledge,m.rock);surface.position.set(x,y,z);surface.updateMatrixWorld(true);
+ const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+ const anchor=(dx,dz)=>{ray.set(new THREE.Vector3(x+dx,y+12,z+dz),down);const hit=ray.intersectObject(surface,false)[0];if(!hit||hit.face.normal.y<.60)throw Error('Grounded grove needs a real upward ledge face');return hit.point;};
+ const roots=[[0,0],[-1.6,-.15],[1.5,.30]].map(([dx,dz])=>anchor(dx,dz));
+ const p=roots[0],top=p.clone().add(new THREE.Vector3(.20,3.8,-.10));
+ kit.beam(m.wood,p.toArray(),top.toArray(),.15,8);
+ for(const [dx,dz]of[[-.85,-.30],[.75,.30],[.1,.75]]){const foot=anchor(dx,dz);kit.beam(m.wood,[p.x,p.y+.34,p.z],foot.toArray(),.07,6);}
+ for(let branch=0;branch<4;branch++){
+  const yaw=branch*2.39996,bx=top.x+Math.cos(yaw)*1.15,bz=top.z+Math.sin(yaw)*1.15,by=top.y-.35+(branch%2)*.30;
+  kit.beam(m.wood,[p.x+.12,p.y+2.8,p.z],[bx,by,bz],.055,6);
+  for(let leaf=0;leaf<6;leaf++)kit.add(leafGeometry(.72+(leaf%3)*.11,.22,.18),m.leaf,bx+(leaf%2?-.22:.22),by,bz,1,1,1,yaw+leaf*2.39996,.60+(leaf%3)*.16,.08*Math.sin(leaf));
+ }
+ for(let shrub=1;shrub<3;shrub++){const q=roots[shrub];for(let leaf=0;leaf<6;leaf++)kit.add(leafGeometry(.65+(leaf%2)*.12,.20,.16),m.leaf,q.x,q.y+.08,q.z,1,1,1,leaf*2.39996,.38+(leaf%3)*.14);}
 }
 function sailBoat(kit,m,parent,x,z,{scale=1,main=false,phase=0}={}){
  const boat=new THREE.Group();boat.name=main?'regattaFanSail':'regattaRacingBoat';boat.position.set(x,SEA_Y+.10,z);boat.rotation.y=main?-.48:.4+phase;boat.scale.setScalar(scale);parent.add(boat);
@@ -206,11 +244,18 @@ function* marinaSteps(kit,m,group,route,anchors,animation){
  }
  // Three authored monuments occupy the actual back-looking camera corridor.
  const a={id:'tide-pavilion',x:viewX(start,-30),y:1.1,z:-30,progress:.12};anchors.push(a);
- roundBlock(kit,m.cream,a.x,SEA_Y+.6,a.z,15,5.8,9,2.8);
- roundBlock(kit,m.cream,a.x,SEA_Y+6.4,a.z+3.4,17,.28,4.5,1.8);
- for(let stripe=0;stripe<3;stripe++)kit.box(m.stone,a.x,SEA_Y+6.55+stripe*.18,a.z+5.7,16,.075,.10);
- for(const s of[-1,1])kit.cylinder(m.cream,a.x+s*7,SEA_Y+3,a.z+4,.30,5.4,12);
- for(let i=0;i<5;i++)kit.box(m.glass,a.x-5+i*2.5,SEA_Y+3.5,a.z+4.55,1.55,3.2,.10);
+ // Prototype7A: preserve the pavilion footprint, but cut a real2.6m
+ // front gallery out of the formerly solid envelope. No glass-on-solid front.
+ const pavilionBase=SEA_Y+.6,pavilionTop=SEA_Y+6.4;
+ roundBlock(kit,m.cream,a.x,pavilionBase,a.z-1.3,15,5.8,6.4,2.0);
+ kit.box(m.stone,a.x,pavilionBase+.12,a.z,15,.24,9);
+ for(const dx of[-6.65,-2.20,2.20,6.65])kit.box(m.cream,a.x+dx,pavilionBase+2.65,a.z+4.0,.70,5.30,1.0);
+ kit.box(m.cream,a.x,pavilionTop-.28,a.z+3.2,15,.56,3.4);
+ kit.box(m.soffit,a.x,pavilionTop-.62,a.z+3.1,13.6,.12,3.1);
+ roundBlock(kit,m.cream,a.x,pavilionTop,a.z+3.4,17,.28,4.5,1.8);
+ kit.box(m.stone,a.x,pavilionTop+.46,a.z+4.35,16,.44,1.05);
+ // The terminating glazing is now behind the open bays, not on their front.
+ for(let i=0;i<5;i++)kit.box(m.glass,a.x-5+i*2.5,SEA_Y+3.5,a.z+1.96,1.55,3.2,.10);
  for(let i=0;i<4;i++)roundBlock(kit,m.stone,a.x,SEA_Y+.50-i*.18,a.z+7+i*.65,11+i*.8,.18,.7,.2);
  yield 'marina-pavilion';
  const b={id:'courtyard-hotel',x:viewX(start+(end-start)*.50,-34),y:5,z:-34,progress:.50};anchors.push(b);
@@ -275,7 +320,12 @@ function* airshowSteps(kit,m,group,route,anchors,animation){
  for(const s of[-1,1])kit.add(rockGeometry({rx:8,rz:9,height:s<0?31:27,seed:812+s}),m.rock,a.x+s*16,SEA_Y-1,a.z);
  const bridge=new THREE.CatmullRomCurve3([new THREE.Vector3(-17,24,0),new THREE.Vector3(-8,29,-.8),new THREE.Vector3(4,29.5,.4),new THREE.Vector3(16,24,0)]);
  const bridgeRock=new THREE.TubeGeometry(bridge,28,4.6,12,false),bu=bridgeRock.attributes.uv,bp=bridgeRock.attributes.position,bn=bridgeRock.attributes.normal;for(let i=0;i<bp.count;i++){const u=bu.getX(i),v=bu.getY(i),noise=.22*Math.sin(u*37+v*19)+.10*Math.cos(v*31-u*21);bp.setXYZ(i,bp.getX(i)+bn.getX(i)*noise,bp.getY(i)+bn.getY(i)*noise,bp.getZ(i)+bn.getZ(i)*noise);bu.setXY(i,u*12,v*6);}bridgeRock.computeVertexNormals();kit.add(bridgeRock,m.rock,a.x,SEA_Y,a.z);
- for(let i=0;i<4;i++)plant(kit,m,a.x-12+i*8,SEA_Y+29-Math.abs(i-2.5)*.8,a.z,{scale:1,seed:80+i});
+ // Prototype7B: a ledge interlocks with the left pillar rather than
+ // scattering four unsupported giant leaf fans along the bridge centreline.
+ const portalLedge=cappedKarstLedge();
+ const ledgeX=a.x-12,ledgeY=SEA_Y+17,ledgeZ=a.z+11;
+ groundedKarstGrove(kit,m,portalLedge,ledgeX,ledgeY,ledgeZ);
+ kit.add(portalLedge,m.rock,ledgeX,ledgeY,ledgeZ);
  yield 'airshow-portal';
  // Cascade occupies a side fracture. Thin opaque curved ribbons and a single
  // pool replace a large transparent screen. It stays below the hands' view.

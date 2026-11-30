@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createStage } from './scene.js';
 import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed, createSalto, sampleSalto, MIN_GRIP_TIME, JUMP_LOAD_TIME, launchProfile, sampleWaterEntry, diveClearsPlatform, figureInertia } from './flight.js';
 import {createPlayerBoot} from './player-boot.js';
+import {createActorCardResidency,createSerializedActorWarmup} from './actor-card-residency.js';
+import {createActorGeometryResidency} from './actor-geometry-residency.js';
 import {characterIdentityHash} from './character-identity.js';
 import {evaluateLaunchTiming,planTimedLaunch} from './launch-timing.js';
 import {createTimingGauge} from './timing-gauge.js';
@@ -363,31 +365,66 @@ function applyLayout(daily, seed = dailySeed()) {
 function fireworksShow() {}
 function updateFireworks() {}
 
-/* ══════════════ TRAIL (ribbon of additive points) ══════════════ */
+/* ══════════════ TRAIL (soft cool motes behind the true COM) ══════════════ */
 const TRAIL_N = 36;
 const trailPos = new Float32Array(TRAIL_N * 3);
-const trailCol = new Float32Array(TRAIL_N * 3);
+const trailFade = new Float32Array(TRAIL_N);
 const trailGeo = new THREE.BufferGeometry();
-trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
-trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
-const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
-trail.visible = false;
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
+trailGeo.setAttribute('aFade', new THREE.BufferAttribute(trailFade, 1).setUsage(THREE.DynamicDrawUsage));
+const trailMaterial = new THREE.ShaderMaterial({
+  transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending,
+  depthTest: true, depthWrite: false, toneMapped: true,
+  uniforms: { uColor: { value: new THREE.Color(0xc6e5ef) }, uOpacity: { value: 0.14 }, uSize: { value: 0.04 }, uViewportHeight: { value: 1 } },
+  vertexShader: `attribute float aFade; varying float vFade;
+    uniform float uSize; uniform float uViewportHeight;
+    void main(){ vFade=aFade; vec4 view=modelViewMatrix*vec4(position,1.);
+      gl_Position=projectionMatrix*view;
+      gl_PointSize=clamp(uSize*projectionMatrix[1][1]*uViewportHeight*.5/max(.1,-view.z),1.,6.);
+    }`,
+  fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying float vFade;
+    void main(){ float radius=length(gl_PointCoord*2.-1.);
+      float soft=1.-smoothstep(.16,1.,radius);
+      gl_FragColor=vec4(uColor,uOpacity*vFade*soft*soft);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+});
+const trail = new THREE.Points(trailGeo, trailMaterial);
+trail.name = 'flightTrail'; trail.userData.effectId = 'flight-trail'; trail.userData.poolSize = TRAIL_N; trail.frustumCulled = false; trail.visible = false;
+// Refresh after resize/quality changes even when simulation is paused. This
+// is render-only and allocates nothing per draw.
+trail.onBeforeRender = renderer => { trailMaterial.uniforms.uViewportHeight.value = renderer.domElement.height; };
 scene.add(trail);
-const _tc = new THREE.Color();
-function trailReset(p) { for (let i = 0; i < TRAIL_N; i++) { trailPos[i * 3] = p.x; trailPos[i * 3 + 1] = p.y; trailPos[i * 3 + 2] = p.z; } trailGeo.attributes.position.needsUpdate = true; }
-function trailPush(p, rainbow, t) {
+const _tc = new THREE.Color(); // Also reused by the existing confetti pool.
+const trailEmission = new THREE.Vector3();
+let trailCount = 0;
+function trailOrigin(com, velocity) {
+  trailEmission.copy(com);
+  const speed = Math.hypot(velocity.x, velocity.y, velocity.z);
+  if (speed > 1e-5) trailEmission.addScaledVector(velocity, -0.45 / speed);
+  return trailEmission;
+}
+function trailReset(com, velocity) {
+  const p = trailOrigin(com, velocity); trailCount = 0; trailFade.fill(0);
+  for (let i = 0; i < TRAIL_N; i++) { trailPos[i * 3] = p.x; trailPos[i * 3 + 1] = p.y; trailPos[i * 3 + 2] = p.z; }
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.aFade.needsUpdate = true;
+}
+function trailPush(com, velocity) {
+  const p = trailOrigin(com, velocity);
   for (let i = 0; i < TRAIL_N - 1; i++) {
     trailPos[i * 3] = trailPos[(i + 1) * 3]; trailPos[i * 3 + 1] = trailPos[(i + 1) * 3 + 1]; trailPos[i * 3 + 2] = trailPos[(i + 1) * 3 + 2];
   }
   const j = (TRAIL_N - 1) * 3;
   trailPos[j] = p.x; trailPos[j + 1] = p.y; trailPos[j + 2] = p.z;
+  trailCount = Math.min(TRAIL_N, trailCount + 1);
+  const first = TRAIL_N - trailCount;
   for (let i = 0; i < TRAIL_N; i++) {
-    const f = i / TRAIL_N;
-    _tc.setHex(rainbow ? 0xa8ddd1 : 0xf1c3a2); _tc.multiplyScalar(0.55 + f * 0.45);
-    trailCol[i * 3] = _tc.r * f; trailCol[i * 3 + 1] = _tc.g * f; trailCol[i * 3 + 2] = _tc.b * f;
+    const f = i < first ? 0 : (i - first + 1) / trailCount;
+    trailFade[i] = f * f;
   }
-  trailGeo.attributes.position.needsUpdate = true;
-  trailGeo.attributes.color.needsUpdate = true;
+  trailMaterial.uniforms.uOpacity.value = reduceMotion() ? 0 : 0.14;
+  trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.aFade.needsUpdate = true;
 }
 
 /* ══════════════ PARTICLES (confetti / star dust pool) ══════════════ */
@@ -496,8 +533,12 @@ async function prepareSceneForIntent(intent,{isCurrent,report}){
     throw error;
   }
 }
-let hero=null,poseHero,getCOM,getInertia;
+let hero=null,poseHero,getCOM,getInertia,updatePlayerOptics,suspendPlayerOptics,inspectPlayerOptics;
+stage.setBeforeRender(({forceHighOptics=false,opticalReason='gameplay'}={})=>{if(hero&&updatePlayerOptics)updatePlayerOptics(hero,camera,stage.renderer.domElement.height,{forceHigh:forceHighOptics,reason:opticalReason});});
 const playableHeroes=new Map();
+const actorCardResidency=createActorCardResidency({scene,baseURI:document.baseURI,invalidateGPUWarmth:character=>playerBoot.invalidateGPUWarmth(character)});
+const actorGeometryResidency=createActorGeometryResidency({scene,invalidateGPUWarmth:character=>playerBoot.invalidateGPUWarmth(character)});
+const warmActorGPU=createSerializedActorWarmup({scene,renderer:stage.renderer,camera,residency:actorCardResidency,secondaryResidency:actorGeometryResidency});
 const playerBoot=createPlayerBoot({
   loadModule:()=>import('./player.js'),
   prepareScene:prepareSceneForIntent,
@@ -515,8 +556,8 @@ const playerBoot=createPlayerBoot({
     }
   },
   activate:(prepared,intent)=>{
-    if(hero)hero.visible=false;
-    ({poseHero,getCOM,getInertia}=prepared.module);
+    if(hero){hero.visible=false;suspendPlayerOptics?.(hero);}
+    ({poseHero,getCOM,getInertia,updateOpticalLOD:updatePlayerOptics,suspendOpticalLOD:suspendPlayerOptics,inspectOpticalLOD:inspectPlayerOptics}=prepared.module);
     hero=prepared.actor;playableHeroes.set(intent.character,hero);
     hero.userData.identityHash=characterIdentityHash(intent.character);
     if(!hero.parent)scene.add(hero);
@@ -524,18 +565,7 @@ const playerBoot=createPlayerBoot({
     beginGame(intent.daily);
   },
 });
-async function warmPlayer(actor,module,yieldControl){
-  const textures=new Set();
-  actor.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material)for(const value of Object.values(material))if(value?.isTexture)textures.add(value);});
-  let slice=performance.now();
-  for(const texture of textures){
-    stage.renderer.initTexture(texture);
-    if(performance.now()-slice>6){await yieldControl();slice=performance.now();}
-  }
-  // r160 supports compiling an unattached object using the existing scene's
-  // lighting. It never needs to flash the unfinished actor into the menu.
-  await stage.renderer.compileAsync(actor,camera,scene);
-}
+async function warmPlayer(actor,module,yieldControl,intent){return warmActorGPU(actor,module,yieldControl,intent);}
 
 const AIR=createRoutineController(),PROGRAMME=createShowProgramme();
 const G = {
@@ -717,7 +747,7 @@ function enterMenu() {
   clearHeldInputs();
   Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
   monkeyGuide.reset(); waterFall.reset();
-  if(hero)hero.visible = false;
+  if(hero){hero.visible=false;suspendPlayerOptics?.(hero);}
   menuGroup.visible = false;
   document.getElementById('settingsDialog')?.close();
   ui.attractBar.classList.remove('show');
@@ -1283,7 +1313,7 @@ function releaseBar(plan=launchPlan()) {
   G.state = 'fly'; b.ropeImpulse = 0.10;
   if(plan.launchMode==='monkey'){monkeyGuide.assist({position:hero.position.clone(),velocity:G.comVelocity.clone(),duration:G.flyDur});sfx.boost();}
   flightFeel.setReducedMotion(reduceMotion()); flightFeel.release({position:hero.position,velocity:G.comVelocity,quality:G.grade,launchMode:plan.launchMode,effort:G.launchEffort,boost:G.launchPower,impulse:G.launchImpulse,gripPosition:bobPos(b)});
-  trajectory.visible = false; landingHalo.visible = false; trail.visible = true; trailReset(hero.position);
+  trajectory.visible = false; landingHalo.visible = false; trail.visible = true; trailReset(G.com, G.comVelocity);
   vibrate(flightFeel.haptic?.('launch')??10);sfx.whoosh({velocity:G.comVelocity,speed:G.comVelocity.length(),quality:G.grade,launchMode:plan.launchMode,effort:G.launchEffort,boost:G.launchPower});
   return true;
 }
@@ -1452,7 +1482,7 @@ function physics(dt) {
     if(flowOpening&&AIR.autoOpenTriggered){sfx.grabArm();}
     G.attitude=AIR.pitch;G.twistAngle=AIR.twist;G.tuckFraction=AIR.fold;G.angularMomentum=figureInertia(routineSnapshot(AIR),heroScale())*AIR.rates.pitch;G.flipCompleted=AIR.events.length>0;
     G.flipRot = Math.abs(G.attitude - G.releaseAttitude); G.trickAngle = G.attitude - G.releaseAttitude;
-    syncHeroToCOM(); trailPush(hero.position, G.trick, G.t);
+    syncHeroToCOM(); trailPush(G.com, G.comVelocity);
     for (const r of rings) {
       if(!r.enabled||r.gi!==G.active||r.attempted||previousCOM.x>r.m.position.x||G.com.x<r.m.position.x)continue;
       r.attempted=true;G.ringAttempts++;
@@ -1480,7 +1510,7 @@ function physics(dt) {
     G.vel.y -= GF*dt; G.comVelocity.copy(G.vel); syncHeroToCOM();
     G.angularMomentum *= Math.exp(-.8*dt); G.attitude += G.angularMomentum/inertia*dt;
     const previousTwistRate=G.fallTwistRate||0;G.fallTwistRate=previousTwistRate*Math.exp(-.9*dt);G.twistAngle+=(previousTwistRate+G.fallTwistRate)*.5*dt;
-    trailPush(hero.position,false,G.t);
+    trailPush(G.com, G.comVelocity);
     poseHero(hero,G.t,'fly',0,motionContext());
     const feet = new THREE.Box3().setFromObject(hero).min.y;
     if(feet<=SEA_Y){
@@ -1704,7 +1734,8 @@ window.__game = {
   supportOcclusion:()=>supportOcclusion.inspect(),
   // Geometry access for inspecting the actual mesh/frustum in QA.
   // It adds no visible controls or alternate game mode.
-  inspectFrame: () => ({hero,scene,camera,environment:world.group,renderer:stage.renderer,render:stage.render,receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  inspectFrame: () => ({hero,scene,camera,environment:world.group,renderer:stage.renderer,render:(options={})=>stage.render({opticalReason:'inspect-frame',...options}),receiver:bars[Math.min(NBARS-1,G.active+1)].bar}),
+  opticalLOD:()=>hero?inspectPlayerOptics?.(hero):null,
   construction:()=>({...worldBuildStats}),
   loop:()=>({scheduled:!!frameRequest,frames:framesRun,renders:renderedFrames,mode:G.mode}),
   perf: () => ({ scene: stage.calls ? stage.calls() : stage.renderer.info.render.calls, total: stage.callsTotal ? stage.callsTotal() : stage.renderer.info.render.calls }),
@@ -1953,7 +1984,7 @@ function updateFrame(now){
 
   supportOcclusion.update(hero,dt,{enabled:G.mode==='playing'});
   const takePhoto=pendingPhoto&&!photoCapture.stats().busy;
-  if (renderEnabled || takePhoto){stage.render();renderedFrames++;if(renderedFrames===1)performance.mark('trapeze-first-game-render');}
+  if (renderEnabled || takePhoto){stage.render({forceHighOptics:takePhoto,opticalReason:takePhoto?'photo-capture':'gameplay'});renderedFrames++;if(renderedFrames===1)performance.mark('trapeze-first-game-render');}
   if (takePhoto) { pendingPhoto = false; grabPhotoFrame(); }
 }
 

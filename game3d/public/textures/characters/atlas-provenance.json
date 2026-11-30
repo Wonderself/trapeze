@@ -1,5 +1,5 @@
 {
-  "authoring": "Exposed native CC0 head/upper-thorax albedo; filtered CC0 native normal/specular detail and authored regional roughness.",
+  "authoring": "Native CC0 head and authored-body UV albedo; filtered CC0 normal/specular detail and authored regional roughness. Body coverage follows the selected exported geometry.",
   "nativeSources": {
     "marc": {
       "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
@@ -50,7 +50,7 @@
         "sha256": "d34638826d48d6fdb632f3a18296999630edf2879e7301356dfa60e6d61808f7"
       }
     ],
-    "usage": "Authored native normal/specular skin detail, filtered and packed with regional roughness. Only exposed head/upper-thorax UV regions ship. Original diffuse is not used; this is not described as a face scan."
+    "usage": "Native normal/specular skin detail is filtered and packed with regional roughness for the selected authored head and body UV coverage. Original diffuse from this detail pack is not used. These maps are not described as face scans."
   },
   "skinTones": {
     "marc": [
@@ -68,20 +68,20 @@
   "headsSHA256": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
   "maps": {
     "marc-face-color.webp": {
-      "bytes": 79386,
-      "sha256": "feb20ed885358eb8c89192d33897b054df8984dfc0997d47b40dd603bcb00ba9"
+      "bytes": 144036,
+      "sha256": "28141b58cf85cb91205b9b6e2ac2e4ed7a5d8fa418e28cf9944e392cc73ad4c8"
     },
     "marc-face-surface.webp": {
-      "bytes": 378286,
-      "sha256": "44a8736acc331476e6a431e5a9307667164598d501acd2b13c94e6cbf8679250"
+      "bytes": 672486,
+      "sha256": "53830a6932c783563f301000b0580ad22ab5258f22fe04d72313e080a59a481a"
     },
     "claire-face-color.webp": {
-      "bytes": 94540,
-      "sha256": "e26cb12119488de7d6178ce6d8d167abb9542e4c4989f3d61219a994e9b3a663"
+      "bytes": 141554,
+      "sha256": "63a4fd3ef9a1a6d8386e96a9e7028cd29c4759750fdb33d6bf848bb3c8e04fc1"
     },
     "claire-face-surface.webp": {
-      "bytes": 299126,
-      "sha256": "2cf5b089f46f49d7d73d2826d1c2dc634c7a93115331de67c616897a2b6dc752"
+      "bytes": 445646,
+      "sha256": "937c8f9561d738111adcb5590f5d37ce943c83cf7e32629d30804354e3712b48"
     },
     "marc-hair.webp": {
       "bytes": 177712,
@@ -92,21 +92,75 @@
       "sha256": "2f0e6d0f2553291f9f5676a25f611f50e7328f408e68cedda8040b6e13b3e61c"
     },
     "marc-top.webp": {
-      "bytes": 71624,
-      "sha256": "7afc9caff5ff124b4544c6f413f08a7930b8cf7083ba323321fd30e9d449a35a"
+      "bytes": 7544,
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae"
     },
     "marc-bottom.webp": {
-      "bytes": 132050,
-      "sha256": "ac160f5ac5049a24d5eac8ea94ca8f219fca2f2798c5dca4e402e04bfa3e5ee5"
+      "bytes": 2270,
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a"
     },
     "claire-top.webp": {
-      "bytes": 133436,
-      "sha256": "e55a318a0cdb36264abd055f9fdbb5153bbf4a74dd93e56572a684fc6bb48fa9"
+      "bytes": 7530,
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b"
     },
     "claire-bottom.webp": {
-      "bytes": 74728,
-      "sha256": "0e95bdf6a0f1a3a3d72c09edc03f665a4309ae803e5a5bf88966c267ee5eb251"
+      "bytes": 2278,
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4"
     }
   },
-  "runtimeAssetCount": 10
+  "bodyGeometrySources": {
+    "marc": {
+      "file": "game3d/src/data/human-sport.json",
+      "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
+      "authoredFullGeometry": true
+    },
+    "claire": {
+      "file": "game3d/src/data/human-sport.json",
+      "sha256": "ffda68b36636c034ef88d2aff9b98dba0835520eabe7898ff6ef7d7cd2bd702c",
+      "authoredFullGeometry": true
+    }
+  },
+  "attributePrecision": "Float32 GPU coordinates, promoted to Float64 for deterministic CPU raster arithmetic",
+  "runtimeAssetCount": 10,
+  "expectedCompleteRuntimeAssetCount": 10,
+  "sportTextiles": {
+    "license": "licenses/sport-textiles.json",
+    "status": "casting-and-stage8-native-accepted",
+    "schema": 2,
+    "kind": "sport-textiles-four-map-set"
+  },
+  "runtimeSculptContext": {
+    "file": "/workspace/trapeze/game3d/src/data/human-sculpt.json",
+    "sha256": "4dcbcc9c3c0d22ea6388426d12139094487b2a8a8d90313f90e501f6d32337f6",
+    "bytes": 1952524,
+    "schema": 2,
+    "role": "Final runtime sculpt identity context; the skin baker reads its pinned native baseline heads and authored FULL chest, not this sculpt JSON"
+  },
+  "generatorCodeAtAssembly": {
+    "build_sport_textiles.py": {
+      "file": "/workspace/trapeze/tools/build_sport_textiles.py",
+      "sha256": "7c4a42c74b08dba08b54a399a492763b6ef50e121ea061cc9113ec207643007b",
+      "bytes": 19552
+    },
+    "build_sport_bottoms.py": {
+      "file": "/workspace/trapeze/tools/build_sport_bottoms.py",
+      "sha256": "01e4866558234104d141df33a114f7427f302c00608c5c861087d5c38d5094b8",
+      "bytes": 13068
+    },
+    "prepare_character_textures.py": {
+      "file": "/workspace/trapeze/tools/prepare_character_textures.py",
+      "sha256": "01210062b068d7497fcfc16be3dc9d143d3bab4c7a1a26cfd9172546bca9e094",
+      "bytes": 15001
+    }
+  },
+  "skinGeneratorHashMeaning": "Actual current script snapshot linked by Root bake invocation; raw skin baker report does not intrinsically emit its own generator SHA",
+  "nativeAcceptance": {
+    "scope": [
+      "CASTING",
+      "STAGE8_NATIVE"
+    ],
+    "status": "ROOT_ACCEPTED_CANONICAL_CASTING_AND_NATIVE_STAGE8",
+    "evidenceReference": "licenses/sport-textiles.json#/nativeAcceptance",
+    "stage9Release": "NOT_CERTIFIED_BY_THIS_WRAPPER"
+  }
 }

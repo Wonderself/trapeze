@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "status": "CANONICAL_WORLD07_NATIVE_MATRIX_ASSEMBLY_MATCHED",
+  "acceptance": {
+    "status": "ROOT_SELECTED_VISUALLY_REVIEWED_AND_FINAL_MATRIX_ASSEMBLY_MATCHED",
+    "sourceWorldStage": "07",
+    "assemblyProofSHA256": "644dfd30b7005361ab65405006f60caf343d33e9ad7e09da986e53c89070f2c5",
+    "finalReportSHA256": "ef249651b05b5a49b69f80ce7199bfe88f33829d0aa28533d4f8f3556f12fd88",
+    "matchedCases": 24,
+    "matchedImages": 144,
+    "continuousRoutesProven": false,
+    "phoneFPSMeasured": false
+  },
+  "scope": "Three root-selected worlds, starting fixtures ready/air/catch; no continuous-route or phoneFPS claim.",
+  "runtimeSource07": {
+    "root": "/workspace/trapeze-evidence/bright-human/world-candidates/07-airshow-grove-visibility",
+    "ownedFileSHA256": {
+      "game3d/src/environment-profiles.js": "2abee122594c11dade280b1aa0859d6f0a6c8c5f28509107f0ac7920d1fa7857",
+      "game3d/src/environment-biomes.js": "0468aae99f8d0fe51d41c87b3a20c79486213237c24838ab8b670fb989150b84",
+      "game3d/src/environment-assets.json": "63d1ae6fb64819d346906eee516ec77038a23ca98f7881b07450f1b9636e28db",
+      "game3d/src/environment-geology.json": "69ca2040c788031c63d03f1731a5c3cc7f4dd8544e59f05d1280cc1174451bdc",
+      "tools/build_environment_atmospheres.py": "ac6eb7a9fb66c4caf120a937f032820b9b78d56cce96652b7f648a9af074a4e4",
+      "tools/build_environment_geology.py": "557066e9e41019561f8669eb443413d68b4121f2abec9bd45d6c03ba2367a4f9",
+      "tools/build_bright_coastal_albedos.py": "25c1e2edebb4a74b3c743090ec072bfa4f641248e3d5dac40d2b4dcc796d576c",
+      "art/environments/daylight-sources.json": "4bdb52cea3834683f548368e191da46fea4d19d6c2588a828422ae45b2992b3c",
+      "art/environments/bright-coast-materials.json": "e3152aa63a9bed41b0ff9d7697f94575527c7720c143ec2126b2d3e6539bf2a5"
+    }
+  },
+  "exactVisualAssetFiles": {
+    "game3d/public/textures/coast/stone-albedo.webp": "4a5aa9cd4ff5404cb0c721253a1474e7d2c045d91e397259dd5aa6f60865ff7b",
+    "game3d/public/textures/coast/stone-arm.webp": "2468f4d2bee8c3c211e5b56dfbc7c58d5d9ba7e645e251a82ee67b4ef8e6404c",
+    "game3d/public/textures/coast/stone-normal.webp": "0f00089b0b3d21d38d7ff739216193d9fe539d5ac961aedab992704fc3b7d35e",
+    "game3d/public/textures/coast/stucco-albedo.webp": "3ee07e99336e2c222ba5b625556b8268a963f4910dc2e6849b368fdf52e2d546",
+    "game3d/public/textures/coast/stucco-arm.webp": "0c90aa3d0f8fd04b0034807b1763187f6db136f8fa404eb9ab8b26bbf319c949",
+    "game3d/public/textures/coast/stucco-normal.webp": "fd92b4d099c58cbf7feb60cf7f51a0a1c7a952d8224122393eb50c5507f14d1c",
+    "game3d/public/textures/coast/timber-albedo.webp": "ed85286718317988bedbd4c23aa778b7258abc5a7848344d73dce405eb17c9c8",
+    "game3d/public/textures/coast/timber-arm.webp": "41b137cda78e0b78cc5de3917231f8acabd3bd96b5f9b9eeefae24da53333213",
+    "game3d/public/textures/coast/timber-normal.webp": "ea1475f2277a02394f75da5e88464fb57b371cc9f8ec7e402026fb8950953449",
+    "game3d/public/textures/environments/airshow-ibl-88caeb98ed87.hdr": "88caeb98ed877405e344ed0a90dc49f0d18ae99745f8093fc68dfc3775f032ff",
+    "game3d/public/textures/environments/airshow-sky-3f2a379224f1.webp": "3f2a379224f1efcf37f2a475bdd4698d71525c91208c9c6e10acece0c723101f",
+    "game3d/public/textures/environments/marina-ibl-dc780d43a0fb.hdr": "dc780d43a0fb24baa94cced602e3309ec2f5b5c4f82443b4055259ece999cd78",
+    "game3d/public/textures/environments/marina-sky-c128eb13fb8c.webp": "c128eb13fb8c357eac2684e5897a5273c795ab328af834221c3bb18bf496e3cc",
+    "game3d/public/textures/environments/regatta-ibl-f2cb9e56ac0f.hdr": "f2cb9e56ac0fb811cf2ccacff2369f6475de05733d54121e95c40f2e512b1b6a",
+    "game3d/public/textures/environments/regatta-sky-ea0a1ac4fa25.webp": "ea0a1ac4fa250e2a10120821fd88558a3683f560e8f43977e08fcbfc3d836118",
+    "game3d/public/textures/geology/airshow-albedo-2e7dce3becbc.webp": "2e7dce3becbc451d9d27dec3ba890f6163618e10891e277d610cbe68d6b1118d",
+    "game3d/public/textures/geology/airshow-normal-7ea65655b462.webp": "7ea65655b4624579f512d7941d9d5857a4fa82d0ecb9e83822a383125fb399ba",
+    "game3d/public/textures/geology/airshow-orm-18b46ddd3346.webp": "18b46ddd3346c9f705607100f84b4de1c6f78c6f1f143a0b6218a0a4fa145c40",
+    "game3d/public/textures/geology/regatta-albedo-1f52dafc59bf.webp": "1f52dafc59bf384da22dc24b2e1958a3c21ac32a775d39f3a2bc1a01599d41c3",
+    "game3d/public/textures/geology/regatta-normal-54c7a90bafdf.webp": "54c7a90bafdf26fcd0beff2de94e7726309742a2e96931eddc999558404ec035",
+    "game3d/public/textures/geology/regatta-orm-6e3d7be31814.webp": "6e3d7be31814ccdddcfcf3fcf89f713bab8100bb4c663c7857ed532ab883005b"
+  },
+  "canonicalMetadataChanges": {
+    "coastalRecipeBakedSHA256": "e3152aa63a9bed41b0ff9d7697f94575527c7720c143ec2126b2d3e6539bf2a5",
+    "coastalCanonicalRecipeSHA256": "b77b1e30c66cdafb35e5a3c7a6362ff74b334382b5f967a747e709457c40026f",
+    "pixelOrRecipeParameterChange": false,
+    "retiredDuskRecordKeptInImmutableOriginalManifest": true
+  },
+  "integrationPreviousRootWorldManifests": {
+    "environments": "56931e56c2fa22d56766168177a748042982ca6edfd918a67daf1681a3a532fd",
+    "geology": "24f908e34e75e37094760f65cfe37bcb17e5057bd7f8d41b28f6bac8c3319eec",
+    "coast": "2bfc148617d3c43ce05fea24210ca3bb932c79c8fd4254caf865c8d8222f2897"
+  },
+  "plannedRetirements": [
+    {
+      "path": "game3d/public/textures/environments/marina-sky-deaf931ca153.webp",
+      "sha256": "deaf931ca1538abba2a8b610b72ecde673348ee93054bd3ef1abe6d2f0c29304",
+      "bytes": 558686,
+      "fromRootProvenance": "game3d/public/textures/environments/provenance.json",
+      "role": "sky"
+    },
+    {
+      "path": "game3d/public/textures/environments/marina-ibl-d60565ef2cdd.hdr",
+      "sha256": "d60565ef2cddf4c1d4536ec7406f0bf0a6f9a988ad5fffa4c8aab89dc0927303",
+      "bytes": 401083,
+      "fromRootProvenance": "game3d/public/textures/environments/provenance.json",
+      "role": "lighting"
+    },
+    {
+      "path": "game3d/public/textures/environments/regatta-sky-6c4df574b12c.webp",
+      "sha256": "6c4df574b12cd6bb034d12b23c690c4810336e1629e7c981a260bf9c727bf80b",
+      "bytes": 258800,
+      "fromRootProvenance": "game3d/public/textures/environments/provenance.json",
+      "role": "sky"
+    },
+    {
+      "path": "game3d/public/textures/environments/regatta-ibl-b9ecdd758059.hdr",
+      "sha256": "b9ecdd75805916ea33b3b92cb8f2d6d02c1c42d6e92b466a01f9800f7b77a193",
+      "bytes": 317372,
+      "fromRootProvenance": "game3d/public/textures/environments/provenance.json",
+      "role": "lighting"
+    },
+    {
+      "path": "game3d/public/textures/geology/airshow-albedo-39a9ec2808e5.webp",
+      "sha256": "39a9ec2808e5cb18f0f6fee58af9faffe215cfd65cd27fce022d7768d46b827b",
+      "bytes": 121654,
+      "fromRootProvenance": "game3d/public/textures/geology/provenance.json",
+      "role": "albedo"
+    },
+    {
+      "path": "game3d/public/textures/geology/regatta-albedo-bba203d99f2e.webp",
+      "sha256": "bba203d99f2e5d94807a4ec9a982437cf8e7ef4b2fb21140527ea82adc8bf821",
+      "bytes": 106870,
+      "fromRootProvenance": "game3d/public/textures/geology/provenance.json",
+      "role": "albedo"
+    }
+  ],
+  "sourceMastersRuntimeBytes": 0,
+  "sourceMasterDirectory": "art/environments/coast-original"
+}

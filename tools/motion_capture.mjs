@@ -18,6 +18,7 @@ if(!allFigures.includes(missFigure))throw new Error('Use --figure=tuck|layout|tw
 const figureSequence=showcase?allFigures:miss?[missFigure]:action==='chain'?['tuck','twist']:allFigures.includes(action)?[action]:['tuck','salto','trick','prepared','encounter','miss','no-open'].includes(action)?['tuck']:[];
 const figureButtons={tuck:'#flipBtn',layout:'#layoutBtn',twist:'#twistBtn',pike:'#pikeBtn',star:'#starBtn',corkscrew:'#corkscrewBtn'};
 const fullfx=process.argv.includes('--fullfx'),phone=process.argv.includes('--phone'),landscape=process.argv.includes('--landscape');
+const rigEvidence=process.argv.includes('--rig-evidence');
 const viewportText=process.argv.find(arg=>arg.startsWith('--viewport='))?.split('=')[1];
 const dimensions=viewportText?.match(/^(\d+)x(\d+)$/);
 if(viewportText&&!dimensions)throw new Error('Use --viewport=WIDTHxHEIGHT');
@@ -27,7 +28,8 @@ const character=process.argv.includes('--claire')?'claire':'marc';
 const selectedShow=process.argv.find(arg=>arg.startsWith('--show='))?.split('=')[1]||'marina';
 if(!['marina','airshow','regatta'].includes(selectedShow))throw new Error('Use --show=marina|airshow|regatta');
 const option=(name,fallback)=>Number(process.argv.find(arg=>arg.startsWith(name+'='))?.split('=')[1]||fallback);
-const fps=option('--fps',30),catches=option('--catches',showcase?6:1),hold=option('--hold',figureSequence.length ? .30 : .04),openRemaining=option('--open',.55);
+const fps=option('--fps',30),catches=option('--catches',showcase?6:1),hold=option('--hold',figureSequence.length ? .30 : .04),openRemaining=option('--open',.55),catchHold=option('--catch-hold',.8);
+if(!Number.isFinite(catchHold)||catchHold<.8||catchHold>8)throw new Error('Use --catch-hold=.8..8');
 if(!Number.isFinite(hold)||!Number.isFinite(openRemaining)||hold<0||hold>2||openRemaining<0)throw new Error('Use --hold=0..2 and a nonnegative --open=remainingSeconds');
 if(![15,30,60].includes(fps)||!Number.isInteger(catches)||catches<1||catches>95)throw new Error('Use --fps=15|30|60 and --catches=1..95');
 if(showcase&&(catches!==6||manual))throw new Error('Showcase requires exactly --catches=6 and Flow (no --manual)');
@@ -59,6 +61,7 @@ let caughtAt=null,released=false,requestedFor=0,assets=null;
 let loading=false,loadStartedAt=0,simSteps=0,figureFlight=-1,figureStep=0,openRequested=false,completedFigures=0;
 const selectedFigures=[];let retryRequested=false,autoFlow=false,flowOpenedAt=null;
 const showcaseFlights=[];
+let renderRigSource=null;
 const wrappedDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 // Recover the two actual local body axes from qX(-pitch)*qY(twist+yaw).
 // These measurements observe scene-node quaternions, not controller counters.
@@ -166,6 +169,21 @@ try{
   if(!legacySceneAssetsReady(runtimeAssets))throw new Error('Real scene assets did not load after Play');
  }
  assets.runtimeScene=runtimeAssets;
+ if(rigEvidence){
+  // Record what the native renderer actually used after its 60Hz updates.
+  // This avoids reconstructing a history-dependent helper from 15fps poses.
+  const actual=await page.evaluate(()=>{
+   const hero=__game.inspectFrame().hero,mesh=hero.userData.wardrobe.parts.find(part=>part.name==='Native chest');
+   if(!mesh?.isSkinnedMesh)throw Error('Rig evidence requires the actual skinned body');
+   const a=mesh.geometry.attributes;
+   return{character:hero.userData.char,authoredSource:hero.userData.wardrobe.authoredSource,
+    geometry:{position:Array.from(a.position.array),skinIndex:Array.from(a.skinIndex.array),skinWeight:Array.from(a.skinWeight.array),index:Array.from(mesh.geometry.index.array)},
+    boneNames:mesh.skeleton.bones.map(bone=>bone.name),boneInverses:mesh.skeleton.boneInverses.map(matrix=>matrix.toArray()),bindMatrix:mesh.bindMatrix.toArray()};
+  });
+  const bytes=JSON.stringify(actual)+'\n',file='render-rig-source.json';await writeFile(path.join(output,file),bytes);
+  renderRigSource={file,sha256:createHash('sha256').update(bytes).digest('hex'),simulationHz:60,captureHz:fps,
+   method:'Actual native rig matrices at each displayed frame, after all 60Hz simulation updates; no pose-context replay. Double node matrices and uploaded Float32 bone matrices are recorded separately.'};
+ }
  const cdp=await context.newCDPSession(page);
  const pointerDown=async(selector,label)=>{
   const box=await page.locator(selector).boundingBox();if(!box)throw new Error(`${label} button is not visible`);
@@ -224,12 +242,17 @@ try{
    }
    await page.evaluate(render=>{__game.setRender(render);__captureClock.tick(1/60);__game.setRender(false)},sub===60/fps-1);simSteps++;
   }
-  const sample=await page.evaluate(()=>{
+  const sample=await page.evaluate(rigEvidence=>{
    const inspected=__game.inspectFrame?.();
+   const mesh=rigEvidence?inspected?.hero?.userData.wardrobe?.parts.find(part=>part.name==='Native chest'):null;
+   const renderRig=mesh?{meshWorld:mesh.matrixWorld.toArray(),bindMatrixInverse:mesh.bindMatrixInverse.toArray(),
+    boneWorld:mesh.skeleton.bones.map(bone=>bone.matrixWorld.toArray()),boneMatricesFloat32:Array.from(mesh.skeleton.boneMatrices),
+    frames:inspected.hero.userData.wardrobe.armFrames.map(frame=>({name:frame.helper.name,roll:frame.roll??null,blend:frame.blend??null,matrixWorld:frame.helper.matrixWorld.toArray()}))}:null;
    return {state:__game.state(),motion:__game.motion(),routine:__game.routine(),timing:__game.launchTiming(),life:__game.coastLife?.()||null,flight:__game.flight(),encounter:__game.encounter?.()||null,water:__game.waterFall?.()||null,
+    ...renderRig?{renderRig}:{},
     bodyLocalQuaternion:inspected?.hero?.userData.skeleton?.body.quaternion.toArray()||null,
     camera:inspected?{position:inspected.camera.position.toArray(),quaternion:inspected.camera.quaternion.toArray(),fov:inspected.camera.fov,heroVisible:inspected.hero.visible}:null};
-  });
+  },rigEvidence);
   if(showcase&&sample.state.state==='fly'){
    const row=showcaseFlights.find(row=>row.flightId===sample.routine.flightId);
    if(row?.selected){if(!sample.bodyLocalQuaternion)throw new Error('Showcase has no actual body orientation');recordShowcaseRotation(row,sample.bodyLocalQuaternion);}
@@ -245,7 +268,7 @@ try{
   if(fall&&sample.state.state==='water'&&sample.motion.waterAge>=2.25){waterComplete=true;break;}
   if((dive||miss||timingMiss)&&waterSeen&&sample.state.state==='swing'&&recoveredAt===null)recoveredAt=frame;
   if((dive||miss||timingMiss)&&recoveredAt!==null&&frame-recoveredAt>=Math.ceil(fps*1.1)){waterComplete=true;break;}
-  if(caughtAt!==null&&frame-caughtAt>=Math.ceil(fps*.8))break;
+  if(caughtAt!==null&&frame-caughtAt>=Math.ceil(fps*catchHold))break;
  }
  if(waterStory){
   if(!released||!(fall?faultInjected:dive?diveRequested:miss||timingMiss)||!waterComplete)throw new Error('Fall did not complete its water/shark/recovery beat');
@@ -271,6 +294,6 @@ try{
  if(encode.status!==0)throw new Error(encode.stderr||'ffmpeg failed');
  console.log(JSON.stringify({source,sourceBundle,sourceSHA,character,mode:action,viewport,startingBar,catches,selectedFigures,completedFigures,showcaseFlights,frames:frames.length,catch:caughtAt,waterComplete,recoveredAt,errors,video:path.join(output,'jump.mp4')}));
 }finally{
- await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,sourceSHA,legacyAssetBaseline:legacyAssets,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,autoFlow,flowOpenedAt,retryRequested,selectedFigures,completedFigures,showcaseFlights,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?(autoFlow?'native figure with Flow recovery':'manual native OPEN'):'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
+ await writeFile(path.join(output,'frames.json'),JSON.stringify({mode:action,character,fps,fullfx,viewport,mobile:phone||landscape,source,sourceBundle,sourceSHA,legacyAssetBaseline:legacyAssets,startingBar,targetBar,qaFault:fall,qaStage:encounter,recoveredAt,assets,hold,openRemaining,catchHold,autoFlow,flowOpenedAt,retryRequested,selectedFigures,completedFigures,showcaseFlights,renderRigSource,gripPolicy:miss?'figure intentionally kept closed':waterStory?'water-story':figureSequence.length?(autoFlow?'native figure with Flow recovery':'manual native OPEN'):'normal open assisted reception',rendering:'deterministic actual game simulation; not hardware FPS',inputs,errors,frames},null,2));
  await context.close();await browser.close();await server.close();
 }

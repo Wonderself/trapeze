@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "kind": "exact-neutral-skin-anthropometry",
+  "physicalBaseline": {
+    "shoulderHalfWidth": 0.25,
+    "upperArm": 0.43,
+    "forearm": 0.38,
+    "characterScales": {"marc": 0.92, "claire": 1.06}
+  },
+  "artisticProjectCriterion": {"minimum": 0.96, "maximum": 1.10},
+  "historicalRejectedArmSpanRatio": 1.269,
+  "measurement": {
+    "frame": "actor metres after deterministic neutral T-pose; open hands with identity hand-local rotation",
+    "height": "highest actual head-skin vertex minus lowest actual fullbody-skin vertex",
+    "armSpan": "rightmost right-hand skin vertex minus leftmost left-hand skin vertex",
+    "evaluation": "actual Mesh/SkinnedMesh.getVertexPosition, refreshed wardrobe frames and skeleton matrices",
+    "excluded": ["hair", "garments", "shoes", "nails", "conservative render bounds"],
+    "metresTolerance": 0.000002,
+    "ratioTolerance": 0.000002
+  },
+  "criterion": {
+    "minimum": 0.96,
+    "maximum": 1.10,
+    "scope": "Project plausibility guard for actual neutral anatomical span/stature; separate from unchanged physical-link checks"
+  },
+  "immutableConstructionReference": {
+    "commit": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+    "files": {
+      "game3d/src/player.js": "7bf04d52678295aa918eb475898cc5b7bf5344806385497a10a04c8166b724e6",
+      "game3d/src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035"
+    },
+    "bodyCoordinates": {"shoulderHalfSpan": 0.25, "upperArm": 0.43, "forearm": 0.38},
+    "characterScales": {"marc": 0.92, "claire": 1.06},
+    "proof": "git show f640:game3d/src/player.js retains side*.25 shoulders and elbow/wrist offsets imported from exact f640 player-metadata.js .43/.38"
+  },
+  "marc": {
+    "sourceBlendSHA256": "6291d2746875f2309457f618805db555f47fc430b1c9cd28e387f1f7c21c54e6",
+    "sourceSnapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+    "sourceCandidate": "candidate-05c-native-wrist-bind",
+    "available": true,
+    "crownY": 1.4341451380729673,
+    "plantarY": -0.5761228479385375,
+    "height": 2.0102679860115047,
+    "armSpan": 2.1527999989032742,
+    "ratio": 1.070901996093845,
+    "crownVertex": 1075,
+    "plantarVertex": 3400,
+    "shoulderSpan": 0.46,
+    "upperArms": [0.3956, 0.3956],
+    "forearms": [0.3496, 0.3496]
+  },
+  "claire": {
+    "available": false,
+    "reason": "Legacy Native chest contains no plantar skin; Native bottom is garment geometry and ankle children are shoes. No skin stature is fabricated.",
+    "armSpan": 2.480399998736381,
+    "shoulderSpan": 0.53,
+    "upperArms": [0.4558, 0.4558],
+    "forearms": [0.4028, 0.4028],
+    "crownY": 1.36078639639616
+  },
+  "controlledFootwearWitness": {
+    "kind": "test-only synthetic soles on the same candidate05c actor; not a historical boot reconstruction",
+    "soleDropMetres": 0.05,
+    "bareRenderHeight": 2.0149971588850017,
+    "withSolesRenderHeight": 2.0649971589799967,
+    "anatomicalMeasurementsUnchanged": true,
+    "sourceBlendSHA256Unchanged": true
+  },
+  "retainedOldMeasurementWitness": {
+    "kind": "prior render-bound measurement, retained as historical evidence rather than anatomical stature",
+    "sourceCandidate": "candidate-05c-native-wrist-bind",
+    "armSpan": 2.153115746,
+    "height": 2.014997159,
+    "ratio": 1.06855,
+    "bareAnkleLocalSoleY": -0.083177,
+    "observedOldBootAnkleLocalReferenceY": -0.133,
+    "oldCriterion": {"minimum": 0.97, "maximum": 1.06},
+    "note": "The old min/max used render bounds and idle hand roll. Its old-boot reference is distinct from the controlled exact five-centimetre witness. Current createShoeGeometry has a deeper sole and is not reconstructed by the -.133 reference."
+  },
+  "longArmCounterexample": {
+    "historicalSourceCommit": "7e7a00dc057995317a0e7b424ed728c672c4891a",
+    "historicalPlayerSHA256": "44ffefaf09d5322652f977ea9c91c5ce5684753a41b525430773cf41ae516ff3",
+    "bodyCoordinates": {"shoulderHalfSpan": 0.25, "upperArm": 0.54, "forearm": 0.54},
+    "historicalRenderedRatioApproximately": 1.269,
+    "currentNeutralReplay": {
+      "description": "Replay the actual former .54/.54 link offsets on a disposable candidate05c actor; preserve its current head, hands, feet and source",
+      "armSpan": 2.649599998903274,
+      "height": 2.0102679860115047,
+      "ratio": 1.3180332260875545,
+      "mustBeRejected": true
+    },
+    "note": "Historical 1.269 and new replay 1.318 are deliberately distinct measurement contexts. Both exceed the new 1.10 maximum."
+  }
+}

@@ -4,6 +4,8 @@ Never invoked by the web build. Existing sources require --overwrite explicitly.
 import argparse, hashlib, json, sys
 from pathlib import Path
 import bpy
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from bright_human_render_contract import validate_palette,validate_initial_bind
 from mathutils import Matrix, Vector
 print('Bright-human source script loaded', flush=True)
 
@@ -12,6 +14,9 @@ parser.add_argument('--snapshot', required=True)
 parser.add_argument('--character', choices=['marc', 'claire'], required=True)
 parser.add_argument('--output', required=True)
 parser.add_argument('--overwrite', action='store_true')
+parser.add_argument('--full-native', action='store_true', help='Explicitly seed the complete native-geometry authoring route')
+parser.add_argument('--footwear', choices=['legacy','barefoot'], default='legacy')
+parser.add_argument('--head-morph-normal-policy', choices=['reference-morph-transport','basis-transport'], default='reference-morph-transport')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 target = Path(args.output).resolve()
 if target.exists() and not args.overwrite:
@@ -36,6 +41,20 @@ baseline = {'schema': 1, 'kind': 'bright-human-authoritative-source-baseline',
             'sourceFiles': snapshot['sourceFiles'],
             'snapshotSHA256': hashlib.sha256(snapshot_path.read_bytes()).hexdigest(),
             'coordinateConversion': 'runtime(x,y,z) -> Blender(x,-z,y)', 'mappings': {}}
+if data.get('renderRigVersion'):
+    baseline['renderRigVersion']=data['renderRigVersion']
+if data.get('bindArms'):
+    baseline['bindArms'] = data['bindArms']
+if data.get('wristInterface'):
+    baseline['wristInterface'] = data['wristInterface']
+if data.get('renderBind'):
+    baseline['renderBind'] = data['renderBind']
+if snapshot.get('study'):
+    baseline['originStudy' if args.full_native else 'study'] = snapshot['study']
+    baseline['kind'] = 'bright-human-full-native-authoring-baseline' if args.full_native else 'bright-human-unserved-reference-study'
+if args.full_native:
+    if not baseline.get('bindArms'):raise SystemExit('Full authoring requires exact bindArms in the source snapshot')
+    baseline['geometryExportMode']='full-native-v1'
 
 armature = bpy.data.armatures.new('bright.render-bind')
 rig = bpy.data.objects.new('bright.render-bind', armature)
@@ -45,6 +64,8 @@ rig.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT')
 bone_matrices = {entry['name']: C @ matrix(entry['bindMatrix']) @ C.inverted() for entry in data['bones']}
 bone_names = [entry['name'] for entry in data['bones']]
+validate_palette(bone_names,data.get('renderRigVersion'))
+if len(bone_names)==21:validate_initial_bind(data.get('renderBind'),21)
 for name, transform in bone_matrices.items():
     bone = armature.edit_bones.new(name)
     bone.head = transform.translation
@@ -61,7 +82,7 @@ for name, transform in bone_matrices.items():
         bone.tail = bone.head + Vector((0, 0, .05))
 for name in bone_matrices:
     parent = 'pelvis' if name == 'torso' or name.startswith('hip') else 'torso' if name == 'head' or name.startswith(('shoulder', 'clavicle')) else None
-    for prefix, previous in [('elbow', 'shoulder'), ('wrist', 'elbow'), ('knee', 'hip'), ('ankle', 'knee'), ('forearmTwist', 'elbow')]:
+    for prefix, previous in [('elbow', 'shoulder'), ('wrist', 'elbow'), ('knee', 'hip'), ('ankle', 'knee'), ('forearmTwist', 'elbow'), ('forearmProximal', 'shoulder')]:
         if name.startswith(prefix):
             parent = previous + name[len(prefix):]
     if parent:
@@ -125,6 +146,8 @@ for part, source in data['parts'].items():
     obj['bright_part'] = part
     obj['bright_character'] = args.character
     obj['bright_schema'] = 1
+    if part=='head' and args.head_morph_normal_policy=='basis-transport':
+        obj['bright_morph_normal_policy']='basis-transport'
     obj['runtime_vertex_count'] = source['vertexCount']
     obj['bright_note'] = 'Authoritative welded sculpt. Export with tools/bright_human_export.py; never rebuild from runtime.'
     if source['skinIndex']:
@@ -189,6 +212,13 @@ instructions.write('This file is an editable artistic source, NOT a generated ru
 bpy.context.scene.unit_settings.system = 'METRIC'
 bpy.context.scene['bright_authoritative_source'] = True
 bpy.context.scene['bright_character'] = args.character
+if snapshot.get('study') and not args.full_native:
+    bpy.context.scene['bright_study_only'] = True
+if args.full_native:
+    bpy.context.scene['bright_full_native_authoring']=True
+    bpy.context.scene['bright_footwear']=args.footwear
+    if snapshot.get('study',{}).get('wardrobeSHA256'):
+        bpy.context.scene['bright_native_source_sha256']=snapshot['study']['wardrobeSHA256']
 target.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(target), compress=True)
 print(json.dumps({'source': str(target), 'character': args.character,

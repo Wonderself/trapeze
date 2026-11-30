@@ -5,7 +5,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRoutineSuite,SHOWS,SHOW_DAILY_KEY,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
-const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../dist');
+// Match the deployable artifact exercised by the other acceptance suites.
+const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../../_site');
 const out=process.env.DELIVER_DIR||path.join(here,'out');
 const suite=await createRoutineSuite(dist,out,'fullsmoke');
 const tailOnly=process.argv.includes('--tail-only');

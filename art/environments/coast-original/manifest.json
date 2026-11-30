@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "kind": "immutable-original-coastal-derivative-masters",
+  "status": "CANONICAL_IMMUTABLE_MASTERS_PROMOTED_BYTE_EXACT",
+  "license": "CC0-1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "sourceRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "plannedRepositoryDirectory": "art/environments/coast-original",
+  "outsidePublic": true,
+  "runtimeByteContribution": 0,
+  "sourceFileCount": 4,
+  "copyOperation": "Byte-exact copies only. No decode, resize, re-encode, colour or pixel processing.",
+  "masterScope": "Original f640 WebP derivatives plus their original manifest; raw upstream JPG hashes are recorded separately.",
+  "recipeBinding": {
+    "repositoryPath": "art/environments/bright-coast-materials.json",
+    "recipeSHA256": "b77b1e30c66cdafb35e5a3c7a6362ff74b334382b5f967a747e709457c40026f",
+    "sourceProvenanceSHA256": "2bfc148617d3c43ce05fea24210ca3bb932c79c8fd4254caf865c8d8222f2897",
+    "source07BakeRecipeSHA256": "e3152aa63a9bed41b0ff9d7697f94575527c7720c143ec2126b2d3e6539bf2a5",
+    "source07BakeRecipePath": "art/environments/coast-original/bake-recipe-source07.json"
+  },
+  "files": [
+    {
+      "file": "stucco-albedo.webp",
+      "repositoryPath": "art/environments/coast-original/stucco-albedo.webp",
+      "role": "immutable original albedo derivative",
+      "license": "CC0-1.0",
+      "sha256": "f522706f2f30a6b713562f47d83a943bdd2eb82b2fae2cab8a020a0e65cdb579",
+      "bytes": 3114,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "sRGB",
+      "upstream": {
+        "asset": "https://polyhaven.com/a/plastered_wall_04",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_04/plastered_wall_04_diff_1k.jpg",
+        "originalSHA256": "52d789111bbe93d311c22e49d28b56256593c8f84c75742642403da857a36503",
+        "originalMD5": "3a45e9e3ff0c6aa179371dff02bded1f"
+      },
+      "processingBeforeThisCopy": "Lanczos resize; RGB WebP quality86",
+      "processingInThisTask": "none"
+    },
+    {
+      "file": "stone-albedo.webp",
+      "repositoryPath": "art/environments/coast-original/stone-albedo.webp",
+      "role": "immutable original albedo derivative",
+      "license": "CC0-1.0",
+      "sha256": "762138821c3862c781b819d09a64bfa3be3c646e43f72b86c0b34ae39bfb7bd2",
+      "bytes": 35060,
+      "dimensions": [
+        512,
+        512
+      ],
+      "colorSpace": "sRGB",
+      "upstream": {
+        "asset": "https://polyhaven.com/a/concrete_wall_006",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_diff_1k.jpg",
+        "originalSHA256": "fea247dd085cd05d8deb335234c834764d622029da351f8bcc8913935316bacd",
+        "originalMD5": "62ac61307a3321ecec26e1abd045f2ab"
+      },
+      "processingBeforeThisCopy": "Lanczos resize; RGB WebP quality86",
+      "processingInThisTask": "none"
+    },
+    {
+      "file": "timber-albedo.webp",
+      "repositoryPath": "art/environments/coast-original/timber-albedo.webp",
+      "role": "immutable original albedo derivative",
+      "license": "CC0-1.0",
+      "sha256": "21f2272a9f01f93b0e32262d6b223b51b71dee174aac19371528bd401cb1936d",
+      "bytes": 88864,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "colorSpace": "sRGB",
+      "upstream": {
+        "asset": "https://polyhaven.com/a/wood_planks",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks/wood_planks_diff_1k.jpg",
+        "originalSHA256": "3b0669f683e4bf10f5a55a381cfa9669a7b8dfd921901829daa3b35acc2bbdec",
+        "originalMD5": "922505c35c2d0dc6a44da7ac77757134"
+      },
+      "processingBeforeThisCopy": "Lanczos resize; RGB WebP quality86",
+      "processingInThisTask": "none"
+    },
+    {
+      "file": "provenance.json",
+      "repositoryPath": "art/environments/coast-original/provenance.json",
+      "role": "immutable original f640 provenance manifest",
+      "license": "CC0-1.0 source assets",
+      "sha256": "2bfc148617d3c43ce05fea24210ca3bb932c79c8fd4254caf865c8d8222f2897",
+      "bytes": 9252,
+      "upstreamOriginalSHA256": null,
+      "upstreamHashNote": "Locally generated original provenance metadata, not an upstream texture download. Upstream raw hashes are retained in the unchanged file and the three records above.",
+      "processingInThisTask": "none; original bytes preserved including historical provenance"
+    }
+  ],
+  "sourceBytes": 136290,
+  "verification": {
+    "allFourCopiesByteExact": true,
+    "sourceHashesUnchanged": true,
+    "recipePinsAllMatched": true,
+    "upstreamURLsLicencesAndHashesMatched": true
+  },
+  "repositoryDirectory": "art/environments/coast-original"
+}

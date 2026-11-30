@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "kind": "authored-high-waist-ownership",
+  "character": "claire",
+  "historicalPoseFixture": "native-waist-occlusion.json",
+  "geometryEncoding": "index-count-u32le plus ordered corners(position-f32le,uv-f32le,skinIndex-u16le,skinWeight-f32le); excludes normals",
+  "bottomTriangleSHA256": "544466c1e784636a6264e566c234d7f7d5a887ce1b19a14604fead6ab647c825",
+  "qualificationSource": {
+    "blend": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/claire-pilot.blend",
+    "blendSHA256": "1c801eade6eb9e518a221ed1dfe345ce727f4f9bce7e7ae83f84d6f045242249",
+    "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+    "blender": "4.3.2",
+    "geometryExportMode": "full-native-v1",
+    "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c"
+  },
+  "intent": {
+    "waistBodyY": 0.47,
+    "topHemBodyY": 0.41,
+    "layering": "top tucked inside higher trousers; these old hip/waist pixels are now covered by Native bottom"
+  },
+  "samples": [
+    {
+      "frame": 22,
+      "pixel": [
+        210,
+        310
+      ],
+      "owner": "Native bottom"
+    },
+    {
+      "frame": 22,
+      "pixel": [
+        220,
+        318
+      ],
+      "owner": "Native bottom"
+    },
+    {
+      "frame": 42,
+      "pixel": [
+        220,
+        430
+      ],
+      "owner": "Native bottom"
+    },
+    {
+      "frame": 49,
+      "pixel": [
+        224,
+        480
+      ],
+      "owner": "Native bottom"
+    }
+  ],
+  "provenance": {
+    "classification": "Actual CPU first-hit intersections on final draped outfit02, both legacy and FULL recorded separately in bright-human/test-migrations/waist-owner-provisional.json; root reviewed real source forms and accepted higher-waist coverage",
+    "legacy": "Original four owners remain separately asserted without changed expectations",
+    "limits": "Source garment geometry/coverage contract; native animation/appearance and all46surface/physical tests remain independent gates"
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "character": "claire",
+  "adultCasting": "Adult coastal acrobat with her own native anatomical body, face, hair and initial-bind hand interfaces; athletic high-waist clothing in coral and mineral teal.",
+  "productionStatus": "SOURCE02_STATIC_AND_UPPER04_46POSE_EXTERIOR_VISIBILITY_QUALIFIED_NATIVE_FINAL_QA_PENDING",
+  "sourceAuthority": {
+    "blend": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/claire-pilot.blend",
+    "blendSHA256": "1c801eade6eb9e518a221ed1dfe345ce727f4f9bce7e7ae83f84d6f045242249",
+    "headHairFaceSource": "/workspace/trapeze-evidence/bright-human/wave-05/claire-face-04/claire-face.blend",
+    "headHairFaceSourceSHA256": "7fbad02dc8e5f3e3b23256e224a3ed54c05d10c8bdb6da35c028f98dcb329d36",
+    "healthyBodySource": {
+      "source": "/workspace/trapeze-evidence/bright-human/wave-05/claire-native-initial-bind/claire-healthy-source.blend",
+      "SHA256": "dee49375181a3349f7ac8b0634d7f1f2f13254f10671db08b4caa99cd7204643",
+      "reason": "Healthy pre-cloth skin prevents accumulated Float32 recut slivers; head/hair/hands remain main source authority"
+    },
+    "sameSourceExportPair": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/export-pair/fresh-pair.json"
+  },
+  "anatomy": {
+    "bodyUnmasked": true,
+    "nativeBodyMasterVertices": 7157,
+    "nativeBodyTriangles": 14132,
+    "protectedSkinBoundaries": [
+      96,
+      44,
+      44
+    ],
+    "renderBonePalette": 19,
+    "physicalLinks": 15,
+    "physicalJointsMassesCOMInertiaPalmTargetsChanged": false,
+    "otherCharacterBodyShapesCopied": false,
+    "ownNaturalWaistY": [
+      0.5,
+      0.525
+    ],
+    "ownBodySectionAtChosenWaistMetres": [
+      0.32691,
+      0.22452
+    ]
+  },
+  "clothing": {
+    "topTriangles": 4260,
+    "bottomTriangles": 3688,
+    "topHemY": 0.41,
+    "trouserWaistY": 0.47,
+    "ankleCuffY": -0.65,
+    "overlapMetres": 0.06,
+    "upperArmSleeveDistance": 0,
+    "ergonomicFrontArmholeSetbackMetres": 0.025,
+    "frontDrape": {
+      "strategy": "Actual torso horizontal convex bridge plus vertical bust-to-abdomen tension envelope with sag",
+      "source": "Own anatomical body sections, torso-only |x|<.275m, not another character or a muscle cage",
+      "changedOuterVertices": 300,
+      "maximumAdditionalForwardClothDisplacement": 0.03286562070286275,
+      "verticalTensionFraction": 0.65,
+      "frontClearance": 0.008,
+      "supportY": [
+        0.5,
+        0.92
+      ],
+      "fullSupportY": [
+        0.56,
+        0.86
+      ],
+      "supportX": [
+        -0.245,
+        0.245
+      ],
+      "waistHemNeckUnchanged": true,
+      "bodyPositionsOrWeightsChanged": false,
+      "heightBands": {
+        "0.60": {
+          "vertices": 5,
+          "maxDelta": 0.002528198643000301
+        },
+        "0.65": {
+          "vertices": 23,
+          "maxDelta": 0.015773364690493286
+        },
+        "0.70": {
+          "vertices": 30,
+          "maxDelta": 0.021722260866649606
+        },
+        "0.75": {
+          "vertices": 75,
+          "maxDelta": 0.03286562070286275
+        },
+        "0.80": {
+          "vertices": 72,
+          "maxDelta": 0.03051174032341958
+        },
+        "0.85": {
+          "vertices": 25,
+          "maxDelta": 0.013219726526804892
+        },
+        "0.90": {
+          "vertices": 70,
+          "maxDelta": 0.0051309341448502665
+        }
+      },
+      "fitAndVisualVerdict": "PENDING actual source bind/pose surfaces and native views"
+    },
+    "capOwnership": {
+      "strategy": "C1 lateral cap HEAD redistribution to existing NONHEAD influences",
+      "donorMode": "anatomic",
+      "acromionClavicleTorsoTransitionY": [
+        0.965,
+        0.985
+      ],
+      "lowerDeltoid": "Native NONHEAD proportions retained",
+      "donorFallbackVertices": 0,
+      "bodyVerticesChangedWeightsOnly": 507,
+      "totalHeadWeightRedistributed": 114.5096263930672,
+      "xSupport": [
+        0.16,
+        0.32
+      ],
+      "xPlateau": [
+        0.18,
+        0.28
+      ],
+      "ySupport": [
+        0.88,
+        1.06
+      ],
+      "yPlateau": [
+        0.9,
+        1.02
+      ],
+      "trueCervicalBoundaryUntouched": true,
+      "cervicalBoundaryVertices": 96,
+      "positionsUVIndicesChanged": false,
+      "physicalProxyChanged": false,
+      "fitVerdict": "PENDING45POSES"
+    },
+    "rimNormals": {
+      "top": {
+        "masterVertices": 2307,
+        "triangles": 4260,
+        "rimTriangles": 716,
+        "maximumRequestedCornerNormalErrorDegrees": 0.01978234059262607,
+        "positionUVWeightsIndicesChanged": false
+      },
+      "bottom": {
+        "masterVertices": 1928,
+        "triangles": 3688,
+        "rimTriangles": 340,
+        "maximumRequestedCornerNormalErrorDegrees": 0.01978234059262607,
+        "positionUVWeightsIndicesChanged": false
+      }
+    },
+    "bodyUVTextiles": "Both garments require their actual source-derived UVs and new neutral textile bakes; no legacy polo/denim atlas.",
+    "pigmentTargetsSRGB": {
+      "top": "#E69B83",
+      "bottom": "#5B7C7D"
+    },
+    "pigmentApplication": "One runtime pigment over neutral235 carrier."
+  },
+  "validation": {
+    "source20PoseReports": {
+      "top": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/fit-top-19.json",
+      "bottom": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/fit-bottom-19.json",
+      "layering": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/interlayer-20.json"
+    },
+    "top20": {
+      "poses": 20,
+      "triangleCrossings": 1108,
+      "maxPenetration": 0.008046107375189921,
+      "visibleSkinLeads": 0,
+      "maxOwnSurfacePenetration": 0.008046107375189921,
+      "missingClothRays": 0
+    },
+    "bottom20": {
+      "poses": 20,
+      "triangleCrossings": 2770,
+      "maxPenetration": 0.012026350032657947,
+      "visibleSkinLeads": 0,
+      "maxOwnSurfacePenetration": 0.012026350032657947,
+      "missingClothRays": 0
+    },
+    "topProxyInvariantStatus": "PASS",
+    "bottomProxyInvariantStatus": "PASS",
+    "bindIdle": "No sampled inside, real triangle crossing, visible skin lead or missing garment ray in bind/idle.",
+    "layering20TotalCrossings": 0,
+    "rawSurfaceClassifier": "REWORK retained for internal/local intersections in folded figures; exterior visibility pass is not a global collision-free claim.",
+    "staticNativeReview": "Integrator opened front, three-quarter, profile and back; drape accepted as clearly better jersey.",
+    "source45": "Completed46 real cases including bind and Claire historical fixtures:0 exterior skin leads and0missing rays for both garments, physics proxiesPASS. Frozen old-helper witness retained. Re-evaluate only if the independent shared render-helper continuity fix changes actual posed deformation.",
+    "runtimeHelperEditing": "Owned by integrator/cinematic agent; garment source does not change the helper.",
+    "topFull46": {
+      "poses": 46,
+      "triangleCrossings": 3592,
+      "maxPenetration": 0.008046107375190669,
+      "visibleSkinLeads": 0,
+      "maxOwnSurfacePenetration": 0.008046107375190669,
+      "missingClothRays": 0
+    },
+    "bottomFull46": {
+      "poses": 46,
+      "triangleCrossings": 7439,
+      "maxPenetration": 0.012026350032657842,
+      "visibleSkinLeads": 0,
+      "maxOwnSurfacePenetration": 0.012026350032657842,
+      "missingClothRays": 0
+    },
+    "sourceFullPoseReports": {
+      "top": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/fit-top-45-oldhelper.json",
+      "bottom": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-02-claire-draped/fit-bottom-45-oldhelper.json",
+      "frozenConstructorCodeWitness": "/workspace/trapeze-evidence/bright-human/wave-05/candidate-01-claire-sport/cpu-game/source-hashes.json"
+    }
+  },
+  "method": "One conforming anatomical body partition, actual body-section textile envelopes, source-cloth direction experiment rejected, functional front-only sleeveless cut, smooth outer-only garment normals and separate flat turned edges.",
+  "license": "CC0-1.0 adaptation of pinned MakeHuman sources and original garment authoring.",
+  "upper04Requalification": {
+    "helperSHA256": "b484a746ea03df6a42c5d1617b8528ae60c410eda5a59c53d1eadc091e1fc5ad",
+    "sourceWitnessBefore": "/workspace/trapeze-evidence/bright-human/upper04-requalification/source-hashes-before.json",
+    "sourceWitnessAfter": "/workspace/trapeze-evidence/bright-human/upper04-requalification/source-hashes-after.json",
+    "sourcesAndClonedCodeUnchanged": true,
+    "top": {
+      "report": "claire-top-upper04.json",
+      "status": "REWORK",
+      "proxyInvariantStatus": "PASS",
+      "summary": {
+        "poses": 46,
+        "triangleCrossings": 5460,
+        "maxPenetration": 0.007995607344656598,
+        "visibleSkinLeads": 0,
+        "maxOwnSurfacePenetration": 0.007995607344656598,
+        "missingClothRays": 0
+      },
+      "bindIdle": [
+        {
+          "name": "bind",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        },
+        {
+          "name": "idle",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        }
+      ],
+      "exteriorFailures": []
+    },
+    "bottom": {
+      "report": "claire-bottom-upper04.json",
+      "status": "REWORK",
+      "proxyInvariantStatus": "PASS",
+      "summary": {
+        "poses": 46,
+        "triangleCrossings": 7439,
+        "maxPenetration": 0.012026350032657842,
+        "visibleSkinLeads": 0,
+        "maxOwnSurfacePenetration": 0.012026350032657842,
+        "missingClothRays": 0
+      },
+      "bindIdle": [
+        {
+          "name": "bind",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        },
+        {
+          "name": "idle",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        }
+      ],
+      "exteriorFailures": []
+    },
+    "interlayer": {
+      "report": "claire-interlayer-upper04.json",
+      "poses": 46,
+      "triangleCrossingPairs": 0,
+      "localSourceWaistPairs": 0,
+      "longestCrossing": 0,
+      "bindPairs": 0
+    }
+  }
+}

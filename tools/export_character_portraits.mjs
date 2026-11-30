@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {createServer} from '../game3d/node_modules/vite/dist/node/index.js';
 import {launchChromium} from './browser_helpers.mjs';
 import {characterIdentity,CHARACTER_IDENTITY_SOURCES} from './character_identity.mjs';
+import {serializePortraitRuntime} from './portrait_runtime_projection.mjs';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const option=name=>process.argv.find(arg=>arg.startsWith(name+'='))?.slice(name.length+1);
 const revision=option('--revision'),output=path.resolve(option('--output')||path.join(repo,'game3d/src/assets/portraits'));
@@ -34,7 +35,7 @@ try{
  await page.goto(origin+'/tools/portrait-export.html',{timeout:60000});
  await page.waitForFunction(()=>!!window.__portraitExport,null,{timeout:120000});
  const exported=await page.evaluate(()=>__portraitExport());
- if(exported.state!=='ready'||exported.images.length!==2||exported.images.some(image=>Number(image.metadata.textureCount)!==10)||errors.length)throw Error(JSON.stringify({exported:exported.state,errors}));
+ if(exported.state!=='ready'||exported.images.length!==2||exported.images.some(image=>Number(image.metadata.textureCount)!==10||image.metadata.opticalDetail!=='high')||errors.length)throw Error(JSON.stringify({exported:exported.state,errors}));
  const sourceFiles=CHARACTER_IDENTITY_SOURCES;
  const sourceHashes=Object.fromEntries(await Promise.all(sourceFiles.map(async file=>[file,sha(await readFile(path.join(root,file)))])));
  const portraits={};
@@ -52,10 +53,13 @@ try{
  const provenance={version:1,kind:'offline-rendered-game-model-stills',sourceRevision:revision||execFileSync('git',['rev-parse','HEAD'],{cwd:repo,encoding:'utf8'}).trim(),
   sourceState:revision?'git-revision':'working-tree',sourceRevisionMeaning:revision?'Exact exported revision':'Base revision only; actual working-tree geometry, rig and textures are pinned by sourceHashes and identitySources',
   note:'Photographs of the exact playable identities, authored offline. No external person, image generation or runtime portrait renderer. No hardware frame-rate claim.',
-  studio:{width:640,height:800,renderer:'Three.js r160 original photographic setup, ACES, VSM2048, softbox/PMREM',sourceSHA256:sha(await readFile(path.join(repo,'game3d/tools/portrait-studio.js')))},sourceHashes,portraits};
+  studio:{width:640,height:800,opticalDetail:'high',opticalPolicy:'offline-explicit-high',renderer:'Three.js r160 original photographic setup, ACES, VSM2048, softbox/PMREM',sourceSHA256:sha(await readFile(path.join(repo,'game3d/tools/portrait-studio.js')))},sourceHashes,portraits};
+ const runtime=serializePortraitRuntime(provenance);
  const json=JSON.stringify(provenance,null,2)+'\n';await writeFile(path.join(output,'provenance.json'),json);
+ await writeFile(path.join(output,'runtime.json'),runtime);
  if(output===path.join(repo,'game3d/src/assets/portraits'))await writeFile(path.join(repo,'game3d/public/licenses/character-portraits.json'),json);
  await writeFile(path.join(evidence,'provenance.json'),json);
+ await writeFile(path.join(evidence,'runtime.json'),runtime);
  const total=Object.values(portraits).flatMap(p=>p.variants).reduce((sum,v)=>sum+v.bytes,0);
  if(total>180000)throw Error(`Portrait variants exceed180KB target: ${total}`);
  console.log(JSON.stringify({output,evidence,totalBytes:total,portraits:Object.fromEntries(Object.entries(portraits).map(([key,p])=>[key,p.variants])),errors}));

@@ -17,7 +17,7 @@ export function createPlayerBoot({loadModule,prepareScene=async()=>null,cancelSc
    if(assets.loaded!==assets.expected||assets.failed?.length)throw new Error('Selected character textures unavailable');
    report(character,{phase:'building',progress:.35});
    const actor=await module.createHeroAsync(character,{yieldControl,onProgress:p=>report(character,{phase:'building',progress:.35+.45*Math.max(0,Math.min(1,p.progress||0))})});
-   const result={actor,module,assets,compiledFor:new Set()};actors.set(character,result);return result;
+   const result={actor,module,assets,compiledFor:new Set(),gpuWarmEpoch:0};actors.set(character,result);return result;
   })();
   builds.set(character,promise);
   try{return await promise;}catch(error){builds.delete(character);modulePromise=null;throw error;}
@@ -40,7 +40,10 @@ export function createPlayerBoot({loadModule,prepareScene=async()=>null,cancelSc
    const compileKey=scene?.cacheKey??intent.show??'default';
    publish({phase:'compiling',progress:.85});
    if(!result.compiledFor.has(compileKey)){
-    await compileActor(result.actor,result.module,yieldControl);
+    const warmEpoch=result.gpuWarmEpoch;
+    const warmed=await compileActor(result.actor,result.module,yieldControl,{character:intent.character,isCurrent:()=>pending?.token===token});
+    if(pending?.token!==token)return null;
+    if(warmed===false||result.gpuWarmEpoch!==warmEpoch)throw new Error('Selected actor GPU warm did not remain current');
     result.compiledFor.add(compileKey);
    }
    if(pending?.token!==token)return null;
@@ -57,5 +60,6 @@ export function createPlayerBoot({loadModule,prepareScene=async()=>null,cancelSc
   return promise;
  }
  function cancel(){sequence++;pending=null;cancelScene();publish({phase:'idle',pendingPlay:false,progress:0,error:null});}
- return {request,cancel,whenReady:()=>pending?.promise||Promise.resolve(null),snapshot:()=>({...state}),preparedCount:()=>actors.size};
+ function invalidateGPUWarmth(character){const result=actors.get(character);if(!result)return false;result.compiledFor.clear();result.gpuWarmEpoch++;return true;}
+ return {request,cancel,invalidateGPUWarmth,whenReady:()=>pending?.promise||Promise.resolve(null),snapshot:()=>({...state}),preparedCount:()=>actors.size};
 }

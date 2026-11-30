@@ -1,7 +1,7 @@
 """Apply explicit per-runtime-vertex structural deltas to a COPY of a source.
 Every absolute shape key receives the same structural move. CPU, no render.
 """
-import argparse, json, sys
+import argparse, json, math, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -16,12 +16,16 @@ if target.exists() and not args.overwrite:
     raise SystemExit('Refusing to overwrite candidate: ' + str(target))
 baseline = json.loads(bpy.data.texts['BRIGHT_HUMAN_BASELINE.json'].as_string())
 edits = json.loads(Path(args.edits).read_text())
+if edits.get('character') != baseline['character']:
+    raise RuntimeError('Structural edits must name the matching source character')
 summary = {}
 for part, deltas in edits['parts'].items():
     obj = bpy.data.objects['bright.' + part]
     mapping = baseline['mappings'][part]['runtimeToMaster']
     by_master = {}
     for index, x, y, z in deltas:
+        if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(mapping) or not all(math.isfinite(value) for value in [x, y, z]):
+            raise RuntimeError('Invalid finite runtime-vertex edit: ' + part)
         master = mapping[index]
         if master in by_master and (by_master[master] - Vector((x, -z, y))).length > 1e-8:
             raise RuntimeError('Conflicting structural moves at welded seam: ' + part)

@@ -16,7 +16,9 @@ const cases=[
  ['cornerUV',"import bpy; bpy.data.objects['bright.head'].data.uv_layers.active.data[0].uv.x += .02"],
  ['vertexIdentity',"import bpy; bpy.data.objects['bright.head'].data.attributes['bright_master_vertex_id'].data[0].value = -1"],
  ['skinWeights',"import bpy; o=bpy.data.objects['bright.chest']; o.vertex_groups[0].add([0], .5, 'REPLACE')"],
- ['protectedNeck',"import bpy; o=bpy.data.objects['bright.head']; k=o.data.shape_keys.key_blocks[0]; i=min(range(len(k.data)),key=lambda i:k.data[i].co.z); k.data[i].co.z -= .01"],
+ ['protectedNeck',"import bpy; o=bpy.data.objects['bright.head']; k=o.data.shape_keys.key_blocks[0]; i=min(range(len(k.data)),key=lambda i:k.data[i].co.z); [key.data[i].co.__setitem__(2,key.data[i].co.z-.01) for key in o.data.shape_keys.key_blocks]"],
+ ['unsupportedModifier',"import bpy; bpy.data.objects['bright.head'].modifiers.new('Unexported sculpt subdivision', 'SUBSURF')"],
+ ['basisOnlySculpt',"import bpy; o=bpy.data.objects['bright.head']; k=o.data.shape_keys.key_blocks[0]; i=max(range(len(k.data)),key=lambda i:k.data[i].co.z); k.data[i].co.x += .01"],
 ];
 const report={schema:1,status:'PASS',source:path.resolve(source),sourceSHA256:before,cases:[]};
 try{

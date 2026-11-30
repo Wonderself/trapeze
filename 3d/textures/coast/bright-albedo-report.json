@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "kind": "neutral-coastal-albedo-derivation",
+  "license": "CC0-1.0",
+  "generatorSHA256": "25c1e2edebb4a74b3c743090ec072bfa4f641248e3d5dac40d2b4dcc796d576c",
+  "configSHA256": "e3152aa63a9bed41b0ff9d7697f94575527c7720c143ec2126b2d3e6539bf2a5",
+  "sourceProvenanceSHA256": "2bfc148617d3c43ce05fea24210ca3bb932c79c8fd4254caf865c8d8222f2897",
+  "pillowVersion": "13.0.0",
+  "numpyVersion": "2.3.5",
+  "maps": {
+    "stucco-albedo.webp": {
+      "sha256": "3ee07e99336e2c222ba5b625556b8268a963f4910dc2e6849b368fdf52e2d546",
+      "bytes": 2404,
+      "dimensions": [
+        512,
+        512
+      ],
+      "sourceSHA256": "f522706f2f30a6b713562f47d83a943bdd2eb82b2fae2cab8a020a0e65cdb579",
+      "pixelPreflight": {
+        "before": {
+          "linearYP01P50P99": [
+            0.2294200874788228,
+            0.25558549581372336,
+            0.295829867790779
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 0
+        },
+        "afterDecoded": {
+          "linearYP01P50P99": [
+            0.7156935005064806,
+            0.7605245046752924,
+            0.8227857543962834
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 0
+        }
+      }
+    },
+    "stone-albedo.webp": {
+      "sha256": "4a5aa9cd4ff5404cb0c721253a1474e7d2c045d91e397259dd5aa6f60865ff7b",
+      "bytes": 38720,
+      "dimensions": [
+        512,
+        512
+      ],
+      "sourceSHA256": "762138821c3862c781b819d09a64bfa3be3c646e43f72b86c0b34ae39bfb7bd2",
+      "pixelPreflight": {
+        "before": {
+          "linearYP01P50P99": [
+            0.045856786640010354,
+            0.08589841522779049,
+            0.14033234200110906
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 25
+        },
+        "afterDecoded": {
+          "linearYP01P50P99": [
+            0.45641102318040466,
+            0.6795424696330938,
+            0.8962693533742664
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 0
+        }
+      }
+    },
+    "timber-albedo.webp": {
+      "sha256": "ed85286718317988bedbd4c23aa778b7258abc5a7848344d73dce405eb17c9c8",
+      "bytes": 98240,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "sourceSHA256": "21f2272a9f01f93b0e32262d6b223b51b71dee174aac19371528bd401cb1936d",
+      "pixelPreflight": {
+        "before": {
+          "linearYP01P50P99": [
+            0.024000269947783235,
+            0.1167268424719771,
+            0.16539890549714112
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 90
+        },
+        "afterDecoded": {
+          "linearYP01P50P99": [
+            0.13286832155381795,
+            0.4396571738409188,
+            0.5711248294648731
+          ],
+          "clippedWhitePixels": 0,
+          "clippedBlackPixels": 0
+        }
+      }
+    }
+  },
+  "runtimeMaps": 9,
+  "newDataMaps": 0,
+  "nativeVisualAcceptance": "ROOT_SELECTED_VISUALLY_REVIEWED_AND_FINAL_MATRIX_ASSEMBLY_MATCHED",
+  "note": "Three albedos replace existing canonical URLs. Unchanged normal/ARM records remain upstream; no additional coastal map is introduced.",
+  "canonicalAcceptance": {
+    "status": "ROOT_SELECTED_VISUALLY_REVIEWED_AND_FINAL_MATRIX_ASSEMBLY_MATCHED",
+    "sourceWorldStage": "07",
+    "assemblyProofSHA256": "644dfd30b7005361ab65405006f60caf343d33e9ad7e09da986e53c89070f2c5",
+    "finalReportSHA256": "ef249651b05b5a49b69f80ce7199bfe88f33829d0aa28533d4f8f3556f12fd88",
+    "matchedCases": 24,
+    "matchedImages": 144,
+    "continuousRoutesProven": false,
+    "phoneFPSMeasured": false
+  },
+  "bakedConfigPath": "art/environments/coast-original/bake-recipe-source07.json",
+  "canonicalRecipeSHA256": "b77b1e30c66cdafb35e5a3c7a6362ff74b334382b5f967a747e709457c40026f"
+}

@@ -3,9 +3,9 @@
 ## Direction actuelle
 
 La refonte courante suit le
-[méga-prompt personnages et trois mondes](docs/MEGAPROMPT-PERSONNAGES-TROIS-MONDES-2026-11-29.md).
-Marina est une baie Art déco dorée, Airshow une gorge karstique tropicale,
-Regatta un archipel basaltique à l’heure bleue. `environmentId` provient du
+[méga-prompt personnages et mondes lumineux](docs/MEGAPROMPT-VAGUES-PERSONNAGES-DESIGN-LUMINEUX-2026-11-30.md).
+Marina est une baie Riviera Art déco ensoleillée, Airshow une gorge karstique jade/calcaire après la brume,
+Regatta un archipel basaltique maritime lumineux de jour. `environmentId` provient du
 spectacle, avec `boardwalk` comme alias historique d’Airshow ; il ne remplace
 jamais `bar.w` ou `G.world`, qui restent les quatre secteurs physiques du rail.
 Le contrôleur construit uniquement le pack choisi et libère le précédent.

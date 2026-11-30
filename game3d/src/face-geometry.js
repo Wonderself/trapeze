@@ -4,13 +4,14 @@ import {applyCharacterSculpt} from './character-sculpt.js';
 
 // Anatomical hm08 + young male/female shapes, CC0. Pinned upstream provenance
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
-export function* createFaceGeometrySteps({ female = false } = {}) {
+export function* createFaceGeometrySteps({ female = false, cut = -.235, tailorNeck = false } = {}) {
   const source = humanHeads.heads[female ? 'claire' : 'marc'];
-  const sourceP=[...source.positions], sourceUV=humanHeads.uv, cut=-.34,neckRadius=source.neckRadius||[.080,.064];
-  // Keep the real neck topology and the same native skin UVs through the
-  // collar. The former separate constant-colour tube read as a plastic band.
-  // Only the low native trapezius flare is tailored to fit beneath the shirt.
-  for(let i=0;i<sourceP.length;i+=3) {
+  const sourceP=[...source.positions], sourceUV=humanHeads.uv,neckRadius=source.neckRadius||[.080,.064];
+  // The rigid head stops in the cervical region. The lower neck/trapezius
+  // belongs to the continuous skinned body. The old -.34 cut owned shoulder
+  // tissue and squeezed it into a cylinder; keep that opt-in only for exact
+  // historical authoring studies, never as the new human construction.
+  if(tailorNeck)for(let i=0;i<sourceP.length;i+=3) {
     const y=sourceP[i+1];if(y>=-.205)continue;
     const u=Math.max(0,Math.min(1,(-y-.205)/.095)),blend=u*u*(3-2*u);
     const angle=Math.atan2(sourceP[i],sourceP[i+2]+.065);
@@ -83,6 +84,7 @@ export function* createFaceGeometrySteps({ female = false } = {}) {
   const neck=[...boundary.values()],cx=neck.reduce((s,p)=>s+p[0],0)/neck.length,cz=neck.reduce((s,p)=>s+p[2],0)/neck.length;
   neck.sort((a,b)=>Math.atan2(a[0]-cx,a[2]-cz)-Math.atan2(b[0]-cx,b[2]-cz));
   geometry.computeBoundingSphere();geometry.userData.landmarks=structuredClone(source.landmarks);
+  geometry.userData.neckProfile={cut,tailorNeck};
   geometry.userData.neckBoundary=neck;
   geometry.userData.neckNormals=neck.map(point=>{const i=positions.findIndex((value,index)=>index%3===0&&Math.abs(value-point[0])<1e-7&&Math.abs(positions[index+1]-point[1])<1e-7&&Math.abs(positions[index+2]-point[2])<1e-7)/3;return i>=0?[normal.getX(i),normal.getY(i),normal.getZ(i)]:[0,0,1];});
   yield 'head-normals';

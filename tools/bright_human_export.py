@@ -7,12 +7,19 @@ import bpy
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--output', required=True)
+parser.add_argument('--parts', help='Explicit comma-separated conserved parts, e.g. head,hair,handNegative,handPositive')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 text = bpy.data.texts.get('BRIGHT_HUMAN_BASELINE.json')
 if not text:
     raise SystemExit('Not a bright-human authoritative source')
 baseline = json.loads(text.as_string())
+if baseline.get('study'):
+    raise SystemExit('Reference-only full anatomy study: explicit topology/mask migration required before runtime export')
 character = baseline['character']
+selected=set(args.parts.split(',')) if args.parts else set(baseline['parts'])
+if not selected.issubset(baseline['parts']):raise SystemExit('Unknown conserved part')
+if baseline.get('geometryExportMode')=='full-native-v1' and selected.intersection({'chest','top','bottom'}):
+    raise SystemExit('Native topology is authored in full; use bright_human_full_export.py, not conserved deltas')
 
 def close(actual, expected, label, epsilon=3e-7):
     if len(actual) != len(expected) or any(not math.isfinite(a) or abs(a-b) > epsilon for a, b in zip(actual, expected)):
@@ -21,18 +28,25 @@ def close(actual, expected, label, epsilon=3e-7):
 def runtime_point(point):
     return [point[0], point[2], -point[1]]
 
+source_path = Path(bpy.data.filepath).resolve()
+repository = Path(__file__).resolve().parent.parent
+source_label = source_path.relative_to(repository).as_posix() if source_path.is_relative_to(repository) else str(source_path)
 output = {'schema': 1, 'kind': 'bright-human-blender-export', 'character': character,
-    'source': {'blend': str(Path(bpy.data.filepath).resolve()),
-        'blendSHA256': hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest(),
+    'source': {'blend': source_label,
+        'blendSHA256': hashlib.sha256(source_path.read_bytes()).hexdigest(),
         'snapshotSHA256': baseline['snapshotSHA256'], 'blender': bpy.app.version_string},
     'baseline': baseline, 'parts': {}}
 for part, reference in baseline['parts'].items():
+    if part not in selected:continue
     obj = bpy.data.objects.get('bright.' + part)
     if not obj or obj.type != 'MESH':
         raise RuntimeError('Missing mesh bright.' + part)
     if obj.mode != 'OBJECT':
         raise RuntimeError('Save source in Object mode: ' + part)
     mesh = obj.data
+    for modifier in obj.modifiers:
+        if modifier.type != 'ARMATURE' or not modifier.object or modifier.object.name != 'bright.render-bind':
+            raise RuntimeError('Unsupported authoring modifier must be baked on a controlled export copy, not silently ignored: ' + part + '/' + modifier.type)
     mapping = baseline['mappings'][part]
     representatives = mapping['masterRepresentatives']
     runtime_to_master = mapping['runtimeToMaster']
@@ -67,11 +81,25 @@ for part, reference in baseline['parts'].items():
         raise RuntimeError('Shape-key count changed: ' + part)
     if shapes and [key.name for key in shapes][1:] != reference['morphNames']:
         raise RuntimeError('Shape-key names/order changed: ' + part)
+    if shapes and (not mesh.shape_keys.use_relative or any(key.relative_key != shapes[0] for key in list(shapes)[1:])):
+        raise RuntimeError('Shape-key authoring relation must stay Basis-relative: ' + part)
     basis = shapes[0].data if shapes else mesh.vertices
     positions = [x for master in runtime_to_master for x in runtime_point(basis[master].co)]
     morphs = [[x for master in runtime_to_master for x in runtime_point(key.data[master].co)] for key in list(shapes)[1:]]
     if any(not math.isfinite(x) for x in positions + [x for m in morphs for x in m]):
         raise RuntimeError('Non-finite sculpt coordinate: ' + part)
+    maximum_residual = 0.0
+    for morph_index, target_positions in enumerate(morphs):
+        for offset in range(len(positions)):
+            basis_delta = positions[offset] - reference['position'][offset]
+            target_delta = target_positions[offset] - reference['morphPosition'][morph_index][offset]
+            maximum_residual = max(maximum_residual, abs(target_delta-basis_delta))
+    intent = obj.get('bright_morph_authoring_intent', '')
+    normal_policy = obj.get('bright_morph_normal_policy', 'reference-morph-transport')
+    if normal_policy not in ['reference-morph-transport','basis-transport'] or normal_policy=='basis-transport' and part!='head':
+        raise RuntimeError('Unsupported source morph-normal policy: '+part+'/'+str(normal_policy))
+    if maximum_residual > 3e-7 and (not isinstance(intent, str) or not intent.strip()):
+        raise RuntimeError('Absolute morph targets differ from the structural Basis move. Propagate the sculpt, or record an explicit corrective intent in bright_morph_authoring_intent: ' + part)
     # V1 protects the exact existing head/body seam; broad neck sculpt can be
     # admitted later only with an explicit matching seam/normal migration.
     if part == 'head':
@@ -92,7 +120,9 @@ for part, reference in baseline['parts'].items():
     for obj_landmark in bpy.data.objects:
         if obj_landmark.get('bright_landmark') and obj_landmark.parent == obj:
             landmarks[obj_landmark['bright_landmark']] = runtime_point(obj_landmark.location)
-    output['parts'][part] = {'position': positions, 'morphPosition': morphs, 'landmarks': landmarks or reference['landmarks']}
+    output['parts'][part] = {'position': positions, 'morphPosition': morphs, 'landmarks': landmarks or reference['landmarks'],
+        'morphNormalPolicy': normal_policy,
+        'morphAuthoring': {'maximumStructuralResidual': maximum_residual, 'correctiveIntent': intent}}
 target = Path(args.output)
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps(output, separators=(',', ':')) + '\n')

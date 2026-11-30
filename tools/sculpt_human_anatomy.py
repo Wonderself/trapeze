@@ -51,6 +51,10 @@ def mul(a, s):
     return [x * s for x in a]
 
 
+def band(a, b, c, d, x):
+    return smooth(a, b, x) * (1 - smooth(c, d, x))
+
+
 def neck_point(point, character="marc"):
     """Build a cervical waist, throat plane and paired SCM insertions.
 
@@ -190,11 +194,131 @@ def anatomy_point(point, bind_arms, proposal="acrobat", character="marc"):
     return add(point, mul(delta, strength))
 
 
+def tailored_point(point, bind_arms, part, character="marc"):
+    """A new fitted sporting cut, with explicit thoracic and limb sections.
+
+    The first proposal left the old long polo and straight trouser silhouette
+    dominant. This construction moves the visible waistline, separates lower
+    ribs/abdomen, builds scapular/chest planes, and rounds the shoulder cloth
+    around the unchanged physical acromial centre. It is not a stronger global
+    version of the first cage. The original A recipe stays above for recovery.
+    """
+    x, old_y, z = point
+    y = old_y
+    # A genuinely different cut: shorter fitted top over a higher trouser rise.
+    # Both hems remain pelvis-owned; neither a physics joint nor a weight moves.
+    # Actual overlap and deformed fit are acceptance tests, not assumed here.
+    if part == 'top':
+        y += .14 * (1 - smooth(.20, .53, y))
+    elif part == 'bottom':
+        y += .105 * smooth(.025, .295, y)
+    delta = [0.0, y - old_y, 0.0]
+    torso = 1 - smooth(.205, .315, abs(x))
+    torso *= band(.28, .39, 1.00, 1.075, y)
+    # Width and depth are separately constructed for pelvis, abdominal wall,
+    # lower ribs and broad upper thorax. The abdomen is not a pinched hourglass.
+    width = profile([(.28, .98), (.36, .98), (.46, 1.015), (.57, 1.035),
+                     (.66, .91), (.75, .94), (.84, .95), (.93, .94),
+                     (1.035, .985), (1.075, 1)], y)
+    depth_front = profile([(.28, .91), (.38, .86), (.52, .80), (.62, .83),
+                           (.70, .89), (.81, .92), (.91, .88), (1.04, 1)], y)
+    depth_back = profile([(.28, .94), (.40, .88), (.52, .84), (.64, .90),
+                          (.78, .97), (.90, .95), (1.04, 1)], y)
+    front = smooth(-.010, .065, z)
+    rear = 1 - smooth(-.055, .010, z)
+    depth = depth_back * rear + depth_front * (1 - rear)
+    delta[0] += x * (width - 1) * torso
+    delta[2] += (z - .010) * (depth - 1) * torso
+    # Distinct pectoral planes meet a lower costal arch, with soft abdomen below.
+    pec = band(.038, .072, .145, .195, abs(x)) * band(.70, .77, .87, .94, y)
+    sternum = (1 - smooth(.020, .065, abs(x))) * band(.69, .76, .91, .98, y)
+    costal = band(.07, .105, .18, .225, abs(x)) * band(.59, .64, .69, .74, y)
+    abdomen = (1 - smooth(.11, .175, abs(x))) * band(.36, .44, .57, .65, y)
+    delta[2] += (.022 * pec - .012 * sternum - .018 * costal + .012 * abdomen) * front * torso
+    # Back: two broad scapular planes around a recessed spinal strip, then a
+    # lumbar transition. No grid, painted abs or isolated spherical muscles.
+    scapula = band(.035, .075, .155, .205, abs(x)) * band(.70, .79, .91, .97, y)
+    spinal = (1 - smooth(.012, .05, abs(x))) * band(.61, .73, .95, 1.02, y)
+    lumbar = band(.055, .095, .17, .22, abs(x)) * band(.38, .46, .60, .69, y)
+    delta[2] += (-.018 * scapula + .010 * spinal + .012 * lumbar) * rear * torso
+    # Deltoid/acromial cloth cap: a real oblique shoulder, not a horizontal pad.
+    shoulder = band(.10, .19, .29, .365, abs(x)) * band(.88, .965, 1.045, 1.095, y)
+    delta[1] -= .043 * shoulder
+    delta[2] -= .008 * shoulder * front
+
+    # Preserve the exact true neck seam, while permitting clavicular tissue
+    # outside it to follow the shoulder. This also preserves its neighbourhood.
+    neck = (1 - smooth(.079, .108, abs(x))) * (1 - smooth(.008, .030, abs(old_y - 1.0192)))
+    delta = mul(delta, 1 - neck)
+
+    for suffix, sign in (("Positive", 1), ("Negative", -1)):
+        frames = bind_arms[suffix]
+        shoulder_origin = [sign * .25, .96, 0]
+        elbow_origin = add(shoulder_origin, mul(frames['upper'][1], .43))
+        for kind, origin, length in (("upper", shoulder_origin, .43),
+                                     ("lower", elbow_origin, .38)):
+            across, axis, front_axis = frames[kind]
+            offset = sub(point, origin)
+            s = dot(offset, axis)
+            a, f = dot(offset, across), dot(offset, front_axis)
+            radius = math.hypot(a, f)
+            mask = band(-.015, .020, length-.025, length+.010, s)
+            mask *= 1 - smooth(.115, .16, radius)
+            mask *= smooth(.205, .27, abs(x))
+            if mask <= 0:
+                continue
+            t = max(0.0, min(1.0, s / length))
+            if kind == 'upper':
+                lateral_scale = profile([(0, .83), (.15, .76), (.40, .74),
+                                         (.65, .80), (.84, .92), (1, 1)], t)
+                front_scale = profile([(0, .85), (.18, .80), (.43, .77),
+                                       (.68, .82), (.86, .94), (1, 1)], t)
+                belly = band(.08, .20, .60, .81, t)
+                da = a * (lateral_scale - 1)
+                df = f * (front_scale - 1) + .007 * belly * smooth(-.01, .04, f)
+                # A broader posterior triceps plane narrows towards the elbow.
+                df -= .0035 * belly * smooth(.01, .045, -f)
+            else:
+                side_scale = profile([(0, 1), (.18, 1.025), (.35, 1.015),
+                                      (.58, .91), (.80, .92), (1, 1)], t)
+                depth_scale = profile([(0, 1), (.20, 1.01), (.42, .95),
+                                       (.72, .90), (1, 1)], t)
+                lateral_belly = band(.05, .15, .36, .57, t)
+                distal = band(.32, .48, .79, .93, t)
+                da = a * (side_scale - 1) + sign * .006 * lateral_belly * smooth(-.010, .03, a*sign)
+                df = f * (depth_scale - 1) - .0035 * distal * smooth(.008, .035, -f)
+            delta = add(delta, mul(add(mul(across, da), mul(front_axis, df)), mask))
+
+    if part == 'bottom':
+        # The high rise continues a coherent pelvis rather than inflating a tube
+        # above it. The shirt overlaps this shaped waistband by ~6 cm at bind.
+        waist = smooth(.23, .39, y)
+        delta[0] -= x * .045 * waist
+        delta[2] -= (z-.01) * .12 * waist
+    if old_y < .12:
+        for sign in (-1, 1):
+            center_x = sign * .108
+            near_leg = 1 - smooth(.085, .15, abs(x - center_x))
+            thigh = band(-.245, -.18, -.035, .10, old_y)
+            quad = band(-.24, -.15, -.04, .04, old_y)
+            knee = band(-.365, -.325, -.265, -.225, old_y)
+            calf = band(-.665, -.59, -.42, -.335, old_y)
+            ankle = band(-.81, -.745, -.66, -.58, old_y)
+            outer = smooth(.012, .052, (x-center_x)*sign)
+            front_leg = smooth(-.005, .055, z)
+            back_leg = 1 - smooth(-.035, .01, z)
+            delta[0] += sign * (.007 * thigh * outer + .005 * calf * outer) * near_leg
+            delta[0] -= (x-center_x) * (.055 * quad + .24 * ankle) * near_leg
+            delta[2] += (.014 * quad * front_leg + .010 * knee * front_leg - .016 * calf * back_leg) * near_leg
+            delta[2] -= z * .22 * ankle * near_leg
+    return add(point, delta)
+
+
 def parse_arguments():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--character", choices=("marc", "claire"), required=True)
-    p.add_argument("--proposal", choices=("acrobat", "swimmer"), default="acrobat")
+    p.add_argument("--proposal", choices=("acrobat", "swimmer", "tailored"), default="acrobat")
     p.add_argument("--output", required=True)
     p.add_argument("--report")
     return p.parse_args(argv)
@@ -212,7 +336,7 @@ def main():
         raise RuntimeError("An anatomy proposal was already applied; restart from the pre-anatomy source")
     baseline = json.loads(bpy.data.texts['BRIGHT_HUMAN_BASELINE.json'].as_string())
     root = Path(__file__).resolve().parent.parent
-    wardrobe = json.loads((root / "game3d/src/data/human-wardrobe.json").read_text())
+    wardrobe = json.loads((root / "game3d/src/data/native-wardrobe-bind.json").read_text())
     bind_arms = wardrobe["characters"][args.character]["bindArms"]
     report = {"character": args.character, "proposal": args.proposal,
               "input": bpy.data.filepath, "output": str(output), "parts": {}}
@@ -226,7 +350,7 @@ def main():
         displacement = []
         for runtime_index in representative:
             point = positions[runtime_index*3:runtime_index*3+3]
-            after = neck_point(point, args.character) if part == 'head' else anatomy_point(point, bind_arms, args.proposal, args.character)
+            after = neck_point(point, args.character) if part == 'head' else tailored_point(point, bind_arms, part, args.character) if args.proposal == 'tailored' else anatomy_point(point, bind_arms, args.proposal, args.character)
             displacement.append([after[0] - point[0], after[1] - point[1], after[2] - point[2]])
         for target in ([key.data for key in keys] if keys else [obj.data.vertices]):
             for vertex, d in zip(target, displacement):

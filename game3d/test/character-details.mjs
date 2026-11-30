@@ -57,6 +57,18 @@ test('the actual shoe surface is outward-facing and closed at its toe and heel',
   const heel=cast(new THREE.Vector3(0,-.113,-.4),new THREE.Vector3(0,0,1));assert(heel&&heel.face.normal.z<0,'the heel is closed too');
 });
 
+test('an ordinary spontaneous blink fully closes both real faces while attention remains active',()=>{
+  for(const char of ['marc','claire']){
+    const hero=createHero(char),peak=4.7-(char==='claire'?2.8:1.3)+.08;
+    poseHero(hero,peak,'swing',0,{phase:'swing',bodySwingAngle:.25,bodySwingOmega:.2,catchAge:Infinity});
+    assert(hero.userData.motionState.faceIntent.attention>0,'exercise the ordinary attentive pose, not a manually neutralized face');
+    assert(hero.userData.motionState.eyeBlink>1-1e-12,'a completed ordinary blink must close fully rather than scale to an attentive squint');
+    assert.equal(hero.userData.face.morphTargetInfluences[0],hero.userData.motionState.eyeBlink,'the actual native eyelid mesh receives the complete blink');
+    poseHero(hero,peak+.10,'swing',0,{phase:'swing',bodySwingAngle:.25,bodySwingOmega:.2,catchAge:Infinity});
+    assert.equal(hero.userData.motionState.eyeBlink,0,'the same native sequence reopens after its short blink');
+  }
+});
+
 test('a periodic blink cannot close the eyes on release or contact; relief follows absorption',()=>{
   for(const char of ['marc','claire']){
     const hero=createHero(char),rig=hero.userData.skeleton;hero.rotation.y=Math.PI/2;
@@ -64,7 +76,10 @@ test('a periodic blink cannot close the eyes on release or contact; relief follo
     const grips=[new THREE.Vector3(2,4,.34*rig.size),new THREE.Vector3(2,4,-.34*rig.size)];
     hero.position.set(com.x,com.y-COM_Y,0);
     const t=4.7-(char==='claire'?2.8:1.3)+.08;
+    poseHero(hero,t,'fly',0,{com,gripTargets:grips,phase:'launch',flightT:0,duration:1.95,attitudeAngle:0,velocity:{x:6,y:3}});
+    assert.equal(hero.userData.motionState.eyeBlink,0,'the stronger spontaneous blink remains suppressed on the actual release frame');
     poseHero(hero,t,'fly',0,{com,gripTargets:grips,flightT:1.9,duration:1.95,reachAlpha:1,attitudeAngle:0,velocity:{x:6,y:-3}});
+    assert.equal(hero.userData.motionState.eyeBlink,0,'eyes remain open while the real pose reaches for its receiver');
     const incomingPose=structuredClone(hero.userData.motionState);
     poseHero(hero,t,'swing',0,{com,gripTargets:grips,phase:'catch',catchAge:0,incomingPose,bodySwingAngle:0,attitudeAngle:0});
     assert.equal(hero.userData.motionState.eyeBlink,0,'an unrelated global blink cycle cannot obscure the critical contact');

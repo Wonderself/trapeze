@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {prepareAnatomicalArmFrames} from './native-wardrobe.js';
 
 const clamp=THREE.MathUtils.clamp;
 const smooth=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
@@ -18,6 +19,7 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   const barAcross=barTargets?.length===2?barTargets[1].clone().sub(barTargets[0]).normalize():bodyAcross.clone();
   if(barAcross.dot(bodyAcross)<0)barAcross.negate();
   const across=bodyAcross.clone().lerp(barAcross,clamp(palmPreparation+grip,0,1)).normalize();
+  const freeFrames=hero.userData.wardrobe?prepareAnatomicalArmFrames(hero.userData.wardrobe,pose):null;
   const handRotations=[];
   for(let i=0;i<2;i++){
     const hand=rig.handMeshes[i],wrist=rig.wrists[i],side=i?1:-1;
@@ -26,8 +28,9 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
     const y=along.clone().lerp(aligned,clamp(palmPreparation+grip,0,1)).normalize();
     if(y.lengthSq()<.01)y.set(0,1,0);
     const z=new THREE.Vector3().crossVectors(across,y).normalize(),x=new THREE.Vector3().crossVectors(y,z).normalize();
-    const frame=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
-    const relaxed=idle&&!(pose.phase==='salute'&&i===1)?Math.PI/2:state==='fly'?.32:.12;
+    const barFrame=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+    const frame=freeFrames?freeFrames[i].clone().slerp(barFrame,clamp(palmPreparation+grip,0,1)):barFrame;
+    const relaxed=freeFrames?(idle||state==='fly'?.20:.12):idle&&!(pose.phase==='salute'&&i===1)?Math.PI/2:state==='fly'?.32:.12;
     const twist=-side*relaxed*(1-grip)*(1-palmPreparation);
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),twist));
     frame.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),load*.028));
@@ -62,7 +65,10 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   const releaseProtection=state==='fly'?1-smooth(.04,.20,number(context.flightT)):0;
   const contactProtection=recentCatch?1-smooth(.12,.22,catchAge):0;
   const protection=Math.max(releaseProtection,contactProtection,state==='fly'?reach:0);
-  const spontaneous=(blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0)*(1-protection)*(1-.65*attention);
+  // Once a spontaneous blink occurs, the lids complete their closure. Scaling
+  // its amplitude with attention left a permanent slit at the peak; release,
+  // receiver reach and initial contact still suppress unsafe blink timing.
+  const spontaneous=(blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI)**2:0)*(1-protection);
   // A short relief blink follows absorption; it never lands on the contact
   // frame just because a free-running period happened to expire there.
   const reliefBlink=recentCatch?.48*smooth(.16,.23,catchAge)*(1-smooth(.25,.34,catchAge)):0;

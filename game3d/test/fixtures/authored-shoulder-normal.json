@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "kind": "FULL-current-native-shoulder-normal-witness",
+  "character": "claire",
+  "nativeInputFixture": "native-forearm-contours.json",
+  "nativeFrame": 40,
+  "topTriangleSHA256": "fb1a6c066b76eb68f2f9f286dc716bef03f1fd3ef1e7231413b28742d00aec1e",
+  "source": {
+    "blend": "/workspace/trapeze-evidence/bright-human/render-palette21/claire-four-stations/claire-pilot.blend",
+    "blendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
+    "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+    "blender": "4.3.2",
+    "geometryExportMode": "full-native-v1",
+    "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+    "renderRigVersion": 21
+  },
+  "faces": [
+    {
+      "face": 207,
+      "sourceBodyFace": 409,
+      "rim": false,
+      "minimumParentSkinClearance": 0.003,
+      "visibility": {
+        "kind": "VISIBLE_CLOTH",
+        "firstOwner": "Native top",
+        "firstFace": 207,
+        "sourceFitMapSHA256": "ec3b95832bc434cfb96701845e3cb56eb80ddd81bf80e32425505cce62eb210e",
+        "measuredCameraGapMetres": 0,
+        "sourceParentSignedClearanceMetres": 0.0034494543518068703
+      }
+    },
+    {
+      "face": 36,
+      "sourceBodyFace": 132,
+      "rim": false,
+      "minimumParentSkinClearance": 0.003,
+      "visibility": {
+        "kind": "OCCLUDED_BY_EXPOSED_HUMERUS",
+        "firstOwner": "Native chest",
+        "firstFace": 1167,
+        "sourceFitMapSHA256": "ec3b95832bc434cfb96701845e3cb56eb80ddd81bf80e32425505cce62eb210e",
+        "measuredCameraGapMetres": 0.09868821158439633,
+        "sourceParentSignedClearanceMetres": 0.0032296968507172074,
+        "inExteriorGarmentFootprint": false,
+        "dominantBone": 3
+      }
+    },
+    {
+      "face": 981,
+      "sourceBodyFace": 2204,
+      "rim": false,
+      "minimumParentSkinClearance": 0.003,
+      "visibility": {
+        "kind": "OCCLUDED_BY_EXPOSED_HUMERUS",
+        "firstOwner": "Native chest",
+        "firstFace": 1162,
+        "sourceFitMapSHA256": "ec3b95832bc434cfb96701845e3cb56eb80ddd81bf80e32425505cce62eb210e",
+        "measuredCameraGapMetres": 0.10681952458952004,
+        "sourceParentSignedClearanceMetres": 0.0030245945836882165,
+        "inExteriorGarmentFootprint": false,
+        "dominantBone": 3
+      }
+    }
+  ],
+  "camera": {
+    "position": [
+      10.110069556818392,
+      3.8667432315612746,
+      4.463769676037363
+    ],
+    "quaternion": [
+      -0.04505980594399438,
+      0.4330908579677198,
+      0.02067833566918064,
+      0.8999857382575717
+    ],
+    "fov": 51.17767686294285,
+    "heroVisible": true
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "provenance": {
+    "sourceFiles": "bright-human/wave-05/casting-native-palette21/claire-six/{frames,render-rig-source}.json",
+    "bundleSHA256": "da1fcf12966f9b1243b31cf4df378cb723f3473e12dd90177f2fdeaf35e4d599",
+    "blendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
+    "nativeFramesSHA256": "4f65586a674b95e469eaaec624b025524ac6ed75df260b6967190561b44070fc",
+    "nativeHeaderSHA256": "f7c54a5a35dc0c839027c1427a86ca0ab0c843b010de92b21733ed61035262c4",
+    "renderRigVersion": 21,
+    "simulationHz": 60,
+    "captureHz": 15,
+    "captureFrames": 284,
+    "currentWholeBodyMatchesCapture": true,
+    "timeMethod": "unique60Hz tick nearest the native rounded state.t; no sparse-pose history replay"
+  },
+  "scope": "Actual palette21 native input40, same three historical outer shoulder triangles and unchanged >.90 normal agreement. Fresh current free-hand helper; no historical19 PASS transposed. Full scene bar/head occlusion remains independent.",
+  "renderRigVersion": 21,
+  "captureSource": {
+    "blend": "/workspace/trapeze-evidence/bright-human/render-palette21/claire-four-stations/claire-pilot.blend",
+    "blendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",
+    "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+    "blender": "4.3.2",
+    "geometryExportMode": "full-native-v1",
+    "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+    "renderRigVersion": 21
+  },
+  "historical19Evidence": "bright-human/test-migrations/palette21/historical19/authored-shoulder-normal.json",
+  "visibilityAttribution": {
+    "evidence": "bright-human/test-migrations/palette21/shoulder-visibility-after-posed-normals.json",
+    "normalAndRenderedGeometryUnchanged": true,
+    "policy": "Keep all3 original source triangles and exact native40 camera/targets. Normals are measured even when a separate exposed humerus legitimately occludes the cloth. Actual first owners/triangles remain strict; corresponding local skin must retain the original3mm reserve. No point/threshold changes."
+  }
+}

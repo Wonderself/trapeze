@@ -1,14 +1,14 @@
 {
   "airshow": {
-    "albedo": "./textures/geology/airshow-albedo-39a9ec2808e5.webp",
+    "albedo": "./textures/geology/airshow-albedo-2e7dce3becbc.webp",
     "normal": "./textures/geology/airshow-normal-7ea65655b462.webp",
     "orm": "./textures/geology/airshow-orm-18b46ddd3346.webp",
-    "normalScale": 0.58
+    "normalScale": 0.32
   },
   "regatta": {
-    "albedo": "./textures/geology/regatta-albedo-bba203d99f2e.webp",
+    "albedo": "./textures/geology/regatta-albedo-1f52dafc59bf.webp",
     "normal": "./textures/geology/regatta-normal-54c7a90bafdf.webp",
     "orm": "./textures/geology/regatta-orm-6e3d7be31814.webp",
-    "normalScale": 0.64
+    "normalScale": 0.38
   }
 }

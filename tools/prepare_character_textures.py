@@ -1,4 +1,4 @@
-"""Build head-only atlases for the existing anatomical MakeHuman UVs.
+"""Build skin atlases for the authored head and body MakeHuman UVs.
 
 Requires NumPy and Pillow. The two native skin albedos are pinned CC0 assets;
 the script verifies their source SHA-256 and downloads only on a cache miss.
@@ -16,7 +16,10 @@ OUT = ROOT / 'game3d/public/textures/characters'
 SIZE = 1024
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--source-dir', default='/tmp/trapeze-character-sources')
+parser.add_argument('--output-dir', type=Path, default=OUT)
+parser.add_argument('--character', choices=['marc','claire'])
 args = parser.parse_args()
+OUT=args.output_dir
 source_dir = Path(args.source_dir); source_dir.mkdir(parents=True,exist_ok=True)
 SOURCE_SKINS = {
     'marc': ('skin_young_caucasian_male.jpg','39bedb0ed14b1df21812992ee10f276702ef52d3bdc9dd851c717a9ed242f5d3'),
@@ -60,6 +63,10 @@ def field(x, y, z, frequency, seed):
     return q-np.floor(q)
 
 def raster_positions(positions,coords=UV,triangles=TRIANGLES):
+    # Author from the same Float32 coordinates consumed by Three. Text-only
+    # lossless serialization may shorten doubles without changing GPU bits.
+    positions = np.asarray(positions, dtype=np.float32).astype(np.float64)
+    coords = np.asarray(coords, dtype=np.float32).astype(np.float64)
     pos = np.zeros((SIZE, SIZE, 3), np.float32)
     depth = np.full((SIZE, SIZE), -np.inf, np.float32)
     screen = coords * [SIZE-1, -(SIZE-1)] + [0, SIZE-1]
@@ -99,10 +106,15 @@ def pad_edges(array, mask, passes=12):
     return out
 
 OUT.mkdir(parents=True,exist_ok=True)
-report={'authoring':'Exposed native CC0 head/upper-thorax albedo; filtered CC0 native normal/specular detail and authored regional roughness.','nativeSources':{k:{'url':SOURCE_BASE+v[0],'sha256':v[1]}for k,v in SOURCE_SKINS.items()},'detailSources':DETAIL,'skinTones':{},'size':SIZE,'headsSHA256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'maps':{}}
-wardrobe_path=ROOT/'game3d/src/data/human-wardrobe.json'
+report={'authoring':'Native CC0 head and authored-body UV albedo; filtered CC0 normal/specular detail and authored regional roughness. Body coverage follows the selected exported geometry.','nativeSources':{k:{'url':SOURCE_BASE+v[0],'sha256':v[1]}for k,v in SOURCE_SKINS.items()},'detailSources':DETAIL,'skinTones':{},'size':SIZE,'headsSHA256':hashlib.sha256(SOURCE.read_bytes()).hexdigest(),'maps':{}}
+wardrobe_path=ROOT/'art/characters/native/legacy-wardrobe.json'
 wardrobe=json.loads(wardrobe_path.read_text())if wardrobe_path.exists()else None
+authored_path=ROOT/'game3d/src/data/human-sport.json'
+authored_body=json.loads(authored_path.read_text())if authored_path.exists()else {'characters':{}}
+report['bodyGeometrySources']={}
+report['attributePrecision']='Float32 GPU coordinates, promoted to Float64 for deterministic CPU raster arithmetic'
 for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
+    if args.character and character!=args.character:continue
     head=DATA['heads'][character];pos,mask=raster_positions(np.array(head['positions']).reshape(-1,3))
     x,y,z=pos.transpose(2,0,1);male=character=='marc';mouth=head['landmarks']['mouth'][1]
     gauss=lambda cx,cy,sx,sy:np.exp(-.5*(((x-cx)/sx)**2+((y-cy)/sy)**2))
@@ -154,13 +166,18 @@ for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
     albedo[~mask]=np.array(reference)*.989
     albedo=pad_edges(albedo.astype(np.float32),mask).astype('uint8')
     rough=(pad_edges(rough,mask)*255).astype('uint8')
-    # Keep native pigment; discard every texel outside the exposed head/neck.
-    # In particular the downloadable full-body source atlas is never shipped.
+    # Keep native pigment in the head and the actual exported skin UVs.
+    # A newly authored body can expose areas absent from the old garment mask;
+    # re-bake its coverage from that geometry, never stretch an old crop over it.
     native=np.array(Image.open(source_dir/f'{character}-skin-source.jpg').convert('RGB').resize((SIZE,SIZE),Image.Resampling.LANCZOS))
     headmask=mask&(y>=-.35)
     coverage=headmask.copy()
-    if wardrobe:
-        chest=wardrobe['characters'][character]['chest']
+    actor=authored_body.get('characters',{}).get(character)
+    if actor or wardrobe:
+        chest=actor['chest'] if actor else wardrobe['characters'][character]['chest']
+        geometry_path=authored_path if actor else wardrobe_path
+        report['bodyGeometrySources'][character]={'file':str(geometry_path.relative_to(ROOT)),
+            'sha256':hashlib.sha256(geometry_path.read_bytes()).hexdigest(),'authoredFullGeometry':bool(actor)}
         exposed=chest.get('visibleIndex',chest['index'])
         _,chestmask=raster_positions(np.array(chest['positions']).reshape(-1,3),np.array(chest['uv']).reshape(-1,2),np.array(exposed).reshape(-1,3));coverage|=chestmask
     neckring=headmask&(np.abs(y+.23)<.014)&(z>.015)
@@ -184,8 +201,8 @@ for character, reference in [('marc',[201,155,121]),('claire',[217,180,151])]:
     low=np.array(detail_images['Aksel_Skin_NRM.png'].filter(ImageFilter.GaussianBlur(3))).astype(np.float32)/127.5-1
     detail=(original[...,:2]-low[...,:2])*(.68 if male else .30)+original[...,:2]*(.10 if male else .035)
     detail=np.clip(detail,-.21,.21)
-    authored=np.stack((detail[...,0],detail[...,1],np.ones_like(x)),axis=-1);authored/=np.linalg.norm(authored,axis=-1)[...,None]
-    normal=np.clip((authored*.5+.5)*255,0,255).astype('uint8');normal[~coverage]=[128,128,255];normal=pad_edges(normal.astype(np.float32),coverage).astype('uint8')
+    authored_normal=np.stack((detail[...,0],detail[...,1],np.ones_like(x)),axis=-1);authored_normal/=np.linalg.norm(authored_normal,axis=-1)[...,None]
+    normal=np.clip((authored_normal*.5+.5)*255,0,255).astype('uint8');normal[~coverage]=[128,128,255];normal=pad_edges(normal.astype(np.float32),coverage).astype('uint8')
     spec=np.array(detail_images['Aksel_Skin_SPEC.png']).astype(np.float32).mean(axis=-1)/255
     rough=np.clip(rough.astype(np.float32)/255-(spec-.5)*(.12 if male else .045),.34,.68)
     rough=(pad_edges(rough,coverage)*255).astype('uint8')
@@ -207,6 +224,7 @@ for character in ['marc','claire']:
 for key in['marc-top','marc-bottom','claire-top','claire-bottom']:
     file=OUT/f'{key}.webp'
     if file.exists():report['maps'][file.name]={'bytes':file.stat().st_size,'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
-report['runtimeAssetCount']=10
+report['runtimeAssetCount']=len(report['maps'])
+report['expectedCompleteRuntimeAssetCount']=10
 (OUT/'atlas-provenance.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

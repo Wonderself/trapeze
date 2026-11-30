@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "kind": "pinned-CC0-daylight-source-manifest",
+  "license": "CC0-1.0",
+  "sources": {
+    "marina": {
+      "asset": "kloofendal_48d_partly_cloudy_puresky",
+      "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+      "bytes": 5451493,
+      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+      "assetURL": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "authors": "Greg Zaal, Jarod Guest",
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "officialAssetCC0Verified": true
+    },
+    "regatta": {
+      "asset": "kloofendal_43d_clear_puresky",
+      "sha256": "462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6",
+      "bytes": 4624289,
+      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_43d_clear_puresky_2k.hdr",
+      "assetURL": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+      "authors": "Greg Zaal",
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "officialAssetCC0Verified": true
+    },
+    "airshow": {
+      "asset": "kloofendal_misty_morning_puresky",
+      "sha256": "a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1",
+      "license": "CC0-1.0",
+      "assetURL": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
+      "downloadURL": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_misty_morning_puresky_2k.hdr",
+      "unchangedPinnedSource": true,
+      "licenseProvenance": "Inherited accepted f640 CC0 atmosphere manifest and unchanged raw SHA; no new source introduced"
+    }
+  }
+}

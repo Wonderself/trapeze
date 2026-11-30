@@ -5,14 +5,17 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 
 export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
- 'src/data/human-heads.json','src/data/human-hair.json','src/data/human-wardrobe.json','src/data/human-hands.json',
- 'src/player.js','src/player-metadata.js','src/anatomy-geometry.js','src/face-geometry.js',
- 'src/native-wardrobe.js','src/native-hands.js','src/character-render-rig.js',
+ 'src/data/human-heads.json','src/data/human-hair.json','src/data/native-wardrobe-bind.json','src/data/human-hands.json',
+ 'src/player.js','src/optic-detail.js','src/optic-lod.js','src/player-metadata.js','src/anatomy-geometry.js','src/face-geometry.js',
+ 'src/native-wardrobe.js','src/native-wardrobe-source.js','src/native-hands.js','src/character-render-rig.js',
  'src/character-detail-geometry.js','src/anatomical-surfaces.js','src/character-surfaces.js',
  'src/body-surfaces.js','src/character-articulation.js','src/geometry-surface.js',
  'src/motion.js','src/trick-choreography.js','src/asset-url.js',
  'tools/portrait-studio.js',
  'src/character-sculpt.js','src/data/human-sculpt.json',
+ 'src/data/human-sport.json',
+ 'src/skin-seam.js',
+ 'src/posed-garment-normals.js','src/data/posed-garment-normal-groups.json',
 ]);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function characterIdentity(gameRoot,character){

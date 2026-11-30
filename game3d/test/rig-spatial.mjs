@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
 import assert from 'node:assert/strict';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import {createHero,createHeroAsync,poseHero,getCOM,getInertia,getInertiaAboutAxis,COM_Y} from '../src/player.js';
@@ -7,6 +8,11 @@ import {createFrontSurfaceSampler} from '../src/geometry-surface.js';
 import {BODY_REST_LENGTH,attachedAngleLimit} from '../src/flight.js';
 import chargedMonkeyGrip from './fixtures/charged-monkey-grip.json' with {type:'json'};
 import nativeWaistOcclusion from './fixtures/native-waist-occlusion.json' with {type:'json'};
+import authoredWaistOwnership from './fixtures/authored-waist-ownership.json' with {type:'json'};
+import authoredSleeveOpening from './fixtures/authored-sleeve-opening.json' with {type:'json'};
+import authoredShoulderNormal from './fixtures/authored-shoulder-normal.json' with {type:'json'};
+import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
+import {typedSkinTriangleHash,typedSkinGeometryHash} from './helpers/forearm-contours.mjs';
 import shirtShoulderFlight from './fixtures/shirt-shoulder-flight.json' with {type:'json'};
 import {prepareCharacterSurfaces,makeGarmentMaterial,characterSurfaceStats} from '../src/character-surfaces.js';
 
@@ -365,11 +371,16 @@ test('the actual native skin closes every lower head boundary edge through head 
   }
 });
 
-test('the native clothing mask prevents the recorded armpit skin from appearing in front of the T-shirt',()=>{
-  const hero=createHero('claire'),rig=hero.userData.skeleton;
+function portraitOpeningWitness(hero){
+  const rig=hero.userData.skeleton;
   poseHero(hero,0,'idle',0,{phase:'idle',holding:false});hero.rotation.y=-.30;rig.head.rotation.y+=.08;hero.updateMatrixWorld(true);
   const focus=hero.userData.portraitTarget.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,-.045*rig.size,0));
   const camera=new THREE.PerspectiveCamera(24,.8,.1,10);camera.position.copy(focus).add(new THREE.Vector3(0,.14*rig.size,.68*rig.size/(2*Math.tan(THREE.MathUtils.degToRad(12)))));camera.lookAt(focus);camera.updateMatrixWorld(true);
+  return camera;
+}
+
+test('the historical native clothing mask retains all six recorded armpit fabric owners on legacy',()=>{
+  const hero=createLegacyArmWitness('claire'),camera=portraitOpeningWitness(hero);
   const ray=new THREE.Raycaster();
   for(const [x,y]of[[585,646],[576,660],[591,686],[582,761],[32,626],[33,721]]){
     ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
@@ -377,9 +388,35 @@ test('the native clothing mask prevents the recorded armpit skin from appearing 
   }
 });
 
-test('authored top and trousers cover the real hip while retaining the remaining exposed tuck waist',()=>{
+test('FULL designed sleeve openings retain bare skin and real surrounding cloth with three millimetres reserve',()=>{
+  const hero=createHero('claire'),camera=portraitOpeningWitness(hero),[top,,skin]=hero.userData.wardrobe.parts,ray=new THREE.Raycaster();
+  assert(hero.userData.wardrobe.authoredSource,'exercise the actual authored cap, not its legacy mask');
+  assert.equal(hero.userData.wardrobe.renderRigVersion,authoredSleeveOpening.renderRigVersion);
+  assert.equal(authoredSleeveOpening.renderRigVersion,21,'the source opening witness must explicitly belong to the current render palette');
+  assert.equal(typedSkinTriangleHash(top),authoredSleeveOpening.topTriangleSHA256,'a new sleeve footprint needs its own source-linked opening review');
+  assert.equal(typedSkinGeometryHash(skin),authoredSleeveOpening.bodyGeometrySHA256);
+  assert.equal(authoredSleeveOpening.historicalBareSamples.length,6);
+  for(const sample of authoredSleeveOpening.historicalBareSamples){
+    const[x,y]=sample.pixel;ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
+    const hit=ray.intersectObject(hero,true)[0];
+    assert.equal(sample.inMappedGarmentFootprint,false,'the source review places this actual body triangle outside the athletic sleeve footprint');
+    assert.equal(hit?.object,skin);assert.equal(hit.faceIndex,sample.bodyFace,'retain the difficult original rays, not a nearby favourable substitute');
+  }
+  assert(authoredSleeveOpening.positiveClothSamples.length>=6,'opening ownership also needs surrounding real cloth witnesses');
+  for(const sample of authoredSleeveOpening.positiveClothSamples){
+    const[x,y]=sample.pixel;ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
+    const hits=ray.intersectObjects([top,skin]),flesh=hits.find(hit=>hit.object===skin);
+    assert.equal(hits[0]?.object,top,'the reviewed surrounding fabric is a real first surface');
+    assert(flesh&&flesh.distance-hits[0].distance>sample.minimumSkinClearance,'the actual skin retains the original three millimetre reserve beneath fabric');
+  }
+});
+
+function assertRecordedWaistOwnership({legacy}){
   for(const frame of nativeWaistOcclusion){
-    const hero=createHero('claire');hero.position.fromArray(frame.root);hero.rotation.y=Math.PI/2;
+    const hero=legacy?createLegacyArmWitness('claire'):createHero('claire');
+    assert.equal(!!hero.userData.wardrobe.authoredSource,!legacy,'exercise the intended wardrobe construction');
+    if(!legacy)assert.equal(typedSkinTriangleHash(hero.userData.wardrobe.parts.find(part=>part.name==='Native bottom')),authoredWaistOwnership.bottomTriangleSHA256,'a new garment needs an explicit source-linked coverage review');
+    hero.position.fromArray(frame.root);hero.rotation.y=Math.PI/2;
     // Freeze the actual articulated film pose; no game trajectory or camera
     // approximation is needed to check which real surface owns these pixels.
     poseHero(hero,frame.t,'fly',0,{phase:'apex',com:frame.com,figurePose:frame.pose,
@@ -393,14 +430,54 @@ test('authored top and trousers cover the real hip while retaining the remaining
       // skin 6.95mm ahead of top triangle556. Its measured section transport
       // closes that crossing. The anatomically transported hem now covers
       // 210,315 too; 210,310 is still actual skin outside the hem (no top hit).
-      assert.equal(ray.intersectObject(hero,true)[0]?.object.name,frame.frame===49?'Native bottom':frame.frame===42||frame.frame===22&&x===220?'Native top':'Native chest',
-        `film frame ${frame.frame}, pixel ${x},${y}: cloth covers the hip, while a real exposed waist remains skin`);
+      const historicalOwner=frame.frame===49?'Native bottom':frame.frame===42||frame.frame===22&&x===220?'Native top':'Native chest';
+      const sample=authoredWaistOwnership.samples.find(sample=>sample.frame===frame.frame&&sample.pixel[0]===x&&sample.pixel[1]===y);
+      if(!legacy)assert(sample,'every historical difficult ray has a reviewed FULL successor');
+      const hit=ray.intersectObject(hero,true)[0];
+      assert.equal(hit?.object.name,legacy?historicalOwner:sample.owner,
+        `${legacy?'legacy':'FULL'} frame ${frame.frame}, pixel ${x},${y}: preserve the intended source garment/skin ownership`);
+      if(!legacy){
+        const mesh=hit.object,points=[hit.face.a,hit.face.b,hit.face.c].map(index=>mesh.getVertexPosition(index,new THREE.Vector3()));
+        assert(new THREE.Vector3().crossVectors(points[1].clone().sub(points[0]),points[2].clone().sub(points[0])).length()>1e-9,'the new high waistband covers the ray with a real nondegenerate triangle');
+      }
     }
   }
+}
+
+test('historical legacy waist pixels retain their original cloth and exposed-skin owners',()=>{
+  assertRecordedWaistOwnership({legacy:true});
 });
 
-test('the recorded relaxed-arm shirt covers its shoulder without inverted surface shading or changed real joints',()=>{
-  const hero=createHero('claire'),apply=(object,value)=>{object.position.fromArray(value.position);object.quaternion.fromArray(value.quaternion);object.scale.fromArray(value.scale);};
+test('FULL high-waisted trousers cover the same recorded hip rays with reviewed actual geometry',()=>{
+  assert.equal(authoredWaistOwnership.character,'claire');assert.equal(authoredWaistOwnership.samples.length,4);
+  assertRecordedWaistOwnership({legacy:false});
+});
+
+function shirtTriangleShaderDot(top,ids,{posedNormal=false}={}){
+  const g=top.geometry,points=ids.map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3())));
+  const cross=new THREE.Vector3().crossVectors(points[1].clone().sub(points[0]),points[2].clone().sub(points[0])),shader=new THREE.Vector3();
+  assert(cross.length()>1e-9,'the shoulder witness is an actual nondegenerate triangle');
+  for(const i of ids){
+    if(posedNormal){
+      // This is the actual new shader contract: already posed mesh-local
+      // normals replace objectNormal AFTER skinnormal, before normalMatrix.
+      // Applying the weighted skin matrix here would skin them twice.
+      shader.add(new THREE.Vector3().fromBufferAttribute(g.attributes.posedNormal,i).applyMatrix3(new THREE.Matrix3().getNormalMatrix(top.matrixWorld)).normalize());
+      continue;
+    }
+    const weighted=new THREE.Matrix4();weighted.elements.fill(0);
+    for(let influence=0;influence<4;influence++){
+      const weight=g.attributes.skinWeight.array[i*4+influence],bone=g.attributes.skinIndex.array[i*4+influence],matrix=new THREE.Matrix4().fromArray(top.skeleton.boneMatrices,bone*16);
+      for(let component=0;component<16;component++)weighted.elements[component]+=weight*matrix.elements[component];
+    }
+    weighted.premultiply(top.bindMatrixInverse).multiply(top.bindMatrix);
+    shader.add(new THREE.Vector3().fromBufferAttribute(g.attributes.normal,i).applyMatrix3(new THREE.Matrix3().setFromMatrix4(weighted)).applyMatrix3(new THREE.Matrix3().getNormalMatrix(top.matrixWorld)).normalize());
+  }
+  return cross.normalize().dot(shader.normalize());
+}
+
+test('the historical relaxed-arm legacy shirt retains coverage, GPU normal agreement and exact real joints',()=>{
+  const hero=createLegacyArmWitness('claire'),apply=(object,value)=>{object.position.fromArray(value.position);object.quaternion.fromArray(value.quaternion);object.scale.fromArray(value.scale);};
   apply(hero,shirtShoulderFlight.root);
   for(const [name,value]of Object.entries(shirtShoulderFlight.joints))apply(hero.getObjectByName(name),value);
   hero.updateMatrixWorld(true);
@@ -413,24 +490,93 @@ test('the recorded relaxed-arm shirt covers its shoulder without inverted surfac
   for(const [x,y]of shirtShoulderFlight.pixels){
     ray.setFromCamera(new THREE.Vector2(x/640*2-1,1-y/800*2),camera);
     const hit=ray.intersectObjects(hero.userData.wardrobe.parts)[0];assert.equal(hit?.object,top,'the real shirt covers the deltoid at the previously exposed pixel');
-    const ids=[hit.face.a,hit.face.b,hit.face.c],points=ids.map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3())));
-    const triangle=new THREE.Vector3().crossVectors(points[1].clone().sub(points[0]),points[2].clone().sub(points[0])).normalize(),shader=new THREE.Vector3();
-    for(const i of ids){
-      const weighted=new THREE.Matrix4();weighted.elements.fill(0);
-      for(let influence=0;influence<4;influence++){
-        const weight=g.attributes.skinWeight.array[i*4+influence],bone=g.attributes.skinIndex.array[i*4+influence],matrix=new THREE.Matrix4().fromArray(top.skeleton.boneMatrices,bone*16);
-        for(let component=0;component<16;component++)weighted.elements[component]+=weight*matrix.elements[component];
-      }
-      weighted.premultiply(top.bindMatrixInverse).multiply(top.bindMatrix);
-      shader.add(new THREE.Vector3().fromBufferAttribute(g.attributes.normal,i).applyMatrix3(new THREE.Matrix3().setFromMatrix4(weighted)).applyMatrix3(new THREE.Matrix3().getNormalMatrix(top.matrixWorld)).normalize());
-    }
-    assert(triangle.dot(shader.normalize())>.90,'the visible shoulder triangle and its GPU-skinned normals agree instead of producing a black inverted flap');
+    assert(shirtTriangleShaderDot(top,[hit.face.a,hit.face.b,hit.face.c])>.90,'the visible shoulder triangle and its GPU-skinned normals agree instead of producing a black inverted flap');
   }
 });
 
-test('shirt-only twist distribution follows both real arm centrelines continuously and leaves raised sleeves unchanged',()=>{
-  for(const character of['marc','claire']){
-    const hero=createHero(character),rig=hero.userData.skeleton,size=rig.size;hero.rotation.y=Math.PI/2;
+function createNativeShoulderWitness(){
+  const witness=authoredShoulderNormal,actor=nativeContours.actors[witness.character],fixture=actor.cases.find(row=>row.nativeFrame===witness.nativeFrame),hero=createHero(witness.character);
+  assert(fixture,'the shoulder witness uses its own actor-specific actual native input');
+  assert.equal(witness.renderRigVersion,21);assert.equal(hero.userData.wardrobe.renderRigVersion,witness.renderRigVersion);assert.equal(actor.provenance.renderRigVersion,witness.renderRigVersion);
+  hero.position.fromArray(fixture.rootPosition);hero.rotation.set(0,fixture.rootYaw,fixture.rootRoll);
+  poseHero(hero,fixture.time,fixture.state,fixture.spin,fixture.context);
+  const rig=hero.userData.skeleton,[top,,skin]=hero.userData.wardrobe.parts,g=top.geometry,reference=fixture.nativePhysicalReference;
+  assert.equal(typedSkinGeometryHash(skin),actor.bodyGeometrySHA256);
+  assert.equal(typedSkinTriangleHash(top),witness.topTriangleSHA256,'new shoulder geometry/weights need an explicit source-linked witness review');
+  for(const[index,matrix]of Object.entries(reference.worldMatrices))assert(Math.max(...skin.skeleton.bones[index].matrixWorld.toArray().map((value,i)=>Math.abs(value-matrix[i])))<1e-6);
+  assert(getCOM(hero).distanceTo(new THREE.Vector3(...reference.com))<1e-6,'fresh native input reconstructs the independent real COM');
+  const before=rig.matrixNodes.map(node=>node.matrixWorld.toArray());hero.userData.wardrobe.refresh(hero.userData.lastMotion);hero.updateMatrixWorld(true);
+  assert.deepEqual(rig.matrixNodes.map(node=>node.matrixWorld.toArray()),before,'normal/cloth checks cannot change any physical frame');top.skeleton.update();
+  return{witness,fixture,hero,rig,top,skin,g,before};
+}
+
+test('FULL real native shoulder inputs retain the same strict GPU normal agreement without frozen legacy hand goals',async()=>{
+  const{witness,fixture,hero,rig,top,g,before}=createNativeShoulderWitness();
+  const posedNormal=g.hasAttribute('posedNormal');
+  if(posedNormal){
+    const renderedPoints=()=>witness.faces.map(sample=>Array.from(g.index.array.slice(sample.face*3,sample.face*3+3)).map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3())).toArray())),beforePoints=renderedPoints();
+    const sourceNormals=g.attributes.normal.array.slice(),{preparePosedNormals}=await import('../src/posed-garment-normals.js');
+    const result=preparePosedNormals(hero.userData.wardrobe);
+    assert.equal(result.enabled,true);assert.equal(g.attributes.posedNormal.count,g.attributes.position.count);
+    assert.deepEqual(g.attributes.normal.array,sourceNormals,'the authored bind-normal field remains exact');
+    assert.deepEqual(rig.matrixNodes.map(node=>node.matrixWorld.toArray()),before,'preparing posed normals cannot alter any physical frame');
+    assert.deepEqual(renderedPoints(),beforePoints,'the actual rendered shoulder points cannot move to improve a normal dot');
+    const material=top.material,library=THREE.ShaderLib.physical,shader={uniforms:THREE.UniformsUtils.clone(library.uniforms),vertexShader:library.vertexShader,fragmentShader:library.fragmentShader};
+    material.onBeforeCompile(shader);
+    assert.equal(material.defines.USE_POSED_GARMENT_NORMALS,1,'the actual material enables the new attribute path');
+    const skin=shader.vertexShader.indexOf('#include <skinnormal_vertex>'),replacement=shader.vertexShader.indexOf('objectNormal = posedNormal;'),normalMatrix=shader.vertexShader.indexOf('#include <defaultnormal_vertex>');
+    assert(skin>=0&&replacement>skin&&normalMatrix>replacement,'the real compile hook consumes posedNormal after skinning and before normalMatrix');
+    assert.equal((shader.vertexShader.match(/objectNormal\s*=\s*posedNormal\s*;/g)||[]).length,1,'the posed field is consumed exactly once');
+    assert.equal((shader.vertexShader.match(/attribute\s+vec3\s+posedNormal\s*;/g)||[]).length,1);
+    for(const key of['zeroCofactors','zeroGeometricGroups','invalidFinalNormals'])assert.equal(top.userData.posedNormals[key],0,'this real native input cannot hide a degenerate-normal fallback');
+  }
+  for(const sample of witness.faces){
+    assert.equal(sample.rim,false,'these are the original outer shoulder witnesses, not the later flat rim');
+    const ids=Array.from(g.index.array.slice(sample.face*3,sample.face*3+3));
+    const dot=shirtTriangleShaderDot(top,ids,{posedNormal});
+    assert(dot>.90,`${witness.character} actual native frame${fixture.nativeFrame}, outer shoulder face${sample.face}: GPU normal dot${dot} must retain the historical >.90 guard`);
+  }
+  // A surface normal remains a valid witness when an exposed arm occludes
+  // that surface. The exact original camera rays are checked separately.
+});
+
+test('FULL same native shoulder rays retain real cloth or exposed-arm occlusion and three millimetres local skin reserve',()=>{
+  const{witness,top,skin,g}=createNativeShoulderWitness();
+  const camera=new THREE.PerspectiveCamera(witness.camera.fov,witness.viewport.width/witness.viewport.height,.1,1000);camera.position.fromArray(witness.camera.position);camera.quaternion.fromArray(witness.camera.quaternion);camera.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster(),body=skin.geometry;
+  for(const sample of witness.faces){
+    const ids=Array.from(g.index.array.slice(sample.face*3,sample.face*3+3)),points=ids.map(i=>top.localToWorld(top.getVertexPosition(i,new THREE.Vector3()))),centroid=points.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/3);
+    ray.set(camera.position,centroid.clone().sub(camera.position).normalize());const hits=ray.intersectObjects([top,skin]),first=hits[0],cloth=hits.find(hit=>hit.object===top),visibility=sample.visibility;
+    assert(cloth&&cloth.faceIndex===sample.face,'the same original source triangle is the first cloth surface on the unchanged ray');
+    assert.equal(first?.object.name,visibility.firstOwner);assert.equal(first.faceIndex,visibility.firstFace,'retain the actual native first-hit owner, not a nearer favourable replacement');
+    assert.equal(visibility.sourceFitMapSHA256,authoredSleeveOpening.sourceFitMapSHA256,'both opening and occlusion use the exact unchanged exterior source footprint');
+    if(visibility.kind==='OCCLUDED_BY_EXPOSED_HUMERUS'){
+      assert(first.object===skin&&first.distance<cloth.distance,'an exposed anatomical limb is genuinely ahead of the garment');
+      assert.equal(visibility.inExteriorGarmentFootprint,false,'the attributed blocker belongs to exposed arm skin, not skin covered by this garment');
+      const influences=new Map();for(const i of[first.face.a,first.face.b,first.face.c])for(let k=0;k<4;k++){const bone=body.attributes.skinIndex.getComponent(i,k),weight=body.attributes.skinWeight.getComponent(i,k);influences.set(bone,(influences.get(bone)||0)+weight);}
+      assert.equal([...influences].sort((a,b)=>b[1]-a[1])[0][0],visibility.dominantBone,'the actual blocker remains the humerus, not underlying torso skin');
+    }else assert(first.object===top,'the unoccluded positive cloth witness remains a real first hit');
+    const parentIds=Array.from(body.index.array.slice(sample.sourceBodyFace*3,sample.sourceBodyFace*3+3)),parentPoints=parentIds.map(i=>skin.localToWorld(skin.getVertexPosition(i,new THREE.Vector3()))),parent=new THREE.Triangle(...parentPoints),normal=parent.getNormal(new THREE.Vector3()),closest=parent.closestPointToPoint(centroid,new THREE.Vector3());
+    assert(parent.getArea()>1e-9,'the corresponding source skin is a real triangle');
+    assert.equal(sample.minimumParentSkinClearance,.003,'the original three millimetre cloth reserve is retained');
+    assert(centroid.clone().sub(closest).dot(normal)>=sample.minimumParentSkinClearance,'the local source skin stays behind its cloth even when a separate exposed arm crosses the camera ray');
+  }
+  // Full-scene bar/head occlusion is additional visual evidence. It cannot
+  // turn an unrelated arm first hit into a local textile penetration.
+});
+
+function createLegacyArmWitness(character){
+  const key='__TRAPEZE_FULL_HUMAN_DISABLED__',present=Object.hasOwn(globalThis,key),previous=globalThis[key];
+  const restoreLegacy=installLegacyWardrobeForAuthoring();
+  globalThis[key]=true;
+  try{return createHero(character);}
+  finally{restoreLegacy();if(present)globalThis[key]=previous;else delete globalThis[key];}
+}
+
+function assertArmFrameSweep(character,{legacy=false}={}){
+    const hero=legacy?createLegacyArmWitness(character):createHero(character),wardrobe=hero.userData.wardrobe;
+    assert.equal(!!wardrobe.authoredSource,!legacy,'exercise the intended legacy or FULL construction, never an accidental fallback');
+    const rig=hero.userData.skeleton,size=rig.size;hero.rotation.y=Math.PI/2;
     const bar=new THREE.Vector3(2,3,0),center=bar.clone().add(new THREE.Vector3(BODY_REST_LENGTH*size*Math.sin(.2),-BODY_REST_LENGTH*size*Math.cos(.2),0));
     hero.position.copy(center).add(new THREE.Vector3(0,-COM_Y,0));
     poseHero(hero,0,'swing',0,{phase:'swing',com:center,gripBar:bar,bodySwingAngle:.2,bodySwingOmega:1.4,attitudeAngle:.2,catchAge:1.1});
@@ -444,12 +590,27 @@ test('shirt-only twist distribution follows both real arm centrelines continuous
         const sourcePosition=new THREE.Vector3().setFromMatrixPosition(frame.source.matrixWorld),clothPosition=new THREE.Vector3().setFromMatrixPosition(frame.helper.matrixWorld);
         assert(sourcePosition.distanceTo(clothPosition)<1e-12,'a garment frame never moves the real shoulder centre');
         assert(new THREE.Vector3(0,1,0).transformDirection(frame.source.matrixWorld).distanceTo(new THREE.Vector3(0,1,0).transformDirection(frame.helper.matrixWorld))<1e-12,'roll distribution preserves the arm direction and length');
-        if(frame.blend===0)assert.deepEqual(frame.helper.matrixWorld.elements,frame.source.matrixWorld.elements,'raised-arm sleeves retain their exact original bind transform');
+        if(legacy&&frame.blend===0)assert.deepEqual(frame.helper.matrixWorld.elements,frame.source.matrixWorld.elements,'legacy raised-arm sleeves retain their exact original bind transform');
+      }
+      if(!legacy){
+        const physical=()=>({matrices:rig.matrixNodes.map(node=>node.matrixWorld.toArray()),palms:hero.userData.hands.map(world).map(point=>point.toArray()),com:getCOM(hero).toArray(),inertias:[getInertia(hero),getInertiaAboutAxis(hero,[0,1,0]),getInertiaAboutAxis(hero,[0,0,1])]});
+        const before=physical();wardrobe.refresh(hero.userData.lastMotion);hero.updateMatrixWorld(true);
+        assert.deepEqual(physical(),before,'FULL axial distribution cannot move any physical joint, real palm, COM or inertia');
+        const wrists=wardrobe.armFrames.filter(frame=>frame.hand);
+        assert.equal(wrists.length,2,'both actual native hand meshes own their FULL wrist interface');
+        for(const frame of wrists)for(let component=0;component<16;component++)assert(Math.abs(frame.helper.matrixWorld.elements[component]-frame.hand.matrixWorld.elements[component])<1e-12,'FULL rendered wrist keeps the actual native hand transform');
       }
       const points=vertices.map(i=>top.getVertexPosition(i,new THREE.Vector3()));
       if(previous)for(let i=0;i<points.length;i++)assert(points[i].distanceTo(previous[i])<.06,`a continuous free arm sweep cannot flip the shirt shoulder by half a turn in one frame: ${character} age=${age} vertex=${vertices[i]} distance=${points[i].distanceTo(previous[i])} frames=${JSON.stringify(hero.userData.wardrobe.shirtFrames.map(({blend,roll})=>({blend,roll})))}`);
       previous=points;
       assert(getCOM(hero).distanceTo(com)<5e-6);assert(Math.max(...hero.userData.motionRig.handErrors)<1e-5);
     }
-  }
+}
+
+test('legacy shirt-only twist preserves real arm centrelines, continuity and exact raised-sleeve transforms',()=>{
+  for(const character of['marc','claire'])assertArmFrameSweep(character,{legacy:true});
+});
+
+test('FULL anatomical roll preserves arm centrelines, real hand interfaces, continuity and every physical frame',()=>{
+  for(const character of['marc','claire'])assertArmFrameSweep(character);
 });

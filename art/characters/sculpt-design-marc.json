@@ -3,18 +3,28 @@
   "character": "marc",
   "adultCasting": "Contemporary coastal acrobat, lean athletic stature, compact naturally sloping shoulders, individual angular but soft face, relaxed alert expression",
   "pilot": true,
-  "productionStatus": "CANDIDATE_A_BUILT_VISUAL_ACCEPTANCE_PENDING",
+  "productionStatus": "UPPER04_REQUALIFICATION_REAL_TOP_LEADS_PENDING_LOCAL_SOURCE08_CORRECTION",
   "candidate": {
-    "evidencePath": "/workspace/trapeze-evidence/bright-human/wave-02/candidate-01/marc-anatomy.blend",
-    "sourceSHA256": "7fc07ba2ec1601bf0788f1ca55a4992033caa822d544da6bc41122ae3e78a7c9",
-    "candidateSHA256": "e4acbead14139095366364ba1697eab6669b6c93ef14be144450c092506172f6",
-    "recipeSHA256": "a9dc9ea35fd3dcf8ed2814faf75d7fd9fdf06507c202d6ccd88c42fe537d82eb",
-    "independentVisualVerdict": "PENDING"
+    "evidencePath": "/workspace/trapeze-evidence/bright-human/wave-04/candidate-07-rim-normal-finish/marc-pilot.blend",
+    "sourceSHA256": "1c4bed2c8add88bf79169129e68fd55db0e1e6cdae5fe181da1e33e07dc88618",
+    "candidateSHA256": "a2bc5928a13a27aa3011f9374751016f8d8254923f8d842c93157fd6478e94e2",
+    "preClothBodyProvenance": {
+      "source": "/workspace/trapeze-evidence/bright-human/cervical-source-migration-01/seed-native-v6-marc-initial-bind.blend",
+      "SHA256": "a8d595f48fc7a1c15b7c7a25829a2cede74f58cd3673adc8a689601dd4467305",
+      "reason": "Healthy pre-cloth skin prevents accumulated Float32 recut slivers; head/hair/hands remain main source authority"
+    },
+    "sourceAnalyticVerdict": "PASS source06 complete invariant audit plus source07 per-corner position/UV/weight equivalence and actual posed-triangle/proxy equivalence. Only top/bottom corner normals split/finished; source body/head/hair/hands unchanged.",
+    "sourceAnalyticReport": "/workspace/trapeze-evidence/bright-human/wave-04/candidate-06-directional-fit/source-nonregression-audit.json",
+    "independentVisualVerdict": "Integrator and independent native views favorable for pilot06; source07 finishes identified rim lighting. Shared render-helper continuity repair later requires its own runtime qualification.",
+    "geometryAuthoringRecipeSHA256": "c0707046a3f79e72422d052287bfbe7f84bb8cd816d563b5df0e388fde7898eb",
+    "normalFinishProvenance": "/workspace/trapeze-evidence/bright-human/wave-04/candidate-07-rim-normal-finish/normal-finish.json",
+    "normalOnlyGeometryEquivalence": "/workspace/trapeze-evidence/bright-human/wave-04/candidate-07-rim-normal-finish/triangle-and-proxy-equivalence.json"
   },
-  "sourceAuthority": "Editable bright.* meshes in art/characters/sculpt/marc/source.blend after a proved source-to-runtime round trip",
-  "acceptedProposalByIntegrator": "acrobat",
+  "sourceAuthority": "Saved pilot07 .blend is authoritative: normalized Face03/Hair03/hands/four morphs, complete native body and exact initial wrists, anatomical cap ownership, true source-derived jersey/trousers and measured local cloth direction correction, outer-only/flat-rim normals. Full geometry and head patch exported fresh together from that source.",
+  "proposalSelectedForReview": "body-derived-sports-outfit",
   "proposals": {
     "acrobat": {
+      "visualVerdict": "REWORK: local neck/shoulder gains, old long uniform torso and sleeves still dominant; insufficient change at actual gameplay camera",
       "intent": "Longer readable sporting line through a less inflated polo and differentiated humeral/radial sections",
       "ribcageWidthAtBroadest": -0.08,
       "ribcageDepthAtBroadest": -0.12,
@@ -32,12 +42,446 @@
       "upperArmRadiusMiddle": -0.06,
       "waistWidth": 0.025,
       "calfClothWidth": -0.065
+    },
+    "tailored": {
+      "intent": "New fitted sporting cut: higher visual waist, separate thoracic/abdominal/scapular planes, oblique acromial cap and shaped humerus/forearm/thigh/knee/calf sections",
+      "topHemRuntimeY": 0.34,
+      "trouserRiseRuntimeY": 0.4,
+      "nominalOverlapMetresAtBind": 0.06,
+      "costalConstruction": "Distinct chest, lower costal arch and soft abdominal wall rather than a uniform front panel",
+      "backConstruction": "Paired broad scapular planes, spinal strip and lumbar transition",
+      "shoulderClothSlopeMetres": -0.043,
+      "armSections": "Deltoid and biceps taper independently of the brachioradialis/ulnar distal forearm",
+      "legSections": "Quadriceps front plane, patellar cloth volume, posterior calf and tapered ankle",
+      "physicalChanges": "None: higher clothing cut and visible waistline only; anatomical skeleton remains exact",
+      "visualVerdict": "REWORK: inflated paired pectoral domes, pinched waist and flared inherited polo hem; rigid clavicular caps and visible skin corners in native ready. Strategy abandoned, not tuned again.",
+      "diagnostic": "Six source chest triangles at the old near-planar clavicular cap reorient normals beyond 90 degrees; preserve for image/adjacency inspection rather than claim zero defects"
+    },
+    "body-derived-sport-top": {
+      "intent": "Complete native CC0 anatomy with a genuinely new fitted short-sleeved sporting top constructed directly on its body surfaces, without added pectoral or waist deformations",
+      "authoringTool": "tools/author_human_sport_top.py",
+      "sourceBodyTriangles": 13970,
+      "topMasterVertices": 2761,
+      "topTriangles": 5226,
+      "bodyUnmasked": true,
+      "physicalBoundaryLoops": [
+        57,
+        62,
+        86,
+        95
+      ],
+      "physicalBoundaries": [
+        "left cuff57",
+        "right cuff62",
+        "neckline86",
+        "hem95"
+      ],
+      "topHemRuntimeY": 0.27,
+      "upperArmCuffDistance": 0.175,
+      "sourceVertexClearanceMetres": [
+        0.0042,
+        0.009
+      ],
+      "turnedEdgeThicknessMetres": 0.0018,
+      "uvContract": "New interpolated native BODY UVs. A new local procedural textile atlas is required; the former polo atlas is explicitly incompatible.",
+      "skinningContract": "Positive native body influences, at most four, renormalized after interpolation; exact nineteen render bone names and original bindArms; no physical proxy changes",
+      "neck": "True anatomical mid-cervical head/body split at headlocal Y=-0.235, body Y=1.0843. No cylindrical X/Z tailoring, implicit NeckA or head ownership of trapezius. Garment author preserves head/neck and derives its opening from all 94 source boundary points.",
+      "fitProof": "4626 body/cloth triangles share identical cut vertices, UVs and four weights; exact source-body face mapping with rim flags. Prior diagnostic reduced LBS non-commutation from16.44mm to below3.4e-9m. Actual source05 posed fit and visible quality still require acceptance.",
+      "bodyBoundaryComponents": [
+        94,
+        44,
+        44
+      ],
+      "footwear": "barefoot: corrected complete native feet, no historical oversized shoe geometry",
+      "physicalProxyChanged": false,
+      "visualVerdict": "Macroform05c accepted after true neck, feet and wrist corrections; old short-sleeved outfit REWORK due axillary crossings and incompatible legacy trousers. Preserved as evidence, superseded by body-derived-sports-outfit."
+    },
+    "body-derived-sports-outfit": {
+      "intent": "Barefoot adult coastal acrobat wearing a fitted mini-cap sports jersey tucked into tapered sports trousers. Real openings and cloth layering, full anatomical body retained.",
+      "authoringTool": "tools/author_human_sport_top.py",
+      "sourceBodyTriangles": 13992,
+      "topMasterVertices": 2483,
+      "topTriangles": 4649,
+      "topBoundaries": [
+        {
+          "label": "neckline",
+          "vertices": 86,
+          "center": [
+            -6.147855401650304e-06,
+            1.0465635061264038,
+            -0.04003409668803215
+          ]
+        },
+        {
+          "label": "hem",
+          "vertices": 95,
+          "center": [
+            -0.00014885382552165538,
+            0.2706897556781769,
+            0.014620176516473293
+          ]
+        },
+        {
+          "label": "cuffNegative",
+          "vertices": 70,
+          "center": [
+            -0.25565141439437866,
+            0.910278856754303,
+            0.005553537514060736
+          ]
+        },
+        {
+          "label": "cuffPositive",
+          "vertices": 70,
+          "center": [
+            0.25555434823036194,
+            0.9101934432983398,
+            0.00560639426112175
+          ]
+        }
+      ],
+      "bottom": {
+        "vertices": 1787,
+        "triangles": 3401,
+        "contours": [
+          {
+            "vertices": 91,
+            "center": [
+              -0.0002674796851351857,
+              0.3116825520992279,
+              0.023548640310764313
+            ],
+            "label": "waist"
+          },
+          {
+            "vertices": 42,
+            "center": [
+              0.11888527870178223,
+              -0.6783595085144043,
+              0.004383566789329052
+            ],
+            "label": "cuffPositive"
+          },
+          {
+            "vertices": 42,
+            "center": [
+              -0.11888529360294342,
+              -0.6783595681190491,
+              0.004383573774248362
+            ],
+            "label": "cuffNegative"
+          }
+        ],
+        "sourceBodyUnmasked": true,
+        "waistY": 0.31,
+        "ankleCuffY": -0.68,
+        "sourceVertexClearanceRange": null,
+        "normalOffsetRangeBeforeTextileBridges": [
+          0.0082,
+          0.012
+        ],
+        "textileBridges": {
+          "strategy": "Narrow rear textile panel bridges actual section convex envelope; suspended 24mm source-relative crotch gusset",
+          "backVerticesChanged": 119,
+          "crotchVerticesChanged": 102,
+          "maximumAdditionalClothDisplacement": 0.05206982586135479,
+          "sectionStepMetres": 0.0025,
+          "crotchFrontTransitionZ": [
+            -0.005,
+            0.035
+          ],
+          "bodyVerticesChanged": 0,
+          "renderWeightsChanged": 0,
+          "fitVerdict": "PENDING: real bind/pose/interlayer triangle tests required"
+        },
+        "directionalOffsetRecipe": {
+          "file": "/workspace/trapeze-evidence/bright-human/wave-04/candidate-04-combined-pilot/fit-bottom/inguinal-direction-study/source-recipe-welded.json",
+          "SHA256": "7ea8e085b331bd474871cb912d0046158cc74bcd2512fa8b7cedb049b1b516c6",
+          "matchedMasterVertices": 34,
+          "maximumClothPositionChange": 0.0160523816276137,
+          "strategy": "Measured posed-normal offset direction precompensation in the external inguinal fold",
+          "bodyPositionsChanged": 0,
+          "renderWeightsChanged": 0,
+          "UVIndicesChanged": false,
+          "waistAndCuffsUntouched": true,
+          "fitVerdict": "PENDING actual exported45pose qualification"
+        },
+        "authoredReferenceOffset": {
+          "kind": "body-derived-textile-drape",
+          "maximumMetres": 0.06121995641638938,
+          "skinPositionsChanged": false,
+          "renderWeightsChanged": false,
+          "meaning": "Measured source-reference displacement, never a posed penetration tolerance"
+        },
+        "layering": "Jersey hem below waist by 4cm; sports waistband clearance12mm above jersey6\u20139mm",
+        "materialMode": "plain-fabric",
+        "textileStatus": "NEW_BODY_UV_BAKE_REQUIRED"
+      },
+      "topHemRuntimeY": 0.27,
+      "upperArmCuffDistance": 0.02,
+      "additionalAxillaEase": 0,
+      "bodyUnmasked": true,
+      "conformingBodyPartition": {
+        "before": {
+          "vertices": 6122,
+          "triangles": 12064
+        },
+        "after": {
+          "vertices": 7086,
+          "triangles": 13992
+        },
+        "skinBoundaryLoops": [
+          44,
+          44,
+          94
+        ],
+        "localRefinementPasses": 2,
+        "exactSharedGarmentBodyTriangles": 4007,
+        "exactSharedBottomBodyTriangles": 3051,
+        "originalHeadBoundaryEdgesNotRefined": true,
+        "physicalProxyChanged": false
+      },
+      "turnedEdgeThicknessMetres": 0.0018,
+      "uvContract": "New native body UVs for BOTH garments; separate local procedural textile bakes required. Neither polo nor denim atlas is compatible.",
+      "skinningContract": "Identical body/garment vertices and at-most-four positive render weights at all cuts; nineteen named palette and exact bindArms retained.",
+      "neck": "True headlocal cut -.235, bodyY1.0843 with 94 exact neck boundary points. No cylinder or NeckA applied.",
+      "footwear": "barefoot with global native upY/forwardZ feet",
+      "wristInterface": "Initial-bind exact nonplanar44point contour into unchanged native hand; two-stage forearm/half-roll/wrist render influences.",
+      "physicalProxyChanged": false,
+      "fitVerdict": "Source06 TOP45 and BOTTOM45 each0 visibleSkinLeads/0missingClothRays, bind/idle clean; interlayer19 has0 local-waist crossings. Source07 actual per-corner and posed-triangle equivalence preserves this geometry qualification. Raw surface classifier remains REWORK for real internal/local contacts in folded figures (topmaxown8.039mm, bottom11.90mm); never called globally collision-free.",
+      "visualVerdict": "Native pilot accepted favorably; later shared helper continuity fix must be checked independently.",
+      "capHeadOwnership": {
+        "strategy": "C1 lateral cap HEAD redistribution to existing NONHEAD influences",
+        "donorMode": "anatomic",
+        "acromionClavicleTorsoTransitionY": [
+          0.965,
+          0.985
+        ],
+        "lowerDeltoid": "Native NONHEAD proportions retained",
+        "donorFallbackVertices": 0,
+        "bodyVerticesChangedWeightsOnly": 436,
+        "totalHeadWeightRedistributed": 94.57239030475361,
+        "xSupport": [
+          0.16,
+          0.32
+        ],
+        "xPlateau": [
+          0.18,
+          0.28
+        ],
+        "ySupport": [
+          0.88,
+          1.06
+        ],
+        "yPlateau": [
+          0.9,
+          1.02
+        ],
+        "trueCervical94Untouched": true,
+        "positionsUVIndicesChanged": false,
+        "physicalProxyChanged": false,
+        "fitVerdict": "PENDING45POSES"
+      },
+      "bodyBoundaryComponents": [
+        94,
+        44,
+        44
+      ],
+      "normalPolicy": "Source head basis-transport policy preserved byte-exact from normalized pilot05; face/body positions and morph targets unchanged.",
+      "triangleBudget": {
+        "nativeBody": 13992,
+        "top": 4649,
+        "bottom": 3401,
+        "approximateWholeHero": 48456,
+        "drawCalls": 18
+      },
+      "normalFinish": "Source07 smooth outside from no-rim reference, flat physical turned-edge corner normals; no triangle geometry/UV/weight/physics changes."
     }
   },
-  "method": "Broad continuous anatomical cage in true native A-pose sections, applied coherently to top/chest/bottom, not texture contrast or Gaussian face fields",
+  "method": "After rejected inherited-polo cages, restored complete CC0 anatomy with true mid-cervical ownership, horizontal native feet and exact initial-bind wrist interfaces. New mini-cap jersey and sports trousers share one body partition; textile bridges span true skin concavities. Local cap weights correct measured head-nod ownership. Every source remains private until independent native visual/deformation acceptance.",
   "physicalContract": "No changes to fifteen physical links, joint centres, lengths, sockets, masses, COM, inertia or palm targets",
-  "protectedRegions": ["head/body seam runtime y=1.0192", "wrist transition", "trouser crotch and hip weights", "all UV islands and stable vertex mapping"],
-  "visualGates": ["clothed clay face/profile/three-quarter/back at constant camera", "actual play-camera suspension", "all six figures and prolonged actual catches", "cloth/skin boundaries in neighbouring frames"],
-  "tool": "tools/sculpt_human_anatomy.py",
-  "license": "CC0-1.0 original sculpt adaptation of pinned MakeHuman CC0 surfaces"
+  "protectedRegions": [
+    "exact head/body boundary at runtimeY1.0843 (94points)",
+    "initial-bind nonplanar wrist44point transitions and unchanged hand meshes",
+    "head/hair and four absolute morphs from common source",
+    "fifteen physical links, all masses/inertias/COM/palm targets"
+  ],
+  "visualGates": [
+    "clothed clay face/profile/three-quarter/back at constant camera",
+    "actual play-camera suspension",
+    "all six figures and prolonged actual catches",
+    "cloth/skin boundaries in neighbouring frames"
+  ],
+  "tool": "tools/author_human_sport_top.py",
+  "license": "CC0-1.0 original sculpt adaptation of pinned MakeHuman CC0 surfaces",
+  "upper04Requalification": {
+    "helperSHA256": "b484a746ea03df6a42c5d1617b8528ae60c410eda5a59c53d1eadc091e1fc5ad",
+    "sourceWitnessBefore": "/workspace/trapeze-evidence/bright-human/upper04-requalification/source-hashes-before.json",
+    "sourceWitnessAfter": "/workspace/trapeze-evidence/bright-human/upper04-requalification/source-hashes-after.json",
+    "sourcesAndClonedCodeUnchanged": true,
+    "top": {
+      "report": "marc-top-upper04.json",
+      "status": "REWORK",
+      "proxyInvariantStatus": "PASS",
+      "summary": {
+        "poses": 45,
+        "triangleCrossings": 10225,
+        "maxPenetration": 0.008039245833804448,
+        "visibleSkinLeads": 9,
+        "maxOwnSurfacePenetration": 0.008039245833804448,
+        "missingClothRays": 0
+      },
+      "bindIdle": [
+        {
+          "name": "bind",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        },
+        {
+          "name": "idle",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        }
+      ],
+      "exteriorFailures": [
+        {
+          "name": "twist-0.2",
+          "visibleSkinLeads": 5,
+          "missingClothRays": 0,
+          "worstExteriorLead": {
+            "region": "torso",
+            "skin": "chest",
+            "skinFace": 7063,
+            "clothFace": 1997,
+            "point": [
+              2.149705077140019,
+              3.3349753179692616,
+              -0.4309036675907674
+            ],
+            "lead": 0.00196840724591274,
+            "edgeDistance": 0.012756438400753052,
+            "openingAllowance": 0.008998235204344666
+          }
+        },
+        {
+          "name": "corkscrew-0.2",
+          "visibleSkinLeads": 1,
+          "missingClothRays": 0,
+          "worstExteriorLead": {
+            "region": "torso",
+            "skin": "chest",
+            "skinFace": 7069,
+            "clothFace": 2001,
+            "point": [
+              2.1162424535888205,
+              3.3143265672745583,
+              -0.4832047507012797
+            ],
+            "lead": 0.0011011329654893043,
+            "edgeDistance": 0.009152300908401842,
+            "openingAllowance": 0.00887501827795871
+          }
+        },
+        {
+          "name": "corkscrew-0.45",
+          "visibleSkinLeads": 1,
+          "missingClothRays": 0,
+          "worstExteriorLead": {
+            "region": "cuff",
+            "skin": "chest",
+            "skinFace": 8068,
+            "clothFace": 3146,
+            "point": [
+              2.0668797469407636,
+              3.3506132357627836,
+              -0.4469153143866126
+            ],
+            "lead": 0.24259382680183228,
+            "edgeDistance": 0.02405391904589976,
+            "openingAllowance": 0.009000044645064232
+          }
+        },
+        {
+          "name": "corkscrew-0.7",
+          "visibleSkinLeads": 1,
+          "missingClothRays": 0,
+          "worstExteriorLead": {
+            "region": "cuff",
+            "skin": "chest",
+            "skinFace": 8068,
+            "clothFace": 3146,
+            "point": [
+              2.066879746940764,
+              3.350613235762784,
+              -0.4469153143866126
+            ],
+            "lead": 0.24259382680178854,
+            "edgeDistance": 0.024053919045900724,
+            "openingAllowance": 0.009000044645064232
+          }
+        },
+        {
+          "name": "corkscrew-open-0.05",
+          "visibleSkinLeads": 1,
+          "missingClothRays": 0,
+          "worstExteriorLead": {
+            "region": "cuff",
+            "skin": "chest",
+            "skinFace": 8068,
+            "clothFace": 3146,
+            "point": [
+              2.067827126746503,
+              3.352470077834158,
+              -0.44712376556523237
+            ],
+            "lead": 0.24226705489950506,
+            "edgeDistance": 0.023948650088385544,
+            "openingAllowance": 0.009000044645064232
+          }
+        }
+      ]
+    },
+    "bottom": {
+      "report": "marc-bottom-upper04.json",
+      "status": "REWORK",
+      "proxyInvariantStatus": "PASS",
+      "summary": {
+        "poses": 45,
+        "triangleCrossings": 8549,
+        "maxPenetration": 0.012037208903120928,
+        "visibleSkinLeads": 0,
+        "maxOwnSurfacePenetration": 0.011900461276930372,
+        "missingClothRays": 0
+      },
+      "bindIdle": [
+        {
+          "name": "bind",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        },
+        {
+          "name": "idle",
+          "insideSamples": 0,
+          "triangleCrossings": 0,
+          "visibleSkinLeads": 0,
+          "missingClothRays": 0
+        }
+      ],
+      "exteriorFailures": []
+    },
+    "interlayer": {
+      "report": "marc-interlayer-upper04.json",
+      "poses": 45,
+      "triangleCrossingPairs": 751,
+      "localSourceWaistPairs": 0,
+      "longestCrossing": 0.027976595095895264,
+      "bindPairs": 0
+    }
+  }
 }

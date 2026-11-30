@@ -1,6 +1,7 @@
+import {installPosedNormalObserver} from '../src/posed-garment-normals.js';
 // OFFLINE AUTHORING ONLY. Never imported by the game or character selection.
 import * as THREE from 'three';
-import {createHero, poseHero} from '../src/player.js';
+import {createHero, poseHero, inspectOpticalLOD} from '../src/player.js';
 import {prepareCharacterSurfaces} from '../src/character-surfaces.js';
 import {RectAreaLightUniformsLib} from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -44,7 +45,7 @@ function renderPortraits(canvases) {
     room.dispose();
     for (const canvas of canvases) {
       const char = canvas.dataset.portrait;
-      const hero = createHero(char);
+      const hero = createHero(char,{opticalDetail:'high'});
       // The offline close-up has a tightly framed 2048 shadow map. Let the
       // actual nose, jaw, collar and fabric receive it; a cast-only human
       // stays artificially flat even in an otherwise photographic studio.
@@ -83,6 +84,7 @@ function renderPortraits(canvases) {
       const materials=new Set();hero.traverse(object=>{if(object.material)for(const m of Array.isArray(object.material)?object.material:[object.material])materials.add(m);});
       for(const material of materials)if(typeof material.envMapIntensity==='number')material.envMapIntensity*=.55;
       const scene = new THREE.Scene();
+      installPosedNormalObserver(scene);
       scene.environment = environment.texture;
       scene.add(hero);
       scene.add(new THREE.HemisphereLight(0xfff4e9,0x293c61,.10));
@@ -98,12 +100,16 @@ function renderPortraits(canvases) {
       const rim = new THREE.DirectionalLight(char==='claire'?0xffb39b:0x91d5ef,.8);
       rim.position.copy(focus).add(new THREE.Vector3(1.8,1.6,-2));scene.add(rim);
       renderer.setSize(width,height,false);
+      const opticalState=inspectOpticalLOD(hero);
+      if(opticalState?.level!=='high')throw new Error('Portrait requires actual HIGH optical geometry');
       renderer.render(scene,camera);
       canvas.width=width;canvas.height=height;
       const context=canvas.getContext('2d');
       context.drawImage(renderer.domElement,0,0,width,height);
       canvas.dataset.rendered='true';
       canvas.dataset.source='game-model';
+      canvas.dataset.opticalDetail=opticalState.level;
+      canvas.dataset.opticalPolicy='offline-explicit-high';
       canvas.dataset.character=char;
       canvas.dataset.textureCount=document.documentElement.dataset.characterTextureCount;
       const sources=portraitSources(hero);

@@ -8,7 +8,8 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2),source=args[0],option=key=>args.find(value=>value.startsWith(key+'='))?.slice(key.length+1);
-const output=option('--output'),evidence=option('--evidence');
+const output=option('--output'),evidence=option('--evidence'),parts=option('--parts'),sculptSchema=option('--sculpt-schema')||'1';
+if(!['1','2'].includes(sculptSchema))throw Error('Unsupported sculpt schema');
 if(!source||!output)throw Error('Usage: node tools/bright_human_pipeline.mjs SOURCE.blend --output=PATCH.json [--evidence=DIR]');
 const hash=file=>createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const originalHash=hash(source),temporary=fs.mkdtempSync(path.join(os.tmpdir(),'bright-human-export-'));
@@ -21,8 +22,8 @@ try{
     if(evidence){fs.mkdirSync(evidence,{recursive:true});fs.appendFileSync(path.join(evidence,'export.log'),result.stdout+result.stderr);}
     if(result.error||result.status!==0)throw Error(result.error?.message||`Export failed (${result.status}): ${result.stdout}${result.stderr}`);
   };
-  run('blender',['--background',path.resolve(source),'--python-exit-code','1','--python',path.join(root,'tools/bright_human_export.py'),'--','--output',raw]);
-  run(process.execPath,[path.join(root,'tools/bright_human_compile.mjs'),raw,'--output='+patch,'--report='+report]);
+  run('blender',['--background',path.resolve(source),'--python-exit-code','1','--python',path.join(root,'tools/bright_human_export.py'),'--','--output',raw,...(parts?['--parts',parts]:[])]);
+  run(process.execPath,[path.join(root,'tools/bright_human_compile.mjs'),raw,'--output='+patch,'--report='+report,'--sculpt-schema='+sculptSchema]);
   if(hash(source)!==originalHash)throw Error('Authoritative source was modified during export');
   fs.mkdirSync(path.dirname(path.resolve(output)),{recursive:true});fs.copyFileSync(patch,output);
   const manifest={schema:1,kind:'bright-human-fresh-export',source:path.resolve(source),sourceSHA256:originalHash,sourceUnchanged:true,

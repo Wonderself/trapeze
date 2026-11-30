@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 import * as THREE from '../node_modules/three/build/three.module.js';
 import { createHero, poseHero, GRIP_Y, COM_Y, getCOM, getInertia, SCAPULA_MAX } from '../src/player.js';
 import { BODY_REST_LENGTH } from '../src/flight.js';
+import { readFileSync } from 'node:fs';
+import { neutralizeAnatomicalPose, measureNeutralAnatomy, isWithinAnatomicalRatio, measureExactRenderBounds, addFootwearWitness } from './helpers/neutral-anthropometry.mjs';
+
+const neutralAnthropometry = JSON.parse(readFileSync(new URL('./fixtures/neutral-anthropometry.json', import.meta.url)));
 
 const worldPoint = object => object.getWorldPosition(new THREE.Vector3());
 const transforms = [
@@ -136,17 +140,51 @@ for (const char of ['marc','claire']) {
 }
 
 for(const char of ['marc','claire']) {
-  test(`${char}: neutral T-pose has an adult arm-span to height ratio`,()=>{
-    const hero=createHero(char);poseHero(hero,0,'idle',0);const r=hero.userData.skeleton;
-    hero.rotation.set(0,0,0);for(const part of[r.body,r.pelvis,r.torso,r.head])part.rotation.set(0,0,0);
-    for(let i=0;i<2;i++){
-      for(const part of[r.hips[i],r.knees[i],r.ankles[i]])part.rotation.set(0,0,0);
-      r.shoulders[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(i===0?-1:1,0,0));r.elbows[i].quaternion.identity();r.wrists[i].quaternion.identity();r.handMeshes[i].morphTargetInfluences[0]=0;
+  test(`${char}: neutral physical palm span retains the f640 arm contract`,()=>{
+    const hero=neutralizeAnatomicalPose(createHero(char)),r=hero.userData.skeleton;
+    const {shoulderHalfWidth,upperArm,forearm,characterScales}=neutralAnthropometry.physicalBaseline;
+    assert.equal(r.size,characterScales[char]);
+    assert.equal(r.upperArm,upperArm);assert.equal(r.forearm,forearm);
+    for(let side=0;side<2;side++){
+      assert.equal(Math.abs(r.shoulders[side].position.x),shoulderHalfWidth);
+      assert.equal(r.elbows[side].position.y,upperArm);assert.equal(r.wrists[side].position.y,forearm);
+      assert(Math.abs(worldPoint(r.shoulders[side]).distanceTo(worldPoint(r.elbows[side]))-upperArm*r.size)<1e-12);
+      assert(Math.abs(worldPoint(r.elbows[side]).distanceTo(worldPoint(r.wrists[side]))-forearm*r.size)<1e-12);
     }
-    hero.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(hero),height=bounds.max.y-bounds.min.y;
-    const left=new THREE.Box3().setFromObject(r.handMeshes[0]),right=new THREE.Box3().setFromObject(r.handMeshes[1]);
-    const ratio=(right.max.x-left.min.x)/height;
-    assert(ratio>=.97&&ratio<=1.06,`adult reach must remain close to standing height; got ${ratio}`);
+    const palms=hero.userData.hands.map(worldPoint),expected=2*(shoulderHalfWidth+upperArm+forearm)*r.size;
+    assert(Math.abs(palms[0].distanceTo(palms[1])-expected)<1e-12,'actual neutral physical palms retain shoulder width plus both immutable arm segments');
+  });
+
+  test(`${char}: neutral anatomical proportion uses actual crown, plantar skin and fingertips`,t=>{
+    const anatomy=measureNeutralAnatomy(createHero(char));
+    if(!anatomy.available){
+      assert.equal(char,'claire','a full-native actor must expose real plantar skin');
+      t.skip(anatomy.reason);return;
+    }
+    assert(isWithinAnatomicalRatio(anatomy,neutralAnthropometry.artisticProjectCriterion),
+      `project adult athletic proportion requires actual skin ratio in .96..1.10; got ${anatomy.ratio}`);
+    assert.equal(isWithinAnatomicalRatio({available:true,ratio:neutralAnthropometry.historicalRejectedArmSpanRatio},neutralAnthropometry.artisticProjectCriterion),false,
+      'the archived 1.269 long-arm counterexample remains outside this explicit project criterion');
+    const longArms=neutralizeAnatomicalPose(createHero(char)),oldLinks=neutralAnthropometry.longArmCounterexample.bodyCoordinates;
+    for(let side=0;side<2;side++){
+      longArms.userData.skeleton.elbows[side].position.y=oldLinks.upperArm;
+      longArms.userData.skeleton.wrists[side].position.y=oldLinks.forearm;
+    }
+    const replay=measureNeutralAnatomy(longArms);
+    assert.equal(isWithinAnatomicalRatio(replay,neutralAnthropometry.artisticProjectCriterion),false,
+      `actual archived .54/.54 offsets on the same current anatomy must remain rejected; got ${replay.ratio}`);
+  });
+
+  test(`${char}: five centimetres of footwear cannot change measured anatomical stature`,t=>{
+    const hero=neutralizeAnatomicalPose(createHero(char)),before=measureNeutralAnatomy(hero,{neutralize:false});
+    if(!before.available){t.skip(before.reason);return;}
+    const renderBefore=measureExactRenderBounds(hero),witness=addFootwearWitness(hero);
+    try{
+      const renderAfter=measureExactRenderBounds(hero),after=measureNeutralAnatomy(hero,{neutralize:false});
+      assert.equal(witness.sourceBlendSHA256,before.source.blendSHA256);
+      assert.deepEqual(after,before,'same actual skin and source give exactly the same anatomical measurement with a lower shoe sole');
+      assert(Math.abs(renderAfter.height-renderBefore.height-.05)<2e-7,'the same actor render envelope grows by five centimetres');
+    }finally{witness.remove();}
   });
 
   test(`${char}: small attitude lag is absorbed by bounded scapulae, never longer arms`,()=>{

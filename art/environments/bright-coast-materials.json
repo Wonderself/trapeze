@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "status": "CANONICAL_RECIPE_MATCHES_ROOT_ACCEPTED_WORLD07",
+  "license": "CC0-1.0",
+  "sourceProvenanceSHA256": "2bfc148617d3c43ce05fea24210ca3bb932c79c8fd4254caf865c8d8222f2897",
+  "sourceProvenance": "art/environments/coast-original/provenance.json; immutable f640 derivative masters, CC0 upstream hashes recorded separately.",
+  "runtimeURLPolicy": "Keep stucco/stone/timber-albedo.webp; preserve the six normal/ARM files and exact nine-map Marina registry.",
+  "materials": {
+    "stucco": {
+      "inputSHA256": "f522706f2f30a6b713562f47d83a943bdd2eb82b2fae2cab8a020a0e65cdb579",
+      "sourceAsset": "https://polyhaven.com/a/plastered_wall_04",
+      "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_04/plastered_wall_04_diff_1k.jpg",
+      "upstreamSourceSHA256": "52d789111bbe93d311c22e49d28b56256593c8f84c75742642403da857a36503",
+      "targetMedianLinearY": 0.76,
+      "detailContrast": 0.55,
+      "minimumLinearY": 0.02,
+      "maximumLinearY": 0.9
+    },
+    "stone": {
+      "inputSHA256": "762138821c3862c781b819d09a64bfa3be3c646e43f72b86c0b34ae39bfb7bd2",
+      "sourceAsset": "https://polyhaven.com/a/concrete_wall_006",
+      "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_006/concrete_wall_006_diff_1k.jpg",
+      "upstreamSourceSHA256": "fea247dd085cd05d8deb335234c834764d622029da351f8bcc8913935316bacd",
+      "targetMedianLinearY": 0.68,
+      "detailContrast": 0.62,
+      "minimumLinearY": 0.02,
+      "maximumLinearY": 0.9
+    },
+    "timber": {
+      "inputSHA256": "21f2272a9f01f93b0e32262d6b223b51b71dee174aac19371528bd401cb1936d",
+      "sourceAsset": "https://polyhaven.com/a/wood_planks",
+      "sourceURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks/wood_planks_diff_1k.jpg",
+      "upstreamSourceSHA256": "3b0669f683e4bf10f5a55a381cfa9669a7b8dfd921901829daa3b35acc2bbdec",
+      "targetMedianLinearY": 0.44,
+      "detailContrast": 0.75,
+      "minimumLinearY": 0.02,
+      "maximumLinearY": 0.9
+    }
+  },
+  "historicalBakeRecipe": {
+    "path": "art/environments/coast-original/bake-recipe-source07.json",
+    "sha256": "e3152aa63a9bed41b0ff9d7697f94575527c7720c143ec2126b2d3e6539bf2a5"
+  }
+}

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {opticalDetailProfile} from './optic-detail.js';
+import {registerOpticalLOD} from './optic-lod.js';
+export {prepareOpticalLOD,updateOpticalLOD,suspendOpticalLOD,disposeOpticalLOD,inspectOpticalLOD} from './optic-lod.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sampleMotion } from './motion.js';
 import { createFaceGeometrySteps } from './face-geometry.js';
@@ -6,7 +9,7 @@ import { createHandGeometry, createHandNailsGeometry } from './anatomy-geometry.
 import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, poseShortsGeometry, createShoeGeometry, addShoeFlexMorph } from './character-detail-geometry.js';
 import { poseCharacterDetails } from './character-articulation.js';
 import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
-import {createNativeWardrobeSteps,updateNativeWardrobe} from './native-wardrobe.js';
+import {createNativeWardrobeSteps,updateNativeWardrobe,characterFootwear} from './native-wardrobe.js';
 import {applyCharacterSculpt} from './character-sculpt.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
@@ -45,7 +48,8 @@ function mergeDetails(group, protectedObjects = new Set()) {
   }
 }
 
-function* assembleHero(char) {
+function* assembleHero(char,{opticalDetail='high'}={}) {
+  const optics=opticalDetailProfile(opticalDetail);
   const claire = char === 'claire';
   const g = new THREE.Group();
   const body = new THREE.Group();
@@ -95,18 +99,18 @@ function* assembleHero(char) {
     // Full eyeballs sit behind the native eyelid aperture; the real head mesh
     // occludes them naturally. No procedural lid tubes or duplicate ears.
     const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE);headArt.add(eyeGroup);
-    const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,32,22),eyeWhite,0,0,0);eyeball.castShadow=false;
+    const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,optics.scleraSegments,optics.scleraRows),eyeWhite,0,0,0);eyeball.castShadow=false;
     const gaze=new THREE.Group();eyeGroup.add(gaze);
-    const irisMesh=mesh(gaze,createIrisGeometry(),iris,0,0,0);irisMesh.castShadow=false;
-    const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,32),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
-    const cornealGeometry=new THREE.SphereGeometry(.0254,24,12,0,Math.PI*2,0,.62);cornealGeometry.rotateX(Math.PI/2);
+    const irisMesh=mesh(gaze,createIrisGeometry(.0115,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;
+    const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,optics.pupilSegments),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
+    const cornealGeometry=new THREE.SphereGeometry(.0254,optics.corneaSegments,optics.corneaRows,0,Math.PI*2,0,.62);cornealGeometry.rotateX(Math.PI/2);
     const corneal=mesh(gaze,cornealGeometry,cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
     eyes.push(gaze);
     const brow = landmarks[index === 0 ? 'leftBrow' : 'rightBrow'];
     const eyebrow=mesh(headArt,createEyebrowGeometry(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
     yield side<0?'eye-left':'eye-right';
   }
-  g.userData.eyes=eyes;
+  g.userData.eyes=eyes;registerOpticalLOD(g,opticalDetail);
   const portraitTarget = new THREE.Object3D(); portraitTarget.position.set(0, HEAD_Y - .035, .045); headArt.add(portraitTarget); g.userData.portraitTarget = portraitTarget;
   // No sphere nose, painted smile or cheek stickers: all facial relief belongs
   // to the continuous face surface, with subdued lip/crease vertex colour.
@@ -119,12 +123,17 @@ function* assembleHero(char) {
   // The exact two-bone skeleton drives continuous skin/cloth surfaces.
   const arms = [], elbows = [], hands = [], wrists = [], handMeshes = [], handNails=[];
   const limbSurfaces=[],raglanSleeves=[],shorts=[],waistSurfaces=[],shirtSurface=null;
+  const footwear=characterFootwear(char);g.userData.footwear=footwear;
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group(); shoulder.position.set(side * 0.25, 0.54, 0);
     const elbow = new THREE.Group(); elbow.position.y = UPPER_ARM; shoulder.add(elbow);
-    mesh(elbow, new THREE.CylinderGeometry(.0355,.039,.050,28), darkSuit, 0, FOREARM - .055, 0);
-    mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
-    const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
+    // The authored acrobats expose the actual carpal/forearm transition.
+    // Legacy rigid cuffs were sized for a forearm that covered the palm.
+    if(footwear!=='barefoot'){
+      mesh(elbow, new THREE.CylinderGeometry(.0355,.039,.050,28), darkSuit, 0, FOREARM - .055, 0);
+      mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
+      const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
+    }
     const wrist = new THREE.Group(); wrist.position.y = FOREARM; elbow.add(wrist);
     const hand = mesh(wrist, applyCharacterSculpt(createHandGeometry(side),char,side<0?'handNegative':'handPositive'), skin, 0, 0, 0);
     const nails=mesh(hand,createHandNailsGeometry(side),nailMaterial,0,0,0);nails.castShadow=false;handNails.push(nails);
@@ -139,6 +148,7 @@ function* assembleHero(char) {
     const hip = new THREE.Group(); hip.position.set(side * 0.108, -0.03, 0);
     const knee = new THREE.Group(); knee.position.y = -0.46; hip.add(knee);
     const ankle = new THREE.Group(); ankle.position.y = -0.42; knee.add(ankle);
+    if(footwear!=='barefoot'){
     mesh(ankle,new THREE.CylinderGeometry(.038,.049,.115,32),boot,0,-.033,0);
     mesh(ankle,createShoeGeometry(),boot,0,0,0);
     mesh(ankle,createShoeGeometry(true),darkSuit,0,0,0);
@@ -151,6 +161,7 @@ function* assembleHero(char) {
     mesh(ankle,new THREE.BoxGeometry(.016,.038,.006),panelSuit,0,-.016,-.042);
     mergeDetails(ankle);
     for(const part of ankle.children)if(part.isMesh){addShoeFlexMorph(part.geometry);part.updateMorphTargets();shoeMeshes.push(part);}
+    }
     pelvis.add(hip); legs.push(hip); knees.push(knee); ankles.push(ankle);
     yield side<0?'foot-left':'foot-right';
   }
@@ -179,14 +190,14 @@ function* assembleHero(char) {
 // real completed work between small model/material chunks, never just wraps
 // the full constructor in a promise or one idle callback.
 const HERO_STAGE_COUNT=31;
-export function createHero(char){
-  const steps=assembleHero(char);let step;
+export function createHero(char,{opticalDetail='high'}={}){
+  const steps=assembleHero(char,{opticalDetail});let step;
   do{step=steps.next();}while(!step.done);
   return step.value;
 }
 const yieldToEventLoop=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProgress=()=>{}}={}){
-  const steps=assembleHero(char);let completed=0;
+export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProgress=()=>{},opticalDetail='high'}={}){
+  const steps=assembleHero(char,{opticalDetail});let completed=0;
   onProgress({stage:'prepare',completed,total:HERO_STAGE_COUNT,progress:0});
   await yieldControl();
   for(;;){

@@ -1,3 +1,4 @@
+import {installPosedNormalObserver} from './posed-garment-normals.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -261,6 +262,7 @@ export function createStage(container) {
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
   const scene=new THREE.Scene();
+  installPosedNormalObserver(scene);
   scene.background=new THREE.Color(INITIAL.horizon);
   scene.fog=new THREE.FogExp2(INITIAL.fog,INITIAL.fogDensity);
   // Construction has no default biome download. Main prepares the selected
@@ -373,12 +375,15 @@ export function createStage(container) {
   resize();addEventListener('resize',resize);
   renderer.info.autoReset=false;
   scene.onAfterRender=()=>{sceneCalls=renderer.info.render.calls;};
-  function render(){
+  let beforeRender=null;
+  function setBeforeRender(callback){if(callback!==null&&typeof callback!=='function')throw new TypeError('Before-render hook must be a function or null');beforeRender=callback;}
+  function render(options={}){
     updateAtmosphere();renderer.info.reset();
+    beforeRender?.(options);
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
-  function dispose(){disposed=true;removeEventListener('resize',resize);scene.environment=null;sky.uniforms.uPanorama.value=null;coastalSky.texture=null;resources.dispose();sky.dispose();for(const pass of composer.passes)pass.dispose?.();composer.dispose();key.shadow.map?.dispose();renderer.dispose();renderer.domElement.remove();}
+  function dispose(){beforeRender=null;disposed=true;removeEventListener('resize',resize);scene.environment=null;sky.uniforms.uPanorama.value=null;coastalSky.texture=null;resources.dispose();sky.dispose();for(const pass of composer.passes)pass.dispose?.();composer.dispose();key.shadow.map?.dispose();renderer.dispose();renderer.domElement.remove();}
   return {renderer,scene,camera,composer,key,ambient,rim,fill,render,get ready(){return resources.ready();},
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
-    updateAtmosphere,setDistrict,prepareEnvironment,setEnvironment,environmentState,cancelPreparation:resources.cancel,coastalSky,postprocessing,setQualityPreset,quality,palette,dispose};
+    updateAtmosphere,setBeforeRender,setDistrict,prepareEnvironment,setEnvironment,environmentState,cancelPreparation:resources.cancel,coastalSky,postprocessing,setQualityPreset,quality,palette,dispose};
 }

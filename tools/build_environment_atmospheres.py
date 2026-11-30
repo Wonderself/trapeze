@@ -11,9 +11,9 @@ from PIL import Image, __version__ as pillow_version
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 CONFIG={
- 'marina':{'asset':'the_sky_is_on_fire','sha256':'0d6de5d26052d30546ebd291ad6e96de88c342da3e5d8aee37298e9c12647911','gain':[1.12,1.0,.86],'exposure':.20,'range':16,'targetLongitude':-.52},
+ 'marina':{'asset':'kloofendal_48d_partly_cloudy_puresky','sha256':'5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198','gain':[1.02,1.0,.98],'exposure':.75,'range':16,'targetLongitude':-.52,'sunCompressionKnee':8.,'sunCompressionCeiling':16.},
  'airshow':{'asset':'kloofendal_misty_morning_puresky','sha256':'a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1','gain':[1.0,1.015,1.02],'exposure':.48,'range':16,'targetLongitude':-.74},
- 'regatta':{'asset':'kloppenheim_07_puresky','sha256':'e06e7f63d48dbe86a5f5a7f987920fa87fd1bfc9de017ce74ce91617b33161c1','gain':[.52,.73,1.02],'exposure':.20,'range':16,'targetLongitude':-.58},
+ 'regatta':{'asset':'kloofendal_43d_clear_puresky','sha256':'462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6','gain':[.97,1.0,1.025],'exposure':.65,'range':16,'targetLongitude':.4671975511965976,'sunCompressionKnee':8.,'sunCompressionCeiling':16.},
 }
 def sha(data):return hashlib.sha256(data).hexdigest()
 def decode(data):
@@ -68,33 +68,56 @@ def metrics(original,decoded,clipped,alpha_exact):
   'luminanceRelativeErrorInRangePercentiles':{str(p):float(np.percentile(relative[valid],p)) for p in [50,95,99,99.9]},
   'displayACES_RGB_RMSE':float(np.sqrt(np.mean((aces(decoded)-aces(original))**2))),
   'displayACES_RGB_P99AbsError':float(np.percentile(np.abs(aces(decoded)-aces(original)),99))}
+def compress_solar_radiance(rgb,config):
+ # Authoring transform, not codec loss and not a display transfer function.
+ # Keep all ordinary sky/cloud values; smoothly bound solar peaks with a
+ # scalar RGB-preserving shoulder BEFORE both RGBM and HDR512 are authored.
+ knee=config.get('sunCompressionKnee');ceiling=config.get('sunCompressionCeiling')
+ if knee is None:return rgb,{'enabled':False,'rawSourceEnergyRemovedPercent':0.}
+ assert 0<knee<ceiling<=config['range']
+ peak=rgb.max(axis=2);excess=np.maximum(peak-knee,0.)
+ bounded=knee+(ceiling-knee)*(-np.expm1(-excess/(ceiling-knee)))
+ scale=np.where(peak>knee,bounded/np.maximum(peak,1e-12),1.)
+ adapted=rgb*scale[:,:,None]
+ weights=np.sin(np.pi*(np.arange(rgb.shape[0])+.5)/rgb.shape[0])[:,None]
+ y=rgb@np.array([.2126,.7152,.0722]);new_y=adapted@np.array([.2126,.7152,.0722])
+ removed=float(100.*np.sum((y-new_y)*weights)/max(1e-12,float(np.sum(y*weights))))
+ return adapted,{'enabled':True,'kind':'chroma-preserving scalar exponential solar shoulder','kneeMaxRGB':knee,'ceilingMaxRGB':ceiling,'affectedPixelFraction':float(np.mean(peak>knee)),'rawPeakRadiance':float(peak.max()),'authoredPeakRadiance':float(adapted.max()),'rawSourceEnergyRemovedPercent':removed,'codecComparisonReference':'authored compressed radiance, not raw source','directSun':'bounded authored DirectionalLight; PMREM solar energy intentionally reduced'}
+
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--fetch',action='store_true');parser.add_argument('--evidence-dir',type=pathlib.Path);parser.add_argument('--source-dir',type=pathlib.Path,default=ROOT.parent/'trapeze-art-sources/atmospheres-2k');args=parser.parse_args()
  target=ROOT/'game3d/public/textures/environments';target.mkdir(parents=True,exist_ok=True);evidence=args.evidence_dir
  if evidence:evidence.mkdir(parents=True,exist_ok=True)
- provenance={'schemaVersion':1,'encodingContract':'rgbm-sky2k-linear-ibl512-v1','license':'CC0-1.0','licenseUrl':'https://polyhaven.com/license','generator':'tools/build_environment_atmospheres.py','pillowVersion':pillow_version,'environments':{}};runtime={};report={}
+ previous_path=target/'provenance.json';previous_raw=previous_path.read_bytes() if previous_path.exists() else None;previous=json.loads(previous_raw) if previous_raw else None
+ previous_files={identity:{role:{'file':item['file'],'sha256':item['sha256'],'bytes':item['bytes']} for role,item in row['files'].items()} for identity,row in previous.get('environments',{}).items()} if previous else {}
+ for row in previous_files.values():
+  for item in row.values():assert sha((target/item['file']).read_bytes())==item['sha256'],'Prior derivative bytes must match old provenance before replacement'
+ source_manifest_path=ROOT/'art/environments/daylight-sources.json';source_manifest_raw=source_manifest_path.read_bytes();source_manifest=json.loads(source_manifest_raw)
+ provenance={'schemaVersion':1,'encodingContract':'rgbm-sky2k-linear-ibl512-v1','license':'CC0-1.0','licenseUrl':'https://polyhaven.com/license','generator':'tools/build_environment_atmospheres.py','pillowVersion':pillow_version,'numpyVersion':np.__version__,'generatorSHA256':sha(pathlib.Path(__file__).read_bytes()),'sourceManifestSHA256':sha(source_manifest_raw),'previousGeneration':{'provenanceSHA256':sha(previous_raw) if previous_raw else None,'files':previous_files},'environments':{}};runtime={};report={}
  for id,config in CONFIG.items():
   source=config;asset=config['asset'];path=args.source_dir/(asset+'.hdr')
   if not path.exists():
    if not args.fetch:raise FileNotFoundError(f'{path}: use --fetch for the pinned 2k source')
    path.parent.mkdir(parents=True,exist_ok=True)
    with urllib.request.urlopen(f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/{asset}_2k.hdr',timeout=30) as response:path.write_bytes(response.read())
+  declared=source_manifest['sources'][id];assert declared['asset']==asset and declared['sha256']==source['sha256'] and declared['license']=='CC0-1.0'
   raw=path.read_bytes();assert sha(raw)==source['sha256'];rgb=decode(raw);h,w,_=rgb.shape;assert(w,h)==(2048,1024)
   luminance=rgb@np.array([.2126,.7152,.0722]);upper=luminance[:h//2].copy();upper[:h//8]=0;py,px=np.unravel_index(upper.argmax(),upper.shape)
-  target_u=.25+config['targetLongitude']/(2*math.pi);shift=round(target_u*w-px);adapted=np.roll(rgb,shift,axis=1)*np.array(config['gain'])[None,None,:]*config['exposure'];limit=source['range']
+  target_u=.25+config['targetLongitude']/(2*math.pi);shift=round(target_u*w-px);adapted=np.roll(rgb,shift,axis=1)*np.array(config['gain'])[None,None,:]*config['exposure'];adapted,solar_compression=compress_solar_radiance(adapted,config);limit=source['range']
   maximum=adapted.max(axis=2);m=np.maximum(1,np.ceil(np.clip(maximum/limit,0,1)*255))/255
   rgbm=np.empty((h,w,4),np.uint8);rgbm[:,:,:3]=np.rint(np.clip(adapted/(m[:,:,None]*limit),0,1)*255).astype(np.uint8);rgbm[:,:,3]=np.rint(m*255).astype(np.uint8)
   buffer=io.BytesIO();Image.fromarray(rgbm,'RGBA').save(buffer,format='WEBP',quality=95,alpha_quality=100,method=6,exact=True);payload=buffer.getvalue();actual=np.asarray(Image.open(io.BytesIO(payload)).convert('RGBA'));alpha_exact=np.array_equal(actual[:,:,3],rgbm[:,:,3]);assert alpha_exact,'WebP corrupted multiplier alpha'
   decoded=(actual[:,:,:3].astype(np.float64)/255)*(actual[:,:,3:4].astype(np.float64)/255)*limit
   analysis=metrics(adapted,decoded,maximum>limit,alpha_exact);analysis['upperHemisphere']=metrics(adapted[:h//2],decoded[:h//2],maximum[:h//2]>limit,alpha_exact);assert analysis['displayACES_RGB_RMSE']<.025;assert analysis['clippedPixelFraction']<.0005
+  if solar_compression['enabled']:assert analysis['clippedPixelCount']==0,'Authored solar shoulder must fit RGBM without hard clipping'
   # Same adapted 2k radiance, exact 4x4 area integration, no display conversion.
   ibl=adapted.reshape(256,4,512,4,3).mean(axis=(1,3));ibl_payload=encode(ibl)
   sky_name=f'{id}-sky-{sha(payload)[:12]}.webp';ibl_name=f'{id}-ibl-{sha(ibl_payload)[:12]}.hdr';(target/sky_name).write_bytes(payload);(target/ibl_name).write_bytes(ibl_payload)
   latitude=math.pi*(.5-(py+.5)/h);longitude=2*math.pi*((px+shift+.5)/w-.5);sun=[math.cos(longitude)*math.cos(latitude),math.sin(latitude),math.sin(longitude)*math.cos(latitude)]
   files={'sky':{'file':sky_name,'url':'./textures/environments/'+sky_name,'bytes':len(payload),'sha256':sha(payload),'dimensions':[w,h],'encoding':{'kind':'rgbm','range':limit,'rgb':'linear radiance divided by alpha*range; WebP quality95','alpha':'lossless multiplier; exact decode comparison PASS'}},'lighting':{'file':ibl_name,'url':'./textures/environments/'+ibl_name,'bytes':len(ibl_payload),'sha256':sha(ibl_payload),'dimensions':[512,256],'encoding':{'kind':'linear-rgbe'}}}
-  provenance['environments'][id]={'id':id,'source':{'asset':asset,'assetUrl':'https://polyhaven.com/a/'+asset,'downloadUrl':f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/{asset}_2k.hdr','sha256':sha(raw),'bytes':len(raw),'license':'CC0-1.0'},'processing':{'sourceSize':[2048,1024],'linearExposure':config['exposure'],'linearRGBGain':config['gain'],'longitudeShiftPixels':shift,'lighting':'exact4x4 area average from the same adapted2k linear radiance; no display curve','sky':'linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake','clipping':'bright sun only; count, fraction, sourcepeak and error included below'},'validation':analysis,'sunDirection':sun,'projection':'equirectangular','files':files}
+  provenance['environments'][id]={'id':id,'source':{'asset':asset,'assetUrl':'https://polyhaven.com/a/'+asset,'downloadUrl':f'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/{asset}_2k.hdr','sha256':sha(raw),'bytes':len(raw),'license':'CC0-1.0','authors':declared.get('authors'),'officialAssetCC0VerifiedThisStudy':declared.get('officialAssetCC0Verified',False)},'processing':{'sourceSize':[2048,1024],'linearExposure':config['exposure'],'linearRGBGain':config['gain'],'longitudeShiftPixels':shift,'solarCompression':solar_compression,'lighting':'exact4x4 area average from the same adapted2k linear radiance; no display curve','sky':'linear RGBM range32/16, multiplier alpha checked bit-exact after WebP decode; no sRGB/ACES bake','clipping':'bright sun only; count, fraction, sourcepeak and error included below'},'validation':analysis,'sunDirection':sun,'projection':'equirectangular','files':files}
   runtime[id]={'sky':files['sky']['url'],'lighting':files['lighting']['url'],'sunDirection':sun,'sourceAsset':asset,'projection':'equirectangular','encoding':'rgbm','rgbmRange':limit}
-  report[id]={'skyBytes':len(payload),'iblBytes':len(ibl_payload),'totalBytes':len(payload)+len(ibl_payload),**analysis}
+  report[id]={'skyBytes':len(payload),'iblBytes':len(ibl_payload),'totalBytes':len(payload)+len(ibl_payload),'solarCompression':solar_compression,**analysis}
   if evidence:Image.fromarray(encode_srgb(aces(adapted))).save(evidence/(id+'-reference-ACES.png'));Image.fromarray(encode_srgb(aces(decoded))).save(evidence/(id+'-rgbm-decoded-ACES.png'))
   print(id,json.dumps(report[id]))
  (target/'provenance.json').write_text(json.dumps(provenance,indent=2)+'\n');(ROOT/'game3d/src/environment-assets.json').write_text(json.dumps(runtime,indent=2)+'\n')

@@ -1,12 +1,22 @@
 {
-  "version": 2,
+  "version": 3,
   "kind": "offline-rendered-game-world-stills",
-  "created": "2026-11-29",
-  "sourceArtifact": "trapeze-art-candidate-p5",
-  "sourceBundle": "assets/index-oXJgFkNv.js",
-  "sourceBundleSHA256": "09c2d1169a7636f12158736f27dd618411068ab037c8dcb78adea2a15325148c",
-  "description": "Still photographs of the three actual authored game environments; no UI, human actors, trapèze supports or baked birds. The menu never renders 3D.",
-  "processing": "Native Three r160 game stage and actual HDR/PBR; one reused renderer, screenshot PNG then WebP83. Only authoring camera and object visibility differ from gameplay. No image generation or painted background replacement.",
+  "created": "2026-11-30T09:47:48.614Z",
+  "sourceArtifact": "/workspace/trapeze/_site",
+  "sourceArtifactSHA256": "ad0528da9b69a1208b995497a23509027d9c1441389fd61b32b66f1cb8394f33",
+  "sourceBundle": "assets/index-BfJQS1Su.js",
+  "sourceBundleSHA256": "37b42b871155b03930bb743887ab98c47779424fbae30c1ef5ca9351e339bc0f",
+  "sourceFiles": {
+    "game3d/src/main.js": "cd06a58587a33e72ce200e318b1082e6bc79d3d1d056fd958f61d71d4cab98fa",
+    "game3d/src/scene.js": "817d7bf9b7472d76de73476aab2293c932b0e7ff48562b08f908d01f55c0c03d",
+    "game3d/src/environment-biomes.js": "0468aae99f8d0fe51d41c87b3a20c79486213237c24838ab8b670fb989150b84",
+    "game3d/src/environment-profiles.js": "2abee122594c11dade280b1aa0859d6f0a6c8c5f28509107f0ac7920d1fa7857",
+    "game3d/src/environment-assets.json": "63d1ae6fb64819d346906eee516ec77038a23ca98f7881b07450f1b9636e28db",
+    "game3d/src/environment-geology.json": "69ca2040c788031c63d03f1731a5c3cc7f4dd8544e59f05d1280cc1174451bdc",
+    "art/environments/biomes.source.json": "98a9c36ac63227516058bd433cedf57a1a3eb0868945f8310b062e045452e5f2"
+  },
+  "description": "Still photographs of the final actual game worlds; UI, humans, trapeze supports and world birds hidden only for offline authoring.",
+  "processing": "One original game renderer after trusted native PLAY; actual attached HDR/RGBM, IBL and PBR, unchanged exposure/postprocessing, authoring camera, PNG to WebP83. No generated or painted replacement.",
   "sourceAssetProvenance": [
     "../../textures/coast/provenance.json",
     "../../textures/environments/provenance.json",
@@ -16,8 +26,8 @@
     {
       "environment": "marina",
       "file": "coast-landscape.webp",
-      "bytes": 57886,
-      "sha256": "e90bfbaed5a860250766d96463ae5579be19a858a42bb6e7fc68bccd81a5601d",
+      "bytes": 56874,
+      "sha256": "7db65ac286c148e0f54ac9caaf7494e14e129a21f6fef132b4c22b2bd8cf2d1a",
       "dimensions": [
         1280,
         720
@@ -34,8 +44,23 @@
           -30
         ],
         "fov": 46,
-        "aspect": 1.7777777777777777
+        "aspect": 1.7777777777777777,
+        "exposure": 1.03,
+        "canvas": [
+          1280,
+          720
+        ]
       },
+      "anchor": {
+        "id": "tide-pavilion",
+        "x": -36.6,
+        "y": 1.1,
+        "z": -30,
+        "progress": 0.12
+      },
+      "hiddenBirds": [
+        "marinaBirds"
+      ],
       "atmosphere": {
         "id": "marina",
         "requested": "marina",
@@ -45,22 +70,22 @@
         "projection": "equirectangular",
         "encoding": "rgbm",
         "rgbmRange": 16,
-        "sourceAsset": "the_sky_is_on_fire",
-        "skyUrl": "./textures/environments/marina-sky-deaf931ca153.webp",
-        "lightingUrl": "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+        "sourceAsset": "kloofendal_48d_partly_cloudy_puresky",
+        "skyUrl": "./textures/environments/marina-sky-c128eb13fb8c.webp",
+        "lightingUrl": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
         "residentEnvironments": [
           "marina"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 89,
+        "pmremSubmissionMs": 90.1000000089407,
         "error": null
       }
     },
     {
       "environment": "marina",
       "file": "coast-portrait.webp",
-      "bytes": 42410,
-      "sha256": "25c41e4ab88fdc380a39cbf9ff2013cd615499333b8516b0f14e15ca02fa7dea",
+      "bytes": 40640,
+      "sha256": "a5e63e7e4623bcef748bcf293d7a7fbfd69673f39bf433d12818f15b2167c717",
       "dimensions": [
         768,
         1365
@@ -77,8 +102,23 @@
           -30
         ],
         "fov": 52,
-        "aspect": 0.5626373626373626
+        "aspect": 0.5626373626373626,
+        "exposure": 1.03,
+        "canvas": [
+          768,
+          1365
+        ]
       },
+      "anchor": {
+        "id": "tide-pavilion",
+        "x": -36.6,
+        "y": 1.1,
+        "z": -30,
+        "progress": 0.12
+      },
+      "hiddenBirds": [
+        "marinaBirds"
+      ],
       "atmosphere": {
         "id": "marina",
         "requested": "marina",
@@ -88,22 +128,22 @@
         "projection": "equirectangular",
         "encoding": "rgbm",
         "rgbmRange": 16,
-        "sourceAsset": "the_sky_is_on_fire",
-        "skyUrl": "./textures/environments/marina-sky-deaf931ca153.webp",
-        "lightingUrl": "./textures/environments/marina-ibl-d60565ef2cdd.hdr",
+        "sourceAsset": "kloofendal_48d_partly_cloudy_puresky",
+        "skyUrl": "./textures/environments/marina-sky-c128eb13fb8c.webp",
+        "lightingUrl": "./textures/environments/marina-ibl-dc780d43a0fb.hdr",
         "residentEnvironments": [
           "marina"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 89,
+        "pmremSubmissionMs": 90.1000000089407,
         "error": null
       }
     },
     {
       "environment": "airshow",
       "file": "airshow-landscape.webp",
-      "bytes": 41538,
-      "sha256": "1dbcfe141e8f0fae6731342e2b26db743b315b28fa30ca1e01a266cf9ae9b4d6",
+      "bytes": 60418,
+      "sha256": "7f2dbc35db54a831ace9829b49cff44ac962a77f8c99e5994dffc2239824f9cc",
       "dimensions": [
         1280,
         720
@@ -120,8 +160,23 @@
           -38
         ],
         "fov": 46,
-        "aspect": 1.7777777777777777
+        "aspect": 1.7777777777777777,
+        "exposure": 1.03,
+        "canvas": [
+          1280,
+          720
+        ]
       },
+      "anchor": {
+        "id": "stone-portal",
+        "x": 90.88916018277236,
+        "y": 14,
+        "z": -38,
+        "progress": 0.12
+      },
+      "hiddenBirds": [
+        "airshowBirds"
+      ],
       "atmosphere": {
         "id": "airshow",
         "requested": "airshow",
@@ -138,15 +193,15 @@
           "airshow"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 117,
+        "pmremSubmissionMs": 161.09999999403954,
         "error": null
       }
     },
     {
       "environment": "airshow",
       "file": "airshow-portrait.webp",
-      "bytes": 35138,
-      "sha256": "d6e0d8573ed475fb78d8ecc849aad477775e677f2593c587a0aeef11e0f6e550",
+      "bytes": 57632,
+      "sha256": "af43363329703c06f4d0fef4ddca70b6dca16cc2074247828a93eafa4ca830c1",
       "dimensions": [
         768,
         1365
@@ -163,8 +218,23 @@
           -38
         ],
         "fov": 52,
-        "aspect": 0.5626373626373626
+        "aspect": 0.5626373626373626,
+        "exposure": 1.03,
+        "canvas": [
+          768,
+          1365
+        ]
       },
+      "anchor": {
+        "id": "stone-portal",
+        "x": 90.88916018277236,
+        "y": 14,
+        "z": -38,
+        "progress": 0.12
+      },
+      "hiddenBirds": [
+        "airshowBirds"
+      ],
       "atmosphere": {
         "id": "airshow",
         "requested": "airshow",
@@ -181,15 +251,15 @@
           "airshow"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 117,
+        "pmremSubmissionMs": 161.09999999403954,
         "error": null
       }
     },
     {
       "environment": "regatta",
       "file": "regatta-landscape.webp",
-      "bytes": 26470,
-      "sha256": "ad997f6b76c0a7514dfd1ec7d211171a9da72171bc14c8b9eb022b9a1a90ef03",
+      "bytes": 21240,
+      "sha256": "5f9f659e819155bd12b37e0ca257718030bea0ba0044e3d63998b98a81f62ef3",
       "dimensions": [
         1280,
         720
@@ -206,8 +276,23 @@
           -29
         ],
         "fov": 46,
-        "aspect": 1.7777777777777777
+        "aspect": 1.7777777777777777,
+        "exposure": 1.08,
+        "canvas": [
+          1280,
+          720
+        ]
       },
+      "anchor": {
+        "id": "fan-sail-trimaran",
+        "x": 388.8717527132952,
+        "y": 8,
+        "z": -29,
+        "progress": 0.51
+      },
+      "hiddenBirds": [
+        "regattaBirds"
+      ],
       "atmosphere": {
         "id": "regatta",
         "requested": "regatta",
@@ -217,22 +302,22 @@
         "projection": "equirectangular",
         "encoding": "rgbm",
         "rgbmRange": 16,
-        "sourceAsset": "kloppenheim_07_puresky",
-        "skyUrl": "./textures/environments/regatta-sky-6c4df574b12c.webp",
-        "lightingUrl": "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+        "sourceAsset": "kloofendal_43d_clear_puresky",
+        "skyUrl": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+        "lightingUrl": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
         "residentEnvironments": [
           "regatta"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 136.29999999701977,
+        "pmremSubmissionMs": 147.59999999403954,
         "error": null
       }
     },
     {
       "environment": "regatta",
       "file": "regatta-portrait.webp",
-      "bytes": 26328,
-      "sha256": "838b40e04837ab094e296cb9b150c82490c80798200849204f597d86b5dc4881",
+      "bytes": 21094,
+      "sha256": "49e94c5b84db88ecad6b894256818b96ab9a9d1c54fc6dfb568a5fe7789bd942",
       "dimensions": [
         768,
         1365
@@ -249,8 +334,23 @@
           -29
         ],
         "fov": 52,
-        "aspect": 0.5626373626373626
+        "aspect": 0.5626373626373626,
+        "exposure": 1.08,
+        "canvas": [
+          768,
+          1365
+        ]
       },
+      "anchor": {
+        "id": "fan-sail-trimaran",
+        "x": 388.8717527132952,
+        "y": 8,
+        "z": -29,
+        "progress": 0.51
+      },
+      "hiddenBirds": [
+        "regattaBirds"
+      ],
       "atmosphere": {
         "id": "regatta",
         "requested": "regatta",
@@ -260,14 +360,14 @@
         "projection": "equirectangular",
         "encoding": "rgbm",
         "rgbmRange": 16,
-        "sourceAsset": "kloppenheim_07_puresky",
-        "skyUrl": "./textures/environments/regatta-sky-6c4df574b12c.webp",
-        "lightingUrl": "./textures/environments/regatta-ibl-b9ecdd758059.hdr",
+        "sourceAsset": "kloofendal_43d_clear_puresky",
+        "skyUrl": "./textures/environments/regatta-sky-ea0a1ac4fa25.webp",
+        "lightingUrl": "./textures/environments/regatta-ibl-f2cb9e56ac0f.hdr",
         "residentEnvironments": [
           "regatta"
         ],
         "residentCount": 1,
-        "pmremSubmissionMs": 136.29999999701977,
+        "pmremSubmissionMs": 147.59999999403954,
         "error": null
       }
     }

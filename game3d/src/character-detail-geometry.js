@@ -77,8 +77,9 @@ export function createEyebrowGeometry(landmark, side, female = false, head) {
   if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,merged.clone());return merged;
 }
 
-export function createIrisGeometry(radius = .0115, eyeballRadius = .025) {
-  const positions = [], uv = [], index = [], rows = 8, segments = 48;
+export function createIrisGeometry(radius = .0115, eyeballRadius = .025,{rows=8,segments=48}={}) {
+  if(!Number.isInteger(rows)||rows<1||!Number.isInteger(segments)||segments<3)throw new RangeError('Invalid iris tessellation');
+  const positions = [], uv = [], index = [];
   for (let row = 0; row <= rows; row++) for (let seg = 0; seg <= segments; seg++) {
     const r = radius * row / rows, phi = seg / segments * Math.PI * 2;
     const x = Math.cos(phi) * r, y = Math.sin(phi) * r;

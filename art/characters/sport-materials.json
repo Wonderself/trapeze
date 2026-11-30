@@ -1,0 +1,82 @@
+{
+  "schema": 2,
+  "kind": "original-neutral-sport-cotton-authoring",
+  "license": "CC0-1.0",
+  "authoring": "Original deterministic textile pattern; no downloaded artwork, lighting, muscles or folds baked into colour.",
+  "atlasSize": 1024,
+  "supersampling": 4,
+  "webp": {"quality": 94, "method": 6},
+  "carrierSRGB": 235,
+  "seed": 20261130,
+  "weave": {
+    "periodPixels": 4.8,
+    "warpAmplitudeCodeValues": 0.72,
+    "weftAmplitudeCodeValues": 0.56,
+    "slubAmplitudeCodeValues": 0.42,
+    "irregularityAmplitudeCodeValues": 0.58,
+    "fineNoiseAmplitudeCodeValues": 0.18,
+    "preFilterSigmaPixels": 0.34
+  },
+  "stitches": {
+    "darkenCodeValues": 5.0,
+    "pitchMetres": 0.0032,
+    "lengthMetres": 0.0018,
+    "threadWidthMetres": 0.00042,
+    "minimumWidthPixels": 0.28,
+    "insetMetres": {"neck": [0.0035], "cuff": [0.0045, 0.0075], "hem": [0.0050, 0.0080]},
+    "note": "Only source-geometry boundary rows; no painted anatomical shading or broad dark seam band."
+  },
+  "characters": {
+    "marc": {
+      "pigmentTargetSRGB": "#41A6AD",
+      "alternatePigmentSRGB": "#499FBD",
+      "bottomPigmentTargetSRGB": "#557987",
+      "intent": "Root-approved colour intent: turquoise top and petrol bottom. Apply each pigment once over the light carrier; final native visual acceptance remains pending."
+    },
+    "claire": {
+      "pigmentTargetSRGB": "#E69B83",
+      "alternatePigmentSRGB": "#E8AF86",
+      "bottomPigmentTargetSRGB": "#5B7C7D",
+      "intent": "Root-approved colour intent: coral top and mineral teal bottom. Apply each pigment once over the light carrier; final native visual acceptance remains pending."
+    }
+  },
+  "bottom": {
+    "kind": "original-matte-stretch-woven",
+    "carrierSRGB": 235,
+    "seedOffset": 101,
+    "weave": {
+      "periodPixels": 3.8,
+      "warpAmplitudeCodeValues": 0.52,
+      "weftAmplitudeCodeValues": 0.40,
+      "slubAmplitudeCodeValues": 0.22,
+      "irregularityAmplitudeCodeValues": 0.35,
+      "fineNoiseAmplitudeCodeValues": 0.18,
+      "preFilterSigmaPixels": 0.34
+    },
+    "stitches": {
+      "darkenCodeValues": 4.0,
+      "pitchMetres": 0.0032,
+      "lengthMetres": 0.0018,
+      "threadWidthMetres": 0.00042,
+      "minimumWidthPixels": 0.28,
+      "insetMetres": {"waist": [0.0080, 0.0170], "hem": [0.0060, 0.0100]}
+    },
+    "design": "Solid filtered weave and true waist/ankle-boundary stitching only. No painted panel, fake pocket, worn denim, muscle, fold, light or shadow.",
+    "productionPanels": false,
+    "pigmentDefault": "neutral-carrier",
+    "runtimePigmentRule": "Prefer neutral carrier plus one runtime material pigment; explicitly baked-pigment output instead requires white material colour. Never combine both."
+  },
+  "runtimeContract": {
+    "mapsPerTop": 1,
+    "actorFiles": 5,
+    "colourSpace": "sRGB",
+    "normalAndRoughness": "Reuse existing procedural fabric microdetail; this authoring creates no data maps.",
+    "oldPoloAtlasCompatible": false
+  },
+  "inputContract": {
+    "geometry": "Actual new top export: parts.top, characters.<character>.top, or top, containing flat positions/uv/index arrays.",
+    "optionalFitMap": "Original .fit-map.json retained and hashed; runtime top UVs and positions remain the raster authority.",
+    "coordinateSystem": "Runtime bind space, metres, Y up; bottom-left UV convention converted to image top-left exactly once.",
+    "boundaryDetection": "Ignore UV-degenerate turned-edge triangles, weld physical positions, count physical outer edges; do not mistake UV island seams for garment edges."
+  }
+}
