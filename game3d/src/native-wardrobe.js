@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import wardrobe from './data/human-wardrobe.json' with {type:'json'};
+import {applyCharacterSculpt} from './character-sculpt.js';
 import {createCharacterRenderRig,poseCharacterRenderRig} from './character-render-rig.js';
 import {makeGarmentMaterial,makeBodySkinMaterial,makeCharacterMaterial} from './character-surfaces.js';
 
@@ -142,7 +143,7 @@ export function* createNativeWardrobeSteps(hero){
   for(const part of['top','bottom','chest']){
     const source=wardrobe.characters[character][part],material=part==='chest'?makeBodySkinMaterial(character)
       :makeGarmentMaterial(character+'-'+part,part==='top'?(character==='marc'?0x526777:0xc58f7f):0xffffff);
-    const geometry=geometryFor(source);if(part==='chest')matchNativeNeckNormals(geometry,hero);
+    const geometry=applyCharacterSculpt(geometryFor(source),character,part);if(part==='chest')matchNativeNeckNormals(geometry,hero);
     const mesh=new THREE.SkinnedMesh(geometry,material);
     mesh.name='Native '+part;mesh.castShadow=true;mesh.userData.asset=source.asset;rig.body.add(mesh);mesh.updateMatrixWorld(true);
     mesh.bind(part==='bottom'?skeleton:shirt.skeleton,mesh.matrixWorld);mesh.normalizeSkinWeights();

@@ -7,6 +7,7 @@ import { createNativeHairGeometry, createEyebrowGeometry, createIrisGeometry, po
 import { poseCharacterDetails } from './character-articulation.js';
 import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
 import {createNativeWardrobeSteps,updateNativeWardrobe} from './native-wardrobe.js';
+import {applyCharacterSculpt} from './character-sculpt.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
@@ -111,7 +112,7 @@ function* assembleHero(char) {
   // to the continuous face surface, with subdued lip/crease vertex colour.
   // Fitted CC0 hair cards use the same head-space as the native anatomy.
   // Their pigment, gaps and fine fibre edges replace the former solid helmet.
-  const nativeHair=mesh(headArt,createNativeHairGeometry(char),makeNativeHairMaterial(char),0,HEAD_Y,0);
+  const nativeHair=mesh(headArt,applyCharacterSculpt(createNativeHairGeometry(char),char,'hair'),makeNativeHairMaterial(char),0,HEAD_Y,0);
   nativeHair.scale.setScalar(HEAD_SCALE);g.userData.nativeHair=nativeHair;
   yield 'hair';
 
@@ -125,7 +126,7 @@ function* assembleHero(char) {
     mesh(elbow,new THREE.CylinderGeometry(.037,.038,.018,28),ivory,0,FOREARM-.036,0);
     const tab=mesh(elbow,new THREE.BoxGeometry(.024,.018,.005),boot,side*.023,FOREARM-.052,.026);tab.rotation.y=side*.55;
     const wrist = new THREE.Group(); wrist.position.y = FOREARM; elbow.add(wrist);
-    const hand = mesh(wrist, createHandGeometry(side), skin, 0, 0, 0);
+    const hand = mesh(wrist, applyCharacterSculpt(createHandGeometry(side),char,side<0?'handNegative':'handPositive'), skin, 0, 0, 0);
     const nails=mesh(hand,createHandNailsGeometry(side),nailMaterial,0,0,0);nails.castShadow=false;handNails.push(nails);
     handMeshes.push(hand);
     mergeDetails(elbow);

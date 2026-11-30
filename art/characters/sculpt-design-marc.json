@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "character": "marc",
+  "adultCasting": "Contemporary coastal acrobat, lean athletic stature, compact naturally sloping shoulders, individual angular but soft face, relaxed alert expression",
+  "pilot": true,
+  "productionStatus": "CANDIDATE_A_BUILT_VISUAL_ACCEPTANCE_PENDING",
+  "candidate": {
+    "evidencePath": "/workspace/trapeze-evidence/bright-human/wave-02/candidate-01/marc-anatomy.blend",
+    "sourceSHA256": "7fc07ba2ec1601bf0788f1ca55a4992033caa822d544da6bc41122ae3e78a7c9",
+    "candidateSHA256": "e4acbead14139095366364ba1697eab6669b6c93ef14be144450c092506172f6",
+    "recipeSHA256": "a9dc9ea35fd3dcf8ed2814faf75d7fd9fdf06507c202d6ccd88c42fe537d82eb",
+    "independentVisualVerdict": "PENDING"
+  },
+  "sourceAuthority": "Editable bright.* meshes in art/characters/sculpt/marc/source.blend after a proved source-to-runtime round trip",
+  "acceptedProposalByIntegrator": "acrobat",
+  "proposals": {
+    "acrobat": {
+      "intent": "Longer readable sporting line through a less inflated polo and differentiated humeral/radial sections",
+      "ribcageWidthAtBroadest": -0.08,
+      "ribcageDepthAtBroadest": -0.12,
+      "acromialClothSlopeMetres": -0.018,
+      "upperArmRadiusMiddle": -0.14,
+      "waistWidth": 0.025,
+      "calfClothWidth": -0.11,
+      "rejection": "No compressed shoulder joint, pinched waist, lost limb volume, neck seam gap, skin/cuff mismatch or degradation under suspension"
+    },
+    "swimmer": {
+      "intent": "Moderate wider athletic ribcage and deltoids, still articulated by oblique acromial slope and a shaped forearm",
+      "ribcageWidthAtBroadest": -0.03,
+      "ribcageDepthAtBroadest": -0.06,
+      "acromialClothSlopeMetres": -0.011,
+      "upperArmRadiusMiddle": -0.06,
+      "waistWidth": 0.025,
+      "calfClothWidth": -0.065
+    }
+  },
+  "method": "Broad continuous anatomical cage in true native A-pose sections, applied coherently to top/chest/bottom, not texture contrast or Gaussian face fields",
+  "physicalContract": "No changes to fifteen physical links, joint centres, lengths, sockets, masses, COM, inertia or palm targets",
+  "protectedRegions": ["head/body seam runtime y=1.0192", "wrist transition", "trouser crotch and hip weights", "all UV islands and stable vertex mapping"],
+  "visualGates": ["clothed clay face/profile/three-quarter/back at constant camera", "actual play-camera suspension", "all six figures and prolonged actual catches", "cloth/skin boundaries in neighbouring frames"],
+  "tool": "tools/sculpt_human_anatomy.py",
+  "license": "CC0-1.0 original sculpt adaptation of pinned MakeHuman CC0 surfaces"
+}

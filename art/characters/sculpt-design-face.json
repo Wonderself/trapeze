@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "title": "Bright human casting: facial planes and rooted hair",
+  "license": "CC0-1.0",
+  "source": "Original authored sculpt over the pinned MakeHuman topology; see HUMAN-ASSETS.md and HUMAN-HAIR-SOURCES.json. No scan or proprietary likeness.",
+  "coordinates": "Head local runtime metres before HEAD_SCALE; Blender stores (x,-z,y). Physical joints, palm targets, UVs and vertex order remain fixed.",
+  "productionOrder": "Marc pilot only after body gate 2. Claire is a research brief until pilot gate 4 passes.",
+  "marc": {
+    "identity": "Contemporary coastal acrobat, early thirties; compact lower face, high cheek support, straight nasal bridge, relaxed closed mouth and short swept hair. An adult individual rather than a widened generic mannequin.",
+    "construction": {
+      "jaw": "A continuous horizontal section cage removes the broad bulb below the cheeks, shortens the chin slightly and keeps a clear mandibular corner. The sublabial plane separates the lower lip from the chin.",
+      "cheek": "A high, outward zygomatic shelf carries the orbit; the lower buccal plane recedes gradually. Do not draw a thin groove or paint a cheekbone.",
+      "orbit": "The globe centres stay exact. Eyelids tighten around them vertically while the upper bony rim and inner brow gain a connected plane. The four existing acting keys receive the same spatial map.",
+      "nose": "A narrower continuous bridge joins the forehead, with a less bulbous tip and distinct alar transition. Preserve the nostril topology.",
+      "mouth": "A slightly broader lip arc, a formed philtrum and small lower-lip volume; neutral commissures, no permanent grin.",
+      "skull": "A slightly taller frontal vault, flatter forehead and leaner temples; retain the ear and lower-neck seams.",
+      "hair": "Native cards follow the cranial remap, with a lifted temple entry, a softer central hairline and asymmetric swept crown. The edit preserves alpha UVs and does not add a shiny shell."
+    },
+    "sectionCage": [
+      [-0.340, 1.000, 0.000, 0.000],
+      [-0.230, 1.000, 0.000, 0.000],
+      [-0.195, 0.940, 0.007, 0.001],
+      [-0.155, 0.925, 0.006, -0.001],
+      [-0.115, 0.945, 0.003, -0.001],
+      [-0.065, 0.990, 0.000, 0.000],
+      [-0.015, 1.010, 0.001, 0.000],
+      [0.045, 1.000, 0.000, 0.000],
+      [0.100, 0.975, 0.002, -0.003],
+      [0.170, 0.965, 0.006, -0.006],
+      [0.235, 0.980, 0.009, -0.002],
+      [0.280, 1.000, 0.010, 0.000]
+    ],
+    "planes": {
+      "zygomaProjection": 0.016,
+      "zygomaLift": 0.008,
+      "zygomaWidth": 0.005,
+      "buccalRecession": 0.0075,
+      "browProjection": 0.006,
+      "bridgeProjection": 0.005,
+      "bridgeWidth": 0.88,
+      "tipRecession": 0.007,
+      "alarWidth": 0.94,
+      "lipWidth": 1.045,
+      "lowerLipProjection": 0.003,
+      "philtrumProjection": 0.002,
+      "sublabialRecession": 0.0035,
+      "eyeVerticalScale": 0.90,
+      "hairTempleLift": 0.014,
+      "hairCentralDrop": 0.007,
+      "hairCrownSweep": 0.008
+    },
+    "protected": ["Exact head cut ring y=-0.34", "Native lower-neck transition y<=-0.23", "Posterior and lateral cervical sections y<=-0.16; the lower face changes only the anterior chin", "Both eyeball centres", "Eye socket attachment centres", "Native topology, UV corners and absolute acting keys"],
+    "reject": ["Cheek shelf reads as an isolated lump", "Lids expose the globe through the skin or fail to close", "Jaw becomes a pointed V", "Nose loses nostril thickness", "Hair cards float off the temple", "Gain only visible in the menu photograph"]
+  },
+  "claireResearch": {
+    "identity": "Contemporary acrobat, early thirties; a longer oval than Marc, a distinct chin and nose profile, warm expressive gaze, high but soft cheek support. Do not copy Marc's cage or change only scale.",
+    "hair": "Open both brows and orbital apertures. Keep the actual slim rear braid, remove the heavy front overhang by a rooted local crown/forelock redesign. Never transport the braid around the shoulder; that topology produced rejected floating loops.",
+    "requirements": ["A separate authored section cage", "Hairline tested face/profile/back", "Same eye-closure and native six-figure film gate", "Stage 5 begins only after pilot gate 4"]
+  },
+  "review": {
+    "views": ["Matte clay face", "Matte clay profile", "Matte clay three quarters", "Same-camera baseline comparison", "Actual portrait", "Actual phone gameplay at ordinary and deformed poses"],
+    "metricsAreDiagnostics": "Moved vertices and millimetres demonstrate transfer; they do not approve human beauty or realism.",
+    "rebuild": "Run sculpt_human_face.py on a private authoritative source copy, then bright_human_export.py and bright_human_compile.mjs into a fresh directory. Rebuilding runtime never overwrites the source .blend."
+  }
+}

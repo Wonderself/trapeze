@@ -4,14 +4,19 @@ import assert from 'node:assert/strict';
 import {savePortraitEvidence,verifyRenderPipeline,createRoutineSuite,validatePhysical,SHOWS} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'cinema-probe');
 const phoneOnly=process.argv.includes('--phone-only');
-const profiles=[['marc',true,{width:390,height:844}],['claire',true,{width:390,height:844}],...phoneOnly?[]:[['marc',true,{width:844,height:390}],['claire',true,{width:844,height:390}],['marc',false,{width:1280,height:800}]]];
-suite.report.scope={profiles:profiles.map(([character,touch,viewport])=>({character,touch,viewport})),shows:SHOWS.map(show=>show.id),humanArtApproval:'NOT AUTOMATED',hardwarePerformance:'NOT MEASURED by controlled animation clock'};
+const option=n=>process.argv.find(a=>a.startsWith(n+'='))?.slice(n.length+1);
+const characterFilter=option('--character'),showFilter=option('--show');
+if(characterFilter&&!['marc','claire'].includes(characterFilter))throw Error('Unknown character');
+if(showFilter&&!SHOWS.some(show=>show.id===showFilter))throw Error('Unknown show');
+const profiles=[['marc',true,{width:390,height:844}],['claire',true,{width:390,height:844}],...phoneOnly?[]:[['marc',true,{width:844,height:390}],['claire',true,{width:844,height:390}],['marc',false,{width:1280,height:800}]]].filter(([character])=>!characterFilter||character===characterFilter);
+const selectedShows=SHOWS.filter(show=>!showFilter||show.id===showFilter);
+suite.report.scope={profiles:profiles.map(([character,touch,viewport])=>({character,touch,viewport})),shows:selectedShows.map(show=>show.id),humanArtApproval:'NOT AUTOMATED',hardwarePerformance:'NOT MEASURED by controlled animation clock'};
 let game;
 try{
  for(const [character,touch,viewport]of profiles){
   game=await suite.open(character,touch,{fullfx:true,viewport,deviceScaleFactor:touch?2:1});
   const portraits=await savePortraitEvidence(game.page,suite.out),menu=await game.capture(`menu-${viewport.width}x${viewport.height}`),startup=suite.report.startup.at(-1),roots=new Set(),packRoots=new Set();
-  for(const show of SHOWS){
+  for(const show of selectedShows){
    await game.start(show.id);
    const quality=startup.deferredEngine?await game.page.evaluate(()=>__game.quality()):null,pipeline=startup.eagerAssetBaseline?null:verifyRenderPipeline(await game.page.evaluate(()=>__game.renderPipeline()),{quality});
    await game.advance(1);const label=`${show.id}-${viewport.width}x${viewport.height}`,ready=await game.capture(label+'-ready'),environment=await game.environment();
@@ -31,7 +36,7 @@ try{
    console.log(`CINEMA ${show.id}/${character}/${viewport.width}x${viewport.height}: actual selected pack, native charge and grip PASS; art review pending`);
    await game.menu();
   }
-  if(roots.size)assert.equal(packRoots.size,3,'three show selections reused the same attached geometry root');
+  if(roots.size)assert.equal(packRoots.size,selectedShows.length,'show selections reused the same attached geometry root');
   const gl=await game.page.evaluate(()=>window.__routineGL);assert.equal(gl.contexts,1,'show switching created multiple WebGL contexts');
   await game.context.close();game=null;
  }
