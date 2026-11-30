@@ -1,0 +1,50 @@
+{
+  "marc": {
+    "actualRawGlobeRadii": [
+      0.028749999999999998,
+      0.028749999999999998
+    ],
+    "openVisibleSamples01": [
+      777,
+      831
+    ],
+    "openVisibleSamples02": [
+      1069,
+      1152
+    ],
+    "fullClosedExposedSamples02": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "claire": {
+    "actualRawGlobeRadii": [
+      0.028750000000000005,
+      0.028750000000000005
+    ],
+    "openVisibleSamples01": [
+      954,
+      997
+    ],
+    "openVisibleSamples02": [
+      1315,
+      1361
+    ],
+    "fullClosedExposedSamples02": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}

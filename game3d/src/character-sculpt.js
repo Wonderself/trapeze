@@ -62,6 +62,10 @@ export function applyCharacterSculpt(geometry,character,part){
     if(sculpture.schema===2)addCombined(geometry.morphAttributes.normal?.[change.index],patch.morphNormalCommonDelta??patch.normalDelta,change.delta);
     else add(geometry.morphAttributes.normal?.[change.index],change.delta);
   }
+  if(patch.renderOptics){
+    const eyeScale=patch.renderOptics.eyeScale;if(!Number.isFinite(eyeScale)||eyeScale<1||eyeScale>1.25)throw Error('Invalid authored render optics');
+    geometry.userData.renderOptics={eyeScale};
+  }
   if(patch.landmarks)geometry.userData.landmarks={...geometry.userData.landmarks,...structuredClone(patch.landmarks)};
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   geometry.userData.sculpt={schema:sculpture.schema,part,sourceSHA256:sculpture.sources?.[character]?.blendSHA256||sculpture.source?.blendSHA256||sculpture.source?.sha256||null,baseGeometrySHA256:patch.baseGeometrySHA256};

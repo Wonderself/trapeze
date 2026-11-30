@@ -15,3 +15,7 @@ test('invalid/duplicate contacts never capture; a retry resets the per-run budge
  assert(policy.consider({flightId:1,styles:2}));assert.equal(policy.consider({flightId:1,styles:6}),false);
  assert.equal(policy.consider({flightId:2,styles:1}),false);policy.reset();assert(policy.consider({flightId:1}));assert.equal(policy.snapshot().captures,1);
 });
+
+test('welcome illustration metadata never consumes a real-flight screenshot slot',()=>{
+ const policy=createPhotoPolicy();assert.equal(policy.consider({character:'marc',source:'original-character-illustration',artHash:'a'.repeat(64)}),false);assert.equal(policy.snapshot().captures,0);assert(policy.consider({flightId:1}));
+});

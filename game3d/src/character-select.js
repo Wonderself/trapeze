@@ -1,6 +1,7 @@
+import {characterIdentityHash} from './character-identity.js';
 import portraitRuntime from './assets/portraits/runtime.json' with {type:'json'};
 
-// The browser discovers these still photographs in the initial HTML. Selection
+// The browser discovers these original illustrations in the initial HTML. Selection
 // never imports a model, loads its textures or creates another render context.
 let initialized;
 export function initCharacterSelect(){
@@ -15,8 +16,9 @@ export function initCharacterSelect(){
   initialized=Promise.all(images.map(image=>new Promise(resolve=>{
     const identity=portraitRuntime.portraits[image.dataset.portrait],attempted=new Set();let settled=false,epoch=0;
     const finish=()=>{refresh();if(!settled){settled=true;resolve();}};
-    image.dataset.source='game-model-still';image.dataset.character=image.dataset.portrait;
-    image.dataset.identityHash=identity?.identityHash||'';image.dataset.portraitState='loading';
+    image.dataset.source=identity?.source||'original-character-illustration';image.dataset.character=image.dataset.portrait;
+    image.dataset.artHash=identity?.artHash||'';image.dataset.modelIdentityHash=characterIdentityHash(image.dataset.portrait)||'';
+    delete image.dataset.identityHash;image.dataset.portraitState='loading';
     const candidates=[...new Set([...image.srcset.split(',').map(value=>value.trim().split(/\s+/)[0]),image.src]
       .filter(Boolean).map(url=>new URL(url,document.baseURI).href))];
     const loaded=async()=>{

@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "kind": "root-toon-light-art-and-native-play-decision",
+  "reviewer": "root",
+  "decision": "KEEP_CURRENT_TOON_DIRECTION",
+  "recordedAt": "2026-11-30T17:51:27.478931+00:00",
+  "scope": [
+    "original illustrated welcome",
+    "source-authored smiling blond children",
+    "Claire shoulder-length side hair",
+    "farther phone camera",
+    "six real native figures and catches per child in Marina"
+  ],
+  "observations": "Drawn welcome portraits are clearer and warmer. Smooth toon shading removes the rejected hard face bands; the real source smile and open eyes improve readability. Turquoise and purple clothes are clearer against the landscape. The farther camera retains the receiver and the body. No gross head/hair detachment or blocking clothing failure appeared in the reviewed native frames. Strongly folded joints remain stylized.",
+  "limits": [
+    "Art judgment, not a promise of AAA realism.",
+    "Static study uses Marc02/Claire02; final Claire03 has identical Basis, hair and blink and changes only two micrometre-scale Expression values, independently verified.",
+    "Marc movie uses build03; final Marc geometry, hair and materials are identical. Final Claire03 movie uses build04.",
+    "Contact sheets and consecutive captured frames reviewed; this does not certify every route, microscopic intersections or physical-phone FPS.",
+    "CI, final artifact and public/offline verification recorded separately."
+  ],
+  "static": {
+    "file": "/workspace/trapeze-evidence/toon-light-04/review-renders-03/review.json",
+    "bytes": 289805,
+    "sha256": "21aa9edac944a8ba0e15955053a14c9349b90c6174b8137e7c9f0ec83ff5dbed"
+  },
+  "native": {
+    "marc": {
+      "character": "marc",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "frames": 258,
+      "nativeFigures": [
+        "tuck",
+        "layout",
+        "twist",
+        "pike",
+        "star",
+        "corkscrew"
+      ],
+      "realCatches": 6,
+      "files": [
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-marc-01/frames.json",
+          "bytes": 31655453,
+          "sha256": "72b10dce0be627dea531a53fe7b360d770a33879b94343aca21654f095bc5553"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-marc-01/jump.mp4",
+          "bytes": 3853483,
+          "sha256": "202c8cf5576aaec17984c7a9377dc21a084ebe9412296286ddf68b65d4dd3e28"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-marc-01/contact-six-figures.jpg",
+          "bytes": 446476,
+          "sha256": "ce26851fe6165b98e645a99afb5d03b050b5d5a589d5a8755f739ea606397f28"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-marc-01/menu.png",
+          "bytes": 315532,
+          "sha256": "d4d3a8c96bbfa99926eaa72bfa243a85f9fb384ca59589aeb6e13f0751fa6a71"
+        }
+      ]
+    },
+    "claire": {
+      "character": "claire",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "frames": 251,
+      "nativeFigures": [
+        "tuck",
+        "layout",
+        "twist",
+        "pike",
+        "star",
+        "corkscrew"
+      ],
+      "realCatches": 6,
+      "files": [
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-claire-01/frames.json",
+          "bytes": 30753738,
+          "sha256": "7ad084c64f6882e2ee2a8fb1cee5d6439fb83ec623c3a51146ff4fa10b955697"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-claire-01/jump.mp4",
+          "bytes": 3767142,
+          "sha256": "0578193d47acffb12a52d1ecedefdb31eb3f6c2f32895e12fff959b5eee09f2f"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-claire-01/contact-six-figures.jpg",
+          "bytes": 450741,
+          "sha256": "15b8b2162c3c92ab1ce308b16937dff4a1cb703cfb98e72f8d4eb6b4e1024141"
+        },
+        {
+          "file": "/workspace/trapeze-evidence/toon-light-04/gameplay-claire-01/menu.png",
+          "bytes": 315279,
+          "sha256": "239619b97154854462d79859e2d695c580ca7e500027b2b950b2a6ed2f08cd57"
+        }
+      ]
+    }
+  },
+  "fingerprints": {
+    "art/characters/sculpt/marc/source.blend": {
+      "bytes": 4900024,
+      "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+    },
+    "art/characters/sculpt/claire/source.blend": {
+      "bytes": 5491964,
+      "sha256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+    },
+    "game3d/src/data/human-sport.json": {
+      "bytes": 4138164,
+      "sha256": "6dd87cc1b8d43ed7771820d2825beb1059209474b1e183457a6d98b210a7b6d5"
+    },
+    "game3d/src/data/human-sculpt.json": {
+      "bytes": 2185691,
+      "sha256": "bec532c1782eb2b5371ded3129cf39f6a9aebf1de6c2f9a8078a5c3ad1d46691"
+    },
+    "game3d/src/data/posed-garment-normal-groups.json": {
+      "bytes": 40060,
+      "sha256": "a42d8e029cc0a285b7d5f87edd3f4a5f9610ec697cf87934557f62cdef23d490"
+    },
+    "game3d/src/character-render-profile.json": {
+      "bytes": 194,
+      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
+    },
+    "game3d/src/character-toon-material.js": {
+      "bytes": 2566,
+      "sha256": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982"
+    },
+    "game3d/src/camera.js": {
+      "bytes": 520,
+      "sha256": "cbc1233106ff42687a6e466d7465bfb8416645e852349d5a0a87b45557279444"
+    }
+  }
+}

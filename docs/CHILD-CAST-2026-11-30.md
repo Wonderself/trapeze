@@ -1,3 +1,8 @@
+> **Contexte historique, non description du runtime actuel.** Le rendu courant est
+> [toon-light04](TOON-LIGHT-04-2026-11-30.md) : quatre cartes 512 au total, deux par acteur,
+> vêtements en aplats sans cartes textiles. Les sources et reçus ci-dessous
+> conservent leur portée historique ; ils ne certifient pas la nouvelle combinaison.
+
 # Marc et Claire — casting enfant blond
 
 La demande de deux enfants blonds remplace le précédent casting adulte. Le jeu

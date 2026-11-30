@@ -13,6 +13,7 @@ import {createPhotoPolicy} from './photo-policy.js';
 import {createWorldAsync} from './world.js';
 import { createCourse, RING_ARC_HEIGHT, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, BAR_COUNT as NBARS } from './course.js';
 import { createFlightFeel } from './flight-feel.js';
+import {retreatPlayCameraFrame} from './camera.js';
 import { createSupportOcclusion } from './support-occlusion.js';
 import {STANCES,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,chooseStance,isStanceAvailable,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
 import {createShowProgramme} from './show-programme.js';
@@ -1629,7 +1630,7 @@ function playCameraFrame(){
   let fits=true;for(const point of cameraFitCorners){const p=cameraFitProjected.copy(point).project(fitCamera);if(!(Math.abs(p.x)<.91&&p.y<.83&&p.y>-.73)){fits=false;break;}}
   if(fits)far=d;else near=d;
  }
- fittedFrame.position.copy(focus).add(cameraFitOffset.set(Math.sin(yaw)*far,.16,Math.cos(yaw)*far));return fittedFrame;
+ fittedFrame.position.copy(focus).add(cameraFitOffset.set(Math.sin(yaw)*far,.16,Math.cos(yaw)*far));return retreatPlayCameraFrame(fittedFrame);
 }
 function updateReceiverCue(){
  const cue=document.getElementById('receiverCue');if(!cue)return;

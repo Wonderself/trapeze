@@ -12,7 +12,8 @@ import {characterIdentity,CHARACTER_IDENTITY_SOURCES} from './character_identity
 import {serializePortraitRuntime} from './portrait_runtime_projection.mjs';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const option=name=>process.argv.find(arg=>arg.startsWith(name+'='))?.slice(name.length+1);
-const revision=option('--revision'),output=path.resolve(option('--output')||path.join(repo,'game3d/src/assets/portraits'));
+const revision=option('--revision'),output=path.resolve(option('--output')||path.join(repo,'game3d/test/out/model-stills/assets'));
+if(output===path.join(repo,'game3d/src/assets/portraits'))throw Error('Model stills are review evidence; welcome cards use original illustrations. Choose an evidence --output directory.');
 const evidence=path.resolve(option('--evidence')||path.join(repo,'game3d/test/out/portrait-export'));
 const temporary=await mkdtemp(path.join(tmpdir(),'trapeze-portrait-export-')),root=path.join(temporary,'game3d');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');

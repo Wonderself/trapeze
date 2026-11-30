@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "status": "PASS_AUTHORED_CORRECTIVE_SEMANTICS_NOT_ARTISTIC_APPROVAL",
+  "characters": {
+    "marc": {
+      "eyeScale": 1.15,
+      "actingRelativeDeltaMaxErrorsRaw": [
+        7.450580596923828e-09,
+        7.450580596923828e-09,
+        7.450580596923828e-09
+      ],
+      "noOpeningAddedToBlinkTarget": true,
+      "structuralFieldSharedByAllKeys": true,
+      "mouthCornerAndCentreActualCoordinates": [
+        {
+          "point": [
+            -0.071,
+            -0.064,
+            0.178
+          ],
+          "after": [
+            -0.07167251470011274,
+            -0.0460109485347889,
+            0.17920537897381358
+          ],
+          "rise": 0.017989051465211105
+        },
+        {
+          "point": [
+            0.071,
+            -0.067,
+            0.178
+          ],
+          "after": [
+            0.0716960007291909,
+            -0.0490109485347889,
+            0.17928590250208154
+          ],
+          "rise": 0.017989051465211105
+        },
+        {
+          "point": [
+            0.0,
+            -0.0615,
+            0.184
+          ],
+          "after": [
+            0.0,
+            -0.0615,
+            0.18201301866828326
+          ],
+          "rise": 0.0
+        }
+      ],
+      "maximumBasisApertureOpeningRaw": 0.01029215008020401,
+      "allNonHeadMeshesExact": true,
+      "strictActualLidOcclusionReport": "lids-proof-02.json"
+    },
+    "claire": {
+      "eyeScale": 1.15,
+      "actingRelativeDeltaMaxErrorsRaw": [
+        7.450580596923828e-09,
+        7.450580596923828e-09,
+        7.450580596923828e-09
+      ],
+      "noOpeningAddedToBlinkTarget": true,
+      "structuralFieldSharedByAllKeys": true,
+      "mouthCornerAndCentreActualCoordinates": [
+        {
+          "point": [
+            -0.0592,
+            -0.05855,
+            0.1846
+          ],
+          "after": [
+            -0.05945488018237115,
+            -0.042640054336113335,
+            0.18415293636034968
+          ],
+          "rise": 0.015909945663886663
+        },
+        {
+          "point": [
+            0.05955,
+            -0.05928,
+            0.1835
+          ],
+          "after": [
+            0.059830835289810244,
+            -0.04328057640930333,
+            0.18314840656750886
+          ],
+          "rise": 0.01599942359069667
+        },
+        {
+          "point": [
+            0.0,
+            -0.05491499999999999,
+            0.184
+          ],
+          "after": [
+            0.0,
+            -0.05491499999999999,
+            0.18201301866828326
+          ],
+          "rise": 0.0
+        }
+      ],
+      "maximumBasisApertureOpeningRaw": 0.010252706706523895,
+      "allNonHeadMeshesExact": true,
+      "strictActualLidOcclusionReport": "lids-proof-02.json"
+    }
+  }
+}

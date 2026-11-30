@@ -122,6 +122,7 @@ for part, reference in baseline['parts'].items():
             landmarks[obj_landmark['bright_landmark']] = runtime_point(obj_landmark.location)
     output['parts'][part] = {'position': positions, 'morphPosition': morphs, 'landmarks': landmarks or reference['landmarks'],
         'morphNormalPolicy': normal_policy,
+        'renderOptics': {'eyeScale': float(obj.get('bright_eye_scale', 1.0))} if part == 'head' else {},
         'morphAuthoring': {'maximumStructuralResidual': maximum_residual, 'correctiveIntent': intent}}
 target = Path(args.output)
 target.parent.mkdir(parents=True, exist_ok=True)

@@ -2,12 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
 import viteConfig from '../game3d/vite.config.js';
 import {createOfflinePackRegistry,OFFLINE_PACK_ORDER} from '../game3d/build/offline-packs.js';
 
-function emittedManifest(){
- const names=['assets/index-fixture.js','assets/main-fixture.js','assets/player-fixture.js','assets/marc-320-photo.webp','assets/claire-320-photo.webp'];let result;
- const bundle=Object.fromEntries(names.map(name=>[name,{type:name.endsWith('.js')?'chunk':'asset',fileName:name,isEntry:name==='assets/index-fixture.js',imports:[],dynamicImports:name==='assets/index-fixture.js'?['assets/main-fixture.js']:[]} ]));
+function emittedManifest({duplicateHTML=false}={}){
+ const names=['assets/index-fixture.js','assets/main-fixture.js','assets/player-fixture.js','assets/marc-320-photo.webp','assets/claire-320-photo.webp','assets/character-marc-fixture.js','assets/character-claire-fixture.js'];let result;
+ if(duplicateHTML)names.push('assets/second-html-fixture.js');
+ const htmlFacade=fileURLToPath(new URL('../game3d/index.html',import.meta.url));
+ const bundle=Object.fromEntries(names.map(name=>{
+  const html=name==='assets/index-fixture.js'||name==='assets/second-html-fixture.js',actor=name.startsWith('assets/character-');
+  return[name,{type:name.endsWith('.js')?'chunk':'asset',fileName:name,isEntry:html||actor,imports:[],
+   facadeModuleId:html?htmlFacade:actor?'\0'+name.replace('assets/','').replace('-fixture',''):undefined,
+   dynamicImports:html?['assets/main-fixture.js']:[]}];
+ }));
  viteConfig.plugins.find(p=>p.name==='trapeze-offline-assets').generateBundle.call({emitFile(asset){result=JSON.parse(asset.source);}},{},bundle);return result;
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -35,19 +44,24 @@ async function workerHarness(manifest){
  return{origin,id,stores,caches,requests,event,warm,navigate,get inflight(){return inflight;},get peak(){return peak;},set failure(value){failed=value;},set offline(value){offline=value;},set htmlBuild(value){htmlBuild=value;}};
 }
 
+test('two exact HTML entry facades reject an ambiguous welcome build',()=>{
+ assert.throws(()=>emittedManifest({duplicateHTML:true}),/One exact HTML welcome entry required/);
+});
+
 test('registry covers exact selected dependencies and excludes every 3D pack from welcome',()=>{
+ assert.deepEqual(CHARACTER_TEXTURE_KINDS,['face-color','hair']);assert.equal(expectedCharacterTextureCount(),4);
  const manifest=emittedManifest();assert.equal(manifest.packsVersion,1);assert.deepEqual(manifest.packOrder,OFFLINE_PACK_ORDER);
  const owned=Object.values(manifest.packs).flatMap(p=>p.assets);assert.equal(new Set(owned).size,owned.length);assert.deepEqual([...owned].sort(),manifest.assets);
  assert.deepEqual(manifest.packs.welcome.assets,manifest.welcome);
  assert(!manifest.welcome.some(url=>/^\.\/(?:textures|audio|models|sky)\//.test(url)));
- for(const id of ['marc','claire']){const pack=manifest.packs['character:'+id];assert.equal(pack.expectedTextures,5);assert.equal(pack.assets.length,5);assert.deepEqual(pack.assets.slice().sort(),pack.textureAssets.slice().sort());}
+ for(const id of ['marc','claire']){const pack=manifest.packs['character:'+id];assert.equal(pack.expectedTextures,2);assert.equal(pack.textureAssets.length,2);assert.equal(pack.geometryAssets.length,1);assert.equal(pack.assets.length,3);assert.deepEqual(pack.assets.slice().sort(),[...pack.textureAssets,...pack.geometryAssets].sort());assert(!manifest.packs.shared.assets.includes(pack.geometryAssets[0]),'selected actor chunk must never leak into shared preload');assert(!manifest.welcome.includes(pack.geometryAssets[0]),'an emitted actor entry is not the HTML welcome entry');}
  for(const id of ['marina','airshow','regatta']){
   const pack=manifest.packs['environment:'+id],r=pack.requirements;assert.notEqual(r.sky,r.lighting,'RGBM sky must stay distinct from linear HDR IBL');assert(r.sky.endsWith('.webp')&&r.lighting.endsWith('.hdr'));assert(pack.assets.includes(r.sky)&&pack.assets.includes(r.lighting));assert.equal(r.surfaces.length,id==='marina'?9:3);
   for(const url of pack.assets)assert(!/coastal-dusk|dusk-light|facade-modules/.test(url));
  }
  const source=copy(manifest);source.assets.push('./.nojekyll');assert(!manifest.assets.includes('./.nojekyll'));
  const env=Object.fromEntries(['marina','airshow','regatta'].map(id=>[id,{sky:manifest.packs['environment:'+id].requirements.sky,lighting:manifest.packs['environment:'+id].requirements.lighting,preview:manifest.packs['environment:'+id].requirements.preview}]));
- assert.throws(()=>createOfflinePackRegistry({assets:manifest.assets.filter(url=>!url.includes('claire-hair.webp')),welcome:manifest.welcome,environmentAssets:env}),/claire hair/);
+ assert.throws(()=>createOfflinePackRegistry({assets:manifest.assets.filter(url=>!url.includes('claire-hair.webp')),welcome:manifest.welcome,environmentAssets:env,characterGeometryAssets:Object.fromEntries(['marc','claire'].map(id=>[id,manifest.packs['character:'+id].geometryAssets]))}),/claire hair/);
 });
 
 test('welcome-only install, failed worker pool drain, exact pack retry and atomic old-cache retirement',async()=>{
@@ -77,6 +91,11 @@ test('malformed pack ownership/dependencies and missing exact material maps fail
   m=>delete m.packs,
   m=>m.packs['environment:airshow'].dependsOn=['environment:regatta'],
   m=>m.packs['character:claire'].textureAssets[0]=m.packs['character:marc'].textureAssets[0],
+  m=>m.packs['character:marc'].geometryAssets=[],
+  m=>m.packs['character:marc'].geometryAssets=[m.packs['character:claire'].geometryAssets[0]],
+  m=>{const url=`./textures/characters/marc-top.webp?v=${m.buildId}`;m.assets.push(url);m.packs.shared.assets.push(url);},
+  m=>m.packs['character:claire'].geometryAssets[0]=m.packs['character:marc'].geometryAssets[0],
+  m=>delete m.packs['character:marc'].geometryAssets,
   m=>m.packs['environment:regatta'].requirements.surfaces.pop(),
   m=>m.packs.shared.assets.push(m.welcome[0]),
   m=>m.assets.push('./.nojekyll'),

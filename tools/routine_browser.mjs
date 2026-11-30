@@ -11,6 +11,7 @@ import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
 import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
+import {expectedCharacterTextureCount,verifyRuntimeCharacterAssets,verifyCharacterTextureRequests} from './character_asset_contract.mjs';
 
 // This registry is the agreed product contract, independent of app definitions.
 // Each runner also reads the selected run's snapshot, so loops follow its real
@@ -109,38 +110,35 @@ export function verifyMenuPortraits(portraits){
   assert.equal(portraits.length,2,'both static character cards must exist');
   assert.deepEqual(portraits.map(p=>p.portrait).sort(),['claire','marc']);
   for(const p of portraits){
-    assert.equal(p.tag,'IMG','first-paint portraits must be HTML images');assert.equal(p.source,'game-model-still');
+    assert.equal(p.tag,'IMG','first-paint portraits must be HTML images');assert.equal(p.source,'original-character-illustration');
     assert.equal(p.character,p.portrait);assert.equal(p.portraitState,'ready');
     // w-descriptor srcset density-corrects naturalWidth to the slot size; it
     // is not the encoded bitmap width. The documented variant SHA/bytes are
     // checked separately, while positive intrinsic dimensions prove decoding.
     assert(p.complete&&p.width>0&&p.height>0&&Number(p.imageWidth)>=320,`static ${p.character} portrait is not decoded`);
-    assert(/^[a-f0-9]{64}$/.test(p.identityHash||''),'portrait lacks the source-model identity SHA');
+    assert(/^[a-f0-9]{64}$/.test(p.artHash||''),'illustration lacks its artwork provenance SHA');
     assert(p.src&&p.srcset&&p.loading!=='lazy','visible portrait must be discoverable, responsive and eager');
-    assert(!('textureCount'in p)&&!('rendered'in p),'static photos must not claim runtime GPU provenance');
+    assert(!('textureCount'in p)&&!('rendered'in p),'static illustrations must not claim runtime GPU provenance');
   }return portraits;
 }
 export function readRuntimeCharacter(){
   const frame=__game.inspectFrame(),hero=frame.hero;if(!hero)return null;
-  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=[];
-  const mapPath=map=>{const image=map?.image,url=image?.currentSrc||image?.src;if(!url)return'';const u=new URL(url,document.baseURI),source=u.pathname+u.search;dimensions[source]=[image.naturalWidth||image.width,image.naturalHeight||image.height];return source;};
+  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=new Set(),materials=[];
+  const mapPath=map=>{const image=map?.image,url=map?.userData?.sourceUrl||image?.currentSrc||image?.src;if(!url)return'';const u=new URL(url,document.baseURI),source=u.pathname+u.search;dimensions[source]=[image.naturalWidth||image.width,image.naturalHeight||image.height];return source;};
   hero.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){
     if(material.userData?.surfaceKind==='face'){sources.face=mapPath(material.map);sources.surface=mapPath(material.normalMap);}
     else if(material.userData?.surfaceKind==='native-hair')sources.hair=mapPath(material.map);
     else if(material.userData?.surfaceKind==='native-garment')sources.garments[material.userData.garment]=mapPath(material.map);
+    const files=[];for(const[slot,value]of Object.entries(material))if(value?.isTexture){const path=mapPath(value);if(path){paths.add(path);files.push({slot,path});}}
+    materials.push({surfaceKind:material.userData?.surfaceKind||null,type:material.type,isMeshToonMaterial:material.isMeshToonMaterial===true,normalMap:!!material.normalMap,roughnessMap:!!material.roughnessMap,bumpMap:!!material.bumpMap,files});
   }});
-  paths.push(sources.face,sources.surface,sources.hair,...Object.values(sources.garments));
-  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,portraitIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.identityHash||null,sources,dimensions,paths,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+  const requestedCharacterURLs=performance.getEntriesByType('resource').map(row=>row.name).filter(url=>/\/textures\/characters\/[^/]+\.(?:webp|png|jpe?g|avif|ktx2?)$/i.test(new URL(url,document.baseURI).pathname));
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
 }
 export function verifyRuntimeCharacter(runtime,character){
   assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');
-  assert(/^[a-f0-9]{64}$/.test(runtime.identityHash||''),'playable geometry/material inputs have no current identity hash');assert.equal(runtime.identityHash,runtime.portraitIdentityHash,'selected photo and actual playable character describe different model/material inputs');
-  const expected=[`${character}-face-color.webp`,`${character}-face-surface.webp`,`${character}-hair.webp`,`${character}-top.webp`,`${character}-bottom.webp`];
-  assert.equal(runtime.paths.length,5,'chosen actor must use its five native maps');
-  assert.deepEqual(runtime.paths.map(p=>new URL(p,'http://local').pathname.split('/').pop()).sort(),expected.sort());
-  const versions=new Set(runtime.paths.map(p=>new URL(p,'http://local').searchParams.get('v')));
-  assert.equal(versions.size,1);assert(/^[a-f0-9]{12}$/.test([...versions][0]||''),'runtime character maps lack their common build version');
-  for(const p of runtime.paths)assert(runtime.dimensions[p]?.every(n=>n>1),`${p} is a fallback pixel instead of the decoded native map`);
+  assert(/^[a-f0-9]{64}$/.test(runtime.identityHash||''),'playable geometry/material inputs have no current identity hash');assert.equal(runtime.identityHash,runtime.modelIdentityHash,'compiled model identity and actual playable character describe different model/material inputs');
+  verifyRuntimeCharacterAssets(runtime,character);
   return runtime;
 }
 export async function waitForNativePlay(page,{tick='__routineTick()',character,timeout=60000,disableRender=false}={}){
@@ -159,7 +157,7 @@ export async function waitForNativePlay(page,{tick='__routineTick()',character,t
     assert(!state.ready.error&&!state.boot?.error,`pending Play failed: ${state.ready.error||state.boot?.error}`);
     if(state.mode==='playing'&&state.ready.done){
       const runtime=await page.evaluate(readRuntimeCharacter),chosen=character||runtime?.character;
-      if(state.boot){assert.equal(state.boot.phase,'ready');assert.equal(state.boot.preparedCharacter,chosen);assert.equal(state.boot.characterAssets?.expected,5);assert.equal(state.boot.characterAssets.loaded,5);assert.deepEqual(state.boot.characterAssets.failed,[]);}
+      if(state.boot){assert.equal(state.boot.phase,'ready');assert.equal(state.boot.preparedCharacter,chosen);assert.equal(state.boot.characterAssets?.expected,expectedCharacterTextureCount(chosen));assert.equal(state.boot.characterAssets.loaded,expectedCharacterTextureCount(chosen));assert.deepEqual(state.boot.characterAssets.failed,[]);}
       return{...state,runtime:verifyRuntimeCharacter(runtime,chosen)};
     }
     if(tick)await page.evaluate(code=>{Function(code)();},tick);
@@ -343,10 +341,10 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert(ready.fonts==='loaded'&&ready.portraits==='ready'&&(legacy||ready.gameAssets==='ready'&&ready.coastalTextures==='ready'&&ready.coastalLighting==='ready'&&ready.coastalFacade==='ready'),`fonts, menu photos and complete scene must be ready: ${JSON.stringify({ready,errors})}`);
       if(!eager){
         assert(ready.boot,'new menu must expose explicit boot lifecycle');assert.equal(ready.heroPresent,false,'menu eagerly constructed a playable actor');
-        assert(photoManifest?.kind==='offline-rendered-game-model-stills','static portraits have no shipped provenance');
+        assert(photoManifest?.kind==='original-character-illustrations','static portraits have no shipped provenance');
         for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
-          const identity=photoManifest.portraits[photo.character];assert.equal(photo.identityHash,identity.identityHash);
-          const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait is not one of its documented photographs');
+          const identity=photoManifest.portraits[photo.character];assert.equal(photo.artHash,identity.artHash);
+          const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait is not one of its documented illustrations');
           const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
           assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256,'displayed portrait bytes differ from their provenance');assert.equal(bytes.length,variant.bytes);
         }
@@ -364,10 +362,10 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const proof=await page.evaluate(readColdMenuProof);
       const menuBytes=verifyColdMenuPrefetch(proof,{manifest:precache,requests:requestedResources,menuPrefetchPlan});
       const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(row=>isEngineResource(row.url)).map(row=>row.url);
-      assert(photoManifest?.kind==='offline-rendered-game-model-stills','static portraits have no shipped provenance');
+      assert(photoManifest?.kind==='original-character-illustrations','static portraits have no shipped provenance');
       for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
-        const identity=photoManifest.portraits[photo.character];assert.equal(photo.identityHash,identity.identityHash);
-        const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait has no documented photograph');
+        const identity=photoManifest.portraits[photo.character];assert.equal(photo.artHash,identity.artHash);
+        const variant=identity.variants.find(item=>item.sha256===photo.imageSha256);assert(variant,'displayed portrait has no documented illustration');
         const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
         assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);assert.equal(bytes.length,variant.bytes);
       }
@@ -401,7 +399,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert(ready.facade?.bays>0);assert.equal(ready.facade.draws,3);assert.equal(ready.facade.photographicTextures,6);
       (report.sceneReadiness??=[]).push({character,...ready,coastAssets:coast,facadeAssets:facades});
     }
-    const waitForPlay=async()=>{const ready=await waitForNativePlay(page,{character,disableRender:true});await waitSceneReady();return ready;};
+    const waitForPlay=async()=>{const ready=await waitForNativePlay(page,{character,disableRender:true});verifyCharacterTextureRequests(requestedResources);await waitSceneReady();return ready;};
     await page.goto(server.origin+(fullfx?'/?capture':'/?lowfx'),{timeout:60000});await waitReady();
     const cdp=touch?await context.newCDPSession(page):null;
     const menuState=()=>page.evaluate(readMenuState);

@@ -41,7 +41,7 @@
       "sha256": "d922fdc0435cc221e35aeebdb216a17618338b671bc4936623d770f009ca1662"
     }
   },
-  "sourcePackSHA256": "919861f0d8fe3a06e20de5bdfa84f51e76f38745af008b3eeee791dce2462efd",
+  "sourcePackSHA256": "b8ef6bdeea82f242a6273e98a7a78e30f8a30fd025cefd0cbcfe85288272413d",
   "algorithm": {
     "helper": "game3d/test/helpers/forearm-contours.mjs",
     "sha256": "b84d7f7430e08b2cfa070e39caee8213cc1ba583349d88fa6bb2289beacfb168",
@@ -50,7 +50,7 @@
   "actors": {
     "marc": {
       "canonicalBlend": "art/characters/sculpt/marc/source.blend",
-      "sourceBlendSHA256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3",
+      "sourceBlendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
       "bodyGeometrySHA256": "3403837f189b05c6537af1e466f57fc183f90cba2c854fdd6b7fe9a49b8e447d",
       "attributes": {
         "positions": {
@@ -111,9 +111,9 @@
             }
           },
           "sourceOwnership": {
-            "sourceMapSHA256": "b9cac7acdc15f2639d70cfd31b7d6dd5077d97095ec355a7bc0cef4cedfd5bd5",
+            "sourceMapSHA256": "f6357c1e654ec45a938541f96100ebb0286ee41144f4b45a0cc9d7cfdf032d42",
             "originalMapSHA256": "dcd0c5f902d639f093a233e4fcc52f48d55e4ca6f0307164f6f7fedfe6d645ef",
-            "sourceBlendSHA256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3",
+            "sourceBlendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
             "exteriorSourceBodyFaces": [
               33,
               34,
@@ -4688,11 +4688,11 @@
       "freshSourceReceipt": {
         "kind": "same-source-full-human-export-pair",
         "sourceUnchanged": true,
-        "sourceSHA256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3",
-        "receiptSHA256": "a61aa470e77879dfe471c2486769be1557daced69d9ce534b8aba66e5931615d",
-        "rawFullSHA256": "05cb5d1e8c1f2b7ad5f2dc2704d3bf4596de892689662e2a35b22e760b18728a",
-        "fullSHA256": "8f0795362944b58c2e4bb0e36590ca13c72d2831bb7473416b09bf3394c6eaab",
-        "headSHA256": "98c6518361d5d264b17c8539b41bd634e6a29604573f8d41465364d322b29963"
+        "sourceSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+        "receiptSHA256": "f8ded89e2a73c1c7de8b509fd85a639e28bd309933a7bd7fd89b28febb2378ac",
+        "rawFullSHA256": "143e279eb733fc77b8aca9765334685ab52a7e2a5bd394ef11acac565f93cc4f",
+        "fullSHA256": "4e1e3a8cd602662171d3e31487a7b345ddaa17b7d7b1ed2292d9911005fc82ff",
+        "headSHA256": "5dc4cb889b2cc80820946017dcf6b4bc3438a5bf5a9621f04d1b021f7918eda1"
       },
       "historicalCapture": {
         "sourceBlendSHA256": "4a18d3cba11b7c74714fc481c4560d518edbdbe185e21133fd6c47377240261d",
@@ -4710,7 +4710,7 @@
     },
     "claire": {
       "canonicalBlend": "art/characters/sculpt/claire/source.blend",
-      "sourceBlendSHA256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851",
+      "sourceBlendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
       "bodyGeometrySHA256": "912f7d843234985828a899d0e6bce8f3d8e3c791bbb958ab3af05fe93204e952",
       "attributes": {
         "positions": {
@@ -4771,9 +4771,9 @@
             }
           },
           "sourceOwnership": {
-            "sourceMapSHA256": "f32d93b5aafe6ba0ca7ed857eb35cf2d4b384e23f8b5615370271f01cdddeab3",
+            "sourceMapSHA256": "8366764d484a4597cec6ede53db5ef2629e4cc9b086462de81b8c094df9e046d",
             "originalMapSHA256": "c4d2c2c23546fb6f856232038a6f52a1441af3fb256ac97fd6e99b3542ee4cc1",
-            "sourceBlendSHA256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851",
+            "sourceBlendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
             "exteriorSourceBodyFaces": [
               72,
               73,
@@ -9191,11 +9191,11 @@
       "freshSourceReceipt": {
         "kind": "same-source-full-human-export-pair",
         "sourceUnchanged": true,
-        "sourceSHA256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851",
-        "receiptSHA256": "1cebf73776325cd744b104c50a92e8011f6e46be11f75d76b21681b1a5d2facc",
-        "rawFullSHA256": "c009f06379288541ed2aaf0e0ec2ffb90f19073dd092c01f59cb15b0b5102f56",
-        "fullSHA256": "3a53acb97431b1ed37098fa4d6c99ee626e70da10a1642626f4cb6dfaf887589",
-        "headSHA256": "a8a777b08f2a698caec00de09cc6632da755fde6fc44ec933e82306cd8f69fa1"
+        "sourceSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+        "receiptSHA256": "0c7fb1ae2dfa9e34d8f5ad377f770abfa7966b39c41e93b6019f93550ba9d969",
+        "rawFullSHA256": "db59f0f371990bfe05a54df713b4f5e3b92a5aeb0e2483fa439b535f491d24b1",
+        "fullSHA256": "319c48180f5ae2fb994e0989e6292294c81ca5add86a62697e6d96433d0f87cb",
+        "headSHA256": "411b9cf55968c43edbe599859e9ce49447b8c3137c9590b85f59357cad8ceebd"
       },
       "historicalCapture": {
         "sourceBlendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
+import {expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
 import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
 import {readActiveEnvironment,verifyActiveEnvironment,isEngineResource} from './routine_browser.mjs';
@@ -18,14 +19,14 @@ async function playCharacter(page,character,environment='marina'){
  await page.evaluate(async()=>{await window.__game.whenReady();});
  await page.waitForFunction(character=>window.__game?.state().mode==='playing'&&window.__game.inspectFrame()?.hero?.userData.char===character,character,{timeout:60000});
  const boot=await page.evaluate(()=>window.__game.boot());
- assert.equal(boot.phase,'ready');assert.equal(boot.preparedCharacter,character);assert.equal(boot.characterAssets.expected,5);assert.equal(boot.characterAssets.loaded,5);assert.deepEqual(boot.characterAssets.failed,[]);
+ assert.equal(boot.phase,'ready');assert.equal(boot.preparedCharacter,character);assert.equal(boot.characterAssets.expected,expectedCharacterTextureCount(character));assert.equal(boot.characterAssets.loaded,expectedCharacterTextureCount(character));assert.deepEqual(boot.characterAssets.failed,[]);
  const maps=await page.evaluate(()=>{
   const urls=new Set(),hero=window.__game.inspectFrame().hero;
   hero.traverse(object=>{for(const material of Array.isArray(object.material)?object.material:[object.material])if(material)for(const map of[material.map,material.normalMap]){
    const src=map?.image?.currentSrc||map?.image?.src;if(src&&new URL(src,location.href).pathname.startsWith('/textures/characters/'))urls.add(src);
   }});return[...urls];
  });
- assert.equal(maps.length,5,`${character} must attach only its five real character textures`);return maps;
+ assert.equal(maps.length,expectedCharacterTextureCount(character),`${character} must attach only its active real character textures`);return maps;
 }
 async function drawableEnvironment(page,manifest,id){
  await page.waitForFunction(id=>{const e=window.__game?.environment();return e?.id===id&&e.assets==='ready'&&e.stage.id===id&&e.stage.status==='ready'&&e.world.activeId===id&&window.__game.loop().renders>0;},id,{timeout:60000});
@@ -136,7 +137,7 @@ try{
  const newAsset='index-redeploy-test.js'; const nextId='single-redeploy-test';
  const offlineManifest=JSON.parse(await readFile(path.join(temporary,'precache-assets.json'),'utf8'));
  const oldCharacterPaths=offlineManifest.assets.filter(asset=>/^\.\/textures\/characters\/[^/?]+\.webp/.test(asset));
- assert.equal(oldCharacterPaths.length,10,'the build must precache all ten character images once');
+ assert.equal(oldCharacterPaths.length,expectedCharacterTextureCount(),'the build must precache all active character images once');
  for(const asset of oldCharacterPaths)assert.equal(new URL(asset,server.origin).searchParams.get('v'),oldId,'character precache and runtime build IDs disagree');
  const jsFiles=(await readdir(path.join(temporary,'assets'),{recursive:true})).filter(file=>file.endsWith('.js')).map(file=>'assets/'+file.split(path.sep).join('/'));
  const renamed=new Map(jsFiles.map(file=>[file,file===`assets/${oldAsset}`?`assets/${newAsset}`:path.posix.join(path.posix.dirname(file),'redeploy-'+path.posix.basename(file))]));
@@ -174,13 +175,13 @@ try{
   const pathname=new URL(asset,server.origin).pathname,received=firstTextures.get(pathname);
   assert(received?.ok&&received.version===nextId&&received.hash===digest(await readFile(localFile(asset))),`first upgraded game used an old/fallback atlas: ${pathname}`);
  }
- assert.equal(firstTextures.size,5,'the first upgraded Marc run must not eagerly fetch Claire');
+ assert.equal(firstTextures.size,expectedCharacterTextureCount('marc'),'the first upgraded Marc run must not eagerly fetch Claire');
  assert(firstMarcMaps.every(url=>new URL(url).searchParams.get('v')===nextId),'the upgraded Marc material still used an old atlas version');
  captureUpgradeTextures=false;
  await page.evaluate(()=>window.__releaseRedeployWorker());
  await page.waitForFunction(id=>caches.keys().then(keys=>keys.includes(`trapeze-stars-${id}`)),nextId,{timeout:30000});
  // Opening a cache starts installation; it does not mean the new worker has
- // finished downloading all ten character maps or retired the old caches.
+ // finished downloading all active character maps or retired the old caches.
  // Going offline here must follow the actual activated-controller handoff.
  await page.waitForFunction(id=>{
   const controller=navigator.serviceWorker.controller;

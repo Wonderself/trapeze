@@ -6,6 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
+import {captureCharacterTextureCount} from './character_asset_contract.mjs';
 import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,readActiveEnvironment,verifyActiveEnvironment,waitForNativePlay,savePortraitEvidence,waitForMenuShell,readMenuState,isSceneMenuBaseline} from './routine_browser.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
@@ -36,11 +37,12 @@ if(showcase&&(catches!==6||manual))throw new Error('Showcase requires exactly --
 const sourceBundle=(await readFile(path.join(source,'index.html'),'utf8')).match(/src="\.\/assets\/([^"\s]+\.js)"/)?.[1]||null;
 const sourceSHA=sourceBundle?createHash('sha256').update(await readFile(path.join(source,'assets',sourceBundle))).digest('hex'):null;
 const photoManifest=await readFile(path.join(source,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
+const modelManifest=await readFile(path.join(source,'licenses/character-models.json'),'utf8').then(JSON.parse).catch(()=>null);
 const precache=await readFile(path.join(source,'precache-assets.json'),'utf8').then(JSON.parse).catch(()=>null);
 const atmospheres=await readFile(path.join(source,'textures/environments/provenance.json'),'utf8').then(JSON.parse).catch(()=>null);
 const legacyAssets=sourceSHA==='ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea';
 const eagerAssets=legacyAssets||sourceSHA==='f96fbe81e756a6da3ee89d6a8a57a249f7a7dde204b332553500da5069c8b8f6';
-const expectedCharacterMaps=legacyAssets?6:eagerAssets?10:5;
+const expectedCharacterMaps=captureCharacterTextureCount({legacyAssets,eagerAssets,character});
 // Historical captures retain their coastal contract. A build exposing the
 // environment API must prove the real selected pack and its own provenance.
 const legacySceneAssetsReady=assets=>legacyAssets&&assets.gameAssets==null||assets.gameAssets==='ready'&&assets.coastalTextures==='ready'&&assets.coastalLighting==='ready'&&assets.coastalFacade==='ready';
@@ -144,7 +146,7 @@ try{
  if(legacyAssets){if(await page.evaluate(()=>__game.state().mode)!=='playing')throw new Error('Legacy baseline Play did not start');}
  else{
   const readiness=await waitForNativePlay(page,{tick:'__captureClock.tick(1/60)',character,disableRender:true});assets.runtime=readiness.runtime;assets.runtimeBoot=readiness.boot;
-  if(!eagerAssets&&readiness.runtime.identityHash!==photoManifest?.portraits?.[character]?.identityHash)throw new Error('The actual booted hero differs from the shipped portrait/model identity');
+  if(!eagerAssets&&readiness.runtime.identityHash!==modelManifest?.characters?.[character]?.identityHash)throw new Error('The actual booted hero differs from the shipped runtime model identity');
  }
  // Decode and attachment are proved after Play against the active pack,
  // rather than unrelated historical city/facade flags.

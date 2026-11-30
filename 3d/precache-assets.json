@@ -1,14 +1,16 @@
 {
   "version": 2,
-  "buildId": "a39ca92fd2c1",
+  "buildId": "d66a174bc99d",
   "assets": [
-    "./assets/claire-320-wl66AXFX.webp",
-    "./assets/claire-640-B_VYNvTC.webp",
-    "./assets/index-BDj3KhVM.js",
-    "./assets/main-BXFCzV0-.js",
-    "./assets/marc-320-CatVEp16.webp",
-    "./assets/marc-640-QwpONoR3.webp",
-    "./assets/player-FpzkGxAY.js",
+    "./assets/character-claire-BhQL5fke.js",
+    "./assets/character-marc-B_ZZaoQY.js",
+    "./assets/claire-320-CIRmmAnZ.webp",
+    "./assets/claire-640-BFMlzFTA.webp",
+    "./assets/index-kP7gRNND.js",
+    "./assets/main-B3lVU30z.js",
+    "./assets/marc-320-BRTDDvOJ.webp",
+    "./assets/marc-640-CvWJkpmE.webp",
+    "./assets/player-C5_fZBtg.js",
     "./assets/welcome/airshow-landscape.webp",
     "./assets/welcome/airshow-portrait.webp",
     "./assets/welcome/coast-landscape.webp",
@@ -37,6 +39,7 @@
     "./icon-512.png",
     "./index.html",
     "./licenses/animated-cast.json",
+    "./licenses/character-models.json",
     "./licenses/character-portraits.json",
     "./licenses/child-cast.json",
     "./licenses/makehuman-CC0.txt",
@@ -49,16 +52,10 @@
     "./shots/space.jpg",
     "./showcase.html",
     "./textures/characters/atlas-provenance.json",
-    "./textures/characters/claire-bottom.webp?v=a39ca92fd2c1",
-    "./textures/characters/claire-face-color.webp?v=a39ca92fd2c1",
-    "./textures/characters/claire-face-surface.webp?v=a39ca92fd2c1",
-    "./textures/characters/claire-hair.webp?v=a39ca92fd2c1",
-    "./textures/characters/claire-top.webp?v=a39ca92fd2c1",
-    "./textures/characters/marc-bottom.webp?v=a39ca92fd2c1",
-    "./textures/characters/marc-face-color.webp?v=a39ca92fd2c1",
-    "./textures/characters/marc-face-surface.webp?v=a39ca92fd2c1",
-    "./textures/characters/marc-hair.webp?v=a39ca92fd2c1",
-    "./textures/characters/marc-top.webp?v=a39ca92fd2c1",
+    "./textures/characters/claire-face-color.webp?v=d66a174bc99d",
+    "./textures/characters/claire-hair.webp?v=d66a174bc99d",
+    "./textures/characters/marc-face-color.webp?v=d66a174bc99d",
+    "./textures/characters/marc-hair.webp?v=d66a174bc99d",
     "./textures/coast/bright-albedo-report.json",
     "./textures/coast/provenance.json",
     "./textures/coast/stone-albedo.webp",
@@ -86,11 +83,11 @@
     "./textures/geology/regatta-orm-6e3d7be31814.webp"
   ],
   "welcome": [
-    "./assets/claire-320-wl66AXFX.webp",
-    "./assets/claire-640-B_VYNvTC.webp",
-    "./assets/index-BDj3KhVM.js",
-    "./assets/marc-320-CatVEp16.webp",
-    "./assets/marc-640-QwpONoR3.webp",
+    "./assets/claire-320-CIRmmAnZ.webp",
+    "./assets/claire-640-BFMlzFTA.webp",
+    "./assets/index-kP7gRNND.js",
+    "./assets/marc-320-BRTDDvOJ.webp",
+    "./assets/marc-640-CvWJkpmE.webp",
     "./assets/welcome/coast-landscape.webp",
     "./assets/welcome/coast-portrait.webp",
     "./assets/welcome/provenance.json",
@@ -117,11 +114,11 @@
       "kind": "welcome",
       "dependsOn": [],
       "assets": [
-        "./assets/claire-320-wl66AXFX.webp",
-        "./assets/claire-640-B_VYNvTC.webp",
-        "./assets/index-BDj3KhVM.js",
-        "./assets/marc-320-CatVEp16.webp",
-        "./assets/marc-640-QwpONoR3.webp",
+        "./assets/claire-320-CIRmmAnZ.webp",
+        "./assets/claire-640-BFMlzFTA.webp",
+        "./assets/index-kP7gRNND.js",
+        "./assets/marc-320-BRTDDvOJ.webp",
+        "./assets/marc-640-CvWJkpmE.webp",
         "./assets/welcome/coast-landscape.webp",
         "./assets/welcome/coast-portrait.webp",
         "./assets/welcome/provenance.json",
@@ -140,8 +137,8 @@
         "welcome"
       ],
       "assets": [
-        "./assets/main-BXFCzV0-.js",
-        "./assets/player-FpzkGxAY.js",
+        "./assets/main-B3lVU30z.js",
+        "./assets/player-C5_fZBtg.js",
         "./audio/crowd/CROWD-ASSETS.json",
         "./audio/crowd/applause.mp3",
         "./audio/crowd/boo.mp3",
@@ -157,6 +154,7 @@
         "./fonts/display-OFL.txt",
         "./fonts/interface-OFL.txt",
         "./licenses/animated-cast.json",
+        "./licenses/character-models.json",
         "./licenses/character-portraits.json",
         "./licenses/child-cast.json",
         "./licenses/makehuman-CC0.txt",
@@ -180,20 +178,18 @@
       "dependsOn": [
         "shared"
       ],
-      "expectedTextures": 5,
+      "expectedTextures": 2,
       "textureAssets": [
-        "./textures/characters/marc-face-color.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-face-surface.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-hair.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-top.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-bottom.webp?v=a39ca92fd2c1"
+        "./textures/characters/marc-face-color.webp?v=d66a174bc99d",
+        "./textures/characters/marc-hair.webp?v=d66a174bc99d"
+      ],
+      "geometryAssets": [
+        "./assets/character-marc-B_ZZaoQY.js"
       ],
       "assets": [
-        "./textures/characters/marc-bottom.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-face-color.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-face-surface.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-hair.webp?v=a39ca92fd2c1",
-        "./textures/characters/marc-top.webp?v=a39ca92fd2c1"
+        "./assets/character-marc-B_ZZaoQY.js",
+        "./textures/characters/marc-face-color.webp?v=d66a174bc99d",
+        "./textures/characters/marc-hair.webp?v=d66a174bc99d"
       ]
     },
     "character:claire": {
@@ -202,20 +198,18 @@
       "dependsOn": [
         "shared"
       ],
-      "expectedTextures": 5,
+      "expectedTextures": 2,
       "textureAssets": [
-        "./textures/characters/claire-face-color.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-face-surface.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-hair.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-top.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-bottom.webp?v=a39ca92fd2c1"
+        "./textures/characters/claire-face-color.webp?v=d66a174bc99d",
+        "./textures/characters/claire-hair.webp?v=d66a174bc99d"
+      ],
+      "geometryAssets": [
+        "./assets/character-claire-BhQL5fke.js"
       ],
       "assets": [
-        "./textures/characters/claire-bottom.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-face-color.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-face-surface.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-hair.webp?v=a39ca92fd2c1",
-        "./textures/characters/claire-top.webp?v=a39ca92fd2c1"
+        "./assets/character-claire-BhQL5fke.js",
+        "./textures/characters/claire-face-color.webp?v=d66a174bc99d",
+        "./textures/characters/claire-hair.webp?v=d66a174bc99d"
       ]
     },
     "environment:marina": {

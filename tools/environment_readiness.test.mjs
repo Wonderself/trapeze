@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
+import {CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
 const baseURL='https://example.test/trapeze/',ids=['marina','airshow','regatta'],hash='a'.repeat(64);
 function witness(id='airshow'){
  const urls=id==='marina'?['stucco','timber','stone'].flatMap(surface=>['albedo','normal','arm'].map(kind=>`./textures/coast/${surface}-${kind}.webp`)):[`./textures/geology/${id}-albedo.webp`,`./textures/geology/${id}-normal.webp`,`./textures/geology/${id}-orm.webp`];
@@ -33,7 +34,9 @@ test('bitmap QA observes options actually passed to the real decoder and keeps i
  assert.deepEqual(JSON.parse(JSON.stringify(window.__trapezeBitmapDecodes.get(bitmap))),options);
  vm.runInContext(`(${observeImageBitmapDecodes.toString()})()`,context);assert.equal(window.createImageBitmap,wrapped,'the native QA observer wrapped the decoder twice');
 });
-test('playable character must identify the same current source model as its static selection photo',()=>{
- const paths=['face-color','face-surface','hair','top','bottom'].map(kind=>`/trapeze/textures/characters/marc-${kind}.webp?v=abc123def456`),runtime={character:'marc',identityHash:hash,portraitIdentityHash:hash,paths,dimensions:Object.fromEntries(paths.map(url=>[url,[1024,1024]]))};
+test('playable character must identify the current source model independently of its illustrated selection card',()=>{
+ const paths=CHARACTER_TEXTURE_KINDS.map(kind=>`/trapeze/textures/characters/marc-${kind}.webp?v=abc123def456`),runtime={character:'marc',identityHash:hash,modelIdentityHash:hash,selectionArtHash:"d".repeat(64),characterTextures:'ready',textureCount:paths.length,paths,dimensions:Object.fromEntries(paths.map(url=>[url,[CHARACTER_TEXTURE_SIZE,CHARACTER_TEXTURE_SIZE]])),materials:['face','native-body-skin','native-hair','native-garment'].map(surfaceKind=>({surfaceKind,type:'MeshToonMaterial',isMeshToonMaterial:true,normalMap:false,roughnessMap:false,bumpMap:false}))};
  verifyRuntimeCharacter(runtime,'marc');assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:null},'marc'));assert.throws(()=>verifyRuntimeCharacter({...runtime,identityHash:'b'.repeat(64)},'marc'));
+ assert.throws(()=>verifyRuntimeCharacter({...runtime,textureCount:5},'marc'),'obsolete five-map readiness must fail');
+ assert.throws(()=>verifyRuntimeCharacter({...runtime,paths:[...paths,'/trapeze/textures/characters/marc-top.webp?v=abc123def456']},'marc'),'inactive cloth atlas must fail');
 });

@@ -4,8 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import {createOfflinePackRegistry} from './build/offline-packs.js';
+import {splitCharacterDataPlugin,getCharacterGeometryAssets} from './build/split-character-data.mjs';
+import {requiredCharacterTextureFiles} from './src/character-render-profile.js';
 import {characterIdentities} from '../tools/character_identity.mjs';
-export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.'));
+const activeCharacterTextures=new Set(requiredCharacterTextureFiles().map(file=>'public/textures/characters/'+file));
+export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.')) && (!/^public\/textures\/characters\/[^/]+\.webp$/.test(file)||activeCharacterTextures.has(file));
 const root = path.dirname(fileURLToPath(import.meta.url));
 function walk(relativeDir) {
   return readdirSync(path.join(root, relativeDir), {withFileTypes:true}).flatMap(entry => {
@@ -24,7 +27,7 @@ const buildId = sourceFingerprint();
 const welcomePublic = ['./manifest.json','./icon-192.png','./icon-512.png','./favicon.svg','./fonts/display.woff2','./fonts/interface.woff2'];
 export default defineConfig({
   base:'./',
-  plugins:[{
+  plugins:[splitCharacterDataPlugin(),{
     name:'trapeze-offline-assets',
     transformIndexHtml(){return[{tag:'meta',attrs:{name:'trapeze-build',content:buildId},injectTo:'head'}];},
     generateBundle(_options,bundle) {
@@ -41,7 +44,9 @@ export default defineConfig({
         welcomeChunks.add(file);
         for (const imported of chunk.imports || []) visit(imported);
       };
-      for (const [file,chunk] of Object.entries(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) visit(file);
+      const welcomeEntries=Object.entries(bundle).filter(([,chunk])=>chunk.type==='chunk'&&chunk.isEntry&&chunk.facadeModuleId?.split('?')[0]===path.join(root,'index.html'));
+      if(welcomeEntries.length!==1)throw Error('One exact HTML welcome entry required');
+      for(const [file] of welcomeEntries)visit(file);
       // Static HTML photos and authored welcome backgrounds are small images;
       // dynamic engine chunks, meshes, atlases, HDR and audio wait for Play.
       const welcome = [...new Set(['./index.html',...welcomePublic,
@@ -51,7 +56,7 @@ export default defineConfig({
       ])].filter(file => assets.includes(file)).sort();
       const environmentAssets=JSON.parse(readFileSync(path.join(root,'src/environment-assets.json'),'utf8'));
       const environmentGeology=JSON.parse(readFileSync(path.join(root,'src/environment-geology.json'),'utf8'));
-      const registry=createOfflinePackRegistry({assets,welcome,environmentAssets,environmentGeology});
+      const registry=createOfflinePackRegistry({assets,welcome,environmentAssets,environmentGeology,characterGeometryAssets:getCharacterGeometryAssets(bundle)});
       this.emitFile({type:'asset',fileName:'precache-assets.json',source:JSON.stringify({version:2,buildId,assets,welcome,...registry},null,2)+'\n'});
     }
   }],

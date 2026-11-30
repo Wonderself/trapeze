@@ -1,8 +1,9 @@
+import {CHARACTER_TEXTURE_KINDS} from './character-render-profile.js';
 // Optional menu byte downloads. This module never imports/evaluates the engine,
 // constructs an actor, decodes a game image or creates a rendering context.
 const BUILD_ID=typeof __TRAPEZE_BUILD_ID__==='undefined'?'dev':__TRAPEZE_BUILD_ID__;
 const characters=new Set(['marc','claire']),shows=new Set(['marina','airshow','regatta']);
-const kinds=['face-color','face-surface','hair','top','bottom'];
+const kinds=CHARACTER_TEXTURE_KINDS;
 const sharedCode=url=>/\.(?:js|wasm)(?:\?|$)/.test(url);
 
 // Decode completion and RAF callbacks are not native paint evidence. Observe
@@ -58,9 +59,10 @@ export function menuPrefetchPolicy({hidden=false,online=true,connection}={}){
 export function menuPrefetchPlan(manifest,{character,showId},buildId,baseURL){
  if(!characters.has(character)||!shows.has(showId)||manifest?.version!==2||manifest.buildId!==buildId||manifest.packsVersion!==1||!Array.isArray(manifest.assets)||new Set(manifest.assets).size!==manifest.assets.length)throw Error('Menu prefetch needs the matching release registry');
  const shared=manifest.packs?.shared,actor=manifest.packs?.['character:'+character];
- if(!shared||shared.kind!=='shared'||!Array.isArray(shared.assets)||!actor||actor.kind!=='character'||actor.character!==character||actor.expectedTextures!==5||!Array.isArray(actor.textureAssets)||actor.textureAssets.length!==5||!Array.isArray(actor.assets)||actor.assets.length!==5)throw Error('Incomplete selected prefetch packs');
- if(shared.assets.some(url=>typeof url!=='string'||/^\.\/textures\/characters\/[^/]+\.webp(?:\?|$)/.test(url)))throw Error('Actor atlases cannot belong to common prefetch bytes');
+ if(!shared||shared.kind!=='shared'||!Array.isArray(shared.assets)||!actor||actor.kind!=='character'||actor.character!==character||actor.expectedTextures!==kinds.length||!Array.isArray(actor.textureAssets)||actor.textureAssets.length!==kinds.length||!Array.isArray(actor.geometryAssets)||actor.geometryAssets.length!==1||!Array.isArray(actor.assets)||actor.assets.length!==kinds.length+actor.geometryAssets.length)throw Error('Incomplete selected prefetch packs');
+ if(shared.assets.some(url=>typeof url!=='string'||/^\.\/textures\/characters\/[^/]+\.webp(?:\?|$)/.test(url)||/^\.\/assets\/character-(?:marc|claire)-[^/]+\.js$/.test(url)))throw Error('Actor atlases cannot belong to common prefetch bytes');
  for(const kind of kinds)if(!actor.textureAssets.includes(`./textures/characters/${character}-${kind}.webp?v=${buildId}`)||actor.textureAssets.some(url=>!actor.assets.includes(url)))throw Error('Selected actor URL belongs to another release');
+ for(const url of actor.geometryAssets)if(url.match(/^\.\/assets\/character-(marc|claire)-[^/]+\.js$/)?.[1]!==character||!actor.assets.includes(url)||shared.assets.includes(url))throw Error('Selected geometry chunk belongs to another actor or shared pack');
  if(!shared.assets.some(url=>/^\.\/assets\/main-[^/]+\.js$/.test(url))||!shared.assets.some(url=>/^\.\/assets\/player-[^/]+\.js$/.test(url)))throw Error('Common engine byte dependencies are missing');
  const base=new URL(baseURL),allowed=new Set(manifest.assets),result=[],seen=new Set();
  const add=(url,scope)=>{if(typeof url!=='string'||!url.startsWith('./')||/[#:%\\]/.test(url)||url.slice(2).split('?')[0].split('/').some(part=>!part||part.startsWith('.'))||!allowed.has(url))throw Error('Invalid prefetch registry URL');const resolved=new URL(url,base);if(resolved.origin!==base.origin||!resolved.pathname.startsWith(new URL('.',base).pathname))throw Error('Prefetch must stay inside this release');if(!seen.has(resolved.href)){seen.add(resolved.href);result.push({url:resolved.href,scope});}};

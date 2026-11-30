@@ -17,9 +17,12 @@ const INITIAL=environmentProfile('marina');
 
 export function stageQualityProfile(preset, touchScreen=false) {
   if(!['low','balanced','high'].includes(preset))throw new RangeError(`Unknown rendering quality: ${preset}`);
-  return {preset,maxDpr:preset==='high'?2:preset==='balanced'?1.5:1,
+  // Touch devices favour a crisp silhouette over extra shaded pixels. Keep
+  // desktop detail and the explicit HIGH bloom choice, with stable budgets
+  // rather than oscillating resolution while the player times a release.
+  return {preset,maxDpr:preset==='high'?(touchScreen?1.75:2):preset==='balanced'?(touchScreen?1.35:1.5):1,
     pixelBudget:touchScreen?2800000:4000000,bloom:preset==='high',
-    shadowSize:preset==='low'?512:touchScreen||preset==='balanced'?1024:2048};
+    shadowSize:preset==='low'?512:preset==='balanced'?(touchScreen?768:1024):touchScreen?1024:2048};
 }
 
 function cloudNoise() {
@@ -186,14 +189,14 @@ const CoastalGrade = {
     void main(){
       vec3 c=texture2D(tDiffuse,vUv).rgb;
       float luminance=dot(c,vec3(.2126,.7152,.0722));
-      c=mix(vec3(luminance),c,1.025);
+      c=mix(vec3(luminance),c,1.13);
       // Very light teal in shade and warm highlights; neutral whites survive.
       float shadows=1.-smoothstep(.02,.34,luminance);
       c+=vec3(-.002,.001,.003)*shadows;
-      c*=.96+.06*smoothstep(.08,.80,luminance);
+      c*=.98+.035*smoothstep(.08,.80,luminance);
       c+=vec3(.004,.002,-.001)*smoothstep(.35,1.2,luminance);
       vec2 p=vUv-.5;p.x*=min(1.35,uAspect);
-      float vignette=1.-smoothstep(.25,.88,length(p))*.13;
+      float vignette=1.-smoothstep(.25,.88,length(p))*.075;
       gl_FragColor=vec4(max(vec3(0.),c*vignette),1.);
     }`,
 };
@@ -205,7 +208,7 @@ export function createStagePostprocessing(renderer, scene, camera, {lowfx=false,
   const sceneTarget=msaaSamples?new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,samples:msaaSamples,depthBuffer:true}):undefined;
   const composer=new EffectComposer(renderer,sceneTarget);
   const scenePass=new RenderPass(scene,camera);composer.addPass(scenePass);
-  const bloom=new UnrealBloomPass(new THREE.Vector2(width,height),.16,.46,1.38);
+  const bloom=new UnrealBloomPass(new THREE.Vector2(width,height),.09,.46,1.45);
   bloom.enabled=stageQualityProfile(qualityPreset,touchScreen).bloom;
   const bloomTargets=[bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical];
   // These eleven targets only receive full-screen quads. r160 otherwise gives

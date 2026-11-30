@@ -2,6 +2,16 @@
 
 ## Direction actuelle
 
+La dernière demande utilisateur remplace le rendu anatomique précédent :
+**cartoon plus franc, beau, léger, couleurs vives**, portraits **dessinés** à
+l’accueil, caméra un peu plus éloignée pendant le jeu et cheveux de Claire
+un peu plus longs. Garder deux enfants blonds. Retirer du graphe runtime les
+cartes et effets coûteux sans valeur visuelle ; mesurer les octets réellement
+chargés et préserver les prises et les mouvements. Le profil actif déclare
+les cartes réellement utilisées (cartoon : couleur de visage et cheveux),
+sans annoncer cinq textures prêtes lorsque seules deux sont nécessaires.
+Les anciennes preuves de photos 3D et de rendu PBR restent historiques.
+
 La refonte courante suit le
 [méga-prompt personnages et mondes lumineux](docs/MEGAPROMPT-VAGUES-PERSONNAGES-DESIGN-LUMINEUX-2026-11-30.md).
 Marina est une baie Riviera Art déco ensoleillée, Airshow une gorge karstique jade/calcaire après la brume,
@@ -9,16 +19,17 @@ Regatta un archipel basaltique maritime lumineux de jour. `environmentId` provie
 spectacle, avec `boardwalk` comme alias historique d’Airshow ; il ne remplace
 jamais `bar.w` ou `G.world`, qui restent les quatre secteurs physiques du rail.
 Le contrôleur construit uniquement le pack choisi et libère le précédent.
-Préserver les nouveaux mains/rig/expression et leurs sources éditables ; les
-portraits doivent être réexportés après tout changement d’une source incluse
-dans `tools/character_identity.mjs`, puis validés contre l’empreinte runtime.
+Préserver les nouveaux mains/rig/expression et leurs sources éditables ; les empreintes
+des modèles doivent être renouvelées après une modification du graphe de
+`tools/character_identity.mjs`. Les illustrations d’accueil ont une provenance
+artistique distincte et ne prétendent pas être des photos des modèles.
 
-La priorité utilisateur actuelle est **un accueil fixe : deux photos des
+La priorité utilisateur actuelle est **un accueil fixe : deux portraits dessinés originaux des
 personnages, une image du spectacle choisi adaptée au format et seulement des oiseaux
 légers en mouvement**. Cette demande remplace le décor WebGL animé au menu.
 La demande explicite suivante autorise le préchargement pendant le choix du
 joueur : après les images peintes et les commandes prêtes, télécharger en idle
-les octets communs et les cinq atlas du joueur choisi aux URL de la release
+les octets communs et les cartes actives du joueur choisi déclarées par le profil cartoon aux URL de la release
 exacte. Respecter SaveData, réseau contraint, page masquée, déduplication et
 concurrence bornée ; annuler les atlas devenus inutiles lors d'un choix rapide.
 Ce travail optionnel n'exécute aucun module moteur, ne construit aucun acteur
@@ -32,13 +43,15 @@ sans confondre ses propositions artistiques avec des chantiers déjà terminés.
 Les deux cartes sont des `<img>` du HTML initial, avec dimensions réservées,
 `srcset` 320/640, `loading="eager"` et `decoding="async"`. Chaque image devient
 visible indépendamment. Garder noms, sélection, spectacles, réglages et clavier
-utilisables sans importer le moteur. Les photos sont exportées des mêmes
-identités de modèles que le jeu ; conserver leur provenance. Le fond fixe
+utilisables sans importer le moteur. Les portraits sont des illustrations originales cohérentes avec les deux
+enfants blonds jouables ; conserver prompts, images sources et empreintes
+artistiques sans les présenter comme des captures 3D. L’empreinte réelle du
+modèle reste vérifiée séparément. Le fond fixe
 portrait/paysage et sa provenance sont sous `public/assets/welcome/`.
 Les oiseaux légers respectent reduced motion. Aucun second renderer, héros,
 PMREM ou studio WebGL ne doit être créé pour produire ces cartes ou ce fond.
 
-PLAY évalue le moteur, éventuellement déjà téléchargé, puis prépare les cinq cartes du personnage
+PLAY évalue le moteur, éventuellement déjà téléchargé, puis prépare les cartes actives du personnage
 choisi, avec déduplication et annulation des intentions dépassées. Le score,
 les vies et la physique commencent après la préparation du bon acteur.
 `__game` peut être absent au menu froid ; après PLAY, `__game.whenReady()`
@@ -57,7 +70,7 @@ du jeu ou des sept packs. Après PLAY,
 dédupliqué, de la release ; un marker et un accusé confirment sa fin avec
 `documentElement.dataset.offlineGame === 'ready'`. L'accueil déjà installé
 reste rouvrable hors connexion avant cela ; une première partie hors connexion
-n'est garantie qu'après ce téléchargement volontaire terminé. Les dix cartes
+n'est garantie qu'après ce téléchargement volontaire terminé. Les cartes actives
 des deux acteurs sont alors conservées, avec la query de build runtime ; ne
 jamais servir de vieux atlas au nouveau modèle. Garder les anciens caches du
 jeu jusqu'à la disponibilité complète de la nouvelle release et ne jamais
@@ -137,8 +150,9 @@ et des proportions enfantines cohérentes. Viser environ 10–12 ans, avec des
 vêtements de sport couvrants et simples. Retravailler les vrais volumes de tête,
 les traits et les silhouettes ; une simple recoloration des adultes ne suffit pas.
 Conserver la maniabilité, les contraintes physiques et la correspondance exacte
-entre les photos de sélection et les personnages jouables. Les photos de sélection conservent les identités et matériaux des modèles
-jouables, sans les reconstruire dans le navigateur au menu.
+entre les illustrations de sélection et les identités enfantines jouables, sans
+revendiquer une identité de pixels avec le rendu 3D. Le menu ne reconstruit
+jamais les modèles dans le navigateur.
 Une revue de gros plans, de silhouettes entières et de séquences sur téléphone
 est obligatoire : des métriques vertes ne prouvent ni beauté ni plaisir.
 Conserver l'identité à deux lignes, les polices locales et très peu de texte.
@@ -161,10 +175,14 @@ Les têtes, cheveux et vêtements utilisent des données CC0 documentées dans
 `docs/HUMAN-ASSETS.md`, `docs/HUMAN-WARDROBE.md` et leurs manifestes de sources.
 Conserver les URL épinglées, les empreintes et les licences. Les modèles sont
 des assets MakeHuman adaptés ; ne pas les présenter comme des scans humains.
-Les photos fixes du menu ne dépendent pas du chargement des atlas. Un acteur
-choisi attend ses cinq cartes réelles : couleur/surface de visage, cheveux,
-haut et bas. Après PLAY et le warmup terminé, les dix cartes des deux acteurs restent
-précachées, avec la même query de build que leurs URL runtime pour échapper aux anciens atlas en cache. Le thorax, les cols,
+Les illustrations fixes du menu ne dépendent pas des atlas. Le profil JSON
+actif est autoritatif : un acteur choisi attend son chunk géométrique et ses
+deux cartes réelles, couleur de visage et cheveux, en 512×512. Peau, cheveux
+et vêtements emploient des matériaux cartoon ; les vêtements sont unis.
+Les six anciens atlas PBR/textiles restent hors public. Après le premier PLAY,
+le cache complet peut télécharger les quatre cartes et les deux chunks, sans
+en déduire leur décodage ou leur résidence GPU. Les atlas gardent la même
+query de build que les URL runtime pour échapper aux anciennes cartes. Le thorax, les cols,
 les manches et les cheveux doivent rester raccordés dans les mouvements,
 y compris bras levés, carpé et vrille.
 
@@ -241,7 +259,7 @@ Le workflow `.github/workflows/deploy-pages.yml` vérifie le jeu, le responsive,
 les commandes, les migrations PWA et le bundle exact avant de publier Pages.
 Séparer la preuve du menu de celle du jeu : images statiques et choix ne
 nécessitent aucun acteur. Après Play, attendre `whenReady()` et le bon héros,
-puis vérifier cinq cartes réelles attachées et l'animation du monde. Pour les
+puis vérifier les deux cartes actives réelles attachées par acteur et l'animation du monde. Pour les
 captures finales du décor, attendre `gameAssets` et le pack exact exposé par
 `__game.environment()` : stage prêt, un seul groupe actif, ciel/eau sur le vrai
 ciel RGBM et son IBL HDR réellement décodés, et toutes les cartes du monde attachées. Les anciens flags de
@@ -249,7 +267,7 @@ façade ne s’appliquent qu’aux publications historiques. Les textures télé
 pas la provenance. Les chunks lazy, toutes les tailles de photos et les
 décodeurs émis par Vite doivent être présents après le warmup complet. Avant
 PLAY, le préfetch idle autorisé conserve seulement des octets : vérifier les
-photos peintes, le menu interactif, l'absence d'exécution moteur/acteur/GL et
+illustrations peintes, le menu interactif, l'absence d'exécution moteur/acteur/GL et
 la politique SaveData/réseau/visibilité. Couvrir le cas normal préchargé et le
 cas contraint sans préfetch. Ce n'est ni un FPS matériel ni une readiness
 offline complète. Tester le premier Play

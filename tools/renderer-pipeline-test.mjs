@@ -67,9 +67,9 @@ for(const mode of [
 });
 
 test('stable quality presets are bounded and changing bloom releases its targets without rebuilding the pipeline',()=>{
-  assert.equal(stageQualityProfile('balanced',true).maxDpr,1.5);
-  assert.equal(stageQualityProfile('high',true).maxDpr,2);
-  assert.equal(stageQualityProfile('balanced',true).shadowSize,1024);
+  assert.equal(stageQualityProfile('balanced',true).maxDpr,1.35);
+  assert.equal(stageQualityProfile('high',true).maxDpr,1.75);
+  assert.equal(stageQualityProfile('balanced',true).shadowSize,768);
   assert.throws(()=>stageQualityProfile('auto'),RangeError);
   const renderer=recordingRenderer(),p=createStagePostprocessing(renderer,new THREE.Scene(),new THREE.PerspectiveCamera(),{touchScreen:true,width:390,height:844});
   const passes=[...p.composer.passes],targets=[p.bloom.renderTargetBright,...p.bloom.renderTargetsHorizontal,...p.bloom.renderTargetsVertical];let releases=0;

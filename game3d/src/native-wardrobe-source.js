@@ -20,6 +20,13 @@ function validatePalette(pack){
 }
 validatePalette(authoredHumans);
 
+export async function prepareCharacterGeometry(character){
+  if(!['marc','claire'].includes(character))throw Error('Unknown selected actor');
+  await authoredHumans.__prepareCharacter?.(character);
+  validatePalette(authoredHumans);
+  if(!authoredHumans.characters?.[character])throw Error('Selected authored geometry unavailable');
+}
+
 // This small injection seam contains no historical geometry. Callers receive
 // a restore function, so a CPU authoring reference cannot leak into later work.
 export function setAuthoringLegacyWardrobe(pack){

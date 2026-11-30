@@ -32,7 +32,7 @@ async function image(game,name){
 }
 // Selection/resize must retain the same photo nodes and source identity. A
 // responsive320→640 srcset switch is valid and need not have identical pixels.
-const checksum=()=>[...document.querySelectorAll('img[data-portrait]')].map(image=>{image.__qaNodeIdentity??=crypto.randomUUID();return{node:image.__qaNodeIdentity,identity:image.dataset.identityHash,src:image.getAttribute('src'),srcset:image.getAttribute('srcset')};});
+const checksum=()=>[...document.querySelectorAll('img[data-portrait]')].map(image=>{image.__qaNodeIdentity??=crypto.randomUUID();return{node:image.__qaNodeIdentity,artHash:image.dataset.artHash,modelIdentityHash:image.dataset.modelIdentityHash,src:image.getAttribute('src'),srcset:image.getAttribute('srcset')};});
 
 async function menuLayout(game,show,p,{capture=false}={}){
  await game.click(`#showChoices [data-show="${show.id}"]`);
@@ -152,7 +152,7 @@ try{
    const portraits=verifyMenuPortraits(await page.evaluate(readMenuPortraits));
    assert.equal(await page.locator('canvas[data-portrait]').count(),0,'static selection recreated portrait canvases');
    assert.equal((await game.menuState()).enginePresent,false,'initial menu eagerly imported the engine');
-   const photoBytes=await Promise.all(portraits.map(async photo=>{const response=await page.request.get(photo.currentSrc);assert(response.ok());return{character:photo.character,identityHash:photo.identityHash,bytes:(await response.body()).length};}));
+   const photoBytes=await Promise.all(portraits.map(async photo=>{const response=await page.request.get(photo.currentSrc);assert(response.ok());return{character:photo.character,artHash:photo.artHash,bytes:(await response.body()).length};}));
    assert(photoBytes.every(photo=>photo.bytes>1000),'portrait file is empty or a placeholder');
    if(quickMenu){
     const original=await page.evaluate(checksum),layouts=[];for(const size of quickProfiles){

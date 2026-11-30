@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "authoring": "Original child-cast-03 source sculpt and pigment adaptation. The actual child body and head geometry are freshly exported from the two canonical editable sources; the archived adult casting is an input and historical record.",
+  "nativeSources": {
+    "marc": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_male.jpg",
+      "sha256": "39bedb0ed14b1df21812992ee10f276702ef52d3bdc9dd851c717a9ed242f5d3"
+    },
+    "claire": {
+      "url": "https://raw.githubusercontent.com/ffunch/vrm-avatar-maker/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/textures/skin_young_caucasian_female.jpg",
+      "sha256": "5166b8240a52b06dfb7665345978a70393195ef1a19b10abef9940505445534b"
+    }
+  },
+  "detailSources": {
+    "license": "CC0-1.0",
+    "author": "Mindfront",
+    "officialPack": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html",
+    "packURL": "https://files2.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip",
+    "metadata": {
+      "author": "Mindfront",
+      "category": "",
+      "changed": "2018-11-04",
+      "created": "2017-06-11",
+      "description": "This skin is made by a friend from an original MakeHuman skin and then I did the normal and specular map from one I have done erlier. The specular map and normal map have body hair but the skin texture have non but it gives the skin suitable ruffness and you can maybe use the specular map to extract the hair and add on the skin. In MakeHuman viewport the normal map looks bad. Edit 2018-11-04 Removed obsolete links",
+      "license": "CC0",
+      "original_author": "",
+      "original_source": "",
+      "source": "http://www.makehumancommunity.org/node/850",
+      "thumbnail": "mindfront_aksel_skin.png",
+      "type": "skin"
+    },
+    "sourceFiles": [
+      {
+        "name": "skins/mindfront_aksel_skin/Aksel_Skin_NRM.png",
+        "method": 8,
+        "crc": 3214569017,
+        "compressed": 4699177,
+        "uncompressed": 4706189,
+        "offset": 31021592,
+        "filename": "Aksel_Skin_NRM.png",
+        "sha256": "2bf3632a4bfb1631d9ae15568c7de5c7254c780e5168f1546827f32d50f5212d"
+      },
+      {
+        "name": "skins/mindfront_aksel_skin/Aksel_Skin_SPEC.png",
+        "method": 8,
+        "crc": 3873667239,
+        "compressed": 2038719,
+        "uncompressed": 2074438,
+        "offset": 35720872,
+        "filename": "Aksel_Skin_SPEC.png",
+        "sha256": "d34638826d48d6fdb632f3a18296999630edf2879e7301356dfa60e6d61808f7"
+      }
+    ],
+    "usage": "Native normal/specular skin detail is filtered and packed with regional roughness for the selected authored head and body UV coverage. Original diffuse from this detail pack is not used. These maps are not described as face scans."
+  },
+  "size": 1024,
+  "skinTones": {
+    "marc": [
+      235,
+      198,
+      174
+    ],
+    "claire": [
+      241,
+      207,
+      184
+    ]
+  },
+  "maps": {
+    "marc-face-color.webp": {
+      "bytes": 5748,
+      "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35",
+      "inputSHA256": "66bf226643b52ad28db2188b19cefd1c060f16644f2d338697f1ab2b6ccf6730",
+      "unchangedFromInput": false
+    },
+    "marc-face-surface.webp": {
+      "bytes": 362912,
+      "sha256": "45ed6d428d119b73c4ae26d7245fc4fdde0f89f79fd4431a888daaab2b8a82af",
+      "inputSHA256": "0b4b5f0d4f96f37ed230b39bb10140e7e2b009d4305528d5d819d6598215d6f2",
+      "unchangedFromInput": false
+    },
+    "marc-hair.webp": {
+      "bytes": 187682,
+      "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d",
+      "inputSHA256": "1cb4936137dff1fe69bc567bf5eac3b5dc4e6b0d361f8c2c2bb9194a01d94aa7",
+      "unchangedFromInput": false
+    },
+    "marc-top.webp": {
+      "bytes": 7544,
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "inputSHA256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "unchangedFromInput": true
+    },
+    "marc-bottom.webp": {
+      "bytes": 2270,
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "inputSHA256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "unchangedFromInput": true
+    },
+    "claire-face-color.webp": {
+      "bytes": 4100,
+      "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2",
+      "inputSHA256": "ac32d80ab8735a4706582c37bad85154a4844f890849708d020639876b103729",
+      "unchangedFromInput": false
+    },
+    "claire-face-surface.webp": {
+      "bytes": 231656,
+      "sha256": "ae89979c1a71f210cc502d2507a48cacca98183323bfa2efca014ff83fb4af1b",
+      "inputSHA256": "10ed1b4367901b52427e29c4be924bfb7ac66b17d271ae68f8d10eced15b17b4",
+      "unchangedFromInput": false
+    },
+    "claire-hair.webp": {
+      "bytes": 52092,
+      "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc",
+      "inputSHA256": "85fbad315d41cce984f33cf9e93f3d647f2073e9c8c70d72e069d39949269c29",
+      "unchangedFromInput": false
+    },
+    "claire-top.webp": {
+      "bytes": 7530,
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "inputSHA256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "unchangedFromInput": true
+    },
+    "claire-bottom.webp": {
+      "bytes": 2278,
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "inputSHA256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "unchangedFromInput": true
+    }
+  },
+  "runtimeAssetCount": 10,
+  "expectedCompleteRuntimeAssetCount": 10,
+  "runtimeSculptContext": {
+    "file": "game3d/src/data/human-sculpt.json",
+    "bytes": 2122293,
+    "sha256": "d65b72560e3079b758b781529688d0f269ad4e90035e500326feb6657eafd9ba",
+    "schema": 2,
+    "role": "Actual child HEAD consumed by runtime"
+  },
+  "bodyGeometrySources": {
+    "marc": {
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "92aa9cc5ad5ead1213a356127cd61225d5fd63890f8a94eba239f6529f97b24f",
+      "source": {
+        "file": "art/characters/sculpt/marc/source.blend",
+        "bytes": 4896083,
+        "sha256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3"
+      },
+      "authoredFullGeometry": true,
+      "renderRigVersion": 21,
+      "role": "Actual newly authored child body geometry, not the adult body relabelled"
+    },
+    "claire": {
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "92aa9cc5ad5ead1213a356127cd61225d5fd63890f8a94eba239f6529f97b24f",
+      "source": {
+        "file": "art/characters/sculpt/claire/source.blend",
+        "bytes": 5488379,
+        "sha256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851"
+      },
+      "authoredFullGeometry": true,
+      "renderRigVersion": 21,
+      "role": "Actual newly authored child body geometry, not the adult body relabelled"
+    }
+  },
+  "posedGarmentNormalBinding": {
+    "file": "game3d/src/data/posed-garment-normal-groups.json",
+    "bytes": 40060,
+    "sha256": "1b380ce24319f53dcd44c796943f36cfe79df214855539a65c664c3a530f240c"
+  },
+  "runtimeMaterialSources": [
+    {
+      "file": "game3d/src/anatomical-surfaces.js",
+      "bytes": 14859,
+      "sha256": "596a3c50b681036801f731df25bccfda51c9967fe6248a788c215cebeece1db9"
+    },
+    {
+      "file": "game3d/src/character-surfaces.js",
+      "bytes": 9591,
+      "sha256": "c7e5224cd9b0c949620161487523356cb8b885f17d014d94fca258c10658e37e"
+    },
+    {
+      "file": "game3d/src/native-wardrobe.js",
+      "bytes": 24622,
+      "sha256": "0b726c2c97ad0e1393b621f0e104583f1373139ba36ddbed9b56664b8e518a6b"
+    },
+    {
+      "file": "game3d/src/player.js",
+      "bytes": 30337,
+      "sha256": "7933c49d403a818537042ec7a79360997bddf31fef3e2359267572bbf0973f9b"
+    }
+  ],
+  "styleProvenance": {
+    "schema": 1,
+    "license": "CC0-1.0",
+    "family": "art/characters/child-cast-03",
+    "inputManifest": {
+      "file": "art/characters/child-cast-03/inputs/manifest.json",
+      "bytes": 3916,
+      "sha256": "7357ec66f001eceb83fdc150e3ba31695b637a9636d2342a8bce5c1b6b5f7ce2"
+    },
+    "design": [
+      {
+        "file": "art/characters/child-cast-03/head/child-cast-design-04.json",
+        "bytes": 2768,
+        "sha256": "7b3af0a9c6c06f8cef0b78fbcde48ff72678ffb15124adaa3a5ae56776e542c3"
+      },
+      {
+        "file": "art/characters/child-cast-03/body/design.json",
+        "bytes": 349,
+        "sha256": "d13165e060c89cac51688edd307b06dafc824a47622efbecec5375b66f5d57ea"
+      }
+    ],
+    "palette": {
+      "file": "art/characters/child-cast-03/palette/palette-03.json",
+      "bytes": 3204,
+      "sha256": "03a3c01000b35ff49dd2b5f67dfcb1885043569a61c7be111371c45ab6a812fd"
+    },
+    "authoringManifest": {
+      "file": "art/characters/child-cast-03/authoring-manifest.json",
+      "bytes": 7198,
+      "sha256": "6e7c2e89b50d759096a96920705bd54a0bb5ca6e0cb7d3dacbe752689d1feb52"
+    },
+    "scripts": [
+      {
+        "file": "art/characters/child-cast-03/head/author_child_head_04.py",
+        "bytes": 8542,
+        "sha256": "e7c7ac9d315004827659cbad5a788b2c5308bc0c8fe8d34e9e118248869ec0e3"
+      },
+      {
+        "file": "art/characters/child-cast-03/body/author_child_body04b.py",
+        "bytes": 13244,
+        "sha256": "ff1acc4c8bdaf14e177b7cf12ee788d38d9f19f37d41b465a6e33369ec0f386c"
+      },
+      {
+        "file": "art/characters/child-cast-03/palette/bake_child_cast_palette.py",
+        "bytes": 8487,
+        "sha256": "9191f5531b93ca6452a32bdaba80d7ecb3935b6818fc20cd7ca2ba0d530e02ba"
+      },
+      {
+        "file": "art/characters/child-cast-03/palette/build_child_materials.py",
+        "bytes": 7328,
+        "sha256": "29fd1986a07e2e8bc878b4da0161713b659bc257677a36d108a313eac31482bc"
+      },
+      {
+        "file": "art/characters/child-cast-03/scripts/record_child_cast_provenance.mjs",
+        "bytes": 9926,
+        "sha256": "e416b27fac1d50b46f05ecda5e0149ec1a1ff01f2cb7c4fe577bb50cf58d4621"
+      },
+      {
+        "file": "art/characters/child-cast-03/scripts/generate_child_forearm_fixture.mjs",
+        "bytes": 10071,
+        "sha256": "b3ea5c120d4eda936c29cea6cf729dadee909981814e68d00ef5329a0fc78961"
+      },
+      {
+        "file": "art/characters/child-cast-03/scripts/relink_child_fit_maps.py",
+        "bytes": 5649,
+        "sha256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132"
+      },
+      {
+        "file": "art/characters/child-cast-03/head/repair_child_neck_05b.py",
+        "bytes": 4825,
+        "sha256": "99d6cf0d9db38f8ee0c9ea197bab2a061884605d6d416ccf34e3d927ce49f63b"
+      }
+    ],
+    "reviewedOutputManifest": {
+      "file": "art/characters/child-cast-03/expected-outputs.json",
+      "bytes": 3969,
+      "sha256": "92457b117cde500e0bc77d2d9d4c3a437f88ff3a98c62496cd01607508d5d5eb"
+    },
+    "sourceHashes": {
+      "marc": {
+        "file": "art/characters/sculpt/marc/source.blend",
+        "bytes": 4896083,
+        "sha256": "92398991d9e6a88072efaa1df63c6c9153fd7420b12457a1f53e52a6ed7e4bf3"
+      },
+      "claire": {
+        "file": "art/characters/sculpt/claire/source.blend",
+        "bytes": 5488379,
+        "sha256": "899c97e4d54d31ac2625533dfd64f9a782eb3b4305f520087d99f7615b0df851"
+      }
+    },
+    "reproduction": "Apply the archived child source operators to the pinned published adult input sources, then export each real saved child source as a fresh FULL/HEAD pair. Run palette recipes from archived input maps, never cumulatively from served outputs.",
+    "nativeArtAcceptance": {
+      "status": "ROOT_KEEP_CHILD_CAST_NATIVE_MARINA_REVIEWED",
+      "scope": [
+        "two-blond-child-identities",
+        "static-selection-portraits-and-full-bodies",
+        "warm-Marina-six-native-figures-and-six-real-catches-per-actor"
+      ],
+      "record": {
+        "file": "docs/CHILD-CAST-NATIVE-ACCEPTANCE.json",
+        "sha256": "ab9673d3ad6e89ae69a2453fd747bd5cef3f0f5780d89929cbb42f712c52c692"
+      },
+      "notes": "Both characters read as young blond acrobats with rounded cartoon faces. Marc’s local throat repair removes the conspicuous pointed ridge in the reviewed portraits and holds through the sampled native sequences. Claire’s continuous child ribcage and straight jersey remain visible during raised-arm suspension, pike and star. No gross head/hair separation or blocking clothing tear was observed on visible surfaces. Strong-fold joints remain stylized; objects sometimes occlude parts of the actors, and these views do not certify microscopic intersections, every route, or physical-phone performance."
+    }
+  },
+  "nativeAcceptance": {
+    "status": "ROOT_KEEP_CHILD_CAST_NATIVE_MARINA_REVIEWED",
+    "scope": [
+      "two-blond-child-identities",
+      "static-selection-portraits-and-full-bodies",
+      "warm-Marina-six-native-figures-and-six-real-catches-per-actor"
+    ],
+    "record": {
+      "file": "docs/CHILD-CAST-NATIVE-ACCEPTANCE.json",
+      "sha256": "ab9673d3ad6e89ae69a2453fd747bd5cef3f0f5780d89929cbb42f712c52c692"
+    },
+    "notes": "Both characters read as young blond acrobats with rounded cartoon faces. Marc’s local throat repair removes the conspicuous pointed ridge in the reviewed portraits and holds through the sampled native sequences. Claire’s continuous child ribcage and straight jersey remain visible during raised-arm suspension, pike and star. No gross head/hair separation or blocking clothing tear was observed on visible surfaces. Strong-fold joints remain stylized; objects sometimes occlude parts of the actors, and these views do not certify microscopic intersections, every route, or physical-phone performance."
+  },
+  "historicalAdultInput": {
+    "baseRevision": "4bd30bcda9dbc13ad8feeb3a763f4347b628db0f",
+    "atlas": {
+      "file": "art/characters/child-cast-03/inputs/atlas-provenance.json",
+      "bytes": 10796,
+      "sha256": "3eff6b1bf2fc2442f75951c50743701bb56859bfedbd18e3d7d2dd2337771eb3"
+    },
+    "license": {
+      "file": "art/characters/child-cast-03/inputs/animated-cast.json",
+      "bytes": 10182,
+      "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43"
+    },
+    "scope": "Immutable adult metadata, including its native acceptance, preserved verbatim as history; no adult approval is transferred to this child casting."
+  },
+  "mapLineage": "Each map records its pinned adult input. Unchanged garment carriers remain unchanged images; this record does not claim a new garment bake or native art acceptance.",
+  "skinGeneratorHashMeaning": "The archived child palette/source recipes and their pinned inputs define this adaptation. Upstream adult texture generators are ancestors only."
+}

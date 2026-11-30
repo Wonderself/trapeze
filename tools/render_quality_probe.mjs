@@ -32,11 +32,11 @@ try{
     const quality=await game.page.evaluate(()=>__game.quality()),pipeline=await game.page.evaluate(()=>__game.renderPipeline());
     presets.push({preset,quality,pipeline,capture});
     assert.equal(quality.preserveDrawingBuffer,false,'drawing-buffer preservation was not disabled on the actual context');
-    assert.equal(quality.adaptive,false);assert.equal(quality.preset,preset);assert.equal(quality.shadowSize,1024);
-    assert.equal(quality.pixelRatio,preset==='high'?2:1.5);assert.deepEqual(quality.targetSize,quality.canvasSize);
+    assert.equal(quality.adaptive,false);assert.equal(quality.preset,preset);assert.equal(quality.shadowSize,preset==='high'?1024:768);
+    assert.equal(quality.pixelRatio,preset==='high'?1.75:1.35);assert.deepEqual(quality.targetSize,quality.canvasSize);
     assert.equal(quality.bloom,preset==='high');assert.equal(pipeline.enabledPasses.includes('UnrealBloomPass'),preset==='high');
   }
-  assert.equal(presets[0].quality.canvasSize[0]*presets[0].quality.canvasSize[1],presets[1].quality.canvasSize[0]*presets[1].quality.canvasSize[1]*.5625);
+  for(const row of presets){const dpr=row.preset==='high'?1.75:1.35;assert.deepEqual(row.quality.canvasSize,[Math.floor(390*dpr),Math.floor(844*dpr)]);}
   assert.equal(presets[1].capture.perf.total-presets[1].capture.perf.scene-(presets[0].capture.perf.total-presets[0].capture.perf.scene),13,'balanced did not remove the actual bloom draw calls');
   await game.launch(.28);await game.advance(360,'land');
   const caught=await game.read();assert.equal(caught.state,'swing');assert.equal(caught.active,1);assert.equal(caught.lives,3);
@@ -60,7 +60,7 @@ try{
   assert(photo.app.capture,'the real app did not expose its asynchronous capture helper');
   assert.equal(photo.app.capture.mode,'pbo');assert.equal(photo.app.capture.errors,0);assert.equal(photo.app.capture.completed,1);assert.equal(photo.app.capture.busy,false);assert.equal(photo.fallbackToBlobCount,0);
   await game.page.setViewportSize({width:844,height:390});await game.advance(18);
-  const landscape=await game.capture('balanced-landscape'),orientation=await game.page.evaluate(()=>__game.quality());assert.deepEqual(orientation.canvasSize,[1266,585]);assert.deepEqual(orientation.targetSize,orientation.canvasSize);
+  const landscape=await game.capture('balanced-landscape'),orientation=await game.page.evaluate(()=>__game.quality());assert.deepEqual(orientation.canvasSize,[1139,526]);assert.deepEqual(orientation.targetSize,orientation.canvasSize);
   assert.deepEqual(game.errors,[]);
   Object.assign(run,{landscape,orientation,status:'PASS'});
   await game.context.close();game=null;

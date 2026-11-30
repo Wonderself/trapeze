@@ -1,3 +1,8 @@
+> **Contexte historique, non description du runtime actuel.** Le rendu courant est
+> [toon-light04](TOON-LIGHT-04-2026-11-30.md) : quatre cartes 512 au total, deux par acteur,
+> vêtements en aplats sans cartes textiles. Les sources et reçus ci-dessous
+> conservent leur portée historique ; ils ne certifient pas la nouvelle combinaison.
+
 # Anatomical character heads
 
 The current casting is two blond children, authored as a rounded cartoon adaptation

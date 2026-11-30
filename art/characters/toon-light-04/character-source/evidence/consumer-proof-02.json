@@ -1,0 +1,1016 @@
+{
+  "schema": 1,
+  "status": "PASS",
+  "consumer": "actual createHero full-native selection + conserved sculpt loader",
+  "sourceFilesValidated": [],
+  "conservedSourceVerification": {
+    "status": "PASS",
+    "consumer": "actual createHero + character-sculpt loader",
+    "poseCases": 16,
+    "characters": {
+      "marc": {
+        "head": {
+          "movedVertices": 4375,
+          "morphs": 4,
+          "seamGroups": 188,
+          "normalReferenceVertices": 0,
+          "posedMovement": {
+            "idle": 0.04637161109903964,
+            "tuck": 0.046371611099039534,
+            "layout": 0.04637161109903945,
+            "twist": 0.04637161109903969,
+            "pike": 0.04637161109903972,
+            "star": 0.04637161109903964,
+            "corkscrew": 0.04637161109903961,
+            "swing": 0.046371611099039464
+          },
+          "absoluteMorphSamples": [
+            {
+              "index": 0,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 1,
+              "maximumError": 0
+            }
+          ]
+        },
+        "hair": {
+          "movedVertices": 991,
+          "morphs": 1,
+          "seamGroups": 126,
+          "normalReferenceVertices": 0,
+          "posedMovement": {
+            "idle": 0.06161526639279168,
+            "tuck": 0.061615266392791954,
+            "layout": 0.06161526639279154,
+            "twist": 0.06161526639279164,
+            "pike": 0.06161526639279207,
+            "star": 0.06161526639279164,
+            "corkscrew": 0.061615266392791725,
+            "swing": 0.06161526639279181
+          },
+          "absoluteMorphSamples": [
+            {
+              "index": 0,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 1,
+              "maximumError": 0
+            }
+          ]
+        }
+      },
+      "claire": {
+        "head": {
+          "movedVertices": 4433,
+          "morphs": 4,
+          "seamGroups": 188,
+          "normalReferenceVertices": 0,
+          "posedMovement": {
+            "idle": 0.0530311412164978,
+            "tuck": 0.053031141216498,
+            "layout": 0.053031141216497976,
+            "twist": 0.05303114121649779,
+            "pike": 0.05303114121649799,
+            "star": 0.05303114121649793,
+            "corkscrew": 0.053031141216497706,
+            "swing": 0.0530311412164978
+          },
+          "absoluteMorphSamples": [
+            {
+              "index": 0,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 1,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 2,
+              "weight": 1,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 3,
+              "weight": 1,
+              "maximumError": 0
+            }
+          ]
+        },
+        "hair": {
+          "movedVertices": 1432,
+          "morphs": 1,
+          "seamGroups": 385,
+          "normalReferenceVertices": 0,
+          "posedMovement": {
+            "idle": 0.1359989950438695,
+            "tuck": 0.13599907855149007,
+            "layout": 0.13599907855149004,
+            "twist": 0.13599907855149063,
+            "pike": 0.13599907855149002,
+            "star": 0.13599907855149063,
+            "corkscrew": 0.13599907855149032,
+            "swing": 0.135998995202777
+          },
+          "absoluteMorphSamples": [
+            {
+              "index": 0,
+              "weight": 0,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 0.5,
+              "maximumError": 0
+            },
+            {
+              "index": 0,
+              "weight": 1,
+              "maximumError": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "characters": {
+    "marc": {
+      "source": {
+        "blend": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/marc-toon-head-02.blend",
+        "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+        "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+        "blender": "4.3.2",
+        "geometryExportMode": "full-native-v1",
+        "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
+        "renderRigVersion": 21
+      },
+      "footwear": "barefoot",
+      "headBaselineSHA256": "88aad9d8355779078e2030864283f93db62d57b10503d3d2d35c1d3c95b3474c",
+      "actualHeadVerified": true,
+      "headVertexCount": 4498,
+      "absoluteHeadMorphs": 4,
+      "headFactoryWitnessSHA256": "b321056e4a36bf60a59cf71c0203be1063dc868500e26ebaef9281a0d99a457d",
+      "neckProfile": {
+        "cut": -0.235,
+        "tailorNeck": false
+      },
+      "exactHeadNormalVerification": {
+        "schema": 1,
+        "kind": "actual-head-stationary-neighborhood-normal-check",
+        "character": "marc",
+        "policy": "basis-transport",
+        "source": {
+          "blend": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/marc-toon-head-02.blend",
+          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2"
+        },
+        "status": "PASS",
+        "cut": -0.23499999940395355,
+        "cutVertices": 95,
+        "morphs": [
+          {
+            "index": 0,
+            "stationaryOneRingVertices": 3161,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 1337,
+            "actingNormalDifferences": 1337
+          },
+          {
+            "index": 1,
+            "stationaryOneRingVertices": 1837,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2661,
+            "actingNormalDifferences": 2660
+          },
+          {
+            "index": 2,
+            "stationaryOneRingVertices": 1710,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2788,
+            "actingNormalDifferences": 2788
+          },
+          {
+            "index": 3,
+            "stationaryOneRingVertices": 1696,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2802,
+            "actingNormalDifferences": 2802
+          }
+        ],
+        "method": "Independent complete triangle/UV-coincident one-ring position equality on actual consumed morph attributes; exact numeric Float32 normal equality",
+        "installedSculptSHA256": "e506fa17757189ccdecf9b18b3c2f030c98af9fc2964882410264cba196c0cb2"
+      },
+      "renderRigVersion": 21,
+      "initialRenderBindVerification": {
+        "renderBoneCount": 21,
+        "preservedPrefix": 19,
+        "duplicatedInverses": [
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            7
+          ]
+        ],
+        "sourceAndActualInitialMatricesExact": true
+      },
+      "wristInterfacePoses": [
+        {
+          "state": "idle",
+          "type": null,
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683401449257e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683354529373e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "tuck",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683497649512e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683412379175e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "layout",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.552768402580732e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683187099136e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "twist",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683396881298e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527682230729283e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "pike",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683870176588e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.552768340599279e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "star",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683775571186e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527683595436197e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "corkscrew",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.552768425914766e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.5527682465793956e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "swing",
+          "type": null,
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.552768340484823e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.552768349016481e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        }
+      ],
+      "parts": {
+        "top": {
+          "vertices": 4120,
+          "triangles": 4424,
+          "headNormalMatches": 0,
+          "maximumCoupledNormalError": 0,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true
+        },
+        "bottom": {
+          "vertices": 2774,
+          "triangles": 3401,
+          "headNormalMatches": 0,
+          "maximumCoupledNormalError": 0,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true
+        },
+        "chest": {
+          "vertices": 7682,
+          "triangles": 14002,
+          "headNormalMatches": 95,
+          "maximumCoupledNormalError": 4.8975299606026014e-8,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true,
+          "topology": {
+            "geometricVertices": 7091,
+            "nonManifoldEdges": 0,
+            "boundaries": [
+              {
+                "vertices": 94,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  0,
+                  1.0843000411987305,
+                  -0.03173495715166977
+                ],
+                "bounds": [
+                  [
+                    -0.08671300113201141,
+                    0.08671300113201141
+                  ],
+                  [
+                    1.0843000411987305,
+                    1.0843000411987305
+                  ],
+                  [
+                    -0.10283999890089035,
+                    0.029546000063419342
+                  ]
+                ]
+              },
+              {
+                "vertices": 44,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  -0.6962797912684354,
+                  0.4779294790192084,
+                  0.23634415560147978
+                ],
+                "bounds": [
+                  [
+                    -0.7123379707336426,
+                    -0.6816326975822449
+                  ],
+                  [
+                    0.4590752124786377,
+                    0.49586722254753113
+                  ],
+                  [
+                    0.2255445271730423,
+                    0.25067204236984253
+                  ]
+                ]
+              },
+              {
+                "vertices": 44,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  0.6962797912684354,
+                  0.4779294790192084,
+                  0.23634415560147978
+                ],
+                "bounds": [
+                  [
+                    0.6816326975822449,
+                    0.7123379707336426
+                  ],
+                  [
+                    0.4590752124786377,
+                    0.49586722254753113
+                  ],
+                  [
+                    0.2255445271730423,
+                    0.25067204236984253
+                  ]
+                ]
+              }
+            ]
+          },
+          "headSeam": {
+            "matchedBoundaryVertices": 94,
+            "geometricBoundaryEdges": 94,
+            "maximumDistance": 6.916772490024918e-7,
+            "independentCheck": true
+          }
+        }
+      },
+      "physicalProxy": "exact matrices, COM, inertia about three axes and palms in all eight poses"
+    },
+    "claire": {
+      "source": {
+        "blend": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/claire-toon-head-02.blend",
+        "blendSHA256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+        "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+        "blender": "4.3.2",
+        "geometryExportMode": "full-native-v1",
+        "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+        "renderRigVersion": 21
+      },
+      "footwear": "barefoot",
+      "headBaselineSHA256": "68fb7a0196543493d5c44fe81a7a0f357d810b4bf750447419dde29b1611f070",
+      "actualHeadVerified": true,
+      "headVertexCount": 4548,
+      "absoluteHeadMorphs": 4,
+      "headFactoryWitnessSHA256": "2e3bfdd0dacb738a1f5f5d19fd8237d5e323f095987cc9100767f7d2278a7f78",
+      "neckProfile": {
+        "cut": -0.235,
+        "tailorNeck": false
+      },
+      "exactHeadNormalVerification": {
+        "schema": 1,
+        "kind": "actual-head-stationary-neighborhood-normal-check",
+        "character": "claire",
+        "policy": "basis-transport",
+        "source": {
+          "blend": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/claire-toon-head-02.blend",
+          "blendSHA256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2"
+        },
+        "status": "PASS",
+        "cut": -0.23499999940395355,
+        "cutVertices": 97,
+        "morphs": [
+          {
+            "index": 0,
+            "stationaryOneRingVertices": 3262,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 1286,
+            "actingNormalDifferences": 1286
+          },
+          {
+            "index": 1,
+            "stationaryOneRingVertices": 1889,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2659,
+            "actingNormalDifferences": 2659
+          },
+          {
+            "index": 2,
+            "stationaryOneRingVertices": 1734,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2814,
+            "actingNormalDifferences": 2814
+          },
+          {
+            "index": 3,
+            "stationaryOneRingVertices": 1741,
+            "stationaryNormalJumps": 0,
+            "maximumStationaryComponentError": 0,
+            "cervicalNormalJumps": 0,
+            "actingVertices": 2807,
+            "actingNormalDifferences": 2807
+          }
+        ],
+        "method": "Independent complete triangle/UV-coincident one-ring position equality on actual consumed morph attributes; exact numeric Float32 normal equality",
+        "installedSculptSHA256": "e506fa17757189ccdecf9b18b3c2f030c98af9fc2964882410264cba196c0cb2"
+      },
+      "renderRigVersion": 21,
+      "initialRenderBindVerification": {
+        "renderBoneCount": 21,
+        "preservedPrefix": 19,
+        "duplicatedInverses": [
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            7
+          ]
+        ],
+        "sourceAndActualInitialMatricesExact": true
+      },
+      "wristInterfacePoses": [
+        {
+          "state": "idle",
+          "type": null,
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185770562608e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185762808802e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "tuck",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690186406940115e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690186204429874e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "layout",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185921364433e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690184824035705e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "twist",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690186540481146e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.869018625717902e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "pike",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.869018506009705e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185750846612e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "star",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185366986904e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.869018503891573e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "fly",
+          "type": "corkscrew",
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.869018587520012e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.869018688230802e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        },
+        {
+          "state": "swing",
+          "type": null,
+          "sides": [
+            {
+              "side": 0,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185692455076e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            },
+            {
+              "side": 1,
+              "boundaryVertices": 44,
+              "edgeMidpoints": 44,
+              "maximumGap": 2.8690185197947438e-8,
+              "tolerance": 0.000002,
+              "independentActualRigCheck": true
+            }
+          ]
+        }
+      ],
+      "parts": {
+        "top": {
+          "vertices": 4224,
+          "triangles": 4260,
+          "headNormalMatches": 0,
+          "maximumCoupledNormalError": 0,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true
+        },
+        "bottom": {
+          "vertices": 2901,
+          "triangles": 3688,
+          "headNormalMatches": 0,
+          "maximumCoupledNormalError": 0,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true
+        },
+        "chest": {
+          "vertices": 7773,
+          "triangles": 14132,
+          "headNormalMatches": 97,
+          "maximumCoupledNormalError": 3.621797259048153e-8,
+          "finiteSkinnedVertices": true,
+          "boundsContainAllPoses": true,
+          "topology": {
+            "geometricVertices": 7157,
+            "nonManifoldEdges": 0,
+            "boundaries": [
+              {
+                "vertices": 96,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  0,
+                  1.0843000411987305,
+                  -0.02555444788170765
+                ],
+                "bounds": [
+                  [
+                    -0.06851600110530853,
+                    0.06851600110530853
+                  ],
+                  [
+                    1.0843000411987305,
+                    1.0843000411987305
+                  ],
+                  [
+                    -0.0815420001745224,
+                    0.022722000256180763
+                  ]
+                ]
+              },
+              {
+                "vertices": 44,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  -0.7080467654900118,
+                  0.45618048107082193,
+                  0.22248650409958579
+                ],
+                "bounds": [
+                  [
+                    -0.7246266603469849,
+                    -0.692904531955719
+                  ],
+                  [
+                    0.4380611181259155,
+                    0.47322481870651245
+                  ],
+                  [
+                    0.21086271107196808,
+                    0.23745696246623993
+                  ]
+                ]
+              },
+              {
+                "vertices": 44,
+                "degreeRange": [
+                  2,
+                  2
+                ],
+                "center": [
+                  0.7080467654900118,
+                  0.45618048107082193,
+                  0.22248650409958579
+                ],
+                "bounds": [
+                  [
+                    0.692904531955719,
+                    0.7246266603469849
+                  ],
+                  [
+                    0.4380611181259155,
+                    0.47322481870651245
+                  ],
+                  [
+                    0.21086271107196808,
+                    0.23745696246623993
+                  ]
+                ]
+              }
+            ]
+          },
+          "headSeam": {
+            "matchedBoundaryVertices": 96,
+            "geometricBoundaryEdges": 96,
+            "maximumDistance": 6.636476177979465e-7,
+            "independentCheck": true
+          }
+        }
+      },
+      "physicalProxy": "exact matrices, COM, inertia about three axes and palms in all eight poses"
+    }
+  },
+  "poseCases": 16
+}

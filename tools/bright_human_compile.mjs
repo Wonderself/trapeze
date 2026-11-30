@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 // Deterministic CPU derivation of sparse runtime deltas from a saved .blend.
 // Normal transport preserves the original clipped-head/UV-seam normal field.
 import fs from 'node:fs';
@@ -80,6 +81,10 @@ for(const [part,edited]of Object.entries(raw.parts)){
   const patch={vertexCount:reference.vertexCount,baseGeometrySHA256:reference.baseGeometrySHA256,
     indexSHA256:reference.indexSHA256,uvSHA256:reference.uvSHA256,morphTargetsRelative:reference.morphTargetsRelative,
     positionDelta:delta,normalDelta:[],morphPositionDelta:[],morphNormalDelta:[]};
+  if(part==='head'&&edited.renderOptics){
+    const eyeScale=edited.renderOptics.eyeScale;assert(Number.isFinite(eyeScale)&&eyeScale>=1&&eyeScale<=1.25,'Bounded authored render-only optics');
+    patch.renderOptics={eyeScale};
+  }
   const groups=new Map();for(let index=0;index<reference.vertexCount;index++){
     const key=reference.position.slice(index*3,index*3+3).map(value=>Math.round(value*1e6)).join(',');
     if(!groups.has(key))groups.set(key,[]);groups.get(key).push(index);
@@ -162,7 +167,7 @@ for(const [part,edited]of Object.entries(raw.parts)){
     }
     if(Object.keys(landmarks).length)patch.landmarks=landmarks;
   }
-  const changed=delta.length||patch.morphPositionDelta.length||patch.morphNormalDelta.some(value=>value.delta.length)||patch.landmarks;
+  const changed=delta.length||patch.morphPositionDelta.length||patch.morphNormalDelta.some(value=>value.delta.length)||patch.landmarks||(patch.renderOptics?.eyeScale??1)!==1;
   if(changed)parts[part]=patch;
   let maximum=0;for(let i=0;i<delta.length;i+=4)maximum=Math.max(maximum,Math.hypot(...delta.slice(i+1,i+4)));
   report.parts[part]={changed:!!changed,vertices:reference.vertexCount,movedVertices:delta.length/4,maxBasisDisplacement:maximum,

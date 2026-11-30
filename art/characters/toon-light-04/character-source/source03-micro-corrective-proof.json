@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "PASS_SOURCE03_BASIS_AND_OTHER_KEYS_EXACT",
+  "inputSourceSHA256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+  "source03SHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+  "changedCharacter": "claire",
+  "changedKey": "Expression",
+  "changedRuntimeVertices": [
+    1352,
+    3597
+  ],
+  "BasisPositionsExact": true,
+  "landmarksExact": true,
+  "BlinkEffortReliefExact": true,
+  "hairHandsBodyGarmentsExact": true,
+  "physicalProxyAndOpticsUntouched": true,
+  "gateUnchanged": {
+    "expressionAmplitudeFraction": [
+      0.004,
+      0.015
+    ],
+    "mouthEnergyMinimumFraction": 0.99,
+    "protectedMaximumFraction": 1e-05
+  },
+  "originalProtectedMaximumRaw": 4.571816132654838e-06,
+  "originalProtectedLimitRaw": 4.4181799888610845e-06,
+  "notes": "The unchanged 32% aperture raised two Basis brow points into the protected skull domain. Their inherited microscopic Expression delta is now frozen at Basis; no cap, mask or test was relaxed."
+}

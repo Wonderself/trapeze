@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-import {CHARACTER_IDENTITY_SOURCES} from './character_identity.mjs';
+import {CHARACTER_IDENTITY_SOURCES,characterIdentity} from './character_identity.mjs';
 import {projectPortraitRuntime,serializePortraitRuntime} from './portrait_runtime_projection.mjs';
-const game=new URL('../game3d/',import.meta.url);
+const game=new URL('../game3d/',import.meta.url),repo=new URL('../',import.meta.url);
 const hash=body=>createHash('sha256').update(body).digest('hex');
-test('portrait provenance covers the actual local model, animation and studio dependency graph',async()=>{
+test('runtime model identity covers the actual local model, animation and studio dependency graph',async()=>{
  const declared=new Set(CHARACTER_IDENTITY_SOURCES),visited=new Set();
  async function visit(file){
   if(visited.has(file))return;visited.add(file);
-  assert(declared.has(file),`appearance dependency missing from portrait identity: ${file}`);
+  assert(declared.has(file),`appearance dependency missing from runtime model identity: ${file}`);
   if(!file.endsWith('.js'))return;
   const source=await readFile(new URL(file,game),'utf8');
   for(const match of source.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)){
@@ -23,46 +23,29 @@ test('portrait provenance covers the actual local model, animation and studio de
  assert(visited.has('src/body-surfaces.js'));assert(visited.has('src/character-articulation.js'));
  assert(visited.has('src/data/human-sculpt.json'));
 });
-test('each visible portrait is derived from the exact current playable model, rig and five maps',async()=>{
- const provenance=JSON.parse(await readFile(new URL('src/assets/portraits/provenance.json',game),'utf8'));
- assert.equal(provenance.kind,'offline-rendered-game-model-stills');
- for(const identity of['marc','claire']){
-  const record=provenance.portraits[identity],actual={};assert.equal(record.character,identity);
+test('runtime model identity stays pinned to the current playable geometry, rig and actual maps independently of menu art',async()=>{
+ const manifest=JSON.parse(await readFile(new URL('public/licenses/character-models.json',game),'utf8'));
+ assert.equal(manifest.kind,'runtime-character-model-identities');
+ for(const actor of['marc','claire']){
+  const record=manifest.characters[actor],actual={};assert.equal(record.character,actor);
   assert(record.identitySources['src/native-hands.js']);assert(record.identitySources['src/character-render-rig.js']);
-  for(const [file,expected]of Object.entries(record.identitySources)){
-   actual[file]=hash(await readFile(new URL(file,game)));
-   assert.equal(actual[file],expected,`${identity}: portrait is stale after changing ${file}; regenerate from the playable model`);
-  }
+  for(const[file,expected]of Object.entries(record.identitySources)){actual[file]=hash(await readFile(new URL(file,game)));assert.equal(actual[file],expected,`${actor}: runtime identity stale after ${file}`);}
   assert.equal(hash(Buffer.from(JSON.stringify(actual))),record.identityHash);
-  assert.equal(Object.keys(actual).filter(path=>path.startsWith('public/textures/characters/')).length,5);
-  assert.deepEqual(record.variants.map(v=>v.width),[320,640]);
-  for(const variant of record.variants){
-   const bytes=await readFile(new URL('src/assets/portraits/'+variant.file,game));
-   assert.equal(hash(bytes),variant.sha256);assert.equal(bytes.length,variant.bytes);
-   assert.equal(bytes.subarray(8,12).toString(),'WEBP');
-  }
+  assert.deepEqual(record.identitySources,characterIdentity(new URL('../game3d/',import.meta.url).pathname,actor).sources);
  }
- assert.notEqual(provenance.portraits.marc.identityHash,provenance.portraits.claire.identityHash);
 });
-
-// Full provenance remains the canonical source gate above; welcome gets only this projection.
-test('portrait runtime projection is exactly fresh against canonical full provenance',async()=>{
+test('welcome illustrations pin original generated art, history and encoded variants without claiming runtime pixel identity',async()=>{
+ const full=JSON.parse(await readFile(new URL('src/assets/portraits/provenance.json',game),'utf8'));assert.equal(full.kind,'original-character-illustrations');projectPortraitRuntime(full);
+ for(const actor of['marc','claire']){
+  const r=full.portraits[actor];assert(!('identityHash'in r));assert(!('identitySources'in r));
+  const source=await readFile(new URL(r.sourceImage.file,repo));assert.equal(hash(source),r.sourceImage.sha256);assert.equal(source.length,r.sourceImage.bytes);assert.equal(source.subarray(1,4).toString(),'PNG');
+  const identity={character:r.character,source:r.source,generation:r.generation,sourceImage:r.sourceImage,casting:r.casting,cropPolicy:r.cropPolicy};assert.equal(hash(Buffer.from(JSON.stringify(identity))),r.artHash);
+  for(const v of r.variants){const bytes=await readFile(new URL('src/assets/portraits/'+v.file,game));assert.equal(hash(bytes),v.sha256);assert.equal(bytes.length,v.bytes);assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
+ }
+ for(const item of full.history)assert.equal(hash(await readFile(new URL(item.file,repo))),item.sha256);
+});
+test('welcome gets only the exact small illustration runtime projection, not model/source data',async()=>{
  const folder=new URL('src/assets/portraits/',game),full=JSON.parse(await readFile(new URL('provenance.json',folder),'utf8')),raw=await readFile(new URL('runtime.json',folder),'utf8');
- assert.deepEqual(JSON.parse(raw),projectPortraitRuntime(full));
- assert.equal(raw,serializePortraitRuntime(full),'projection must be regenerated by the offline producer');
-});
-test('portrait runtime projection validates actors, variant fields and SHA256 identities',async()=>{
- const full=JSON.parse(await readFile(new URL('src/assets/portraits/provenance.json',game),'utf8'));
- const mutations=[
-  p=>delete p.portraits.claire,p=>p.portraits.other=p.portraits.marc,
-  p=>p.portraits.marc.character='claire',p=>p.portraits.marc.source='unverified',
-  p=>p.portraits.marc.identityHash='bad',p=>p.portraits.claire.identityHash=p.portraits.marc.identityHash,
-  p=>p.portraits.marc.variants.pop(),p=>p.portraits.marc.variants.reverse(),
-  p=>p.portraits.marc.variants[0].file='claire-320.webp',
-  p=>p.portraits.marc.variants[0].width=640,p=>p.portraits.marc.variants[0].width='320',p=>p.portraits.marc.variants[0].height=1,
-  p=>p.portraits.marc.variants[0].bytes=0,p=>p.portraits.marc.variants[0].sha256='bad',
- ];
- for(const mutate of mutations){const value=structuredClone(full);mutate(value);assert.throws(()=>projectPortraitRuntime(value),TypeError);}
- const projected=projectPortraitRuntime(full);assert.deepEqual(Object.keys(projected),['portraits']);
- for(const actor of['marc','claire']){assert.deepEqual(Object.keys(projected.portraits[actor]),['identityHash','variants']);for(const variant of projected.portraits[actor].variants)assert.deepEqual(Object.keys(variant),['file','width','sha256']);}
+ assert.deepEqual(JSON.parse(raw),projectPortraitRuntime(full));assert.equal(raw,serializePortraitRuntime(full));assert(Buffer.byteLength(raw)<2048);
+ for(const r of Object.values(JSON.parse(raw).portraits)){assert(!('identitySources'in r));assert(!('generation'in r));assert(!('identityHash'in r));}
 });

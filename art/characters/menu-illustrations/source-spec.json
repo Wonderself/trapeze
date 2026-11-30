@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "illustrations": {
+    "marc": {
+      "source": "/workspace/generated_images/exec-9ab8e8ae-2b7f-47cb-901b-255b34be45ec.png",
+      "cropPolicy": "center-4:5",
+      "casting": {
+        "character": "marc",
+        "ageIntent": "about 10",
+        "hair": "blond",
+        "outfit": "bright turquoise athletic crew-neck top"
+      },
+      "generation": {
+        "provider": "OpenAI imagegen",
+        "createdAt": "2026-11-30T17:11:00Z",
+        "createdAtMeaning": "Generation completion minute, recorded from generated image file metadata",
+        "prompt": "Original polished 2D hand-drawn character portrait for a cheerful mobile trapeze adventure game. Premium animated-film concept-art quality rendered as a clean illustration, NOT a 3D render, NOT a photo, NOT realistic skin. Beautiful flowing shapes, soft round childlike cheeks, gently rounded chin, small soft button nose, expressive warm oval eyes, relaxed brows, kind closed-mouth smile. Age about 10 years, clearly a child. Tasteful vibrant cel shading in 3 broad tones, clean subtle colored outlines, no skin pores, no adult facial creases, no harsh jaw, no makeup. Bright vivid colors, sunny, lively and friendly. Vertical portrait composition 4:5. Only one character, centered, head and upper torso, crown entirely visible with generous top/side margins, child shoulders and modest athletic shirt. Flat clean blue-teal background. No text, no logo, no frame, no icons, no props. A blond BOY with soft wheat-blond swept hair in nicely shaped locks, blue eyes, wearing a brilliant turquoise athletic crew-neck top. Confident and approachable, playful but calm. The hair has natural volume and a gentle forelock, no flat buzzcut or helmet."
+      }
+    },
+    "claire": {
+      "source": "/workspace/generated_images/exec-82226cfa-6d61-4293-b2af-53c5e438f89b.png",
+      "cropPolicy": "center-4:5",
+      "casting": {
+        "character": "claire",
+        "ageIntent": "about 10",
+        "hair": "blond",
+        "outfit": "vivid periwinkle athletic crew-neck top; shoulder-length hair and loose side braid"
+      },
+      "generation": {
+        "provider": "OpenAI imagegen",
+        "createdAt": "2026-11-30T17:11:00Z",
+        "createdAtMeaning": "Generation completion minute, recorded from generated image file metadata",
+        "prompt": "Original polished 2D hand-drawn character portrait for a cheerful mobile trapeze adventure game. Premium animated-film concept-art quality rendered as a clean illustration, NOT a 3D render, NOT a photo, NOT realistic skin. Beautiful flowing shapes, soft round childlike cheeks, gently rounded chin, small soft button nose, expressive warm oval eyes, relaxed brows, kind closed-mouth smile. Age about 10 years, clearly a child. Tasteful vibrant cel shading in 3 broad tones, clean subtle colored outlines, no skin pores, no adult facial creases, no harsh jaw, no makeup. Bright vivid colors, sunny, lively and friendly. Vertical portrait composition 4:5. Only one character, centered, head and upper torso, crown entirely visible with generous top/side margins, child shoulders and modest athletic shirt. Flat clean blue-teal background. No text, no logo, no frame, no icons, no props. A blond GIRL with soft light honey-blond hair falling to her shoulders in flowing rounded locks, a small loose side braid, teal-blue eyes, wearing a vivid periwinkle violet athletic crew-neck top. Friendly and adventurous. Hair is a little longer than a bob with gentle outward curls near her shoulders, no helmet-shaped hair."
+      }
+    }
+  }
+}

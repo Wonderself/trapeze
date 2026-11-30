@@ -11,6 +11,7 @@ export function createPlayerBoot({loadModule,prepareScene=async()=>null,cancelSc
   const promise=(async()=>{
    report(character,{phase:'module',progress:.05});
    const module=await(modulePromise??=loadModule());
+   await module.prepareCharacterGeometry?.(character);
    report(character,{phase:'textures',progress:.12});
    const assets=await module.prepareCharacterSurfaces([character],{retryFailed:true});
    report(character,{characterAssets:assets});

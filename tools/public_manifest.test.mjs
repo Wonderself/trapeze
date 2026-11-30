@@ -1,3 +1,4 @@
+import {CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
 import {test} from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -5,25 +6,26 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {buildPublicManifest,parsePublicManifest,sha256,PUBLIC_ROUTES,PUBLIC_MANIFEST_LIMITS} from './public_manifest.mjs';
 import {checkPublicSite} from './public_smoke.mjs';
 import viteConfig,{isPublicRuntimeAsset} from '../game3d/vite.config.js';
 import {createOfflinePackRegistry} from '../game3d/build/offline-packs.js';
 test('offline manifest includes every emitted lazy chunk, responsive photo and decoder once',()=>{
- const emitted=['assets/index-hash.js','assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/menu-shared.js','assets/marc-320-hash.webp','assets/marc-640-hash.webp','assets/claire-320-hash.webp','assets/claire-640-hash.webp','assets/decoder-hash.wasm'];
- let result;viteConfig.plugins.find(plugin=>plugin.name==='trapeze-offline-assets').generateBundle.call({emitFile(asset){result=JSON.parse(asset.source)}},{},Object.fromEntries(emitted.map(fileName=>[fileName,{fileName,type:fileName.endsWith('.js')?'chunk':'asset',isEntry:fileName==='assets/index-hash.js',imports:fileName==='assets/index-hash.js'?['assets/menu-shared.js']:[],dynamicImports:fileName==='assets/index-hash.js'?['assets/main-hash.js']:[]}])));
+ const emitted=['assets/index-hash.js','assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/menu-shared.js','assets/marc-320-hash.webp','assets/marc-640-hash.webp','assets/claire-320-hash.webp','assets/claire-640-hash.webp','assets/decoder-hash.wasm','assets/character-marc-hash.js','assets/character-claire-hash.js'];
+ let result;viteConfig.plugins.find(plugin=>plugin.name==='trapeze-offline-assets').generateBundle.call({emitFile(asset){result=JSON.parse(asset.source)}},{},Object.fromEntries(emitted.map(fileName=>[fileName,{fileName,type:fileName.endsWith('.js')?'chunk':'asset',facadeModuleId:fileName==='assets/index-hash.js'?fileURLToPath(new URL('../game3d/index.html',import.meta.url)):fileName.startsWith('assets/character-')?'\0'+fileName.replace('assets/','').replace('-hash',''):undefined,isEntry:fileName==='assets/index-hash.js'||fileName.startsWith('assets/character-'),imports:fileName==='assets/index-hash.js'?['assets/menu-shared.js']:[],dynamicImports:fileName==='assets/index-hash.js'?['assets/main-hash.js']:[]}])));
  for(const file of emitted)assert(result.assets.includes('./'+file),`offline first Play omitted ${file}`);
  assert(result.assets.includes('./index.html'),'Vite emits HTML after generateBundle; welcome must still contain it');
  assert.equal(result.version,2);assert.equal(result.buildId,JSON.parse(viteConfig.define.__TRAPEZE_BUILD_ID__));
  for(const file of ['index.html','assets/index-hash.js','assets/menu-shared.js','assets/marc-320-hash.webp','assets/claire-640-hash.webp'])assert(result.welcome.includes('./'+file));
- for(const file of ['assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/decoder-hash.wasm'])assert(!result.welcome.includes('./'+file),'welcome eagerly downloads engine '+file);
+ for(const file of ['assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/decoder-hash.wasm','assets/character-marc-hash.js','assets/character-claire-hash.js'])assert(!result.welcome.includes('./'+file),'welcome eagerly downloads engine '+file);
  assert(!result.welcome.some(file=>/^\.\/(?:textures|models|audio|sky)\//.test(file)),'welcome downloads game data before Play');
  assert(result.welcome.every(file=>result.assets.includes(file)));
  assert.equal(result.welcome.length,new Set(result.welcome).size);
  assert.equal(result.assets.length,new Set(result.assets).size,'precache duplicates emitted/public resources');
  const hiddenFixture='public/.nojekyll';assert.equal(isPublicRuntimeAsset(hiddenFixture),false);assert.equal(isPublicRuntimeAsset('public/assets/.DS_Store'),false);
  assert(!result.assets.includes('./.nojekyll')&&!result.welcome.includes('./.nojekyll'),'GitHub Pages metadata must never be fetched as a runtime resource');
- const characterImages=result.assets.filter(file=>/^\.\/textures\/characters\/[^/?]+\.webp/.test(file));assert.equal(characterImages.length,10);
+ const characterImages=result.assets.filter(file=>/^\.\/textures\/characters\/[^/?]+\.webp/.test(file));assert.equal(characterImages.length,expectedCharacterTextureCount());
  const buildId=JSON.parse(viteConfig.define.__TRAPEZE_BUILD_ID__);
  for(const file of characterImages)assert.equal(new URL(file,'https://asset.test').searchParams.get('v'),buildId);
  assert(!result.assets.some(file=>/^\.\/textures\/characters\/[^/?]+\.webp$/.test(file)),'plain and versioned atlases would download twice');
@@ -116,9 +118,10 @@ test('welcome installs without an engine; voluntary warmup is atomic and preserv
  const origin='https://example.test/trapeze/',id='new-build',requests=[],stores=new Map(),listeners={};let offline=false,failed='./assets/player-new.js';
  const atmosphere=Object.fromEntries(['marina','airshow','regatta'].map(name=>[name,{sky:`./textures/environments/${name}-sky.webp`,lighting:`./textures/environments/${name}-ibl.hdr`}]));
  const geology=Object.fromEntries(['airshow','regatta'].map(name=>[name,Object.fromEntries(['albedo','normal','orm'].map(kind=>[kind,`./textures/geology/${name}-${kind}.webp`]))]));
- const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js',...['marc','claire'].flatMap(character=>['face-color','face-surface','hair','top','bottom'].map(kind=>`./textures/characters/${character}-${kind}.webp?v=${id}`)),...['stone','stucco','timber'].flatMap(material=>['albedo','normal','arm'].map(kind=>`./textures/coast/${material}-${kind}.webp`)),...Object.values(atmosphere).flatMap(value=>[value.sky,value.lighting])],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
+ const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js',...['marc','claire'].flatMap(character=>CHARACTER_TEXTURE_KINDS.map(kind=>`./textures/characters/${character}-${kind}.webp?v=${id}`)),...['stone','stucco','timber'].flatMap(material=>['albedo','normal','arm'].map(kind=>`./textures/coast/${material}-${kind}.webp`)),...Object.values(atmosphere).flatMap(value=>[value.sky,value.lighting])],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
  manifest.assets.push(...Object.values(geology).flatMap(value=>Object.values(value)));
- Object.assign(manifest,createOfflinePackRegistry({assets:manifest.assets,welcome:manifest.welcome,environmentAssets:atmosphere,environmentGeology:geology}));
+ const characterGeometryAssets=Object.fromEntries(['marc','claire'].map(character=>[character,[`./assets/character-${character}-fixture.js`]]));manifest.assets.push(...Object.values(characterGeometryAssets).flat());
+ Object.assign(manifest,createOfflinePackRegistry({assets:manifest.assets,welcome:manifest.welcome,environmentAssets:atmosphere,environmentGeology:geology,characterGeometryAssets}));
  const key=input=>new URL(typeof input==='string'?input:input.url,origin).href;
  const caches={
   async open(name){if(!stores.has(name))stores.set(name,new Map());const rows=stores.get(name);return{async match(input){return rows.get(key(input))?.clone();},async put(input,response){rows.set(key(input),response.clone());}};},

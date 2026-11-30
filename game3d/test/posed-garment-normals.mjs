@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as T from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertiaAboutAxis} from '../src/player.js';
+import {CHARACTER_RENDER_MODE} from '../src/character-render-profile.js';
 import {PoseNormalCache,preparePosedNormals,markPosedNormalsDirty,installPosedNormalObserver,configurePosedNormalMaterial} from '../src/posed-garment-normals.js';
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
 
@@ -78,14 +79,17 @@ test('the scene observer chains once, respects visibility, skips unchanged palet
   }
 });
 
-test('the real physical material consumes the posed normal exactly once after skinning and before the normal matrix',()=>{
+test('the real active-profile material consumes the posed normal exactly once after skinning and before the normal matrix',()=>{
   for(const character of ['marc','claire']){
     const hero=createHero(character);
     try{
       const material=topOf(hero).material,callback=material.onBeforeCompile,key=material.customProgramCacheKey();
       assert.equal(configurePosedNormalMaterial(material),material);assert.equal(material.onBeforeCompile,callback);assert.equal(material.customProgramCacheKey(),key);
-      const shader={vertexShader:T.ShaderLib.physical.vertexShader,fragmentShader:T.ShaderLib.physical.fragmentShader,uniforms:{}};
+      assert.equal(material.isMeshToonMaterial===true,CHARACTER_RENDER_MODE==='toon','exercise the real material required by the active profile');
+      const library=material.isMeshToonMaterial?T.ShaderLib.toon:T.ShaderLib.physical;
+      const shader={vertexShader:library.vertexShader,fragmentShader:library.fragmentShader,uniforms:T.UniformsUtils.clone(library.uniforms)};
       material.onBeforeCompile(shader);
+      assert.equal(material.defines.USE_POSED_GARMENT_NORMALS,1,'the actual material enables the posed attribute path');
       const assignment=shader.vertexShader.indexOf('objectNormal = posedNormal;');
       assert(assignment>shader.vertexShader.indexOf('#include <skinnormal_vertex>'));
       assert(assignment<shader.vertexShader.indexOf('#include <defaultnormal_vertex>'));

@@ -18,6 +18,7 @@ import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeM
 import {GRIP_Y,COM_Y,SCAPULA_MAX,UPPER_ARM,FOREARM,characterScale} from './player-metadata.js';
 export {GRIP_Y,COM_Y,SCAPULA_MAX,UPPER_ARM,FOREARM,CHARACTER_SCALES,characterScale,gripSpan} from './player-metadata.js';
 export {prepareCharacterSurfaces} from './character-surfaces.js';
+export {prepareCharacterGeometry} from './native-wardrobe-source.js';
 
 const LOCAL_X=new THREE.Vector3(1,0,0),LOCAL_Y=new THREE.Vector3(0,1,0),LOCAL_Z=new THREE.Vector3(0,0,1);
 const angle=(value)=>Number.isFinite(value)?value:0;
@@ -82,10 +83,11 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
     return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
   };
   // Unified face with a real jaw, orbital recesses, brow planes, nose and lips.
-  // Its 0.364-unit cranium sits on a ~2.45-unit body: adult athletic proportions.
+  // Child casting and render-only optics are authored in the same saved source.
   const HEAD_Y = 1.23, HEAD_SCALE = 0.62;
   const faceGeometry = yield* createFaceGeometrySteps({ female: claire });
   const landmarks = faceGeometry.userData.landmarks;
+  const eyeScale = faceGeometry.userData.renderOptics?.eyeScale ?? 1;
   const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
   yield 'head';
   const eyeWhite = makeEyeMaterial('sclera',char);
@@ -98,7 +100,7 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
     const x = eye[0] * HEAD_SCALE, y = HEAD_Y + eye[1] * HEAD_SCALE, z = eye[2] * HEAD_SCALE;
     // Full eyeballs sit behind the native eyelid aperture; the real head mesh
     // occludes them naturally. No procedural lid tubes or duplicate ears.
-    const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE);headArt.add(eyeGroup);
+    const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE*eyeScale);headArt.add(eyeGroup);
     const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,optics.scleraSegments,optics.scleraRows),eyeWhite,0,0,0);eyeball.castShadow=false;
     const gaze=new THREE.Group();eyeGroup.add(gaze);
     const irisMesh=mesh(gaze,createIrisGeometry(.0115,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;

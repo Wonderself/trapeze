@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "status": "PASS_TOON02_SOURCE_LINKED_BODY04B_CONTRACTS_EXACT",
+  "canonicalEdits": false,
+  "browserGPUUsed": false,
+  "actors": {
+    "marc": {
+      "sourceBlendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+      "bodyAndGarmentAttributesExact": true,
+      "physicalBindAnd12ContoursExact": true,
+      "footprintSemanticRulesExact": true,
+      "TOPNormalGroupsExact": true,
+      "TOPSignature": "d636288b"
+    },
+    "claire": {
+      "sourceBlendSHA256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+      "bodyAndGarmentAttributesExact": true,
+      "physicalBindAnd12ContoursExact": true,
+      "footprintSemanticRulesExact": true,
+      "TOPNormalGroupsExact": true,
+      "TOPSignature": "8493694b"
+    }
+  },
+  "files": {
+    "child-source-bind.json": "5e6a4ec4da576cca90a2bed7dc8ef336dfe2461fc1f0ca6191018868159661d6",
+    "posed-garment-normal-groups.json": "d93d05eac11ca082e48c271277d3fec446ccb30f2a1cdf0948e1190e9331354d"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "kind": "immutable-ten-map-PBR-source-before-toon04",
+  "maps": {
+    "claire-bottom.webp": {
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "bytes": 2278,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "claire-face-color.webp": {
+      "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2",
+      "bytes": 4100,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "claire-face-surface.webp": {
+      "sha256": "ae89979c1a71f210cc502d2507a48cacca98183323bfa2efca014ff83fb4af1b",
+      "bytes": 231656,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "claire-hair.webp": {
+      "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc",
+      "bytes": 52092,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "claire-top.webp": {
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "bytes": 7530,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "marc-bottom.webp": {
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "bytes": 2270,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "marc-face-color.webp": {
+      "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35",
+      "bytes": 5748,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "marc-face-surface.webp": {
+      "sha256": "45ed6d428d119b73c4ae26d7245fc4fdde0f89f79fd4431a888daaab2b8a82af",
+      "bytes": 362912,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "marc-hair.webp": {
+      "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d",
+      "bytes": 187682,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    },
+    "marc-top.webp": {
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "bytes": 7544,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "served": false
+    }
+  },
+  "served": false,
+  "meaning": "Four old albedos are resized into active512maps; two surface and four textile maps have no runtime URL in toon mode."
+}

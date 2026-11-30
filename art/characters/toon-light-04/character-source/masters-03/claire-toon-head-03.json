@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "status": "SOURCE03_TWO_MICRO_EXPRESSION_TARGET_POINTS",
+  "input": "/workspace/trapeze-evidence/toon-light-04/characters/source-02/claire-toon-head-02.blend",
+  "inputSHA256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+  "candidate": "/workspace/trapeze-evidence/toon-light-04/characters/source-03/claire-toon-head-03.blend",
+  "candidateSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+  "operatorSHA256": "4624490296eb4bbb749c2d263f24d7d0163806ec20bd4647bb8ae174b80ed6e2",
+  "onlyCharacter": "claire",
+  "onlyShapeKey": "Expression",
+  "frozenPoints": [
+    {
+      "runtimeVertex": 1352,
+      "masterVertex": 1282,
+      "before": [
+        -0.08920013904571533,
+        0.11044692993164062,
+        0.1510683000087738
+      ],
+      "after": [
+        -0.08920013904571533,
+        0.11044277995824814,
+        0.1510663628578186
+      ],
+      "displacementRaw": 4.579828924924985e-06,
+      "displacementMicrometresRaw": 4.579828924924985
+    },
+    {
+      "runtimeVertex": 3597,
+      "masterVertex": 3419,
+      "before": [
+        0.08918888866901398,
+        0.11044659465551376,
+        0.1510682851076126
+      ],
+      "after": [
+        0.08918887376785278,
+        0.11044245213270187,
+        0.15106633305549622
+      ],
+      "displacementRaw": 4.5794349822603125e-06,
+      "displacementMicrometresRaw": 4.579434982260312
+    }
+  ],
+  "BasisAndAllOtherTargetsUnchanged": true,
+  "allOtherMeshesUnchanged": true,
+  "thresholdsUnchanged": true
+}

@@ -8,7 +8,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const selection=(character='marc',showId='marina')=>({character,showId,phase:'deferred',pending:false});
 function registry(){
  const packs={shared:{kind:'shared',assets:['./assets/main-code.js','./assets/player-data.js','./models/common.glb']}};
- for(const character of ['marc','claire']){const assets=['face-color','face-surface','hair','top','bottom'].map(k=>`./textures/characters/${character}-${k}.webp?v=${BUILD}`);packs['character:'+character]={kind:'character',character,expectedTextures:5,textureAssets:assets,assets};}
+ for(const character of ['marc','claire']){const assets=['face-color','hair'].map(k=>`./textures/characters/${character}-${k}.webp?v=${BUILD}`);packs['character:'+character]={kind:'character',character,expectedTextures:2,textureAssets:assets,geometryAssets:[`./assets/character-${character}-code.js`],assets:[...assets,`./assets/character-${character}-code.js`]};}
  return{version:2,buildId:BUILD,packsVersion:1,packs,assets:Object.values(packs).flatMap(p=>p.assets)};
 }
 function harness({hold=()=>false,fail=()=>false,manifest=registry(),policy={}}={}){
@@ -33,9 +33,9 @@ function harness({hold=()=>false,fail=()=>false,manifest=registry(),policy={}}={
  return{api,doc,nav,requests,held,idle,timers,idleStep,debounce,drain,releaseAll,get peak(){return peak;},get inflight(){return inflight;}};
 }
 
-test('only matching-release common bytes and five selected atlases enter the plan',()=>{
+test('only matching-release common bytes plus two selected maps and their actor chunk enter the plan',()=>{
  const plan=menuPrefetchPlan(registry(),selection('claire','regatta'),BUILD,BASE);
- assert.equal(plan.filter(p=>p.scope==='selection').length,5);assert(plan.filter(p=>p.scope==='selection').every(p=>p.url.includes('/claire-')&&p.url.endsWith('?v='+BUILD)));assert.equal(plan[0].url,BASE+'assets/main-code.js');assert.equal(plan[1].url,BASE+'assets/player-data.js');assert(plan.every(p=>new URL(p.url).origin===new URL(BASE).origin));
+ assert.equal(plan.filter(p=>p.scope==='selection').length,3);assert(plan.filter(p=>p.scope==='selection'&&p.url.includes('/textures/')).every(p=>p.url.includes('/claire-')&&p.url.endsWith('?v='+BUILD)));assert(plan.some(p=>p.url===BASE+'assets/character-claire-code.js'));assert(!plan.some(p=>p.url.includes('character-marc-')));assert.equal(plan[0].url,BASE+'assets/main-code.js');assert.equal(plan[1].url,BASE+'assets/player-data.js');assert(plan.every(p=>new URL(p.url).origin===new URL(BASE).origin));
  const old=registry();old.buildId='old';assert.throws(()=>menuPrefetchPlan(old,selection(),BUILD,BASE),/matching release/);
  const wrong=registry();wrong.packs['character:marc'].textureAssets[0]='./textures/characters/marc-face-color.webp?v=old';assert.throws(()=>menuPrefetchPlan(wrong,selection(),BUILD,BASE),/another release/);
  const foreign=registry();foreign.packs.shared.assets.push('https://other.test/code.js');foreign.assets.push('https://other.test/code.js');assert.throws(()=>menuPrefetchPlan(foreign,selection(),BUILD,BASE),/Invalid prefetch/);
@@ -49,14 +49,14 @@ test('SaveData, constrained networks, offline and hidden pages do not prefetch',
  assert.equal(menuPrefetchPolicy({connection:{effectiveType:'4g',downlink:10,rtt:50}}),null);
  for(const type of ['save-data','offline','hidden']){const h=harness();if(type==='save-data')h.nav.connection.saveData=true;if(type==='offline')h.nav.onLine=false;if(type==='hidden')h.doc.hidden=true;h.api.update(selection());h.api.ready();await h.drain();assert.equal(h.requests.length,0);h.api.dispose();}
 });
-test('rapid menu choices before idle download only the latest five atlases',async t=>{
- const h=harness();t.after(()=>h.api.dispose());h.api.ready();for(const char of ['claire','marc','claire','marc','claire'])h.api.update(selection(char,'airshow'));await h.drain();const maps=h.requests.filter(r=>r.url.includes('/textures/characters/'));assert.equal(maps.length,5);assert(maps.every(r=>r.url.includes('/claire-')));
+test('rapid menu choices before idle download only the latest two atlases and selected geometry',async t=>{
+ const h=harness();t.after(()=>h.api.dispose());h.api.ready();for(const char of ['claire','marc','claire','marc','claire'])h.api.update(selection(char,'airshow'));await h.drain();const maps=h.requests.filter(r=>r.url.includes('/textures/characters/'));assert.equal(maps.length,2);assert(maps.every(r=>r.url.includes('/claire-')));
 });
 test('selection replacement aborts obsolete in-flight atlas work and drains before replacement',async t=>{
  const h=harness({hold:url=>url.includes('/marc-')});t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();for(let i=0;i<8&&!h.held.size;i++)await h.idleStep();assert.equal(h.held.size,2);const before=h.requests.length;h.api.update(selection('claire'));assert.equal(h.api.snapshot().active,2,'aborted tasks remain counted until settled');await tick();h.debounce();await h.drain();const later=h.requests.slice(before);assert(later.filter(r=>r.url.includes('/characters/')).every(r=>r.url.includes('/claire-')));assert.equal(h.held.size,0);assert(h.peak<=2);assert(h.api.snapshot().aborted>=2);
 });
 test('completed URLs are deduplicated across repeated choices',async t=>{
- const h=harness();t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.drain();const first=h.requests.length;h.api.update(selection());await h.drain();assert.equal(h.requests.length,first);h.api.update(selection('claire'));await h.drain();h.api.update(selection());await h.drain();assert.equal(h.requests.filter(r=>r.url===BASE+'assets/main-code.js').length,1);assert.equal(h.requests.filter(r=>r.url.includes('/marc-')).length,5);
+ const h=harness();t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.drain();const first=h.requests.length;h.api.update(selection());await h.drain();assert.equal(h.requests.length,first);h.api.update(selection('claire'));await h.drain();h.api.update(selection());await h.drain();assert.equal(h.requests.filter(r=>r.url===BASE+'assets/main-code.js').length,1);assert.equal(h.requests.filter(r=>r.url.includes('/marc-')).length,2);assert.equal(h.requests.filter(r=>r.url.includes('/character-marc-')).length,1);
 });
 test('hidden and network changes abort optional work and resume through idle only',async t=>{
  const h=harness({hold:url=>url.endsWith('main-code.js')||url.endsWith('player-data.js')});t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.idleStep();await h.idleStep();assert.equal(h.held.size,2);h.doc.hidden=true;h.doc.dispatchEvent(new Event('visibilitychange'));await tick();assert.equal(h.inflight,0);const count=h.requests.length;await h.drain();assert.equal(h.requests.length,count);h.doc.hidden=false;h.doc.dispatchEvent(new Event('visibilitychange'));assert.equal(h.requests.length,count);await h.idleStep();assert.equal(h.held.size,2);h.releaseAll();await tick();await h.drain();assert(h.peak<=2);
@@ -77,7 +77,7 @@ test('stale registry refuses game byte downloads and can retry after controller 
  const old=registry();old.buildId='old';const h=harness({manifest:old});t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.drain();assert.equal(h.requests.length,1);assert.equal(h.api.snapshot().phase,'deferred');old.buildId=BUILD;h.nav.serviceWorker.dispatchEvent(new Event('controllerchange'));await h.drain();assert.equal(h.api.snapshot().phase,'cached-bytes');assert(h.requests.filter(r=>r.url.endsWith('precache-assets.json')).length===2);
 });
 test('timeouts are bounded and do not silently create recurring background traffic',async t=>{
- const h=harness({hold:url=>url.endsWith('.js')});t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.idleStep();await h.idleStep();for(const[id,timer]of [...h.timers])if(timer.delay===20000){h.timers.delete(id);timer.fn();}await tick();await h.drain();assert.equal(h.api.snapshot().failed,2);assert.equal(h.requests.filter(r=>r.url.endsWith('.js')).length,2);
+ const h=harness({hold:url=>url.endsWith('.js')});t.after(()=>h.api.dispose());h.api.update(selection());h.api.ready();await h.idleStep();await h.idleStep();for(let round=0;round<3;round++){for(const[id,timer]of [...h.timers])if(timer.delay===20000){h.timers.delete(id);timer.fn();}await tick();await h.drain();}assert.equal(h.api.snapshot().failed,3);assert.equal(h.requests.filter(r=>r.url.endsWith('.js')).length,3);const bounded=h.requests.length;await h.drain();assert.equal(h.requests.length,bounded,'timed-out code/geometry never spins retries');
 });
 test('dispose removes optional scheduling and cancels all owned work',async()=>{
  const h=harness({hold:()=>true});h.api.update(selection());h.api.ready();await h.idleStep();h.api.dispose();await tick();assert.equal(h.inflight,0);assert.equal(h.idle.size,0);assert.equal(h.timers.size,0);const count=h.requests.length;h.doc.dispatchEvent(new Event('visibilitychange'));await h.drain();assert.equal(h.requests.length,count);

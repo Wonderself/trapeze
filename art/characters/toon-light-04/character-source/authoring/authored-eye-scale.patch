@@ -1,0 +1,74 @@
+--- a/tools/bright_human_export.py
++++ b/tools/bright_human_export.py
+@@ -122,6 +122,7 @@
+             landmarks[obj_landmark['bright_landmark']] = runtime_point(obj_landmark.location)
+     output['parts'][part] = {'position': positions, 'morphPosition': morphs, 'landmarks': landmarks or reference['landmarks'],
+         'morphNormalPolicy': normal_policy,
++        'renderOptics': {'eyeScale': float(obj.get('bright_eye_scale', 1.0))} if part == 'head' else {},
+         'morphAuthoring': {'maximumStructuralResidual': maximum_residual, 'correctiveIntent': intent}}
+ target = Path(args.output)
+ target.parent.mkdir(parents=True, exist_ok=True)
+--- a/tools/bright_human_compile.mjs
++++ b/tools/bright_human_compile.mjs
+@@ -1,3 +1,4 @@
++import assert from 'node:assert/strict';
+ // Deterministic CPU derivation of sparse runtime deltas from a saved .blend.
+ // Normal transport preserves the original clipped-head/UV-seam normal field.
+ import fs from 'node:fs';
+@@ -80,6 +81,10 @@
+   const patch={vertexCount:reference.vertexCount,baseGeometrySHA256:reference.baseGeometrySHA256,
+     indexSHA256:reference.indexSHA256,uvSHA256:reference.uvSHA256,morphTargetsRelative:reference.morphTargetsRelative,
+     positionDelta:delta,normalDelta:[],morphPositionDelta:[],morphNormalDelta:[]};
++  if(part==='head'&&edited.renderOptics){
++    const eyeScale=edited.renderOptics.eyeScale;assert(Number.isFinite(eyeScale)&&eyeScale>=1&&eyeScale<=1.25,'Bounded authored render-only optics');
++    patch.renderOptics={eyeScale};
++  }
+   const groups=new Map();for(let index=0;index<reference.vertexCount;index++){
+     const key=reference.position.slice(index*3,index*3+3).map(value=>Math.round(value*1e6)).join(',');
+     if(!groups.has(key))groups.set(key,[]);groups.get(key).push(index);
+@@ -162,7 +167,7 @@
+     }
+     if(Object.keys(landmarks).length)patch.landmarks=landmarks;
+   }
+-  const changed=delta.length||patch.morphPositionDelta.length||patch.morphNormalDelta.some(value=>value.delta.length)||patch.landmarks;
++  const changed=delta.length||patch.morphPositionDelta.length||patch.morphNormalDelta.some(value=>value.delta.length)||patch.landmarks||(patch.renderOptics?.eyeScale??1)!==1;
+   if(changed)parts[part]=patch;
+   let maximum=0;for(let i=0;i<delta.length;i+=4)maximum=Math.max(maximum,Math.hypot(...delta.slice(i+1,i+4)));
+   report.parts[part]={changed:!!changed,vertices:reference.vertexCount,movedVertices:delta.length/4,maxBasisDisplacement:maximum,
+--- a/game3d/src/character-sculpt.js
++++ b/game3d/src/character-sculpt.js
+@@ -62,6 +62,10 @@
+     if(sculpture.schema===2)addCombined(geometry.morphAttributes.normal?.[change.index],patch.morphNormalCommonDelta??patch.normalDelta,change.delta);
+     else add(geometry.morphAttributes.normal?.[change.index],change.delta);
+   }
++  if(patch.renderOptics){
++    const eyeScale=patch.renderOptics.eyeScale;if(!Number.isFinite(eyeScale)||eyeScale<1||eyeScale>1.25)throw Error('Invalid authored render optics');
++    geometry.userData.renderOptics={eyeScale};
++  }
+   if(patch.landmarks)geometry.userData.landmarks={...geometry.userData.landmarks,...structuredClone(patch.landmarks)};
+   geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   geometry.userData.sculpt={schema:sculpture.schema,part,sourceSHA256:sculpture.sources?.[character]?.blendSHA256||sculpture.source?.blendSHA256||sculpture.source?.sha256||null,baseGeometrySHA256:patch.baseGeometrySHA256};
+--- a/game3d/src/player.js
++++ b/game3d/src/player.js
+@@ -82,10 +82,11 @@
+     return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
+   };
+   // Unified face with a real jaw, orbital recesses, brow planes, nose and lips.
+-  // Its 0.364-unit cranium sits on a ~2.45-unit body: adult athletic proportions.
++  // Child casting and render-only optics are authored in the same saved source.
+   const HEAD_Y = 1.23, HEAD_SCALE = 0.62;
+   const faceGeometry = yield* createFaceGeometrySteps({ female: claire });
+   const landmarks = faceGeometry.userData.landmarks;
++  const eyeScale = faceGeometry.userData.renderOptics?.eyeScale ?? 1;
+   const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
+   yield 'head';
+   const eyeWhite = makeEyeMaterial('sclera',char);
+@@ -98,7 +99,7 @@
+     const x = eye[0] * HEAD_SCALE, y = HEAD_Y + eye[1] * HEAD_SCALE, z = eye[2] * HEAD_SCALE;
+     // Full eyeballs sit behind the native eyelid aperture; the real head mesh
+     // occludes them naturally. No procedural lid tubes or duplicate ears.
+-    const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE);headArt.add(eyeGroup);
++    const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE*eyeScale);headArt.add(eyeGroup);
+     const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,optics.scleraSegments,optics.scleraRows),eyeWhite,0,0,0);eyeball.castShadow=false;
+     const gaze=new THREE.Group();eyeGroup.add(gaze);
+     const irisMesh=mesh(gaze,createIrisGeometry(.0115,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;

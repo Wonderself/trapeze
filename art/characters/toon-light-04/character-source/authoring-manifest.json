@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "status": "REVIEWED_SOURCE02_RECIPE_ARCHIVE_NOT_NATIVE_PLAYBACK_ACCEPTANCE",
+  "license": "CC0-1.0 original transformations over pinned MakeHuman CC0 sources; historical asset provenance retained",
+  "inputMasters": "../inputs/sculpt/{character}/source.blend",
+  "recipe": [
+    "author_toon_heads.py on immutable05b \u2192 source01",
+    "author_friendly_face_02.py on source01 \u2192 source02"
+  ],
+  "physicalProxy": "unchanged15",
+  "renderPalette": 21,
+  "renderOptics": {
+    "eyeScale": 1.15,
+    "historicalDefault": 1.0
+  },
+  "files": [
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-01/marc-toon-head-01.blend",
+      "sha256": "dda180ab262b0f29740001cd6e4c611c3e4dd20a95526a1799c996ba4916abc2",
+      "bytes": 4896287
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-01/marc-toon-head-01.json",
+      "sha256": "c36d71343115541bee0a58a3e0c2acb797a5d2dfe15514c503352908a726cbff",
+      "bytes": 9293
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-02/marc-toon-head-02.blend",
+      "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+      "bytes": 4900024
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-02/marc-toon-head-02.json",
+      "sha256": "05f6527c7aef582ffcd5b32c43d60240bf0d7fc6d6669edf276ddc0cb8b215fa",
+      "bytes": 10040
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-01/claire-toon-head-01.blend",
+      "sha256": "ff6296ed770bc99bbe4507a305ac57156bff7d6606f1ebdc1209cd9589f683e0",
+      "bytes": 5487283
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-01/claire-toon-head-01.json",
+      "sha256": "2e053f1dc4db74a54080b793f61e2c8421749173e68cc949e706b3d5f1393781",
+      "bytes": 9299
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-02/claire-toon-head-02.blend",
+      "sha256": "22749b3dc54ea343b4aa90bf1352011c184579387389ec21cc6a5c016c657ace",
+      "bytes": 5490439
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/masters-02/claire-toon-head-02.json",
+      "sha256": "0b091f7683f029bb84116f913195e561d8bac3efc857ee3bd9375febdfa0c0c3",
+      "bytes": 10085
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/authoring/author_toon_heads.py",
+      "sha256": "f46063ad903bdd671776baa501fdddf4a3d7ea99ac006705b3b54d2935fa25a9",
+      "bytes": 7281
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/authoring/author_friendly_face_02.py",
+      "sha256": "86230f41d9029eed76459b4f8a0744df56b002994a15d040442c9a390707a0af",
+      "bytes": 5778
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/authoring/authored-eye-scale.patch",
+      "sha256": "4058ba177c03d095cd729640dc361eb763088f40808e591647f003b69cce364b",
+      "bytes": 5185
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/corrective-proof-02.json",
+      "sha256": "f4d692354a554047abb7e3d3f7812d22421996392628c9bebf7266161f35ea73",
+      "bytes": 2750
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/actual-mouth-curve-proof-02.json",
+      "sha256": "a158f45d2fb3725d6dc94a3012c497be195b9156cde87d2fb5c5cf01739f641a",
+      "bytes": 3465
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/actual-aperture-comparison-02.json",
+      "sha256": "e900c8ca3a8fc41372177f959d69c93909556bb30f1a5eb8b84b65e270a851cd",
+      "bytes": 683
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/consumer-proof-02.json",
+      "sha256": "70c4ae7f8ce5a0b51669978045c5981a710c8d4ffea48150bff22e8254040501",
+      "bytes": 30121
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/lids-proof-02.json",
+      "sha256": "790ed6a27c08290db092d1b2ad8fd26e65063de55091261868104480607654a2",
+      "bytes": 50846
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/authoring/PROMOTION-02.md",
+      "sha256": "f80f62df5761d7a475d64939941c18dc27344d22997a93aa8fcdfb2f660c0341",
+      "bytes": 6692
+    },
+    {
+      "file": "art/characters/toon-light-04/character-source/evidence/source-contract-receipt.json",
+      "sha256": "eee5ce532e9f0c7501ea87e20f0d51cb3e8b4809ec000039b327f51d66f4a5d7",
+      "bytes": 1018
+    }
+  ]
+}

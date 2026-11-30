@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {TOON_CHARACTER_COLOURS} from './character-render-profile.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {wardrobeBind as wardrobe,resolveWardrobeSource} from './native-wardrobe-source.js';
 import authoredHumans from './data/human-sport.json' with {type:'json'};
@@ -10,10 +11,7 @@ import {makeGarmentMaterial,makeBodySkinMaterial,makeCharacterMaterial,enableGar
 
 // Neutral textile carriers retain their authored weave and stitches. Pigment
 // lives in the material, so one set of maps serves every real game light.
-const authoredGarmentTints={
-  marc:{top:0x22a8c7,bottom:0x315875},
-  claire:{top:0x8484d8,bottom:0x426e9c},
-};
+const authoredGarmentTints=TOON_CHARACTER_COLOURS;
 
 export function characterFootwear(character){
   const {source,authored}=resolveWardrobeSource(character);

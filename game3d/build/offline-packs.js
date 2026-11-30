@@ -1,11 +1,14 @@
 const unique=values=>[...new Set(values)].sort();
-const CHARACTER_KINDS=['face-color','face-surface','hair','top','bottom'];
+import {CHARACTER_TEXTURE_KINDS,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
 export const OFFLINE_PACK_ORDER=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
 
 // A byte-cache registry, not a promise that a texture has been decoded or is
 // resident on the GPU. Procedural geometry/shaders belong to the shared code.
-export function createOfflinePackRegistry({assets,welcome,environmentAssets,environmentGeology}){
+export function createOfflinePackRegistry({assets,welcome,environmentAssets,environmentGeology,characterGeometryAssets}){
  const all=new Set(assets),claimed=new Set(),packs={};
+ const activeTextures=new Set(requiredCharacterTextureFiles().map(file=>'./textures/characters/'+file));
+ for(const asset of assets)if(/^\.\/textures\/characters\/[^/?]+\.webp(?:\?|$)/.test(asset)&&!activeTextures.has(asset.split('?')[0]))throw Error('Inactive character texture leaked into offline/shared pack: '+asset);
+ if(!characterGeometryAssets||Object.keys(characterGeometryAssets).length!==2)throw Error('Exact selected character geometry assets required');
  const add=(id,definition)=>{
   const rows=unique(definition.assets);
   for(const asset of rows){if(!all.has(asset))throw Error(`${id}: missing emitted dependency ${asset}`);if(claimed.has(asset))throw Error(`${id}: dependency owned twice ${asset}`);claimed.add(asset);}
@@ -13,11 +16,13 @@ export function createOfflinePackRegistry({assets,welcome,environmentAssets,envi
  };
  add('welcome',{kind:'welcome',dependsOn:[],assets:welcome});
  for(const character of ['marc','claire']){
-  const textures=CHARACTER_KINDS.map(kind=>{
+  const textures=CHARACTER_TEXTURE_KINDS.map(kind=>{
    const base=`./textures/characters/${character}-${kind}.webp`,matches=assets.filter(asset=>asset.split('?')[0]===base);
    if(matches.length!==1)throw Error(`Character pack needs one exact ${character} ${kind} URL`);return matches[0];
   });
-  add(`character:${character}`,{kind:'character',character,dependsOn:['shared'],expectedTextures:5,textureAssets:textures,assets:textures});
+  const geometryAssets=characterGeometryAssets[character];
+  if(!Array.isArray(geometryAssets)||geometryAssets.length!==1||!new RegExp(`^\\./assets/character-${character}-[A-Za-z0-9_-]+\\.js$`).test(geometryAssets[0]))throw Error(`One exact emitted geometry chunk required for ${character}`);
+  add(`character:${character}`,{kind:'character',character,dependsOn:['shared'],expectedTextures:CHARACTER_TEXTURE_KINDS.length,textureAssets:textures,geometryAssets:[...geometryAssets],assets:[...textures,...geometryAssets]});
  }
  const coast=assets.filter(asset=>/^\.\/textures\/coast\/(?:stucco|timber|stone)-(?:albedo|normal|arm)\.webp$/.test(asset));
  if(coast.length!==9)throw Error('Marina requires its exact nine authored coastal material maps');

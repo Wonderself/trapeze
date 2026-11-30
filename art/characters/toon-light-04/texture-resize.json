@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "toon-light-04-resize-512-v1",
+  "sourceDirectory": "art/characters/toon-light-04/inputs/maps",
+  "size": 512,
+  "characters": [
+    "marc",
+    "claire"
+  ],
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "filter": "Lanczos",
+  "hairFiltering": "premultiplied RGBa -> Lanczos -> straight RGBA",
+  "faceQuality": 96,
+  "hairQuality": 94,
+  "webpMethod": 6,
+  "exactTransparentRGB": true,
+  "alphaPolicy": "Coverage resampled from1024; decoded512alpha equals resized coverage, not original pixels"
+}

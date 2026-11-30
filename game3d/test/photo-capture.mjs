@@ -46,7 +46,7 @@ test('row flipping preserves channels, alpha and the middle row',()=>{
   assert.equal(flipPhotoRows(bytes,1,3),bytes);assert.deepEqual([...bytes],[9,10,11,12,5,6,7,8,1,2,3,4]);
 });
 
-test('PBO captures now, waits without busy work, restores GL state and reads only after signal',async()=>{
+test('gameplay framebuffer PBO captures now, waits without busy work, restores GL state and reads only after signal',async()=>{
   const f=fixture([51,53]),promise=f.capture.capture();assert.equal(f.capture.capture(),promise);
   f.originalState();assert.deepEqual(f.calls,['createBuffer','bufferData','readPixels','fence','flush']);
   // The displayed default framebuffer can be discarded before the async poll.
@@ -110,4 +110,8 @@ test('WebGL1 fallback is one in flight, validates PNG and ignores callbacks afte
   const first=helper.capture();assert.equal(helper.capture(),first);callback(new Blob(['png'],{type:'image/png'}));assert(await first);
   const second=helper.capture();helper.cancel();callback(new Blob(['late'],{type:'image/png'}));assert.equal(await second,null);
   const third=helper.capture();callback(new Blob(['wrong'],{type:'image/jpeg'}));assert.equal(await third,null);assert.equal(helper.stats().completed,1);assert.equal(helper.stats().fallbacks,3);helper.dispose();assert.equal(await helper.capture(),null);
+});
+
+test('gameplay capture does not read pixels or encode welcome illustrations before a real capture request',()=>{
+ const f=fixture();assert.deepEqual(f.calls,[]);assert.deepEqual(f.encoded,[]);assert.equal(f.capture.stats().requests,0);f.capture.dispose();
 });

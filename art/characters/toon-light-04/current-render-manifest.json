@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "status": "CURRENT_INSTALLED_MASTERS_AND_MAPS_HASHED",
+  "profile": {
+    "schema": 1,
+    "id": "toon-light-04-soft02",
+    "mode": "toon",
+    "characterIds": [
+      "marc",
+      "claire"
+    ],
+    "textureKinds": [
+      "face-color",
+      "hair"
+    ],
+    "textureSize": 512
+  },
+  "source": {
+    "masters": {
+      "marc": {
+        "master": {
+          "file": "art/characters/sculpt/marc/source.blend",
+          "bytes": 4900024,
+          "sha256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/marc/source.blend",
+          "blendSHA256": "89326fbaebfcda12d6db130062d43d0446d0423018d724dbb3bdccf9ef3d8d2c",
+          "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+          "blender": "4.3.2"
+        }
+      },
+      "claire": {
+        "master": {
+          "file": "art/characters/sculpt/claire/source.blend",
+          "bytes": 5491964,
+          "sha256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9"
+        },
+        "fullSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2",
+          "geometryExportMode": "full-native-v1",
+          "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+          "renderRigVersion": 21
+        },
+        "headSource": {
+          "blend": "art/characters/sculpt/claire/source.blend",
+          "blendSHA256": "0b2d5108d8754e0f696673948d2576295103ba2aafd3ff28d8faa8cc2f5388c9",
+          "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+          "blender": "4.3.2"
+        }
+      }
+    },
+    "full": {
+      "file": "game3d/src/data/human-sport.json",
+      "bytes": 4138164,
+      "sha256": "6dd87cc1b8d43ed7771820d2825beb1059209474b1e183457a6d98b210a7b6d5"
+    },
+    "head": {
+      "file": "game3d/src/data/human-sculpt.json",
+      "bytes": 2185691,
+      "sha256": "bec532c1782eb2b5371ded3129cf39f6a9aebf1de6c2f9a8078a5c3ad1d46691"
+    },
+    "renderRigVersion": {
+      "marc": 21,
+      "claire": 21
+    },
+    "sourceType": "Editable MakeHuman-derived CC0 geometry, not a human scan"
+  },
+  "shaders": [
+    {
+      "file": "game3d/src/character-render-profile.json",
+      "bytes": 194,
+      "sha256": "e2eb78c749da60eb54306a326a1185e38459b6187608f884c7ffb36a38fabaa7"
+    },
+    {
+      "file": "game3d/src/character-render-profile.js",
+      "bytes": 2654,
+      "sha256": "9aab28c772e617ff5d26574e954ea630ab6b885491ba6a949b93b9c801f8a743"
+    },
+    {
+      "file": "game3d/src/character-toon-material.js",
+      "bytes": 2566,
+      "sha256": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982"
+    },
+    {
+      "file": "game3d/src/anatomical-surfaces.js",
+      "bytes": 9434,
+      "sha256": "615de15fbd49192a424258f232775a592d925a0cecd23ea69799aea4b5198dfc"
+    },
+    {
+      "file": "game3d/src/character-surfaces.js",
+      "bytes": 2537,
+      "sha256": "523044df41751bd2c2dd324e712ed2c4ac96dd1bea50399c5b211562ac4133c7"
+    },
+    {
+      "file": "game3d/src/posed-garment-normals.js",
+      "bytes": 13905,
+      "sha256": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3"
+    },
+    {
+      "file": "game3d/src/native-wardrobe.js",
+      "bytes": 24631,
+      "sha256": "618e8639c6a617e906ed996328ba7cfa7c19eea266db1c2d8c34a3d9e6c47afc"
+    },
+    {
+      "file": "game3d/src/player.js",
+      "bytes": 30484,
+      "sha256": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553"
+    }
+  ],
+  "maps": {
+    "marc-face-color.webp": {
+      "file": "game3d/public/textures/characters/marc-face-color.webp",
+      "bytes": 2280,
+      "sha256": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
+      "url": "textures/characters/marc-face-color.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/marc-face-color.webp",
+        "sha256": "e4a30b1289b456ed06a17b2f8f9555862c15302847c4f37d43428527d46ceb35",
+        "bytes": 5748,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Opaque colour"
+    },
+    "marc-hair.webp": {
+      "file": "game3d/public/textures/characters/marc-hair.webp",
+      "bytes": 113748,
+      "sha256": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2",
+      "url": "textures/characters/marc-hair.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/marc-hair.webp",
+        "sha256": "6161a035dd93e17d6d644f6bf6b77c2afe042ce61e427dd44f9af85b704c9b5d",
+        "bytes": 187682,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+    },
+    "claire-face-color.webp": {
+      "file": "game3d/public/textures/characters/claire-face-color.webp",
+      "bytes": 1440,
+      "sha256": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
+      "url": "textures/characters/claire-face-color.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/claire-face-color.webp",
+        "sha256": "cd9dd7f43a3e37a88389cbbafc61b8556fc121c9f6db1b3a901775c8453d5cd2",
+        "bytes": 4100,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Opaque colour"
+    },
+    "claire-hair.webp": {
+      "file": "game3d/public/textures/characters/claire-hair.webp",
+      "bytes": 18296,
+      "sha256": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3",
+      "url": "textures/characters/claire-hair.webp",
+      "dimensions": [
+        512,
+        512
+      ],
+      "colourSpace": "sRGB",
+      "source": {
+        "file": "art/characters/toon-light-04/inputs/maps/claire-hair.webp",
+        "sha256": "8854699aa234c786f6ea36df74b3e2fa52bb39e0e4dc44a08b2604303de4ddcc",
+        "bytes": 52092,
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "served": false
+      },
+      "alpha": "Premultiplied Lanczos resampled coverage, not original pixel identity"
+    }
+  },
+  "reproduction": {
+    "status": "EXACT_FOUR_FILES_MATCHED",
+    "generator": {
+      "file": "tools/bake_toon_character_maps.py",
+      "sha256": "d882f35377d0d82ac899343e59f532768e932ae80a0df40cc9eab2be24bf66c1"
+    },
+    "configuration": {
+      "file": "art/characters/toon-light-04/texture-resize.json",
+      "sha256": "50cd4674768e62e141a52b6a78591a29eef005f3822ab7b2fd26eed6ae2b3ef8"
+    },
+    "inputManifest": {
+      "file": "art/characters/toon-light-04/inputs/manifest.json",
+      "sha256": "7533fc1849206917a86f904f8f4810f5160522ac372130fffe4ce2bf9efb838b"
+    },
+    "method": "Face RGB Lanczos512 quality96; hair premultipliedRGBa Lanczos512 then straightRGBA quality94; WebP method 6 exact=True",
+    "note": "Exact encoded reproduction is pinned to the Pillow/libwebp versions in the resize proof. Resampling changes hair alpha coverage.",
+    "toolchain": {
+      "python": "3.12.14",
+      "Pillow": "13.0.0",
+      "libwebp": "1.6.0"
+    }
+  },
+  "archives": {
+    "child": {
+      "file": "art/characters/toon-light-04/inputs/provenance/child-before-toon04.json",
+      "sha256": "8778d944862897480d4ee28b19e21eac07326113f723bd866e89aeb1ca0affbd",
+      "bytes": 15179,
+      "served": false
+    },
+    "sport": {
+      "file": "art/characters/toon-light-04/inputs/provenance/sport-before-toon04.json",
+      "sha256": "3da42134a2c3a8311f4fd57ea6ebe3058672f6f7a10f2900243261a46ae525f1",
+      "bytes": 59154,
+      "served": false
+    },
+    "atlas": {
+      "file": "art/characters/toon-light-04/inputs/provenance/atlas-before-toon04.json",
+      "sha256": "40ae572c877cd708e716642311e189b45a77d0b2a40ba2fb2efb56c3751c8841",
+      "bytes": 14838,
+      "served": false
+    },
+    "adult": {
+      "file": "art/characters/toon-light-04/inputs/provenance/adult-before-toon04.json",
+      "sha256": "453d15f0e38957b571e5df79494822f5626bc11332beff1d93d2a67ffc4cee43",
+      "bytes": 10182,
+      "served": false
+    }
+  },
+  "reviewScope": {
+    "kind": "PROVENANCE_ONLY_NOT_NEW_NATIVE_ACCEPTANCE",
+    "note": "Historical PBR/child03 reviews do not automatically certify this toon04 source/material combination, every route, microscopic fit or physical-phone performance."
+  }
+}
