@@ -2,6 +2,23 @@
 
 ## Direction actuelle
 
+La passe active **Cartoon09** part de `ac9b6a9`. La demande récente veut
+explicitement **des personnages beaucoup plus cartoon, moins réalistes et
+plus beaux**. Elle remplace la priorité de naturalisme de la passe précédente.
+Changer réellement la silhouette du visage, les joues, le regard, la bouche,
+le cou et les masses de cheveux ; ne pas se limiter à une nouvelle teinte.
+Conserver les deux enfants blonds, les cheveux longs de Claire, la lisibilité
+sur téléphone, le soleil et le mix audio réduit de Sun07. Les portraits statiques
+d’accueil doivent toujours montrer les mêmes modèles retenus, sans moteur au menu.
+Le vieux corridor facial Source03 et eyeScale1.08 ne sont pas des objectifs
+artistiques. Les contraintes à garder portent sur les sources éditables et
+leur consommation réelle, les vrais yeux/paupières fermés, la continuité
+cervicale, les UV/morphs et toute la physique/COM/paumes/inertie. Un changement
+de matière doit déclarer son vrai type et ses canaux réellement utilisés :
+une peau Toon ne peut pas prétendre consommer IBL ou rugosité R8 Standard.
+La décision artistique repose sur de vraies vues comparables et des figures ;
+les tests verts seuls ne prouvent pas la beauté. Garder les essais rejetés.
+
 La passe active **Sun07** part de `35fa2fb` : bruit répété de balancement
 nettement plus bas ; vrai ciel, eau et lumière plus ensoleillés ; accueil moderne
 et coloré ; visages/coiffures plus agréables. Les nouvelles cartes d’accueil

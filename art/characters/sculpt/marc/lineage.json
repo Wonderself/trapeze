@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "marc",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze/art/characters/sun-07/intermediate-source07/marc/source.blend",
-    "sha256": "0c2afc19da59786287873387a4afd7da02f3b64f479ff205ff06c8bf88ad4615"
+    "file": "/workspace/trapeze/art/characters/cartoon-09/history/source08/marc/source.blend",
+    "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
   },
   "childBlend": {
     "file": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
-    "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
+    "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -30,7 +30,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 2373,
       "trianglesCount": 4424,
-      "movedMasterVertices": 0
+      "movedMasterVertices": 248
     },
     "bottom": {
       "triangles": "d0076a4c081e03cc519ee4a53e30c8e7e9d68bfa4c5ffdcb1d9d618559a9e944",
@@ -45,14 +45,14 @@
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/marc/marc-top-fit-map.json",
-      "sha256": "9f8dfec7fa8fa5fa4964d02c8ddc1f4703da395689a2c385a8383bfc93749808",
-      "sourceBlendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
+      "file": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/bottom-lineage-marc/marc-top-fit-map.json",
+      "sha256": "1ea813b64bf38c7723a08a4fe5e7e578169958c150abc9e8d29494ad48a34220",
+      "sourceBlendSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/sun-07/characters/canonical-source08-final/maps/marc/marc-bottom-fit-map.json",
-      "sha256": "776ad3f19f9912403de8c79bac57a2bccd68e7dd6cafe576cac6ab005ad00c05",
-      "sourceBlendSHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6"
+      "file": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/bottom-lineage-marc/marc-bottom-fit-map.json",
+      "sha256": "272f1b2fc1156300764afcf325e03041fc14248abb18d398c2ecd5cf2854fa1d",
+      "sourceBlendSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "status": "STAGED_COLLAR_SOURCE_REFIT_PENDING_UNCHANGED_FIT_AND_NATIVE_TESTS",
+  "character": "marc",
+  "input": "/workspace/trapeze-evidence/cartoon-09/neck/face-finish-clean-marc-04/source.blend",
+  "inputSHA256": "eba8dc56817bbb7e3d73924a78380135f0565d287c2868ab12df2db60ab34115",
+  "output": "/workspace/trapeze-evidence/cartoon-09/characters/combined-finish-source/marc/source.blend",
+  "outputSHA256": "8e027fec9416c76d47a803948c7af3b359ca268c90e83725487aaa6417727f1a",
+  "operatorSHA256": "e3bd76a711a4392de94230766905a92a795679405b6490093a25931071f5b766",
+  "riseBodyUnits": 0.024,
+  "changedTopVertices": 248,
+  "changedTopFaces": 503,
+  "maximumMoveBodyUnits": 0.025406673037166358,
+  "maximumPreservedOriginalSignedGap": 0.010131172093679197,
+  "minimumSourceTriangleNormalDot": 0.5796833476051688,
+  "bodyGeometryExact": true,
+  "allHeadHairBottomOtherGeometryExact": true,
+  "UVTrianglesWeightsMatricesRigExact": true,
+  "map": {
+    "file": "/workspace/trapeze-evidence/cartoon-09/characters/combined-finish-source/marc/top-fit-map-collar-v2.json",
+    "sha256": "43ec4660130afe2cbc15616477e898432a7159cc2467c17526413c63a355432f",
+    "schema": 1,
+    "sourceMapRevision": 2,
+    "status": "ACTUAL_NEW_REFIT_NOT_OLD_MAP_RELABELLING"
+  },
+  "limits": [
+    "Torso volume overlay deliberately not applied; collar is the bounded priority.",
+    "No fit acceptance, native catch acceptance or art beauty claimed.",
+    "New top source map needs regenerated reference witness and unchanged independent fit/visibility/penetration checks; old top geometry exact claims do not apply."
+  ],
+  "before": {
+    "bright.bottom": {
+      "positions": "a9711444e780d7b1fffc7305169ccdbbf2e7207ea1ae93472159b9efd29a2800",
+      "triangles": "f53b41b7b80e139658c25eacc817f72b871c2ad6f0edc71e5e337062d6beb471",
+      "loops": "3d35dda7d726d40f3e8ac89458af1726017b983f58b4e9e3d601b65302bd7ad5",
+      "uv": "b76670315f0f7df4122a3d07872593cde0e160119ba3f185eb123f11a5f1f277",
+      "weights": "8d281f2bbb492b3c0ebc73d47b994c64423e38cbec696a603d12e909ec1e14c5",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "positions": "d14466385456967d9203da582313dd697e21bbb682d00e394e68a0530c78ffd0",
+      "triangles": "f35f154916d1f2a097128bbdb226b57b51433b52dc3deff89007d4e9dde541b4",
+      "loops": "a7489445f2f0cd6a8218798fb10a01cbee309c6393741a2391902f11fdf9b9a1",
+      "uv": "34368399b9a770a5decff953cb9606dbff163c5032cef9704271ba2b8274b843",
+      "weights": "8fe1c5f51376ae5fca4bdafa3aa37da79727f357916f9c665d5b92b739ac877e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "positions": "d4e0d2a2bd2f764fa75b1b12b2719a95edcb43b5ec2c19c8d98196da2b4939bf",
+      "triangles": "292e2db11b7b8d7a71ec73f02d70d960af026c8bafb9db6ba8777a69a3c86dad",
+      "loops": "e017ac1f106d29fc23457bfd05af914bde449d80aa0d9e1c3eec97477286dce2",
+      "uv": "8ef71b65ab7ee74ca059652b7de75062d5af445e95bc1a8ce5b8616c4675fa1f",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "03ccd7b3964b97fdf78a94fd2e400db3cc024331082eeb4cb86674b5cf79c28d",
+        "Air inertia": "52694c3cb7b71cdbc95434062c55f0b4c1889c60b0d9fe49c01b7b7e8771c41d"
+      }
+    },
+    "bright.handNegative": {
+      "positions": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "triangles": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "loops": "cd3289a03d8f2e6550ef76eb990e8b4aed324000a9450a0f58ac20a2ce2ff7a3",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "613db47a6f0228d358291f95c506f080dbda028103058a1579f72cc5d6bf5a21",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "positions": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "triangles": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "loops": "cd3289a03d8f2e6550ef76eb990e8b4aed324000a9450a0f58ac20a2ce2ff7a3",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "6fa3ed28e25586e6f11be8863b8ca751d4f0868a28ed0da39ecf1d88aa5dbdd5",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "positions": "da763e892667fd22b692dead57cc93f2508ef07dea369c8a79891168b4b658d6",
+      "triangles": "8e44e117e98cdc0d9d84ef46d2ae0ecf06cd7a6ac4c0612ddea0476a0f428a54",
+      "loops": "0e033d3b19f8bce66df956553767a67b7e3c24daa525ca2b71c8e20e381656d8",
+      "uv": "ede0b134a787252aa2ae2aa9d677b2295d4698d0fb1d81d0008621555835f12d",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "cbff084964e2147439954a814acd0aab6cbf620c85546feab237a126beb3b22d",
+        "Blink": "01e52dbc294721af492eac4dba37f30cbfd79db0a469aff54d301a56aace4e39",
+        "Expression": "95ee0a69c1d39637d483958c23b91880699b1845fe6d19c3a6c8713db020635f",
+        "Effort": "e74f6728d525b5f9d8bc928315c50c101c0a36df8507702504eb1eeb63bb9cdd",
+        "Relief": "2a06c3e5a1389c145a9ae3a45bd328087489eb5a1fbb03f6044d13f4a29016f9"
+      }
+    },
+    "bright.top": {
+      "positions": "a57e78925065e4ed9d28765161c4395b33c26cd33ba59b414695249f2d9097aa",
+      "triangles": "e2fcd0be534b284d8917faa4c20cf84e9f82eb26cbac42b5a278ff7e5ca23c7b",
+      "loops": "17bc4ffdcd5242b69fff2b0a76f646e818abbda1b7882a0eb132cf6bd474d28a",
+      "uv": "47b0e56ef524ec810bdd2ff0d3e0f188d3e77a203bd4fb3c8f975b24cf133299",
+      "weights": "8937a9cb0b2c2a41208ffa8451d41412eb0ce8b6b265f722d2446cd3599640b6",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  },
+  "after": {
+    "bright.bottom": {
+      "positions": "a9711444e780d7b1fffc7305169ccdbbf2e7207ea1ae93472159b9efd29a2800",
+      "triangles": "f53b41b7b80e139658c25eacc817f72b871c2ad6f0edc71e5e337062d6beb471",
+      "loops": "3d35dda7d726d40f3e8ac89458af1726017b983f58b4e9e3d601b65302bd7ad5",
+      "uv": "b76670315f0f7df4122a3d07872593cde0e160119ba3f185eb123f11a5f1f277",
+      "weights": "8d281f2bbb492b3c0ebc73d47b994c64423e38cbec696a603d12e909ec1e14c5",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "positions": "d14466385456967d9203da582313dd697e21bbb682d00e394e68a0530c78ffd0",
+      "triangles": "f35f154916d1f2a097128bbdb226b57b51433b52dc3deff89007d4e9dde541b4",
+      "loops": "a7489445f2f0cd6a8218798fb10a01cbee309c6393741a2391902f11fdf9b9a1",
+      "uv": "34368399b9a770a5decff953cb9606dbff163c5032cef9704271ba2b8274b843",
+      "weights": "8fe1c5f51376ae5fca4bdafa3aa37da79727f357916f9c665d5b92b739ac877e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "positions": "d4e0d2a2bd2f764fa75b1b12b2719a95edcb43b5ec2c19c8d98196da2b4939bf",
+      "triangles": "292e2db11b7b8d7a71ec73f02d70d960af026c8bafb9db6ba8777a69a3c86dad",
+      "loops": "e017ac1f106d29fc23457bfd05af914bde449d80aa0d9e1c3eec97477286dce2",
+      "uv": "8ef71b65ab7ee74ca059652b7de75062d5af445e95bc1a8ce5b8616c4675fa1f",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "03ccd7b3964b97fdf78a94fd2e400db3cc024331082eeb4cb86674b5cf79c28d",
+        "Air inertia": "52694c3cb7b71cdbc95434062c55f0b4c1889c60b0d9fe49c01b7b7e8771c41d"
+      }
+    },
+    "bright.handNegative": {
+      "positions": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "triangles": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "loops": "cd3289a03d8f2e6550ef76eb990e8b4aed324000a9450a0f58ac20a2ce2ff7a3",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "613db47a6f0228d358291f95c506f080dbda028103058a1579f72cc5d6bf5a21",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "positions": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "triangles": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "loops": "cd3289a03d8f2e6550ef76eb990e8b4aed324000a9450a0f58ac20a2ce2ff7a3",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "6fa3ed28e25586e6f11be8863b8ca751d4f0868a28ed0da39ecf1d88aa5dbdd5",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "positions": "da763e892667fd22b692dead57cc93f2508ef07dea369c8a79891168b4b658d6",
+      "triangles": "8e44e117e98cdc0d9d84ef46d2ae0ecf06cd7a6ac4c0612ddea0476a0f428a54",
+      "loops": "0e033d3b19f8bce66df956553767a67b7e3c24daa525ca2b71c8e20e381656d8",
+      "uv": "ede0b134a787252aa2ae2aa9d677b2295d4698d0fb1d81d0008621555835f12d",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "cbff084964e2147439954a814acd0aab6cbf620c85546feab237a126beb3b22d",
+        "Blink": "01e52dbc294721af492eac4dba37f30cbfd79db0a469aff54d301a56aace4e39",
+        "Expression": "95ee0a69c1d39637d483958c23b91880699b1845fe6d19c3a6c8713db020635f",
+        "Effort": "e74f6728d525b5f9d8bc928315c50c101c0a36df8507702504eb1eeb63bb9cdd",
+        "Relief": "2a06c3e5a1389c145a9ae3a45bd328087489eb5a1fbb03f6044d13f4a29016f9"
+      }
+    },
+    "bright.top": {
+      "positions": "08f916f8346a39f2dbe2570cd60c3d7e6c3769839b1290cd801c7798c7d97a91",
+      "triangles": "e2fcd0be534b284d8917faa4c20cf84e9f82eb26cbac42b5a278ff7e5ca23c7b",
+      "loops": "17bc4ffdcd5242b69fff2b0a76f646e818abbda1b7882a0eb132cf6bd474d28a",
+      "uv": "47b0e56ef524ec810bdd2ff0d3e0f188d3e77a203bd4fb3c8f975b24cf133299",
+      "weights": "8937a9cb0b2c2a41208ffa8451d41412eb0ce8b6b265f722d2446cd3599640b6",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  }
+}

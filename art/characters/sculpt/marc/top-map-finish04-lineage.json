@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
+  "character": "marc",
+  "mapSourceBlend": {
+    "file": "/workspace/trapeze-evidence/cartoon-09/characters/combined-finish-source/marc/source.blend",
+    "sha256": "8e027fec9416c76d47a803948c7af3b359ca268c90e83725487aaa6417727f1a"
+  },
+  "childBlend": {
+    "file": "/workspace/trapeze-evidence/cartoon-09/face-finish04/marc/source.blend",
+    "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec"
+  },
+  "bindAndPhysicalMatricesExact": true,
+  "checks": {
+    "chest": {
+      "triangles": "e19709aa2800f032b2acfdea860f2ec54cf76030492d32efababf363a071ba23",
+      "triangleLoops": "9e0a549ba70c521f71a1c6878f0a798f9118f936ab951bbe174cb13b1b5a22c3",
+      "uv": "02fcedb6a6399f551f0e9bd46d795458d1934bf091faf61b992b8ed681ae1b4c",
+      "weights": "faa3a039be628de3ac9cb99f2c7e1a1019328af3ada4220ae5c30e7cd119f26d",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 7091,
+      "trianglesCount": 14002,
+      "movedMasterVertices": 0
+    },
+    "top": {
+      "triangles": "9abd2d82809b42e140d1563d23b9f3e25df9c7a12da68171102370f44ed16896",
+      "triangleLoops": "9944b39caf5af5cbddd6425c6b6472d37ed1150714b10104fe56a40769493a6f",
+      "uv": "871f00abae8fb89fcb1b4767bd640e35c3a231c25c9b0c1076fc369fa00273cd",
+      "weights": "34618e77896383badff0ee329cb0e480d442efa13cf9e540ae0e49a3ce81fb9d",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 2373,
+      "trianglesCount": 4424,
+      "movedMasterVertices": 0
+    },
+    "bottom": {
+      "triangles": "d0076a4c081e03cc519ee4a53e30c8e7e9d68bfa4c5ffdcb1d9d618559a9e944",
+      "triangleLoops": "371c6f5fd0fa03951bad48bbfa123091a1932af57b7c6f2cb60ed91371b362f0",
+      "uv": "5014a24341f67a25f7856bd5638b1310916b9e70795255f760aadea3f29938ce",
+      "weights": "685cd6df8cd91fa792b12282a59b0ea95e3d1853981be9e1421f99b9b39618cf",
+      "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
+      "masterVertices": 1787,
+      "trianglesCount": 3401,
+      "movedMasterVertices": 0
+    }
+  },
+  "outputs": {
+    "top": {
+      "file": "/workspace/trapeze-evidence/cartoon-09/characters/lineage-finish04-marc/marc-top-fit-map.json",
+      "sha256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09",
+      "sourceBlendSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec"
+    }
+  },
+  "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",
+  "blender": "4.3.2"
+}

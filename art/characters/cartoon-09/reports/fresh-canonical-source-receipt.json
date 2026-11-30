@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "status": "PASS_CARTOON09_FRESH_CANONICAL_SOURCES_CPU_QUALIFIED",
+  "scope": "Source masters, fresh FULL/HEAD, actual fit maps and lineage, normal binding21, bind fixture24 and editable-source manifest only",
+  "archive": "/workspace/trapeze/art/characters/cartoon-09/history/source08",
+  "stage": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04",
+  "source08": {
+    "marc": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+    "claire": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
+  },
+  "candidate": {
+    "marc": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+    "claire": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+  },
+  "beauty": "Pending explicit Root native review; this tool never claims artistic acceptance",
+  "actors": {
+    "marc": {
+      "source": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "sourceSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "freshPair": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/export-marc/fresh-pair.json",
+      "topMap": "/workspace/trapeze/art/characters/sculpt/marc/top-fit-map.json",
+      "bottomMap": "/workspace/trapeze/art/characters/sculpt/marc/bottom-fit-map.json"
+    },
+    "claire": {
+      "source": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "sourceSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "freshPair": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/export-claire/fresh-pair.json",
+      "topMap": "/workspace/trapeze/art/characters/sculpt/claire/top-fit-map.json",
+      "bottomMap": "/workspace/trapeze/art/characters/sculpt/claire/bottom-fit-map.json"
+    }
+  },
+  "data": {
+    "human-sculpt.json": {
+      "file": "game3d/src/data/human-sculpt.json",
+      "sha256": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5"
+    },
+    "human-sport.json": {
+      "file": "game3d/src/data/human-sport.json",
+      "sha256": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5"
+    },
+    "posed-garment-normal-groups.json": {
+      "file": "game3d/src/data/posed-garment-normal-groups.json",
+      "sha256": "76667ba249c715f6e167d206d504880779d76cb56d24016f2cfcabfba946f553"
+    }
+  },
+  "sources": {
+    "marc": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+    "claire": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+  },
+  "derived": {
+    "game3d/src/data/human-sport.json": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
+    "game3d/src/data/human-sculpt.json": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5",
+    "game3d/src/data/posed-garment-normal-groups.json": "76667ba249c715f6e167d206d504880779d76cb56d24016f2cfcabfba946f553",
+    "game3d/test/fixtures/child-forearm-bind.json": "a6c0965fcdccd7db7b5bd11cdd1a7f71b5ab3c4a47582a2b66e3d9cd16d086f9"
+  },
+  "bodyBind24ContoursExact": true,
+  "proofs": {
+    "full16": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/full-16-canonical.json",
+    "lids": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/lids-canonical.json",
+    "face6": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/face-detail-canonical.log"
+  },
+  "logs": [
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/lineage-marc.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/fresh-marc.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/lineage-claire.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/fresh-claire.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/merge-full.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/merge-head.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/normal-groups.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/bind-fixture.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/source-manifest.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/full-16-canonical.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/face-detail-canonical.log",
+    "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/lids-canonical.log"
+  ]
+}

@@ -11,93 +11,46 @@
     {
       "character": "marc",
       "file": "art/characters/sculpt/marc/source.blend",
-      "bytes": 4899963,
-      "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
-      "status": "sun08-local-provisional-native-art-pending",
+      "bytes": 4903922,
+      "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "status": "Cartoon09 provisional canonical source; CPU qualification and native beauty review recorded separately",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
           "file": "art/characters/sculpt/marc/top-fit-map.json",
-          "sha256": "9f8dfec7fa8fa5fa4964d02c8ddc1f4703da395689a2c385a8383bfc93749808"
+          "sha256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09"
         },
         "bottom-fit-map.json": {
           "file": "art/characters/sculpt/marc/bottom-fit-map.json",
-          "sha256": "776ad3f19f9912403de8c79bac57a2bccd68e7dd6cafe576cac6ab005ad00c05"
+          "sha256": "272f1b2fc1156300764afcf325e03041fc14248abb18d398c2ecd5cf2854fa1d"
         }
-      },
-      "renderEyeScale": 1.08,
-      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+      }
     },
     {
       "character": "claire",
       "file": "art/characters/sculpt/claire/source.blend",
-      "bytes": 5491308,
-      "sha256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
-      "status": "sun08-local-provisional-native-art-pending",
+      "bytes": 5494847,
+      "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "status": "Cartoon09 provisional canonical source; CPU qualification and native beauty review recorded separately",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
           "file": "art/characters/sculpt/claire/top-fit-map.json",
-          "sha256": "5373e7dd4102a5b9b8b43162cbcaf0bf06fbfee00fcef8131176bf6bf789b2b7"
+          "sha256": "983b8908390ae6ce8f0bc54ba998ea1d910e376268641d6ded9b510f501644aa"
         },
         "bottom-fit-map.json": {
           "file": "art/characters/sculpt/claire/bottom-fit-map.json",
-          "sha256": "704a49c3b79f1dc06117f1bd23535c629ef56cf1cb091ab2652ada5639ff4256"
-        }
-      },
-      "renderEyeScale": 1.08,
-      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
-    }
-  ],
-  "nativeArtAcceptance": {
-    "status": "ROOT_KEEP_BOUNDED_SOURCE08_AND_OFFLINE_IDLE_PORTRAITS",
-    "sourceIteration": "Source08 within Sun07",
-    "scope": [
-      "Source08 mouth/throat/hair child-casting forms retained by Root after current native views",
-      "Two actual existing heroes/renderer, explicit offline-authored existing idle animation pose at0, portrait640x800 retained",
-      "Separate Source08 suspension capture03 retained as technical native evidence; not relabelled as the idle portraits"
-    ],
-    "portraitProvenance": {
-      "file": "game3d/public/licenses/character-portraits.json",
-      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe"
-    },
-    "sources": {
-      "marc": {
-        "modelIdentityHash": "d58eeebbf33d49097f28e06fb224d49f1d9259ad75a6151fff024e54b76bbef0",
-        "sourceImage": {
-          "file": "art/characters/sun-07/menu/captures/marc.png",
-          "sha256": "dad83356a05c29ac7ea0dd2c4726084514ba0d28ec34fa693c5669cb1feaf82b",
-          "bytes": 549995,
-          "width": 640,
-          "height": 800
-        },
-        "capturePose": {
-          "version": 4,
-          "verticalSpanInHeroSizes": 0.5,
-          "faceLocalFocusY": 0,
-          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
-          "edits": "camera-only"
-        }
-      },
-      "claire": {
-        "modelIdentityHash": "c7ce0dde332ac20ba07347a4bd76e3878d24c8c0e97e8627293462ace2289195",
-        "sourceImage": {
-          "file": "art/characters/sun-07/menu/captures/claire.png",
-          "sha256": "6ab720d6b169cb3ebe30a712236e461b19454956bedc2e85372ac9159a34ec85",
-          "bytes": 564648,
-          "width": 640,
-          "height": 800
-        },
-        "capturePose": {
-          "version": 4,
-          "verticalSpanInHeroSizes": 0.5,
-          "faceLocalFocusY": 0,
-          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
-          "edits": "camera-only"
+          "sha256": "6b6384b22133a44170dc5914b333627e672705b84f9f7e92645aea982bab4c2e"
         }
       }
-    },
-    "limits": "Bounded Root visual acceptance of current stylized forms/two idle portraits only. Neck/shadow simplifications remain. No full-route, subjective enjoyment, AAA, physical-phone FPS or GPU-memory approval implied."
-  },
-  "currentAuthoringRecipe": "art/characters/sun-07/source08-recipe.json"
+    }
+  ],
+  "activeAuthoring": {
+    "casting": "Cartoon09 finish04",
+    "recipe": "art/characters/cartoon-09/authoring/reproduce_cartoon09_04.py",
+    "recipeSHA256": "9d49b7170f717b3a238131d2e1701613a737736e0443394325326866bd58b1a9",
+    "source08Archive": "art/characters/cartoon-09/history/source08",
+    "geometry": "Source-authored head/hair/landmarks and coherent eyeScale1.15, fairing, neck90 once, actual collar refit once; no runtime warp",
+    "artAcceptance": "Recorded separately by Root native review"
+  }
 }

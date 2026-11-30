@@ -8,26 +8,26 @@
   },
   "history": [
     {
-      "file": "art/characters/sun-07/menu/history/previous-provenance.json",
-      "sha256": "f43d1d50ad4904bf2802223a475b111b6ffe6abbff7b6a784bb73ca2fc71c6e3",
-      "kind": "original-character-illustrations"
+      "file": "art/characters/cartoon-09/menu/history/previous-provenance.json",
+      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe",
+      "kind": "offline-game-renderer-portraits"
     }
   ],
-  "sourceRevision": "35fa2fb6303d80dbb9f879f930a4b215e84cc0b6",
+  "sourceRevision": "ac9b6a900c9fac8f45042aaa1c937c35f12c1c7c",
   "sourceRevisionMeaning": "Base revision only; actual working-tree model and scene hashes are pinned independently. Capture build may differ from final image-containing release build.",
   "portraits": {
     "marc": {
       "character": "marc",
       "source": "native-game-model-still",
-      "modelIdentityHash": "d58eeebbf33d49097f28e06fb224d49f1d9259ad75a6151fff024e54b76bbef0",
+      "modelIdentityHash": "c9e84a67ac61cd08ceecc59dee53f4d62e96b25c0aaa4073f0bb19b666311df6",
       "identitySources": {
         "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
         "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
         "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
         "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
-        "src/player.js": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553",
-        "src/optic-detail.js": "ee28625f656525518e7a76ffa8fbc9085b9e0f6bb6d6290911ff6e468785e436",
-        "src/optic-lod.js": "356de10f20a03d8c7c9c3dae25774ff147469271f742e8e86e7489f4b6c44620",
+        "src/player.js": "0ceac489e5a12d32ae36ce2c1a6df52e810a604b2bc383c511a986cecb1b9127",
+        "src/optic-detail.js": "bc9bcab101b4bec7373ebde11be4864045c72a3cd337f27021e6aa4b53415614",
+        "src/optic-lod.js": "4e166b62e4a0bb7837e54d7462c2de6facb5bf879a2363c059968bd31923c7f6",
         "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
         "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
         "src/face-geometry.js": "f2205cf6aa7eb1be1735e1370c2b8801e8368b905bb9c3a68c4435a64ced3304",
@@ -35,9 +35,9 @@
         "src/native-wardrobe-source.js": "69838df5bac7742100cadd11e0d3943730d958fd758655981ed7f451240cfb50",
         "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
         "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
-        "src/character-detail-geometry.js": "0ece126f3250fcfcae416c266cf63e30bfedbd97749c6cf628ddaaf1eac601c9",
-        "src/anatomical-surfaces.js": "de45f4f5aae93344cb49abfe3e810d8a2419311100032f534e24c520e0fd3e0b",
-        "src/character-surfaces.js": "a797e355b5bcc12d412b759be7d456363d3dbbf633892259892b7cb4ba790d6b",
+        "src/character-detail-geometry.js": "fb924dca68186e83060aebc3bb953a339952eed455e5b464c70090886da453a8",
+        "src/anatomical-surfaces.js": "5c2c278a6fc015b119bb85d4468c7b02876b7b33925e28b291c75a7aee807310",
+        "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
         "src/face-pigmentation.js": "b695e4c0459d5924c7e5deb0c91075bb9464e7229bda937627d7229c73d2b81f",
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
         "src/character-articulation.js": "9cbfcf2eae2a542cc79c0056fbbcbf17045cb36f9712c1ffdb7ec7d50b971b30",
@@ -48,23 +48,24 @@
         "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
         "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
         "src/character-sculpt.js": "739d4c6855f90e98a324e960d2b2c799f8f61c02063ce070bf605b49f3d6fd29",
-        "src/data/human-sculpt.json": "4a0fc6c15b139ab73e27dc217dc77fdbb084a07fb1e06dbe5dcdb5c5a785ea28",
-        "src/character-render-profile.js": "6f298bacc7e03660f6d17bd44b0ec643b52b7fc83dadab7d19b3a72d2751578a",
-        "src/character-render-profile.json": "53ffbd6911c78e7a846240d1895fc1f5a1aeec423009c7d3d46314e7fa9e5d11",
+        "src/data/human-sculpt.json": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5",
+        "src/character-render-profile.js": "a9974c47ae851aed3f7fc9f9dadd42aa95904cb632514369b0b80d2271fcd404",
+        "src/character-render-profile.json": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
         "src/character-render-profile-contract.js": "11dd9f1cfcff4dc2143eca0b0dec8f7b7eaf9481da81fb011df64353dd9275ac",
         "src/character-toon-material.js": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982",
+        "src/character-soft-toon-material.js": "fc2649b7eebcd74670c3278f79541cc77b5f37a1010812d466e5f3de2a0db3be",
         "src/character-standard-material.js": "6f0ed289065bb59b15bfdf77ff8c59b8017b6461bcabc9da9e09b074abbe4edd",
-        "src/data/human-sport.json": "6fb0deb3d5fac01564a92b757053e84145631dd3ef221361a09217385a3d39f9",
+        "src/data/human-sport.json": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
         "src/skin-seam.js": "a261a9e31b0b14e00eb629724f69e77f8cf1a0c01eeec7d19fa574843b19e8d3",
         "src/posed-garment-normals.js": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3",
-        "src/data/posed-garment-normal-groups.json": "bb31afbb597c1bcc80ddea910e97afb974c9b92819a60fe00301e35d259c287d",
+        "src/data/posed-garment-normal-groups.json": "76667ba249c715f6e167d206d504880779d76cb56d24016f2cfcabfba946f553",
         "public/textures/characters/marc-face-color.webp": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
         "public/textures/characters/marc-hair.webp": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2"
       },
       "sourceImage": {
-        "file": "art/characters/sun-07/menu/captures/marc.png",
-        "sha256": "dad83356a05c29ac7ea0dd2c4726084514ba0d28ec34fa693c5669cb1feaf82b",
-        "bytes": 549995,
+        "file": "art/characters/cartoon-09/menu/captures/marc.png",
+        "sha256": "9c85bc63582b82770cf24b18da42151a22ca604cda08d9f7adf2f57a0fc2e064",
+        "bytes": 492738,
         "width": 640,
         "height": 800
       },
@@ -76,45 +77,45 @@
         "contexts": 1,
         "scene": "marina",
         "framingPolicy": {
-          "version": 4,
-          "verticalSpanInHeroSizes": 0.5,
+          "version": 5,
+          "verticalSpanInHeroSizes": 0.58,
           "faceLocalFocusY": 0,
           "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
           "edits": "camera-only"
         },
         "camera": {
           "position": [
-            -1.3919175226297922,
-            3.1390875919179932,
-            -0.1307901902394958
+            -1.4439306877029194,
+            3.2957308119710325,
+            -0.15171054953796909
           ],
           "quaternion": [
-            -0.0013831547352259584,
+            -0.0013831547352259725,
             0.748549627810441,
-            0.0015614511171111825,
+            0.0015614511171111985,
             0.6630754885065784
           ],
           "fov": 24,
           "aspect": 0.8
         },
         "originalCamera": {
-          "hero": "b85bb1f1-497f-466f-9c0f-fd6136d3058e",
-          "camera": "01d20f7b-83e5-46ad-b80d-3433e5080b4c",
+          "hero": "7ae629e7-54fa-4998-921e-d97636f60aa8",
+          "camera": "061f679d-6ce0-4efa-ae14-4bdd0638f0a8",
           "gl": 1,
           "position": [
-            0.2914042149535841,
-            2.790609703694895,
-            4.684229931735886
+            0.19851824791792794,
+            2.8274165698676015,
+            4.627893036243815
           ],
           "quaternion": [
-            -0.015946458627035278,
-            0.275609952300827,
-            0.004572762445185213,
-            0.96112639881215
+            -0.01637876501322555,
+            0.27559734120277407,
+            0.004696535291970227,
+            0.9611221483947056
           ],
           "fov": 50
         },
-        "heroUUID": "b85bb1f1-497f-466f-9c0f-fd6136d3058e",
+        "heroUUID": "7ae629e7-54fa-4998-921e-d97636f60aa8",
         "actor": "marc",
         "actualPose": {
           "phase": "idle",
@@ -281,18 +282,18 @@
           "actualHands": [
             [
               -0.2900000000000001,
-              0.18000000000000063,
-              0.06000000000000007
+              0.1800000000000002,
+              0.06000000000000051
             ],
             [
-              0.29000000000000004,
+              0.29,
               0.17999999999999974,
-              0.05999999999999962
+              0.06000000000000051
             ]
           ],
           "bodyPitch": 0
         },
-        "actualIdentity": "d58eeebbf33d49097f28e06fb224d49f1d9259ad75a6151fff024e54b76bbef0",
+        "actualIdentity": "c9e84a67ac61cd08ceecc59dee53f4d62e96b25c0aaa4073f0bb19b666311df6",
         "sceneEnvironment": {
           "id": "marina",
           "stage": {
@@ -317,7 +318,7 @@
               "marina"
             ],
             "residentCount": 1,
-            "pmremSubmissionMs": 60.400000005960464,
+            "pmremSubmissionMs": 77.3999999910593,
             "error": null
           },
           "world": {
@@ -407,7 +408,7 @@
               "id": "marina",
               "environmentId": "marina",
               "disposed": false,
-              "time": 0.06666666666666606,
+              "time": 0,
               "progress": 0,
               "wind": 0,
               "variant": 0,
@@ -469,7 +470,7 @@
               "life": {
                 "environmentId": "marina",
                 "disposed": false,
-                "time": 0.06666666666666606,
+                "time": 0,
                 "wind": 0,
                 "counts": {
                   "release": 0,
@@ -494,10 +495,10 @@
                     },
                     "position": {
                       "x": -30,
-                      "y": -8.248413876740209,
+                      "y": -8.25,
                       "z": -13
                     },
-                    "yaw": 0.40010799740801867,
+                    "yaw": 0.4,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -513,15 +514,15 @@
                       "z": -16
                     },
                     "position": {
-                      "x": 8.806732784444405,
-                      "y": -8.22626241192696,
-                      "z": -20.445069995475073
+                      "x": 1.0553367069875108,
+                      "y": -8.25,
+                      "z": -16
                     },
-                    "yaw": 1.465416822528978,
+                    "yaw": 1.1,
                     "velocity": {
-                      "x": 0.3114590387692193,
+                      "x": 0,
                       "y": 0,
-                      "z": 0.0329434333291918
+                      "z": 0
                     },
                     "reacting": false
                   },
@@ -534,10 +535,10 @@
                     },
                     "position": {
                       "x": 32.11067341397502,
-                      "y": -8.215275105694507,
+                      "y": -8.25,
                       "z": -13
                     },
-                    "yaw": 1.8088867650170153,
+                    "yaw": 1.7999999999999998,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -553,15 +554,15 @@
                       "z": -32
                     },
                     "position": {
-                      "x": 73.51076410860638,
-                      "y": -8.220619459845368,
-                      "z": -34.539797879106246
+                      "x": 63.166010120962525,
+                      "y": -8.25,
+                      "z": -32
                     },
-                    "yaw": -1.3612928413688912,
+                    "yaw": 2.4999999999999996,
                     "velocity": {
-                      "x": -0.20677497688309962,
+                      "x": 0,
                       "y": 0,
-                      "z": 0.043965204447486375
+                      "z": 0
                     },
                     "reacting": false
                   },
@@ -574,10 +575,10 @@
                     },
                     "position": {
                       "x": 94.22134682795004,
-                      "y": -8.239781941114556,
+                      "y": -8.25,
                       "z": -30
                     },
-                    "yaw": 3.202912918711117,
+                    "yaw": 3.1999999999999997,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -588,68 +589,68 @@
                 ],
                 "birds": [
                   {
-                    "x": -29.970743470705862,
-                    "y": -7.981519396507212,
-                    "z": -13.846296426741139,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
-                    "perched": true,
+                    "perched": false,
                     "wingbeat": 0
                   },
                   {
-                    "x": 12.437034644265605,
-                    "y": 2.709023236394488,
-                    "z": -26.843974222328118,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 1
-                  },
-                  {
-                    "x": 15.543179931682928,
-                    "y": -0.2259332784555843,
-                    "z": -31.676662460781913,
-                    "reacting": false,
-                    "perched": false,
-                    "wingbeat": 1
-                  },
-                  {
-                    "x": 31.278629867712713,
-                    "y": -7.951908279658613,
-                    "z": -13.16324123886757,
-                    "reacting": false,
-                    "perched": true,
                     "wingbeat": 0
                   },
                   {
-                    "x": 62.14413352445851,
-                    "y": -2.68301337338492,
-                    "z": -23.868079882110546,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 1
+                    "wingbeat": 0
                   },
                   {
-                    "x": 83.22356300600532,
-                    "y": 0.9930947211052703,
-                    "z": -30.744904943238275,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 0.14000000059604645
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0
                   }
                 ],
                 "fish": [],
                 "spray": [],
                 "boatTrails": [
                   [
-                    8.806732784444405,
-                    -20.445069995475073,
-                    0.9944527163666399,
-                    0.1051845754424634
+                    0,
+                    -500,
+                    1,
+                    0
                   ],
                   [
-                    73.51076410860638,
-                    -34.539797879106246,
-                    -0.9781342975428873,
-                    0.20797426756760698
+                    0,
+                    -500,
+                    1,
+                    0
                   ]
                 ],
                 "totals": {
@@ -677,17 +678,17 @@
           "assets": "ready"
         },
         "opticalReason": "offline-native-menu-portrait",
-        "sourceFrame": 21,
+        "sourceFrame": 34,
         "quality": {
-          "preset": "balanced",
+          "preset": "high",
           "pixelRatio": 1,
           "maxPixelRatio": 1,
-          "touch": true,
+          "touch": false,
           "lowfx": false,
-          "antialias": "FXAA",
-          "pixelBudget": 2800000,
-          "bloom": false,
-          "shadowSize": 768,
+          "antialias": "MSAA2",
+          "pixelBudget": 4000000,
+          "bloom": true,
+          "shadowSize": 2048,
           "adaptive": false,
           "preserveDrawingBuffer": false,
           "viewportSize": [
@@ -703,9 +704,137 @@
             800
           ]
         },
-        "sourceBuildId": "a6b50ae19156",
-        "sourceBundleSHA256": "c1ec126d47e8ca75d3f006f9c29b5719060c7b0c1428ab969cee5c7394644914",
-        "captureToolSHA256": "ed34410b87e0ab8bff2b2353cd5c3f6a8d4a96831bc49eb86450055933975f28",
+        "actualDraws": [
+          {
+            "kind": "face",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 0
+          },
+          {
+            "kind": "eye-sclera",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-iris",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "native-hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-body-skin",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "aebbb5b5-b5c9-4214-9e0d-cc3e11aa5bd0",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-cornea",
+            "type": "MeshPhongMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          }
+        ],
+        "rendererState": {
+          "width": 640,
+          "height": 800,
+          "exposure": 1,
+          "toneMapping": 4,
+          "preserveDrawingBuffer": false
+        },
+        "sourceBuildId": "52a7f629e554",
+        "sourceBundleSHA256": "a8a98a1026c7ad6af62aa4d7d4f7f3cd7dfb810e74a74a36158788189d021f95",
+        "captureToolSHA256": "8051c8404bf06aa0888229e89ab20037f7fcd3713e1481b44a5443b8149ad527",
         "sourceHashes": {
           "game3d/src/main.js": "2909d310fdbbde3dc8a377f2e681b6a9b56ee5f85bb93c364d82a6daa3eae707",
           "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
@@ -723,31 +852,31 @@
           "file": "marc-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 12246,
-          "sha256": "edf35016925917b64eb6c0b615c5a3f67401d25ad895a859ab4e9ea89ac1639e"
+          "bytes": 10986,
+          "sha256": "8a78761cc85127e8ac776b2a3aab7df42616e7947389df322bbec7abc22980d2"
         },
         {
           "file": "marc-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 35616,
-          "sha256": "c6d449d0e41011979f76ca662edd184d0ec5a08c5b6c8aa14baaddbe446238cd"
+          "bytes": 33364,
+          "sha256": "1d901c91dca16c207202d26657bc0a49b5932a091cda3fecde238ab2a1c5b9a2"
         }
       ],
-      "renderHash": "2b05947f8f00eacb3ef9ec0e70bc3a6c4f8933bbd300193286905e438a16056f"
+      "renderHash": "ad357026ab9cfd394cf8e2e638f5b07344bb4133cab37220e317f2ebc7da389d"
     },
     "claire": {
       "character": "claire",
       "source": "native-game-model-still",
-      "modelIdentityHash": "c7ce0dde332ac20ba07347a4bd76e3878d24c8c0e97e8627293462ace2289195",
+      "modelIdentityHash": "ef6eceebd9b8fca4067afa173c5d74d5bd03dc42f88357e18d3e40f839626569",
       "identitySources": {
         "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
         "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
         "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
         "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
-        "src/player.js": "88b3f7dd415ea21bc3951946ddff9b962336d453495dffdc009060791393f553",
-        "src/optic-detail.js": "ee28625f656525518e7a76ffa8fbc9085b9e0f6bb6d6290911ff6e468785e436",
-        "src/optic-lod.js": "356de10f20a03d8c7c9c3dae25774ff147469271f742e8e86e7489f4b6c44620",
+        "src/player.js": "0ceac489e5a12d32ae36ce2c1a6df52e810a604b2bc383c511a986cecb1b9127",
+        "src/optic-detail.js": "bc9bcab101b4bec7373ebde11be4864045c72a3cd337f27021e6aa4b53415614",
+        "src/optic-lod.js": "4e166b62e4a0bb7837e54d7462c2de6facb5bf879a2363c059968bd31923c7f6",
         "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
         "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
         "src/face-geometry.js": "f2205cf6aa7eb1be1735e1370c2b8801e8368b905bb9c3a68c4435a64ced3304",
@@ -755,9 +884,9 @@
         "src/native-wardrobe-source.js": "69838df5bac7742100cadd11e0d3943730d958fd758655981ed7f451240cfb50",
         "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
         "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
-        "src/character-detail-geometry.js": "0ece126f3250fcfcae416c266cf63e30bfedbd97749c6cf628ddaaf1eac601c9",
-        "src/anatomical-surfaces.js": "de45f4f5aae93344cb49abfe3e810d8a2419311100032f534e24c520e0fd3e0b",
-        "src/character-surfaces.js": "a797e355b5bcc12d412b759be7d456363d3dbbf633892259892b7cb4ba790d6b",
+        "src/character-detail-geometry.js": "fb924dca68186e83060aebc3bb953a339952eed455e5b464c70090886da453a8",
+        "src/anatomical-surfaces.js": "5c2c278a6fc015b119bb85d4468c7b02876b7b33925e28b291c75a7aee807310",
+        "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
         "src/face-pigmentation.js": "b695e4c0459d5924c7e5deb0c91075bb9464e7229bda937627d7229c73d2b81f",
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
         "src/character-articulation.js": "9cbfcf2eae2a542cc79c0056fbbcbf17045cb36f9712c1ffdb7ec7d50b971b30",
@@ -768,23 +897,24 @@
         "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
         "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
         "src/character-sculpt.js": "739d4c6855f90e98a324e960d2b2c799f8f61c02063ce070bf605b49f3d6fd29",
-        "src/data/human-sculpt.json": "4a0fc6c15b139ab73e27dc217dc77fdbb084a07fb1e06dbe5dcdb5c5a785ea28",
-        "src/character-render-profile.js": "6f298bacc7e03660f6d17bd44b0ec643b52b7fc83dadab7d19b3a72d2751578a",
-        "src/character-render-profile.json": "53ffbd6911c78e7a846240d1895fc1f5a1aeec423009c7d3d46314e7fa9e5d11",
+        "src/data/human-sculpt.json": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5",
+        "src/character-render-profile.js": "a9974c47ae851aed3f7fc9f9dadd42aa95904cb632514369b0b80d2271fcd404",
+        "src/character-render-profile.json": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
         "src/character-render-profile-contract.js": "11dd9f1cfcff4dc2143eca0b0dec8f7b7eaf9481da81fb011df64353dd9275ac",
         "src/character-toon-material.js": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982",
+        "src/character-soft-toon-material.js": "fc2649b7eebcd74670c3278f79541cc77b5f37a1010812d466e5f3de2a0db3be",
         "src/character-standard-material.js": "6f0ed289065bb59b15bfdf77ff8c59b8017b6461bcabc9da9e09b074abbe4edd",
-        "src/data/human-sport.json": "6fb0deb3d5fac01564a92b757053e84145631dd3ef221361a09217385a3d39f9",
+        "src/data/human-sport.json": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
         "src/skin-seam.js": "a261a9e31b0b14e00eb629724f69e77f8cf1a0c01eeec7d19fa574843b19e8d3",
         "src/posed-garment-normals.js": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3",
-        "src/data/posed-garment-normal-groups.json": "bb31afbb597c1bcc80ddea910e97afb974c9b92819a60fe00301e35d259c287d",
+        "src/data/posed-garment-normal-groups.json": "76667ba249c715f6e167d206d504880779d76cb56d24016f2cfcabfba946f553",
         "public/textures/characters/claire-face-color.webp": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
         "public/textures/characters/claire-hair.webp": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3"
       },
       "sourceImage": {
-        "file": "art/characters/sun-07/menu/captures/claire.png",
-        "sha256": "6ab720d6b169cb3ebe30a712236e461b19454956bedc2e85372ac9159a34ec85",
-        "bytes": 564648,
+        "file": "art/characters/cartoon-09/menu/captures/claire.png",
+        "sha256": "3bfc3ecfa0edfaac9e005a985c32f25fcaee9dc9a384773dd1a42311f3b432ff",
+        "bytes": 519288,
         "width": 640,
         "height": 800
       },
@@ -796,45 +926,45 @@
         "contexts": 1,
         "scene": "marina",
         "framingPolicy": {
-          "version": 4,
-          "verticalSpanInHeroSizes": 0.5,
+          "version": 5,
+          "verticalSpanInHeroSizes": 0.58,
           "faceLocalFocusY": 0,
           "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
           "edits": "camera-only"
         },
         "camera": {
           "position": [
-            -1.3359345084966547,
-            2.896809381231452,
-            -0.21608714834458756
+            -1.3725389697984591,
+            3.061784567245977,
+            -0.2506594890923206
           ],
           "quaternion": [
-            -0.005048749849679325,
-            0.7658354514370574,
-            0.006013343450204642,
+            -0.005048749849679321,
+            0.7658354514370576,
+            0.0060133434502046374,
             0.6429886555357751
           ],
           "fov": 24,
           "aspect": 0.8
         },
         "originalCamera": {
-          "hero": "0c3b8402-d001-4b12-a911-4da9f453be5c",
-          "camera": "1738c0c0-7d00-487e-918d-6eb24916e670",
+          "hero": "2e0641fb-956f-492d-b4c5-af3a27a302d6",
+          "camera": "1d440608-c957-4275-b440-d87e736ad31d",
           "gl": 1,
           "position": [
-            0.6384463897362447,
-            2.566914522905425,
-            5.397448824281552
+            0.5687423481228939,
+            2.570571387506014,
+            5.3899192690045865
           ],
           "quaternion": [
-            -0.013852633172346033,
-            0.2756025633489107,
-            0.003972082410455645,
-            0.9611636458954463
+            -0.014064746180134358,
+            0.27560784971434377,
+            0.004033001069022347,
+            0.9611587959297367
           ],
           "fov": 50
         },
-        "heroUUID": "0c3b8402-d001-4b12-a911-4da9f453be5c",
+        "heroUUID": "2e0641fb-956f-492d-b4c5-af3a27a302d6",
         "actor": "claire",
         "actualPose": {
           "phase": "idle",
@@ -1002,7 +1132,7 @@
             [
               -0.29000000000000004,
               0.18000000000000038,
-              0.06289067455625164
+              0.06289067455625119
             ],
             [
               0.29,
@@ -1012,7 +1142,7 @@
           ],
           "bodyPitch": 0
         },
-        "actualIdentity": "c7ce0dde332ac20ba07347a4bd76e3878d24c8c0e97e8627293462ace2289195",
+        "actualIdentity": "ef6eceebd9b8fca4067afa173c5d74d5bd03dc42f88357e18d3e40f839626569",
         "sceneEnvironment": {
           "id": "marina",
           "stage": {
@@ -1037,7 +1167,7 @@
               "marina"
             ],
             "residentCount": 1,
-            "pmremSubmissionMs": 35.79999999701977,
+            "pmremSubmissionMs": 59.1000000089407,
             "error": null
           },
           "world": {
@@ -1127,7 +1257,7 @@
               "id": "marina",
               "environmentId": "marina",
               "disposed": false,
-              "time": 0.06666666666666651,
+              "time": 0,
               "progress": 0,
               "wind": 0,
               "variant": 0,
@@ -1189,7 +1319,7 @@
               "life": {
                 "environmentId": "marina",
                 "disposed": false,
-                "time": 0.06666666666666651,
+                "time": 0,
                 "wind": 0,
                 "counts": {
                   "release": 0,
@@ -1214,10 +1344,10 @@
                     },
                     "position": {
                       "x": -30,
-                      "y": -8.248413876740209,
+                      "y": -8.25,
                       "z": -13
                     },
-                    "yaw": 0.40010799740801867,
+                    "yaw": 0.4,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -1233,15 +1363,15 @@
                       "z": -16
                     },
                     "position": {
-                      "x": 8.806732784444405,
-                      "y": -8.22626241192696,
-                      "z": -20.445069995475073
+                      "x": 1.0553367069875108,
+                      "y": -8.25,
+                      "z": -16
                     },
-                    "yaw": 1.465416822528978,
+                    "yaw": 1.1,
                     "velocity": {
-                      "x": 0.3114590387692193,
+                      "x": 0,
                       "y": 0,
-                      "z": 0.0329434333291918
+                      "z": 0
                     },
                     "reacting": false
                   },
@@ -1254,10 +1384,10 @@
                     },
                     "position": {
                       "x": 32.11067341397502,
-                      "y": -8.215275105694507,
+                      "y": -8.25,
                       "z": -13
                     },
-                    "yaw": 1.8088867650170153,
+                    "yaw": 1.7999999999999998,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -1273,15 +1403,15 @@
                       "z": -32
                     },
                     "position": {
-                      "x": 73.51076410860638,
-                      "y": -8.220619459845368,
-                      "z": -34.539797879106246
+                      "x": 63.166010120962525,
+                      "y": -8.25,
+                      "z": -32
                     },
-                    "yaw": -1.3612928413688912,
+                    "yaw": 2.4999999999999996,
                     "velocity": {
-                      "x": -0.20677497688309962,
+                      "x": 0,
                       "y": 0,
-                      "z": 0.043965204447486375
+                      "z": 0
                     },
                     "reacting": false
                   },
@@ -1294,10 +1424,10 @@
                     },
                     "position": {
                       "x": 94.22134682795004,
-                      "y": -8.239781941114556,
+                      "y": -8.25,
                       "z": -30
                     },
-                    "yaw": 3.202912918711117,
+                    "yaw": 3.1999999999999997,
                     "velocity": {
                       "x": 0,
                       "y": 0,
@@ -1308,68 +1438,68 @@
                 ],
                 "birds": [
                   {
-                    "x": -29.970743470705862,
-                    "y": -7.981519396507212,
-                    "z": -13.846296426741139,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
-                    "perched": true,
+                    "perched": false,
                     "wingbeat": 0
                   },
                   {
-                    "x": 12.437034644265603,
-                    "y": 2.7090232363944886,
-                    "z": -26.843974222328118,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 1
-                  },
-                  {
-                    "x": 15.543179931682928,
-                    "y": -0.2259332784555843,
-                    "z": -31.676662460781913,
-                    "reacting": false,
-                    "perched": false,
-                    "wingbeat": 1
-                  },
-                  {
-                    "x": 31.278629867712713,
-                    "y": -7.951908279658613,
-                    "z": -13.16324123886757,
-                    "reacting": false,
-                    "perched": true,
                     "wingbeat": 0
                   },
                   {
-                    "x": 62.14413352445851,
-                    "y": -2.68301337338492,
-                    "z": -23.868079882110546,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 1
+                    "wingbeat": 0
                   },
                   {
-                    "x": 83.22356300600532,
-                    "y": 0.9930947211052703,
-                    "z": -30.744904943238275,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
                     "reacting": false,
                     "perched": false,
-                    "wingbeat": 0.14000000059604645
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0
                   }
                 ],
                 "fish": [],
                 "spray": [],
                 "boatTrails": [
                   [
-                    8.806732784444405,
-                    -20.445069995475073,
-                    0.9944527163666399,
-                    0.1051845754424634
+                    0,
+                    -500,
+                    1,
+                    0
                   ],
                   [
-                    73.51076410860638,
-                    -34.539797879106246,
-                    -0.9781342975428873,
-                    0.20797426756760698
+                    0,
+                    -500,
+                    1,
+                    0
                   ]
                 ],
                 "totals": {
@@ -1397,17 +1527,17 @@
           "assets": "ready"
         },
         "opticalReason": "offline-native-menu-portrait",
-        "sourceFrame": 23,
+        "sourceFrame": 40,
         "quality": {
-          "preset": "balanced",
+          "preset": "high",
           "pixelRatio": 1,
           "maxPixelRatio": 1,
-          "touch": true,
+          "touch": false,
           "lowfx": false,
-          "antialias": "FXAA",
-          "pixelBudget": 2800000,
-          "bloom": false,
-          "shadowSize": 768,
+          "antialias": "MSAA2",
+          "pixelBudget": 4000000,
+          "bloom": true,
+          "shadowSize": 2048,
           "adaptive": false,
           "preserveDrawingBuffer": false,
           "viewportSize": [
@@ -1423,9 +1553,137 @@
             800
           ]
         },
-        "sourceBuildId": "a6b50ae19156",
-        "sourceBundleSHA256": "c1ec126d47e8ca75d3f006f9c29b5719060c7b0c1428ab969cee5c7394644914",
-        "captureToolSHA256": "ed34410b87e0ab8bff2b2353cd5c3f6a8d4a96831bc49eb86450055933975f28",
+        "actualDraws": [
+          {
+            "kind": "face",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 0
+          },
+          {
+            "kind": "eye-sclera",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-iris",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "native-hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-body-skin",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "52cb7522-8e8c-48a9-9674-080e78bf4639",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-cornea",
+            "type": "MeshPhongMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          }
+        ],
+        "rendererState": {
+          "width": 640,
+          "height": 800,
+          "exposure": 1,
+          "toneMapping": 4,
+          "preserveDrawingBuffer": false
+        },
+        "sourceBuildId": "52a7f629e554",
+        "sourceBundleSHA256": "a8a98a1026c7ad6af62aa4d7d4f7f3cd7dfb810e74a74a36158788189d021f95",
+        "captureToolSHA256": "8051c8404bf06aa0888229e89ab20037f7fcd3713e1481b44a5443b8149ad527",
         "sourceHashes": {
           "game3d/src/main.js": "2909d310fdbbde3dc8a377f2e681b6a9b56ee5f85bb93c364d82a6daa3eae707",
           "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
@@ -1443,18 +1701,18 @@
           "file": "claire-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 14190,
-          "sha256": "6d245bb19aff9d63bb02703b6c6b46d4b75b8fe8db642108e81bb0f93f603bba"
+          "bytes": 13078,
+          "sha256": "ecbfbf96a4438b1e6796691acefe30527b54dcf4f116086b393ed1de180eb6bf"
         },
         {
           "file": "claire-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 39290,
-          "sha256": "968d706c349bfb977d9b0e83a42d67bf1d1447f8ab189b4647d1970d9946b4d7"
+          "bytes": 38100,
+          "sha256": "cafb67543e5971cb98c9546870e4cc2654f7d442e9bf17ee82305d78cd535f6e"
         }
       ],
-      "renderHash": "51c70275e835d57d8aae0fd69cff0b9169e648ffa89df547358c906472b40632"
+      "renderHash": "fdcccb5adc974e325b6aa25de44f4e5c59dc7bb901de05cb6a7cf8aa7c1981d4"
     }
   }
 }

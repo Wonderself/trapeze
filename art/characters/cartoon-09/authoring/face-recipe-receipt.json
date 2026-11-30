@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "status": "FROZEN_FACE_MASTERS_NATIVE_ART_REVIEW_REQUIRED",
+  "chain": "Source08 -> faceCast(AP00Marc/16percentClaire) -> broadC2SourceFairing -> neck04.90 ONCE -> collar ONCE -> export",
+  "actors": {
+    "marc": {
+      "faceMaster": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/marc/source.blend",
+      "faceMasterSHA256": "e98b1211be24226ced885a471cdaab132c4bf496f7448259e7721adabd48c7cd",
+      "fairingReport": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/marc/authoring-report.json",
+      "fairingOperator": "/workspace/trapeze-evidence/cartoon-09/face-fast/authoring/prepare_perioral_fairing_09.py",
+      "fairingOperatorSHA256": "f17443755622bc4ddf603f50ad1d05c45700e367011e352d7846fdeb69029cbd",
+      "parentFaceMaster": "/workspace/trapeze-evidence/cartoon-09/face-fast-ap00/marc/source.blend",
+      "parentFaceMasterSHA256": "907035015b6f6c707f327fa021ea4742bddf977746b12b6710a506dc58444b1a",
+      "source08": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "source08SHA256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+      "faceCastOperator": "/workspace/trapeze-evidence/cartoon-09/face-fast/authoring/author_face_fast_ap00_09.py",
+      "faceCastOperatorSHA256": "6854551b8174ac444aeea991d38bd011185c029ee6a1bee39e2f18391b31bac8",
+      "eyeScale": {
+        "before": 1.08,
+        "after": 1.15,
+        "forwardRaw": 0.014,
+        "neutralApertureY": 1.0,
+        "trueBlinkNoApertureCorrection": true
+      },
+      "faceCastReport": "/workspace/trapeze-evidence/cartoon-09/face-fast-ap00/marc/authoring-report.json",
+      "noNeck65NoCollarApplied": true,
+      "fairingSameBasisDeltaAllKeys": true,
+      "allOtherMeshesBodyHairExactToCastParent": true,
+      "topologyUVWeightsMatricesExact": true,
+      "cervicalAtOrBelowMinus110ExactToCastParent": true,
+      "maximumFairingDisplacement": 0.009998699159209715
+    },
+    "claire": {
+      "faceMaster": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/claire/source.blend",
+      "faceMasterSHA256": "647e469a34bab52bb1e2ebadf9144db841977726d0bb5eed2210e035454cb521",
+      "fairingReport": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/claire/authoring-report.json",
+      "fairingOperator": "/workspace/trapeze-evidence/cartoon-09/face-fast/authoring/prepare_perioral_fairing_09.py",
+      "fairingOperatorSHA256": "f17443755622bc4ddf603f50ad1d05c45700e367011e352d7846fdeb69029cbd",
+      "parentFaceMaster": "/workspace/trapeze-evidence/cartoon-09/face-fast/claire/source.blend",
+      "parentFaceMasterSHA256": "531d7616be27b2bf2fbf2ebb00c2c2af76295e8d2429314909f32b94c7e8db37",
+      "source08": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "source08SHA256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
+      "faceCastOperator": "/workspace/trapeze-evidence/cartoon-09/face-fast/authoring/author_face_fast_09.py",
+      "faceCastOperatorSHA256": "ec6075d1b178f8192d2825ae4b415eb798d1f94d7b67de7e8a0b874cb2c1bd66",
+      "eyeScale": {
+        "before": 1.08,
+        "after": 1.15,
+        "forwardRaw": 0.014,
+        "neutralApertureY": 1.16,
+        "trueBlinkNoApertureCorrection": true
+      },
+      "faceCastReport": "/workspace/trapeze-evidence/cartoon-09/face-fast/claire/authoring-report.json",
+      "noNeck65NoCollarApplied": true,
+      "fairingSameBasisDeltaAllKeys": true,
+      "allOtherMeshesBodyHairExactToCastParent": true,
+      "topologyUVWeightsMatricesExact": true,
+      "cervicalAtOrBelowMinus110ExactToCastParent": true,
+      "maximumFairingDisplacement": 0.00998623664731394
+    }
+  },
+  "fairingParameters": {
+    "iterations": 60,
+    "step": 0.2,
+    "actualDisplacementSmoothBound": 0.01,
+    "sameBasisDeltaOnAllFiveKeys": true,
+    "fixedOpticsAllActingKeysRadius": 0.075,
+    "opticTransitionEndRadius": 0.1,
+    "fixedCervicalYMax": -0.11
+  },
+  "nativeComparedPredecessor": "/workspace/trapeze-evidence/cartoon-09/materials/source09-soft02-contact.jpg",
+  "nativeAcceptance": "PENDING_ROOT_REAL_RENDER",
+  "geometryDiagnosticPreviousDerivedPair": "/workspace/trapeze-evidence/cartoon-09/face-finish/diagnostic/dihedrals.json",
+  "allKeysIntersectionDiagnosticPreviousDerivedPair": "/workspace/trapeze-evidence/cartoon-09/face-finish/diagnostic/allkeys-intersections.json",
+  "cleanGeometryVerificationStatus": "OPEN_BASIS_EXPRESSION_EFFORT_RELIEF_ZERO_TRUE_CROSSINGS_ZERO_FRONTMOST_BACKFACES_BOTH_ACTORS",
+  "cleanGeometryDiagnostic": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/diagnostic/dihedrals.json",
+  "cleanAllKeysIntersectionDiagnostic": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/diagnostic/allkeys-intersections.json",
+  "cleanAllKeysIntersectionComparison": "/workspace/trapeze-evidence/cartoon-09/face-finish-clean/diagnostic/comparison.json",
+  "closedBlinkGeometry": "Same contact counts as soft02: Marc486/Claire555; Source08485/553. All frontmost backface IDs inherited unchanged. Actual eye-globe closure checks remain separately required."
+}

@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "status": "FROZEN_REAL_SOURCE_CANDIDATE04_NATIVE_ART_REVIEW_REQUIRED",
+  "recipe": "Actual Finish03(contains neck90+COL once) -> one broad head/jaw/submental/high-neck source simplification -> export. No further neck/COL application.",
+  "reviewedInputContact": "/workspace/trapeze-evidence/cartoon-09/materials/finish03-marc-contact.jpg",
+  "actors": {
+    "marc": {
+      "master": "/workspace/trapeze-evidence/cartoon-09/face-finish04/marc/source.blend",
+      "masterSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "actualFinish03Parent": "/workspace/trapeze-evidence/cartoon-09/characters/combined-finish-source/marc/source.blend",
+      "parentSHA256": "8e027fec9416c76d47a803948c7af3b359ca268c90e83725487aaa6417727f1a",
+      "authoringReport": "/workspace/trapeze-evidence/cartoon-09/face-finish04/marc/authoring-report.json",
+      "operator": "/workspace/trapeze-evidence/cartoon-09/face-finish04/authoring/author_broad_jaw_fairing_04.py",
+      "operatorSHA256": "2e276744ddcd857efb1ac27f4cbb8032074570a0d4d44b35f2809fa8acee8901",
+      "parameters": {
+        "iterations": 80,
+        "step": 0.2,
+        "mode": "positive-small-step-laplacian",
+        "maxDisplacement": 0.025,
+        "C2Envelope": {
+          "y": [
+            -0.221,
+            -0.195,
+            -0.035,
+            0.03
+          ],
+          "frontZ": [
+            -0.02,
+            0.095
+          ],
+          "sideAbsX": [
+            0.185,
+            0.255
+          ]
+        },
+        "protectedAllActingEyeRadius": [
+          0.055,
+          0.09
+        ],
+        "protectedLipEllipsoidXYZ": [
+          0.06,
+          0.006,
+          0.014
+        ],
+        "protectedNoseEllipsoidXYZ": [
+          0.028,
+          0.028,
+          0.028
+        ]
+      },
+      "maxActualDisplacement": 0.024959269610632252,
+      "fairingSameBasisDeltaAllKeys": true,
+      "cervicalBandYAtOrBelowMinus221Exact": true,
+      "topologyUVWeightsMatricesExact": true,
+      "bodyTopHairAllOtherMeshesExact": true,
+      "strictAllFiveKeysComparison": "/workspace/trapeze-evidence/cartoon-09/face-finish04/diagnostic/marc-allkeys.json"
+    },
+    "claire": {
+      "master": "/workspace/trapeze-evidence/cartoon-09/face-finish04/claire/source.blend",
+      "masterSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "actualFinish03Parent": "/workspace/trapeze-evidence/cartoon-09/characters/combined-finish-source/claire/source.blend",
+      "parentSHA256": "49f7ba4871c9194bcbf8514a148ee947652834ebdfbb06f764ccc3c43806640e",
+      "authoringReport": "/workspace/trapeze-evidence/cartoon-09/face-finish04/claire/authoring-report.json",
+      "operator": "/workspace/trapeze-evidence/cartoon-09/face-finish04/authoring/author_broad_jaw_fairing_04.py",
+      "operatorSHA256": "2e276744ddcd857efb1ac27f4cbb8032074570a0d4d44b35f2809fa8acee8901",
+      "parameters": {
+        "iterations": 80,
+        "step": 0.2,
+        "mode": "positive-small-step-laplacian",
+        "maxDisplacement": 0.025,
+        "C2Envelope": {
+          "y": [
+            -0.221,
+            -0.195,
+            -0.035,
+            0.03
+          ],
+          "frontZ": [
+            -0.02,
+            0.095
+          ],
+          "sideAbsX": [
+            0.185,
+            0.255
+          ]
+        },
+        "protectedAllActingEyeRadius": [
+          0.055,
+          0.09
+        ],
+        "protectedLipEllipsoidXYZ": [
+          0.06,
+          0.006,
+          0.014
+        ],
+        "protectedNoseEllipsoidXYZ": [
+          0.028,
+          0.028,
+          0.028
+        ]
+      },
+      "maxActualDisplacement": 0.022255552036675938,
+      "fairingSameBasisDeltaAllKeys": true,
+      "cervicalBandYAtOrBelowMinus221Exact": true,
+      "topologyUVWeightsMatricesExact": true,
+      "bodyTopHairAllOtherMeshesExact": true,
+      "strictAllFiveKeysComparison": "/workspace/trapeze-evidence/cartoon-09/face-finish04/diagnostic/claire-allkeys.json"
+    }
+  },
+  "geometrySummary": "No new strict nonadjacent intersection pairs or frontmost backfacing faces in any of the five keys compared with exact actual03 parents. Four open keys have zero intersections and frontmost backfaces; Blink contact pair sets and frontmost IDs remain identical.",
+  "sameEdgeDihedralReport": "/workspace/trapeze-evidence/cartoon-09/face-finish04/diagnostic/dihedrals.json",
+  "measuredBasisHighNeckFrontP95Degrees": {
+    "marc": {
+      "finish03": 48.21143650040876,
+      "finish04": 25.076731540632295
+    },
+    "claire": {
+      "finish03": 37.7483235343808,
+      "finish04": 11.863334907835636
+    }
+  }
+}

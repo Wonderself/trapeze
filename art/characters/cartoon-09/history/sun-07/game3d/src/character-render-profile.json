@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sun-07-coherent-standard-b01",
+  "mode": "standard",
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "textureSize": 512
+}

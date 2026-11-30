@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import nativeHair from './data/human-hair.json' with { type: 'json' };
 import {createFrontSurfaceSampler} from './geometry-surface.js';
 
@@ -38,43 +37,32 @@ export function createNativeHairGeometry(character) {
 }
 
 export function createEyebrowGeometry(landmark, side, female = false, head) {
-  const cacheKey=`${female}:${side}:${landmark.join(',')}`;
+  const cacheKey=`cartoon09:${female}:${side}:${landmark.join(',')}`;
   if(head&&eyebrowCache.has(cacheKey))return eyebrowCache.get(cacheKey).clone();
-  const parts = [], [cx, cy, cz] = landmark;
-  const sample=head?createFrontSurfaceSampler(head):null;
+  const [cx,cy,cz]=landmark,sample=head?createFrontSurfaceSampler(head):null;
   const surface=(x,y)=>sample?sample(x,y,cz):cz;
-  const random=i=>{const n=Math.sin(i*127.1+(female?47:13)+side*9)*43758.5453;return n-Math.floor(n);};
-  const root=t=>{const outer=side<0?1-t:t;return [cx+(t-.5)*.070,cy+.0065*Math.sin(t*Math.PI)-.003*outer-.0016];};
-  // A tapered root bed joins the hairs into one natural mass at
-  // phone size. It follows the native brow surface, not a floating tube/bar.
-  const baseP=[],baseUV=[],baseIndex=[];
-  for(let i=0;i<=36;i++){
-    const t=i/36,[x,y]=root(t),outer=side<0?1-t:t;
-    const width=Math.pow(Math.sin(Math.PI*t),.56)*(1-.30*outer)*(female?.0044:.0055);
-    for(const s of[-1,1]){const yy=y+.00035+s*width;baseP.push(x,yy,surface(x,yy)+.00016);baseUV.push(t,s<0?.04:.68);}
-    if(i){const a=i*2;baseIndex.push(a-2,a,a-1,a-1,a,a+1);}
-  }
-  const base=new THREE.BufferGeometry();base.setAttribute('position',new THREE.Float32BufferAttribute(baseP,3));base.setIndex(baseIndex);base.computeVertexNormals();base.setAttribute('uv',new THREE.Float32BufferAttribute(baseUV,2));parts.push(base.toNonIndexed());base.dispose();
-  // Unequal lengths, spacing and directions replace the old regular chevrons.
-  // Inner hairs grow up; the tapered outer tail gradually fans sideways.
-  const count=female?96:120;
-  for (let i = 0; i < count; i++) {
-    const t=clamp((i+(random(i)-.5)*.62)/(count-1),.002,.998),[x,yy]=root(t),outer=side<0?1-t:t;
-    const layer=(i%3-1)*(female?.00115:.00150);
-    const y=yy+layer+(random(i+183)-.5)*.0020;
-    const length=(female?.0065:.0080)*(.45+.55*Math.sin(t*Math.PI))*(.67+random(i+71)*.58);
-    const dx=side*(.0013+outer*.0048)*( .75+random(i+331)*.5),dy=length*(1-.46*outer);
-    const path=new THREE.CatmullRomCurve3([new THREE.Vector3(x,y,surface(x,y)+.00030),new THREE.Vector3(x+dx*.48,y+dy*.60,surface(x+dx*.48,y+dy*.60)+.00056),new THREE.Vector3(x+dx,y+dy,surface(x+dx,y+dy)+.00018)]);
-    const radius=(female?.00024:.00029)*(.65+random(i+51)*.55)*(1-.42*outer);
-    const geometry=new THREE.TubeGeometry(path,3,radius,3,false),p=geometry.attributes.position;
-    for(let ring=2;ring<=3;ring++){
-      const center=path.getPointAt(ring/3),factor=ring===3?.12:.72;
-      for(let side=0;side<=3;side++){const j=ring*4+side;p.setXYZ(j,center.x+(p.getX(j)-center.x)*factor,center.y+(p.getY(j)-center.y)*factor,center.z+(p.getZ(j)-center.z)*factor);}
+  // A continuous, rounded tapered brow reads clearly at phone size. The small
+  // convex cross-section receives the same real light as the rest of the face.
+  const segments=28,rows=4,width=.068+clamp(Math.abs(cx)-.060,0,.030)*.6;
+  const thickness=female?.0039:.0046,positions=[],uv=[],indices=[];
+  for(let i=0;i<=segments;i++){
+    const t=i/segments,outer=side<0?1-t:t,x=cx+(t-.5)*width;
+    const arch=cy+.0085*Math.sin(Math.PI*t)-.0030*outer-.001;
+    const taper=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.48)*(1-.27*outer);
+    for(let j=0;j<=rows;j++){
+      const cross=j/rows*2-1,y=arch+cross*thickness*taper;
+      const z=surface(x,y)+.00035+.00085*(1-cross*cross)*taper;
+      positions.push(x,y,z);uv.push(t,j/rows);
+      if(i&&j){const a=i*(rows+1)+j;indices.push(a-rows-2,a-1,a-rows-1,a-rows-1,a-1,a);}
     }
-    geometry.computeVertexNormals();parts.push(geometry.toNonIndexed());geometry.dispose();
   }
-  const merged = mergeGeometries(parts); for (const part of parts) part.dispose();
-  if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,merged.clone());return merged;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  geometry.userData.design='cartoon09-continuous-rounded-brow';
+  if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,geometry.clone());
+  return geometry;
 }
 
 export function createIrisGeometry(radius = .0115, eyeballRadius = .025,{rows=8,segments=48}={}) {

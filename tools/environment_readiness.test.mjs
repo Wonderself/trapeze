@@ -5,12 +5,20 @@ import vm from 'node:vm';
 import {verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
 import {expectedCharacterMaterialType} from './character_asset_contract.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
-import {CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
+import {characterGradient} from '../game3d/src/character-soft-toon-material.js';
 const baseURL='https://example.test/trapeze/',ids=['marina','airshow','regatta'],hash='a'.repeat(64);
 const facePigmentationWitness=(character='marc')=>{const count=400,colorBytes=Array(count*3).fill(255);for(let i=150;i<300;i++){colorBytes[i*3+1]=250;colorBytes[i*3+2]=252;}return{policy:'wholegame06-warm-neutral-neck-rgb8-v1',character,vertexCount:count,byteLength:count*3,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:3,attributeNormalized:true,attributeCount:count,attributeByteLength:count*3,positionCount:count,sculptSourceSHA256:'a'.repeat(64),colorBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};
 const skinSurfaceWitness=(character='marc',count=400)=>{const roughnessBytes=Array(count).fill(179);for(let i=150;i<300;i++)roughnessBytes[i]=170;return{policy:'wholegame06-regional-roughness-r8-v1',character,attribute:'skinRoughness',storage:'Uint8 R, PBR roughness',baseRoughness:.70,vertexCount:count,byteLength:count,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:1,attributeNormalized:true,attributeCount:count,attributeByteLength:count,positionCount:count,sculptSourceSHA256:'a'.repeat(64),roughnessBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};
 const surfaceMaterialWitness=(surfaceKind,count=400)=>{const face=surfaceKind==='face',policy='wholegame06-regional-roughness-r8-v1';return{roughness:.70,skinSurfaceResponse:face?{policy,attribute:'skinRoughness'}:null,skinSurfaceCompiled:face?{policy,attribute:'skinRoughness',afterRoughnessMap:true,normalShaderUnchanged:true}:null,skinRoughnessAttribute:face?{arrayType:'Uint8Array',itemSize:1,normalized:true,count,byteLength:count}:null};};
-const materialWitness=surfaceKind=>{const type=expectedCharacterMaterialType(surfaceKind);return{surfaceKind,type,isMeshToonMaterial:type==='MeshToonMaterial',isMeshStandardMaterial:type==='MeshStandardMaterial',isMeshPhongMaterial:type==='MeshPhongMaterial',isMeshBasicMaterial:type==='MeshBasicMaterial',isMeshPhysicalMaterial:false,vertexColors:surfaceKind==='face',normalMap:false,roughnessMap:false,bumpMap:false,...surfaceMaterialWitness(surfaceKind)};};
+const materialWitness=surfaceKind=>{const type=expectedCharacterMaterialType(surfaceKind);return{surfaceKind,type,isMeshToonMaterial:type==='MeshToonMaterial',isMeshStandardMaterial:type==='MeshStandardMaterial',isMeshPhongMaterial:type==='MeshPhongMaterial',isMeshBasicMaterial:type==='MeshBasicMaterial',isMeshPhysicalMaterial:false,vertexColors:surfaceKind==='face',normalMap:false,roughnessMap:false,bumpMap:false,...surfaceMaterialWitness(surfaceKind),...(type==='MeshToonMaterial'?toonMaterialWitness(surfaceKind):{})};};
+// This is an identity/environment rejection fixture, not a GPU witness. Borrow
+// the real CPU-authored gradient so its active profile stays coherent; the
+// native reader separately observes actual program attributes and bindings.
+function toonMaterialWitness(kind){
+ const gradient=characterGradient(),image=gradient.image,policy=gradient.userData.policy;
+ return{roughness:null,skinSurfaceResponse:null,skinSurfaceCompiled:null,regionalRoughness:['face','native-body-skin'].includes(kind)?{generated:kind==='face',consumed:false}:null,gpuSkinRoughnessLocation:-1,shadingPolicy:policy,environmentIBL:false,toonCompiled:{policy,realToonLighting:true,sharedGradient:true},emissive:[0,0,0],toneMapped:true,gradientMap:{uuid:gradient.uuid,isDataTexture:gradient.isDataTexture===true,width:image.width,height:image.height,arrayType:image.data.constructor.name,byteLength:image.data.byteLength,bytes:Array.from(image.data),minFilter:gradient.minFilter,magFilter:gradient.magFilter,wrapS:gradient.wrapS,wrapT:gradient.wrapT,format:gradient.format,type:gradient.type,colorSpace:gradient.colorSpace,generateMipmaps:gradient.generateMipmaps,sourceURL:null,policy}};
+}
 function witness(id='airshow'){
  const urls=id==='marina'?['stucco','timber','stone'].flatMap(surface=>['albedo','normal','arm'].map(kind=>`./textures/coast/${surface}-${kind}.webp`)):[`./textures/geology/${id}-albedo.webp`,`./textures/geology/${id}-normal.webp`,`./textures/geology/${id}-orm.webp`];
  const hdr=`./textures/environments/${id}-ibl-${hash.slice(0,12)}.hdr`,skyHash='b'.repeat(64),sky=`./textures/environments/${id}-sky-${skyHash.slice(0,12)}.webp`,absolute=url=>new URL(url,baseURL).href;
@@ -54,6 +62,10 @@ test('playable character must identify the current source model independently of
   ['Physical and Standard flags',p=>{p.materials[0].isMeshPhysicalMaterial=true;p.materials[0].isMeshStandardMaterial=true;}],
   ['missing observed flag',p=>{delete p.materials[0].isMeshPhysicalMaterial;}],
   ['non-boolean observed flag',p=>{p.materials[0].isMeshPhysicalMaterial=0;}],
+  ...(CHARACTER_RENDER_MODE==='toon'?[
+   ['retained R8 falsely claimed active',p=>{p.materials[0].regionalRoughness.consumed=true;}],
+   ['per-material gradient instead of the shared ramp',p=>{p.materials[0].gradientMap.uuid='foreign-gradient-instance';}],
+  ]:[]),
  ]){const wrong=structuredClone(runtime);edit(wrong);assert.throws(()=>verifyRuntimeCharacter(wrong,'marc'),label);}
 });
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {createIrisGeometry} from './character-detail-geometry.js';
-import {OPTICAL_DETAIL,OPTICAL_ENVELOPE_RADIUS,opticalDetailProfile,chooseOpticalDetail,opticalPerspectiveMultiplier,opticalSilhouetteBoundPx} from './optic-detail.js';
+import {OPTICAL_DETAIL,OPTICAL_IRIS_RADIUS,OPTICAL_ENVELOPE_RADIUS,opticalDetailProfile,chooseOpticalDetail,opticalPerspectiveMultiplier,opticalSilhouetteBoundPx} from './optic-detail.js';
 
 // Actor-local, weakly owned CPU caches: at most HIGH/MEDIUM/LOW. Inactive
 // BufferGeometries keep their CPU attributes but dispose their renderer VBO/VAO
@@ -25,7 +25,7 @@ function createLevel(level){
   const p=opticalDetailProfile(level),geometries=[];
   for(let eye=0;eye<2;eye++){
     const cornea=new THREE.SphereGeometry(.0254,p.corneaSegments,p.corneaRows,0,Math.PI*2,0,.62);cornea.rotateX(Math.PI/2);
-    geometries.push(new THREE.SphereGeometry(.025,p.scleraSegments,p.scleraRows),createIrisGeometry(.0115,.025,{rows:p.irisRows,segments:p.irisSegments}),new THREE.CircleGeometry(.0043,p.pupilSegments),cornea);
+    geometries.push(new THREE.SphereGeometry(.025,p.scleraSegments,p.scleraRows),createIrisGeometry(OPTICAL_IRIS_RADIUS,.025,{rows:p.irisRows,segments:p.irisSegments}),new THREE.CircleGeometry(.0043,p.pupilSegments),cornea);
   }
   return geometries;
 }

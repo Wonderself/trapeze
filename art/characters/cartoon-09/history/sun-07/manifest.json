@@ -1,0 +1,65 @@
+{
+  "baseCommit": "ac9b6a900c9fac8f45042aaa1c937c35f12c1c7c",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 33220,
+      "sha256": "11b1b7cab85137c4da1341cd9961a1e99358f747207f8218d036f57471540dd7",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/child-cast.json",
+      "bytes": 33237,
+      "sha256": "bbb7f61ebe08432442324c7885a87fd05126e7187b87c51a1475b2f8047a6e06",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/sport-textiles.json",
+      "bytes": 2944,
+      "sha256": "5ec4caaa2d155ff4bf7076a71d358d784a3120f93524afeeb1954fc7c48dc1d7",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/character-models.json",
+      "bytes": 8709,
+      "sha256": "c7a58d3ab167f950ed409ba576d03c3341227e3a0cfed09123e98f79356cbdeb",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/character-portraits.json",
+      "bytes": 50563,
+      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/src/assets/portraits/provenance.json",
+      "bytes": 50563,
+      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/src/assets/portraits/runtime.json",
+      "bytes": 1003,
+      "sha256": "da3f30f33159931a0164372c5b38eee40d090e5034350c3834b186b5f496c278",
+      "served": false
+    },
+    "game3d/src/character-render-profile.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/game3d/src/character-render-profile.json",
+      "bytes": 206,
+      "sha256": "53ffbd6911c78e7a846240d1895fc1f5a1aeec423009c7d3d46314e7fa9e5d11",
+      "served": false
+    },
+    "docs/SUN-07-CHARACTERS-2026-11-30.md": {
+      "file": "art/characters/cartoon-09/history/sun-07/docs/SUN-07-CHARACTERS-2026-11-30.md",
+      "bytes": 3071,
+      "sha256": "05cc99b1a4a0d1616b937bbfbc2ccce8fb44541dd0ee5d99e874c0d9431d2a8d",
+      "served": false
+    },
+    "art/characters/sun-07/current-render-manifest.json": {
+      "file": "art/characters/cartoon-09/history/sun-07/art/characters/sun-07/current-render-manifest.json",
+      "bytes": 35371,
+      "sha256": "4b1ce522dee5836ba36ac8555a65a46e8b413376e65fb3b764e38f1322e33119",
+      "served": false
+    }
+  }
+}

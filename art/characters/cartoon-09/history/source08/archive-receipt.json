@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "status": "PRESERVED_SOURCE08_INPUTS_NOT_CARTOON09_ACCEPTANCE",
+  "scope": "Source masters, fresh FULL/HEAD, actual fit maps and lineage, normal binding21, bind fixture24 and editable-source manifest only",
+  "archive": "/workspace/trapeze/art/characters/cartoon-09/history/source08",
+  "stage": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04",
+  "source08": {
+    "marc": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+    "claire": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
+  },
+  "candidate": {
+    "marc": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+    "claire": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+  },
+  "beauty": "Pending explicit Root native review; this tool never claims artistic acceptance"
+}

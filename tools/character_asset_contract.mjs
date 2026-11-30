@@ -26,7 +26,7 @@ export function verifyCharacterTextureRequests(resources,{characters}={}){
  return [...seen].sort();
 }
 export function verifyRuntimeFacePigmentation(runtime,character){
- if(CHARACTER_RENDER_MODE!=='standard')return runtime;
+ if(CHARACTER_RENDER_MODE!=='standard'&&!(typeof CHARACTER_RENDER_PROFILE==='object'&&CHARACTER_RENDER_MODE==='toon'&&CHARACTER_RENDER_PROFILE.id==='cartoon-09-soft-lit-toon-01'))return runtime;
  const pigment=runtime.facePigmentation;
  assert(pigment&&typeof pigment==='object',`${character}: missing actual face pigmentation witness`);
  assert.equal(pigment.policy,'wholegame06-warm-neutral-neck-rgb8-v1','unknown face pigmentation policy');
@@ -65,7 +65,7 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  return runtime;
 }
 export function verifyRuntimeFaceSurface(runtime,character){
- if(CHARACTER_RENDER_MODE!=='standard')return runtime;
+ if(CHARACTER_RENDER_MODE!=='standard'&&!(typeof CHARACTER_RENDER_PROFILE==='object'&&CHARACTER_RENDER_MODE==='toon'&&CHARACTER_RENDER_PROFILE.id==='cartoon-09-soft-lit-toon-01'))return runtime;
  const surface=runtime.skinSurfaceResponse,pigment=runtime.facePigmentation;
  assert(surface&&typeof surface==='object',`${character}: missing actual regional roughness witness`);
  assert.equal(surface.policy,'wholegame06-regional-roughness-r8-v1');assert.equal(surface.character,character);
@@ -81,6 +81,17 @@ export function verifyRuntimeFaceSurface(runtime,character){
  for(const id of surface.protectedVertexIds)assert.equal(bytes[id],179,'protected neck/back roughness must be exactly neutral179');
  const changed=bytes.filter(value=>value!==179).length;assert(changed>100,'regional roughness is a constant fallback');assert.equal(surface.changedVertices,changed);
  const faces=runtime.materials.filter(m=>m.surfaceKind==='face'),bodies=runtime.materials.filter(m=>m.surfaceKind==='native-body-skin');assert(faces.length&&bodies.length);
+ if(CHARACTER_RENDER_MODE==='toon'){
+  for(const face of faces){
+   assert.equal(face.type,'MeshToonMaterial');assert.equal(face.roughness,null,'Toon has no roughness BRDF');
+   assert.equal(face.skinSurfaceResponse,null,'Toon must not claim the Standard roughness hook');assert.equal(face.skinSurfaceCompiled,null);
+   assert.equal(face.regionalRoughness?.generated,true);assert.equal(face.regionalRoughness?.consumed,false);
+   assert.deepEqual(face.skinRoughnessAttribute,{arrayType:'Uint8Array',itemSize:1,normalized:true,count,byteLength:count});
+   assert.equal(face.gpuSkinRoughnessLocation,-1,'The actual Toon program must not consume the retained R8 attribute');
+  }
+  for(const body of bodies){assert.equal(body.type,'MeshToonMaterial');assert.equal(body.roughness,null);assert.equal(body.skinSurfaceResponse,null);assert.equal(body.skinSurfaceCompiled,null);assert.equal(body.skinRoughnessAttribute,null);assert.equal(body.regionalRoughness?.generated,false);assert.equal(body.regionalRoughness?.consumed,false);}
+  return runtime;
+ }
  for(const face of faces){
   assert.equal(face.roughness,.70);assert.equal(face.skinSurfaceResponse?.policy,surface.policy);assert.equal(face.skinSurfaceResponse?.attribute,'skinRoughness');
   assert.equal(face.skinSurfaceCompiled?.policy,surface.policy);assert.equal(face.skinSurfaceCompiled?.attribute,'skinRoughness');
@@ -90,6 +101,35 @@ export function verifyRuntimeFaceSurface(runtime,character){
  for(const body of bodies){assert.equal(body.roughness,.70);assert.equal(body.skinSurfaceResponse,null,'body acquired a face-only roughness hook');assert.equal(body.skinSurfaceCompiled,null);assert.equal(body.skinRoughnessAttribute,null,'body acquired a head-only attribute');}
  return runtime;
 }
+
+// Cartoon09 is a versioned mixed-material profile, not a guessed historical
+// exception. These are observations of the real texture/program, not labels.
+export function verifyRuntimeCartoonShading(runtime){
+ if(CHARACTER_RENDER_MODE!=='toon')return runtime;
+ assert.equal(CHARACTER_RENDER_PROFILE.id,'cartoon-09-soft-lit-toon-01','Unknown active Toon profile must declare its own contract');
+ const policy='soft-diffuse-shelves-c09-v1',spec=CHARACTER_RENDER_PROFILE.toon;
+ assert(spec&&spec.policy===policy);assert.equal(spec.gradientWidth,256);assert.equal(spec.gradientHeight,1);assert.equal(spec.gradientBytes,1024);assert.equal(spec.sharedGradient,true);assert.equal(spec.regionalRoughnessConsumed,false);
+ const toons=runtime.materials.filter(m=>expectedCharacterMaterialType(m.surfaceKind)==='MeshToonMaterial');
+ assert(toons.length>0,'No actual declared Toon surface');const uuids=new Set();
+ for(const m of toons){
+  assert.equal(m.type,'MeshToonMaterial');assert.equal(m.shadingPolicy,policy);assert.equal(m.environmentIBL,false,'Toon surface cannot claim scene IBL sampling');
+  assert.equal(m.toonCompiled?.policy,policy);assert.equal(m.toonCompiled?.realToonLighting,true);assert.equal(m.toonCompiled?.sharedGradient,true);assert.equal(m.gpuSkinRoughnessLocation,-1,'Actual Toon programs must not consume source R8');
+  assert.deepEqual(m.emissive,[0,0,0],'Cartoon lighting must not be hidden emissive fill');assert.equal(m.toneMapped,true);
+  const g=m.gradientMap;assert(g&&g.isDataTexture===true,'Actual shared DataTexture missing');assert(/^[a-zA-Z0-9-]{8,}$/.test(g.uuid||''));uuids.add(g.uuid);
+  assert.equal(g.policy,policy);assert.equal(g.width,256);assert.equal(g.height,1);assert.equal(g.arrayType,'Uint8Array');assert.equal(g.byteLength,1024);
+  // Three r160: LinearFilter1006, ClampToEdgeWrapping1001, RGBAFormat1023,
+  // UnsignedByteType1009, NoColorSpace empty string. No texture request URL.
+  assert.equal(g.minFilter,1006);assert.equal(g.magFilter,1006);assert.equal(g.wrapS,1001);assert.equal(g.wrapT,1001);assert.equal(g.format,1023);assert.equal(g.type,1009);assert.equal(g.colorSpace,'');assert.equal(g.generateMipmaps,false);assert.equal(g.sourceURL,null);
+  const bytes=g.bytes;assert(Array.isArray(bytes)&&bytes.length===1024);let previous=-1,flatRuns=0,run=1;const distinct=new Set();
+  for(let i=0;i<256;i++){const r=bytes[i*4];assert(Number.isInteger(r)&&r>=15&&r<=242);assert.equal(bytes[i*4+1],r);assert.equal(bytes[i*4+2],r);assert.equal(bytes[i*4+3],255);assert(r>=previous,'Toon shelves must stay monotone');if(r===previous)run++;else{if(run>=3)flatRuns++;run=1;}previous=r;distinct.add(r);}
+  if(run>=3)flatRuns++;assert.equal(bytes[0],15);assert.equal(bytes[1020],242);assert(distinct.size>=64,'A flat fallback is not the authored soft shelves');assert(flatRuns>=3,'Missing actual soft Toon shelves');
+  if(m.gpuSkinRoughnessLocation!==null)assert.equal(m.gpuSkinRoughnessLocation,-1,'Toon unexpectedly consumes PBR R8');
+ }
+ assert.equal(uuids.size,1,'Toon surfaces must share one gradient, not allocate per material');
+ for(const m of runtime.materials.filter(m=>m.surfaceKind?.startsWith('eye-'))){verifyCharacterMaterial(m);assert.equal(m.gradientMap,null,'Optical surfaces must use their real declared non-Toon classes');}
+ return runtime;
+}
+
 export function verifyRuntimeCharacterAssets(runtime,character){
  const expected=requiredCharacterTextureFiles(character),paths=runtime.paths;
  assert.equal(runtime.characterTextures,'ready','chosen actor textures are not ready');
@@ -104,6 +144,7 @@ export function verifyRuntimeCharacterAssets(runtime,character){
  for(const material of runtime.materials)verifyCharacterMaterial(material);
  verifyRuntimeFacePigmentation(runtime,character);
  verifyRuntimeFaceSurface(runtime,character);
+ verifyRuntimeCartoonShading(runtime);
  verifyCharacterTextureRequests(runtime.requestedCharacterURLs);
  return runtime;
 }

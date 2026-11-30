@@ -2,7 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface} from './character_asset_contract.mjs';
+import {verifyRuntimeFacePigmentation as profileFacePigmentation,verifyRuntimeFaceSurface as profileFaceSurface} from './character_asset_contract.mjs';
+// These synthetic fixtures deliberately retain the historical Standard contract.
+// The current Cartoon09 constructor and inactive-R8 branch have separate tests.
+const verifyRuntimeFacePigmentation=Function('assert','CHARACTER_RENDER_MODE','return ('+profileFacePigmentation.toString()+')')(assert,'standard');
+const verifyRuntimeFaceSurface=Function('assert','CHARACTER_RENDER_MODE','return ('+profileFaceSurface.toString()+')')(assert,'standard');
 import {readRuntimeCharacter} from './routine_browser.mjs';
 
 const skinSurfaceWitness=(character='marc',count=400)=>{const roughnessBytes=Array(count).fill(179);for(let i=150;i<300;i++)roughnessBytes[i]=170;return{policy:'wholegame06-regional-roughness-r8-v1',character,attribute:'skinRoughness',storage:'Uint8 R, PBR roughness',baseRoughness:.70,vertexCount:count,byteLength:count,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:1,attributeNormalized:true,attributeCount:count,attributeByteLength:count,positionCount:count,sculptSourceSHA256:'a'.repeat(64),roughnessBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4899963,
+      "sha256": "8933415183301449219b79fef95a5d7fc78baa059b2be24f39518c4ebd1da1d6",
+      "status": "sun08-local-provisional-native-art-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "9f8dfec7fa8fa5fa4964d02c8ddc1f4703da395689a2c385a8383bfc93749808"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "776ad3f19f9912403de8c79bac57a2bccd68e7dd6cafe576cac6ab005ad00c05"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5491308,
+      "sha256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194",
+      "status": "sun08-local-provisional-native-art-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "5373e7dd4102a5b9b8b43162cbcaf0bf06fbfee00fcef8131176bf6bf789b2b7"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "704a49c3b79f1dc06117f1bd23535c629ef56cf1cb091ab2652ada5639ff4256"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "ROOT_KEEP_BOUNDED_SOURCE08_AND_OFFLINE_IDLE_PORTRAITS",
+    "sourceIteration": "Source08 within Sun07",
+    "scope": [
+      "Source08 mouth/throat/hair child-casting forms retained by Root after current native views",
+      "Two actual existing heroes/renderer, explicit offline-authored existing idle animation pose at0, portrait640x800 retained",
+      "Separate Source08 suspension capture03 retained as technical native evidence; not relabelled as the idle portraits"
+    ],
+    "portraitProvenance": {
+      "file": "game3d/public/licenses/character-portraits.json",
+      "sha256": "62b964241a0caf22703b9df0696ee53f88ff010c70588396bbee00e2ddeb51fe"
+    },
+    "sources": {
+      "marc": {
+        "modelIdentityHash": "d58eeebbf33d49097f28e06fb224d49f1d9259ad75a6151fff024e54b76bbef0",
+        "sourceImage": {
+          "file": "art/characters/sun-07/menu/captures/marc.png",
+          "sha256": "dad83356a05c29ac7ea0dd2c4726084514ba0d28ec34fa693c5669cb1feaf82b",
+          "bytes": 549995,
+          "width": 640,
+          "height": 800
+        },
+        "capturePose": {
+          "version": 4,
+          "verticalSpanInHeroSizes": 0.5,
+          "faceLocalFocusY": 0,
+          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
+          "edits": "camera-only"
+        }
+      },
+      "claire": {
+        "modelIdentityHash": "c7ce0dde332ac20ba07347a4bd76e3878d24c8c0e97e8627293462ace2289195",
+        "sourceImage": {
+          "file": "art/characters/sun-07/menu/captures/claire.png",
+          "sha256": "6ab720d6b169cb3ebe30a712236e461b19454956bedc2e85372ac9159a34ec85",
+          "bytes": 564648,
+          "width": 640,
+          "height": 800
+        },
+        "capturePose": {
+          "version": 4,
+          "verticalSpanInHeroSizes": 0.5,
+          "faceLocalFocusY": 0,
+          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
+          "edits": "camera-only"
+        }
+      }
+    },
+    "limits": "Bounded Root visual acceptance of current stylized forms/two idle portraits only. Neck/shadow simplifications remain. No full-route, subjective enjoyment, AAA, physical-phone FPS or GPU-memory approval implied."
+  },
+  "currentAuthoringRecipe": "art/characters/sun-07/source08-recipe.json"
+}

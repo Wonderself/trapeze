@@ -18,19 +18,20 @@ export const expectedCharacterTextureCount=value=>requiredCharacterTextureFiles(
 export const CHARACTER_RENDER_PROFILE=Object.freeze({
  id:CHARACTER_RENDER_PROFILE_ID,mode:CHARACTER_RENDER_MODE,textureKinds:CHARACTER_TEXTURE_KINDS,
  texturesPerActor:CHARACTER_TEXTURES_PER_ACTOR,totalTextures:expectedCharacterTextureCount(),textureSize:CHARACTER_TEXTURE_SIZE,
- skin:'MeshStandardMaterial',fabric:'MeshStandardMaterial',hair:'MeshStandardMaterial',
+ skin:'MeshToonMaterial',fabric:'MeshToonMaterial',hair:'MeshToonMaterial',
  eyes:Object.freeze({sclera:'MeshStandardMaterial',iris:'MeshStandardMaterial',pupil:'MeshBasicMaterial',cornea:'MeshPhongMaterial'}),
- lighting:'Direct lights plus existing scene IBL; no toon wrap or ramp',
- colourSpace:'sRGB albedo; no normal/roughness data maps',normalMaps:false,roughnessMaps:false,clothMaps:false,
+ toon:Object.freeze({policy:'soft-diffuse-shelves-c09-v1',gradientWidth:256,gradientHeight:1,gradientBytes:1024,sharedGradient:true,regionalRoughnessConsumed:false}),
+ lighting:'True Toon diffuse with direct/hemi lights and shadow attenuation; actor skin/cloth/hair ignore IBL. Optical Standard eyes still use existing scene IBL',
+ colourSpace:'sRGB albedo; no normal/roughness data maps',normalMaps:false,roughnessMaps:false,clothMaps:false,gradient:{shared:true,width:256,height:1,filter:'LinearFilter',colourSpace:'NoColorSpace',policy:'soft-diffuse-shelves-c09-v1'},
  eyeCatchlights:'Live restrained specular response; no painted iris catchlights',
  opticalGeometry:'Authored source eyeScale; factory never resizes or rebinds eyes',
- skinNormals:'Native skinned normals; no perturbation',skinResponse:'Face-only normalized R8 vertex roughness, once after final sculpt; body scalar roughness',facePigment:'Original warm low-frequency RGB8 vertex pigment; neck/back exactly neutral',garmentNormals:'Existing posedNormal attribute hook retained',
+ skinNormals:'Native skinned normals; no perturbation',skinResponse:'Regional R8 retained as inactive authoring data; not consumed by Toon. Body and face share the same diffuse ramp',facePigment:'Original warm low-frequency RGB8 vertex pigment; neck/back exactly neutral',garmentNormals:'Existing posedNormal attribute hook retained',
 });
 export const CHARACTER_COLOURS=Object.freeze({
- marc:Object.freeze({skin:0xebc6ae,hair:0xc8b989,brow:0xa78f55,top:0x13cad2,bottom:0x27538c}),
- claire:Object.freeze({skin:0xf1cfb8,hair:0xd3c496,brow:0xb8a165,top:0xb35cf4,bottom:0x495fd4}),
+ marc:Object.freeze({skin:0xebc6ae,hair:0xc8b989,brow:0x976b30,top:0x13cad2,bottom:0x27538c}),
+ claire:Object.freeze({skin:0xf1cfb8,hair:0xd3c496,brow:0x976b30,top:0xb35cf4,bottom:0x495fd4}),
 });
-// Compatibility export for the existing wardrobe pigment lookup; mode remains standard.
+// Existing wardrobe pigment API; the declared current mode is genuinely Toon.
 export const TOON_CHARACTER_COLOURS=CHARACTER_COLOURS;
-// Authoring-only recommendation. Standard receives the existing direct lights and scene IBL; no extra environment is allocated.
+// Historical API name, authoring-only recommendation; no runtime light changes.
 export const TOON_PORTRAIT_LIGHTS=Object.freeze({key:2.0,fill:.50,hemisphere:.45,rim:.35,exposure:1.0});

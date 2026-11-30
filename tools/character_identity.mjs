@@ -14,7 +14,7 @@ export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
  'src/motion.js','src/lower-body-motion.js','src/trick-choreography.js','src/asset-url.js',
  'tools/portrait-studio.js',
  'src/character-sculpt.js','src/data/human-sculpt.json',
- 'src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-standard-material.js',
+ 'src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-soft-toon-material.js','src/character-standard-material.js',
  'src/data/human-sport.json',
  'src/skin-seam.js',
  'src/posed-garment-normals.js','src/data/posed-garment-normal-groups.json',
@@ -25,7 +25,7 @@ export function characterIdentity(gameRoot,character){
  const profileFile=path.join(gameRoot,'src/character-render-profile.json');
  const profile=existsSync(profileFile)?validateCharacterRenderProfile(JSON.parse(readFileSync(profileFile,'utf8'))):null;
  const kinds=profile?.textureKinds??['face-color','face-surface','hair','top','bottom'];
- const files=[...CHARACTER_IDENTITY_SOURCES.filter(file=>!['src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-standard-material.js','src/face-pigmentation.js'].includes(file)||existsSync(path.join(gameRoot,file))),...kinds.map(kind=>`public/textures/characters/${character}-${kind}.webp`)];
+ const files=[...CHARACTER_IDENTITY_SOURCES.filter(file=>!['src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-soft-toon-material.js','src/character-standard-material.js','src/face-pigmentation.js'].includes(file)||existsSync(path.join(gameRoot,file))),...kinds.map(kind=>`public/textures/characters/${character}-${kind}.webp`)];
  const sources=Object.fromEntries(files.map(file=>[file,hash(readFileSync(path.join(gameRoot,file)))]));
  return{hash:hash(Buffer.from(JSON.stringify(sources))),sources};
 }

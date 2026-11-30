@@ -2,6 +2,8 @@
 // portrait geometry; the runtime applies this policy through optic-lod.js.
 const freeze=object=>Object.freeze(object);
 // Includes the pupil disk's original depth/radius and Float32 construction slack.
+// One authored radius shared by initial HIGH, all LOD caches and analytic bounds.
+export const OPTICAL_IRIS_RADIUS=.0138;
 export const OPTICAL_ENVELOPE_RADIUS=Math.max(.025,.0254,.025+.00012,Math.hypot(.02525,.0043))+1e-8;
 export const OPTICAL_DETAIL=freeze({
   high:freeze({scleraSegments:32,scleraRows:22,irisSegments:48,irisRows:8,pupilSegments:32,corneaSegments:24,corneaRows:12}),
@@ -36,7 +38,7 @@ export function opticalPerspectiveMultiplier({depth,envelopeRadius,offAxisRadius
 }
 function analyticRelativeBounds(profile){
   const sphereCell=Math.hypot(Math.PI/profile.scleraRows,Math.PI*2/profile.scleraSegments);
-  const irisRatio=.0115/.025,theta=Math.asin(irisRatio),last=Math.asin(irisRatio*(profile.irisRows-1)/profile.irisRows);
+  const irisRatio=OPTICAL_IRIS_RADIUS/.025,theta=Math.asin(irisRatio),last=Math.asin(irisRatio*(profile.irisRows-1)/profile.irisRows);
   const irisCell=Math.hypot(theta-last,irisRatio*Math.PI*2/profile.irisSegments);
   const corneaCell=Math.hypot(.62/profile.corneaRows,Math.sin(.62)*Math.PI*2/profile.corneaSegments);
   const cap=(cell,step,segments,rim)=>Math.max(1-Math.cos(cell),1-Math.cos(step/2)*Math.cos(Math.PI/segments)+rim*(1-Math.cos(Math.PI/segments)));

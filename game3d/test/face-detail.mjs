@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE} from '../src/character-render-profile.js';
 import heads from '../src/data/human-heads.json' with {type:'json'};
 import hair from '../src/data/human-hair.json' with {type:'json'};
 import {createFaceGeometry} from '../src/face-geometry.js';
@@ -69,7 +70,7 @@ test('Claire hairstyle keeps both eyes, nose and mouth clear from frontal portra
  geometry.dispose();material.dispose();face.dispose();
 });
 
-for(const character of['marc','claire'])test(`${character}: final-source RGB8 and R8 face response stays neutral at seams and stable through actual acting morphs`,()=>{
+for(const character of['marc','claire'])test(`${character}: final-source RGB8 and generated R8 stay source-bound and stable through actual acting morphs`,()=>{
  const hero=createHero(character),face=hero.userData.face,g=face.geometry,p=g.attributes.position,colour=g.attributes.color;
  const before=colour.array.slice(),meta=structuredClone(g.userData.facePigmentation),version=colour.version;
  const rough=g.attributes.skinRoughness,roughBefore=rough.array.slice(),roughMeta=structuredClone(g.userData.skinSurfaceResponse),roughVersion=rough.version;
@@ -98,14 +99,24 @@ for(const character of['marc','claire'])test(`${character}: final-source RGB8 an
  assert(changed>100,'a constant white fallback is not face pigmentation');assert(redChanged>10,'the accepted warm lip response must be present');assert(roughChanged>100,'a constant roughness fallback is not a regional response');assert(seams>0,'actual UV splits must be exercised');
  const faceMaterials=Array.isArray(face.material)?face.material:[face.material],bodyMaterials=[];
  hero.traverse(object=>{if(!object.isMesh)return;for(const material of(Array.isArray(object.material)?object.material:[object.material]))if(material.userData.surfaceKind==='native-body-skin')bodyMaterials.push(material);});
- for(const material of faceMaterials){assert.equal(material.isMeshStandardMaterial,true);assert.equal(material.isMeshPhysicalMaterial===true,false);assert.equal(material.vertexColors,true);assert.equal(material.userData.skinSurfaceResponse.policy,'wholegame06-regional-roughness-r8-v1');
+ for(const material of faceMaterials){assert.equal(material.type,CHARACTER_RENDER_PROFILE.skin);assert.equal(material.isMeshPhysicalMaterial===true,false);assert.equal(material.vertexColors,true);
+  if(CHARACTER_RENDER_MODE==='toon'){
+   assert.equal(material.isMeshToonMaterial,true);assert.equal(material.roughness,undefined);assert.equal(material.userData.skinSurfaceResponse,undefined);assert.equal(material.userData.skinSurfaceCompiled,undefined);
+   assert.equal(material.userData.regionalRoughness.generated,true);assert.equal(material.userData.regionalRoughness.consumed,false);
+   const original=THREE.ShaderLib.toon,shader={vertexShader:original.vertexShader,fragmentShader:original.fragmentShader};material.onBeforeCompile(shader,{});
+   assert.deepEqual(material.userData.toonCompiled,{policy:'soft-diffuse-shelves-c09-v1',realToonLighting:true,sharedGradient:true});
+   assert.equal(shader.vertexShader,original.vertexShader,'Toon face cannot replace source/morph/skin/normal stages');assert.equal(shader.fragmentShader,original.fragmentShader,'The Toon ramp uses genuine existing lighting, no hidden shader fill');assert(!shader.vertexShader.includes('attribute float skinRoughness'),'Retained R8 must not become a Toon shader input');
+   assert(material.gradientMap.isDataTexture);assert.equal(material.gradientMap.image.width,256);assert.equal(material.gradientMap.image.height,1);assert.equal(material.gradientMap.image.data.byteLength,1024);
+   continue;
+  }
+  assert.equal(material.isMeshStandardMaterial,true);assert.equal(material.userData.skinSurfaceResponse.policy,'wholegame06-regional-roughness-r8-v1');
   const original=THREE.ShaderLib.standard,shader={vertexShader:original.vertexShader,fragmentShader:original.fragmentShader};material.onBeforeCompile(shader,{});
   assert.equal(shader.fragmentShader.split('roughnessFactor = clamp(vSkinRoughness, 0.54, 0.82);').length,2);assert(shader.fragmentShader.indexOf('roughnessFactor = clamp(vSkinRoughness')>shader.fragmentShader.indexOf('#include <roughnessmap_fragment>'));
   for(const token of ['#include <beginnormal_vertex>','#include <morphnormal_vertex>','#include <skinnormal_vertex>','#include <defaultnormal_vertex>','#include <begin_vertex>','#include <morphtarget_vertex>','#include <skinning_vertex>','#include <project_vertex>'])assert.equal(shader.vertexShader.split(token).length,original.vertexShader.split(token).length,'regional response cannot replace position/normal stages');
   assert.equal(shader.vertexShader.replace('\nattribute float skinRoughness;\nvarying float vSkinRoughness;','').replace('\nvSkinRoughness = skinRoughness;',''),original.vertexShader,'regional roughness cannot change any original Standard vertex code');
   assert.equal(shader.fragmentShader.replace('\nvarying float vSkinRoughness;','').replace('\nroughnessFactor = clamp(vSkinRoughness, 0.54, 0.82);',''),original.fragmentShader,'only the approved roughness response may change Standard fragment code');
  }
- assert(bodyMaterials.length>0);for(const material of bodyMaterials){assert.equal(material.vertexColors,false,'head-only RGB8 must not alter the body material');assert.equal(material.roughness,.70);assert.equal(material.userData.skinSurfaceResponse,undefined);assert.equal(material.userData.skinSurfaceCompiled,undefined);}
+ assert(bodyMaterials.length>0);for(const material of bodyMaterials){assert.equal(material.vertexColors,false,'head-only RGB8 must not alter the body material');assert.equal(material.type,CHARACTER_RENDER_PROFILE.skin);assert.equal(material.roughness,CHARACTER_RENDER_MODE==='toon'?undefined:.70);assert.equal(material.userData.skinSurfaceResponse,undefined);assert.equal(material.userData.skinSurfaceCompiled,undefined);if(CHARACTER_RENDER_MODE==='toon'){assert.equal(material.userData.regionalRoughness.generated,false);assert.equal(material.userData.regionalRoughness.consumed,false);assert.equal(material.gradientMap,faceMaterials[0].gradientMap,'Body borrows the same single Toon ramp');}}
  assert.equal(face.morphTargetInfluences.length,4);assert.equal(g.morphAttributes.position.length,4);
  for(let morph=0;morph<4;morph++){
   poseHero(hero,.4+morph*.23,morph?'fly':'swing',0,morph?{phase:'apex',flightT:.6,duration:1.9,figure:{type:['tuck','layout','twist'][morph-1],phase:'active',age:.6,pitch:.4,twist:.6}}:{phase:'swing'});

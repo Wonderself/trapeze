@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {opticalDetailProfile} from './optic-detail.js';
+import {opticalDetailProfile,OPTICAL_IRIS_RADIUS} from './optic-detail.js';
 import {registerOpticalLOD} from './optic-lod.js';
 export {prepareOpticalLOD,updateOpticalLOD,suspendOpticalLOD,disposeOpticalLOD,inspectOpticalLOD} from './optic-lod.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -103,7 +103,7 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
     const eyeGroup=new THREE.Group();eyeGroup.position.set(x,y,z);eyeGroup.scale.setScalar(HEAD_SCALE*eyeScale);headArt.add(eyeGroup);
     const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,optics.scleraSegments,optics.scleraRows),eyeWhite,0,0,0);eyeball.castShadow=false;
     const gaze=new THREE.Group();eyeGroup.add(gaze);
-    const irisMesh=mesh(gaze,createIrisGeometry(.0115,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;
+    const irisMesh=mesh(gaze,createIrisGeometry(OPTICAL_IRIS_RADIUS,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;
     const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,optics.pupilSegments),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
     const cornealGeometry=new THREE.SphereGeometry(.0254,optics.corneaSegments,optics.corneaRows,0,Math.PI*2,0,.62);cornealGeometry.rotateX(Math.PI/2);
     const corneal=mesh(gaze,cornealGeometry,cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;

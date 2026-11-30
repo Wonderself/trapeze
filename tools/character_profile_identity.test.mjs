@@ -4,7 +4,7 @@ import {validateCharacterRenderProfile} from '../game3d/src/character-render-pro
 import * as runtime from '../game3d/src/character-render-profile.js';
 const here=path.dirname(fileURLToPath(import.meta.url)),game=path.join(here,'../game3d');
 const definition=JSON.parse(fs.readFileSync(path.join(game,'src/character-render-profile.json')));
-const optional=['src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-standard-material.js','src/face-pigmentation.js'];
+const optional=['src/character-render-profile.js','src/character-render-profile.json','src/character-render-profile-contract.js','src/character-toon-material.js','src/character-soft-toon-material.js','src/character-standard-material.js','src/face-pigmentation.js'];
 function fixture(profile=definition){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'character-profile-identity-'));fs.writeFileSync(path.join(dir,'package.json'),'{"type":"module"}');
  for(const file of CHARACTER_IDENTITY_SOURCES){if(!profile&&optional.includes(file))continue;const target=path.join(dir,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,'fixture '+file);}
@@ -37,4 +37,13 @@ test('face pigment code is an identity input when present; historical graphs wit
 });
 test('historical game without profile JSON retains all five texture kinds',()=>{
  const f=fixture(null);try{const id=characterIdentity(f.dir,'marc');assert.equal(Object.keys(id.sources).filter(n=>n.startsWith('public/textures/characters/')).length,5);assert(id.sources['public/textures/characters/marc-face-surface.webp']);assert(id.sources['public/textures/characters/marc-top.webp']);assert(!('src/character-render-profile.json'in id.sources));}finally{f.cleanup();}
+});
+
+test('soft Toon lighting code is an optional historical input and changes both current model identities when present',()=>{
+ const f=fixture();try{
+  const file='src/character-soft-toon-material.js',target=path.join(f.dir,file);assert(CHARACTER_IDENTITY_SOURCES.includes(file));
+  const before=Object.fromEntries(['marc','claire'].map(a=>[a,characterIdentity(f.dir,a)]));for(const a of['marc','claire'])assert(before[a].sources[file]);
+  fs.appendFileSync(target,'\nchanged actual Toon shelf response');for(const a of['marc','claire'])assert.notEqual(characterIdentity(f.dir,a).hash,before[a].hash);
+  fs.unlinkSync(target);for(const a of['marc','claire'])assert(!Object.hasOwn(characterIdentity(f.dir,a).sources,file));
+ }finally{f.cleanup();}
 });

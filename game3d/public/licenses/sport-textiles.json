@@ -4,15 +4,18 @@
   "license": "CC0-1.0",
   "licenseScope": "Original archived procedural textile artwork; garment geometry retains its separately documented CC0 ancestry.",
   "runtime": {
-    "mode": "standard",
+    "mode": "toon",
     "servedTextileImages": 0,
-    "material": "Solid MeshStandardMaterial",
+    "material": "Solid MeshToonMaterial",
     "pigmentSource": {
       "file": "game3d/src/character-render-profile.js",
-      "bytes": 2985,
-      "sha256": "6f298bacc7e03660f6d17bd44b0ec643b52b7fc83dadab7d19b3a72d2751578a"
+      "bytes": 3325,
+      "sha256": "a9974c47ae851aed3f7fc9f9dadd42aa95904cb632514369b0b80d2271fcd404"
     },
-    "posedNormals": "Retained live source-aware posedNormal hook"
+    "posedNormals": "Retained live source-aware posedNormal hook",
+    "gradient": "One shared256x1RGBA8linear Toon response,1024bytes",
+    "environmentIBL": false,
+    "regionalRoughnessConsumed": false
   },
   "assets": {
     "claire-bottom": {
@@ -68,14 +71,20 @@
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
   "reviewScope": {
-    "kind": "SUN07_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
-    "note": "Editable current sources/factories/four512 maps coupled by hash. Root artistic acceptance, actual game sequences, CI and public/offline proof are separate. No prior Whole06 native approval transfers to this geometry."
+    "kind": "CARTOON09_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "note": "Editable current sources/factories/four512 maps coupled by hash. Root artistic acceptance, actual game sequences, CI and public/offline proof are separate. No published Sun07 Standard or diagnostic Source09 approval transfers to a newly selected final geometry."
   },
   "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
   "historicalWholeGame06": {
     "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/sport-textiles.json",
     "bytes": 2692,
     "sha256": "93ce445a12f722cabeb581b26466bf4f15d1d03cb0ab334439782accd696b679",
+    "served": false
+  },
+  "historicalPublishedSun07": {
+    "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/sport-textiles.json",
+    "bytes": 2944,
+    "sha256": "5ec4caaa2d155ff4bf7076a71d358d784a3120f93524afeeb1954fc7c48dc1d7",
     "served": false
   }
 }
