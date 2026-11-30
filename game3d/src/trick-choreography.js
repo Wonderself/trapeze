@@ -103,6 +103,28 @@ function towardFeet(pose,index,radius=.77){
   return rayHand(pose,index,foot.map((v,i)=>v-origin[i]),radius);
 }
 
+// Positions alone are not a complete gesture boundary. Preserve the measured
+// incoming hand/elbow velocity for one short, dissipating tail, just as the
+// lower chain already does. This never integrates a root angle or makes a grip.
+export function carryUpperBodyMomentum(pose,source,age,duration){
+  const rates=source?.upperBodyRates;if(!rates||age<=0||age>=duration)return pose;
+  const carry=age*Math.exp(-age/.07)*(1-smooth(0,duration,age));
+  const delta=(rate,limit)=>limit*Math.tanh(finite(rate)*carry/limit);
+  const originalShoulders=[shoulder(pose,0),shoulder(pose,1)];
+  const radii=pose.hands.map((point,i)=>Math.hypot(...point.map((v,j)=>v-originalShoulders[i][j])));
+  pose.shoulderLift+=delta(rates.shoulderLift,.008);
+  pose.elbowBias+=delta(rates.elbowBias,.060);
+  for(let i=0;i<2;i++){
+    if(rates.hands?.[i])pose.hands[i]=pose.hands[i].map((value,j)=>value+delta(rates.hands[i][j],.030));
+    // Retain a native soft-arm margin. An already extended measured source is
+    // preserved, but the momentum tail cannot demand more radial extension.
+    const origin=shoulder(pose,i),v=pose.hands[i].map((value,j)=>value-origin[j]),r=Math.hypot(...v),limit=Math.max(.798,radii[i]);
+    if(r>limit)pose.hands[i]=origin.map((value,j)=>value+v[j]*limit/r);
+    if(pose.elbowHints?.[i]&&rates.elbowHints?.[i])pose.elbowHints[i]=pose.elbowHints[i].map((value,j)=>value+delta(rates.elbowHints[i][j],.035));
+  }
+  return pose;
+}
+
 function workingPose(base,figure){
   let pose=copy(base);const type=figure.type;
   const direction=Math.sign(finite(figure.rates?.twist,finite(figure.twistRate,1)))||1;
@@ -208,6 +230,7 @@ export function applyFigureChoreography(base,context){
   let pose=blend(target,source,bodyIn,handIn,hipIn,kneeIn,ankleIn);
   carryLowerBodyMomentum(pose,source,age,entryDuration+.045);
   pose.hands=interpolateHandsAroundShoulders(pose,source,target,handIn);
+  carryUpperBodyMomentum(pose,source,age,entryDuration+.045);
   const openingPose=context.openingPose||figure.openingPose;
   if(figure.phase==='opening'||figure.phase==='open'){
     const exit=copy(base);
@@ -220,10 +243,11 @@ export function applyFigureChoreography(base,context){
     exit.hands=[hand(exit,-1,.13,.78,.29),hand(exit,1,.13,.78,.29)];
     exit.tuck=clamp(finite(figure.fold));exit.elbowHints=elbowHintsForPose(exit);
     const from=openingPose||pose,arms=smooth(.12,1,opening);
-    pose=blend(exit,from,smooth(0,1,opening),arms,smooth(0,.88,opening),smooth(.045,.96,opening));
+    pose=blend(exit,from,smooth(0,1,opening),arms,smooth(0,.88,opening),smooth(.045,.96,opening),smooth(.12,1,opening));
     const openDuration=Math.max(.01,finite(figure.openDuration,Number.isFinite(figure.safeOpenDuration)?finite(figure.openAge)+figure.safeOpenDuration:.4));
     carryLowerBodyMomentum(pose,from,finite(figure.openAge,opening*openDuration),Math.min(.28,.88*openDuration));
     pose.hands=interpolateHandsAroundShoulders(pose,from,exit,arms);
+    carryUpperBodyMomentum(pose,from,finite(figure.openAge,opening*openDuration),Math.min(.28,.88*openDuration));
     pose.anchor=exit.anchor*smooth(.35,1,opening);
     pose.handGrip=0;
   }

@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "baseRevision": "26dcd101e2ece9b8c619dde40b295157d1c055d4",
+  "status": "SOURCE02_STATIC_KEEP_NATIVE_SUN_PENDING",
+  "operator": "art/characters/whole-game-06/authoring/author_anatomical_child_02.py",
+  "operatorSHA256": "424896b560b74e3354fa7001a34ccecfd756e7821114926f89b0b1c203b56ee9",
+  "inputs": {
+    "marc": {
+      "baselineMaster": "art/characters/whole-game-06/inputs-sunny05/marc/source.blend",
+      "baselineSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+      "hairOnlyReadFrom": "art/characters/whole-game-06/hair-input-01/marc/source.blend",
+      "hairInputSHA256": "23b090552512f673c633e36ce7d3f3a04e5ecbad3c5de2131c7011a3b0dbd12a",
+      "canonicalOutput": "art/characters/sculpt/marc/source.blend",
+      "canonicalOutputSHA256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
+      "anatomyControlsReport": "art/characters/whole-game-06/reports/marc/authoring-report.json",
+      "sidecars": {
+        "top-fit-map.json": "9fa60099fa0d7b504185a3e9407b9f61a3e09774cf8b06f15e1644ca489d288b",
+        "bottom-fit-map.json": "7ca59278c04774161ae144e691b30c357f11ad2a1954a8d47eb9069d6f92bda5",
+        "lineage.json": "3e536a4014f564c0814460b77e43e0e6b252fbc11a7543aae76a6c01c217cbc9"
+      },
+      "historicalSource02Output": "art/characters/whole-game-06/intermediate-source02/marc/source.blend",
+      "historicalSource02SHA256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726"
+    },
+    "claire": {
+      "baselineMaster": "art/characters/whole-game-06/inputs-sunny05/claire/source.blend",
+      "baselineSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+      "hairOnlyReadFrom": "art/characters/whole-game-06/hair-input-01/claire/source.blend",
+      "hairInputSHA256": "5ba59f39c1e143e31a94e191b5980545ae1104ac3ad2330bb63d3462138c3221",
+      "canonicalOutput": "art/characters/sculpt/claire/source.blend",
+      "canonicalOutputSHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+      "anatomyControlsReport": "art/characters/whole-game-06/reports/claire/authoring-report.json",
+      "sidecars": {
+        "top-fit-map.json": "d929e4e1a7e0a7befed62c315aa9d29aada63b0666e50ebc85975c562adfeb4f",
+        "bottom-fit-map.json": "d671ceda8289501f4c643a27c2f228799632f1195e026bb4248a1124ff45e41a",
+        "lineage.json": "03808f06595a7fbea6c5cff4b6e96b319ce81d1aecac4753f17cf8e3fb158c48"
+      },
+      "historicalSource02Output": "art/characters/whole-game-06/intermediate-source02/claire/source.blend",
+      "historicalSource02SHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205"
+    }
+  },
+  "method": "Original CC0 anatomical surface retargeted in XYZ to existing child-casting anchors/convex cheeks; nose/lip/lid cores and neck fixed. Same structural delta on all4absolute keys. No runtime warp. Hair-only arrays retained from independent01 study; rejected01 facial shape never promoted.",
+  "reproduction": "Run Blender on each inputs-sunny05/{actor}/source.blend with author_anatomical_child_02.py --output NEW.blend --report NEW.json --hair-source hair-input-01/{actor}/source.blend. Export each saved result with the complete FULL pipeline; compare geometry/UV/weights/keys, not save-dependent Blender container bytes. The earlier hair study operator is preserved for complete sequential reproduction.",
+  "historicalRecipe": "art/characters/sunny-real-05/source03-recipe.json",
+  "licence": "Original MakeHuman CC0 source provenance and licences retained; original anatomical retarget and hair-flow derivatives authored for Trapeze.",
+  "hairInputWarning": "hair-input-01 contains a historical rejected face for honest sequential reproduction. The Source02 operator reads only bright.hair Basis/Wind arrays from it; that face, body and rig are never promoted. author_soft_planes_06_rejected_face_hair_input.py reproduces this historical hair input from Sunny05.",
+  "strictEvidence": {
+    "externalCanonicalFreshRun": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source02-final",
+    "allSourceOtherMeshesExact": "art/characters/whole-game-06/reports/source-proof-02.json",
+    "nativeReviewStatus": "Root frontal/three-quarter static KEEP; real sun and gameplay not yet final art acceptance."
+  },
+  "currentStatus": "INTERMEDIATE_SOURCE02_ARCHIVED_LOCAL_ORBITAL03_PROVISIONAL"
+}

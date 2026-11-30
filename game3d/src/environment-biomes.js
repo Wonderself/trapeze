@@ -41,6 +41,9 @@ function makeMaterials(id,kit){
   warm:standard('practical-lamps','#e4b67a',{emissive:'#d6a35f',emissiveIntensity:id==='regatta'?.85:.15,roughness:.7})};
  interiorGlass(m.glass,{warm:true});
  for(const key of['rock','cream','sage','terracotta','wood','stone'])m[key].userData.castShadow=true;
+ // Existing vertex-colour storage carries the real shoreline contact band.
+ // Cut stone joins this existing rock shader path; no new material or map.
+ m.rock.userData.wetShoreline=true;m.stone.userData.wetShoreline=true;m.stone.vertexColors=true;
  // Only Marina requests photographed masonry. Other packs are fully authored
  // mesh/vertex-colour geology; they cannot accidentally fetch the old city.
  if(id==='marina'&&typeof document!=='undefined'){
@@ -76,11 +79,13 @@ function roundBlock(kit,m,x,y,z,w,h,d,r=.9){
  const shape=new THREE.Shape();shape.moveTo(-w/2+r,-d/2);shape.lineTo(w/2-r,-d/2);shape.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);shape.lineTo(w/2,d/2-r);shape.quadraticCurveTo(w/2,d/2,w/2-r,d/2);shape.lineTo(-w/2+r,d/2);shape.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);shape.lineTo(-w/2,-d/2+r);shape.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);
  const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:5,steps:1});g.rotateX(-Math.PI/2);kit.add(g,m,x,y,z);
 }
-function* hotel(kit,m,x,z,{width=16,height=12,depth=11,color=m.cream}={}){
- const base=SEA_Y+.55,floors=Math.max(2,Math.round(height/3.1)),pitch=2.95,cols=Math.max(3,Math.round(width/3.4)),cell=(width-1.2)/cols,front=z+depth/2;
+function* hotel(kit,m,x,z,{width=16,height=12,depth=11,color=m.cream,reflections=null}={}){
+ const base=SEA_Y+.55,floors=Math.max(2,Math.round(height/3.1)),pitch=2.95+.12*Math.sin(x*.07),builtHeight=floors*pitch,hand=Math.sin(x*.19)>0?1:-1,cols=Math.max(3,Math.round(width/3.4)),cell=(width-1.2)/cols,front=z+depth/2;
+ // A bounded water proxy uses this actual facade footprint, once at build.
+ if(reflections)reflections.push({x,z:front,width,height:builtHeight,colour:color.color.clone(),kind:'hotel'});
  // The envelope is built around actual openings. Glass sits .75m behind the
  // reveals; no opaque box remains directly behind the supposed windows.
- kit.box(color,x,base+height/2,z-depth/2+.20,width,height,.40);
+ kit.box(color,x,base+builtHeight/2,z-depth/2+.20,width,builtHeight,.40);
  kit.box(m.soffit,x,base+.25,z,width,.5,depth);
  for(let f=0;f<floors;f++){
   const y=base+1.5+f*pitch;
@@ -89,7 +94,8 @@ function* hotel(kit,m,x,z,{width=16,height=12,depth=11,color=m.cream}={}){
    const wx=x-width/2+.6+cell*(c+.5),opening=cell*.69;
    // Real solid jambs and lintel with darker interior returns.
    kit.box(color,wx-cell/2+.12,y,front,.30,2.6,.65);
-   kit.box(color,wx,y+1.10,front,cell,.40,.65);
+   // The existing ground-floor lintel becomes a real projecting sunshade.
+   kit.box(color,wx,y+1.10,front+(f===0?.45:0),cell,f===0?.24:.40,f===0?1.55:.65);
    kit.box(m.soffit,wx,y-1.10,front-.22,cell,.16,1.05);
    kit.box(m.glass,wx,y,front-.78,opening,1.96,.10);
    for(const side of[-1,1])kit.box(m.stone,wx+side*opening*.55,y,front-.35,.13,2.08,.82);
@@ -123,14 +129,15 @@ function* hotel(kit,m,x,z,{width=16,height=12,depth=11,color=m.cream}={}){
  for(const s of[-1,1]){
   kit.box(color,x+s*width/2,top+.50,z,.28,.70,depth);
   kit.box(color,x,top+.50,z+s*depth/2,width,.70,.28);
-  kit.cylinder(color,x+s*(width/2-.45),base+height*.48,front-.30,.48,height*.96,14);
+  kit.cylinder(color,x+s*(width/2-.45),base+builtHeight*.48,front-.30,.48,builtHeight*.96,14);
  }
  for(let band=0;band<3;band++)kit.box(m.stone,x,top-.70+band*.25,front+.14,width,.12,.30);
- const px=x-width*.20,pz=z-depth*.16;
+ const px=x-hand*width*.20,pz=z-depth*.16;
  for(const sx of[-1,1])for(const sz of[-1,1])kit.box(m.wood,px+sx*2.4,top+1.10,pz+sz*1.6,.12,1.9,.12);
  for(let i=0;i<7;i++)kit.box(m.wood,px-2.5+i*.83,top+2.02,pz,.15,.14,3.5);
- kit.box(color,x+width*.27,top+.45,z-depth*.20,2.3,.60,1.9);
- plant(kit,m,x+width*.27,top+.76,z-depth*.20,{scale:.7,seed:Math.abs(Math.round(x*10))});
+ const pavilionHeight=1.15+.55*(.5+.5*Math.sin(x*.13));
+ kit.box(color,x+hand*width*.27,top+pavilionHeight*.5,z-depth*.20,width*.25,pavilionHeight,depth*.30);
+ plant(kit,m,x+hand*width*.27,top+pavilionHeight+.08,z-depth*.20,{scale:.7,seed:Math.abs(Math.round(x*10))});
 }
 function plant(kit,m,x,y,z,{scale=1,seed=1,tree=false}={}){
  const rnd=randomSeed(seed);
@@ -257,7 +264,11 @@ function* marinaSteps(kit,m,group,route,anchors,animation){
   // than coloured copies of one identical hotel on an endless road.
   const middle=viewX(start+(end-start)*.49,-34);
   if(Math.abs(x-middle)<24||x>bayStart-4&&x<bayEnd+4)continue;
-  yield* hotel(kit,m,x,-38-rnd()*6,{width:14+rnd()*5,height:8.5+rnd()*4.5,depth:10+rnd()*3,color:i%4===0?m.sage:i%4===2?m.terracotta:m.cream});
+  const z=-38-rnd()*6,width=14+rnd()*5,variation=rnd(),depth=10+rnd()*3;
+  const height=[8.2,14.2,10.5,7.3,18.5,11.3][i%6]+variation*1.4;
+  // Narrow taller houses and low broad neighbours make a Riviera skyline,
+  // rather than repeating one horizon-height block along the entire quay.
+  yield* hotel(kit,m,x,z,{width:width*(i%6===4?.73:i%6===3?1.08:1),height,depth,color:i%5===0?m.sage:i%5===2||i%5===4?m.terracotta:m.cream,reflections:animation.reflections});
   yield 'marina-loggias';
  }
  // Three authored monuments occupy the actual back-looking camera corridor.
@@ -265,19 +276,31 @@ function* marinaSteps(kit,m,group,route,anchors,animation){
  // Prototype7A: preserve the pavilion footprint, but cut a real2.6m
  // front gallery out of the formerly solid envelope. No glass-on-solid front.
  const pavilionBase=SEA_Y+.6,pavilionTop=SEA_Y+6.4;
- roundBlock(kit,m.cream,a.x,pavilionBase,a.z-1.3,15,5.8,6.4,2.0);
+ roundBlock(kit,m.sage,a.x,pavilionBase,a.z-1.3,15,5.8,6.4,2.0);
  kit.box(m.stone,a.x,pavilionBase+.12,a.z,15,.24,9);
  for(const dx of[-6.65,-2.20,2.20,6.65])kit.box(m.cream,a.x+dx,pavilionBase+2.65,a.z+4.0,.70,5.30,1.0);
  kit.box(m.cream,a.x,pavilionTop-.28,a.z+3.2,15,.56,3.4);
  kit.box(m.soffit,a.x,pavilionTop-.62,a.z+3.1,13.6,.12,3.1);
- roundBlock(kit,m.cream,a.x,pavilionTop,a.z+3.4,17,.28,4.5,1.8);
- kit.box(m.stone,a.x,pavilionTop+.46,a.z+4.35,16,.44,1.05);
+ roundBlock(kit,m.sage,a.x,pavilionTop,a.z+3.4,17,.28,4.5,1.8);
+ kit.box(m.terracotta,a.x,pavilionTop+.46,a.z+4.35,16,.44,1.05);
  // The terminating glazing is now behind the open bays, not on their front.
  for(let i=0;i<5;i++)kit.box(m.glass,a.x-5+i*2.5,SEA_Y+3.5,a.z+1.96,1.55,3.2,.10);
  for(let i=0;i<4;i++)roundBlock(kit,m.stone,a.x,SEA_Y+.50-i*.18,a.z+7+i*.65,11+i*.8,.18,.7,.2);
+ // An inhabited stepped lookout is part of the pavilion footprint, behind
+ // its open gallery. Reused material batches, twelve simple authored solids.
+ const tx=a.x+5.5,tz=a.z-5,tbase=pavilionBase;
+ kit.box(m.terracotta,tx,tbase+5,tz,4.4,10,5);
+ kit.box(m.cream,tx,tbase+12.3,tz,3.8,4.6,4.4);
+ kit.box(m.sage,tx,tbase+15.95,tz,3.0,2.7,3.6);
+ kit.box(m.cream,tx,tbase+17.42,tz,3.7,.24,4.3);
+ kit.box(m.stone,tx,tbase+10.05,tz+.35,5,.30,5.8);
+ for(const dx of[-1.1,1.1])kit.box(m.glass,tx+dx,tbase+5.3,tz+2.52,.65,7.7,.08);
+ for(const dx of[-1.35,0,1.35])kit.box(m.cream,tx+dx,tbase+5.1,tz+2.62,.15,9.8,.22);
+ for(const dx of[-.8,.8])kit.box(m.glass,tx+dx,tbase+12.3,tz+2.22,.65,3.1,.08);
+ animation.reflections.push({x:a.x,z:a.z+4,width:15,height:6.5,colour:m.sage.color.clone(),kind:'pavilion',landmark:true},{x:tx,z:tz+2.5,width:4.4,height:17.54,colour:m.terracotta.color.clone(),kind:'lookout',landmark:true});
  yield 'marina-pavilion';
  const b={id:'courtyard-hotel',x:viewX(start+(end-start)*.50,-34),y:5,z:-34,progress:.50};anchors.push(b);
- yield* hotel(kit,m,b.x-12,b.z-5,{width:12,height:15,depth:18});yield* hotel(kit,m,b.x+12,b.z-8,{width:12,height:12,depth:15,color:m.sage});
+ yield* hotel(kit,m,b.x-12,b.z-5,{width:12,height:15,depth:18,reflections:animation.reflections});yield* hotel(kit,m,b.x+12,b.z-8,{width:12,height:12,depth:15,color:m.sage,reflections:animation.reflections});
  kit.box(m.stone,b.x,SEA_Y+.7,b.z,12,.3,15);
  for(let i=0;i<5;i++){const px=b.x-5+i*2.5;kit.cylinder(m.cream,px,SEA_Y+2.4,b.z+4,.20,3.5,10);kit.box(m.wood,px,SEA_Y+4.35,b.z, .16,.18,10);}
  kit.box(m.cream,b.x,SEA_Y+4.25,b.z+4,14,.35,.65);
@@ -337,7 +360,14 @@ function* airshowSteps(kit,m,group,route,anchors,animation){
  // bridge. The hole is empty geometry, not a dark circle painted on a wall.
  for(const s of[-1,1])kit.add(rockGeometry({rx:8,rz:9,height:s<0?31:27,seed:812+s}),m.rock,a.x+s*16,SEA_Y-1,a.z);
  const bridge=new THREE.CatmullRomCurve3([new THREE.Vector3(-17,24,0),new THREE.Vector3(-8,29,-.8),new THREE.Vector3(4,29.5,.4),new THREE.Vector3(16,24,0)]);
- const bridgeRock=new THREE.TubeGeometry(bridge,28,4.6,12,false),bu=bridgeRock.attributes.uv,bp=bridgeRock.attributes.position,bn=bridgeRock.attributes.normal;for(let i=0;i<bp.count;i++){const u=bu.getX(i),v=bu.getY(i),noise=.22*Math.sin(u*37+v*19)+.10*Math.cos(v*31-u*21);bp.setXYZ(i,bp.getX(i)+bn.getX(i)*noise,bp.getY(i)+bn.getY(i)*noise,bp.getZ(i)+bn.getZ(i)*noise);bu.setXY(i,u*12,v*6);}bridgeRock.computeVertexNormals();kit.add(bridgeRock,m.rock,a.x,SEA_Y,a.z);
+ const bridgeRock=new THREE.TubeGeometry(bridge,28,4.6,12,false),bu=bridgeRock.attributes.uv,bp=bridgeRock.attributes.position,bn=bridgeRock.attributes.normal,centre=new THREE.Vector3();let lastU=-1;
+ for(let i=0;i<bp.count;i++){
+  const u=bu.getX(i),v=bu.getY(i),noise=.24*Math.sin(u*17+v*11)+.12*Math.cos(v*19-u*9);
+  if(u!==lastU){bridge.getPointAt(u,centre);lastU=u;}
+  const vertical=bp.getY(i)-centre.y;
+  bp.setXYZ(i,bp.getX(i)+bn.getX(i)*noise,centre.y+vertical*(vertical<0?.76:1.04)+bn.getY(i)*noise,bp.getZ(i)+bn.getZ(i)*noise);bu.setXY(i,u*12,v*6);
+ }
+ bridgeRock.computeVertexNormals();kit.add(bridgeRock,m.rock,a.x,SEA_Y,a.z);
  // Prototype7B: a ledge interlocks with the left pillar rather than
  // scattering four unsupported giant leaf fans along the bridge centreline.
  const portalLedge=cappedKarstLedge();
@@ -441,7 +471,7 @@ function makeBirds(group,kit,id,route){
 
 export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=()=>{}}={}){
  const id=normalizeEnvironmentId(requestId),route=environmentRoute(id),palette=P[id],group=new THREE.Group();group.name=`environment-${id}`;group.userData.environmentId=id;
- const kit=createKit(group),anchors=[],animation={boats:[],palm:null,cascade:null};
+ const kit=createKit(group),anchors=[],animation={boats:[],palm:null,cascade:null,reflections:[]};
  let lifeController=null;
  let disposed=false,focusX=route.startX,time=0,wind=0,progress=0,variant=programme?.variant||0;
  const dispose=()=>{if(disposed)return;disposed=true;lifeController?.dispose();kit.dispose();};onAllocate({group,dispose});
@@ -453,6 +483,11 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
  if(id==='marina')yield*marinaSteps(kit,m,group,route,anchors,animation);
  else if(id==='airshow')yield*airshowSteps(kit,m,group,route,anchors,animation);
  else yield*regattaSteps(kit,m,group,route,anchors,animation);
+ if(id==='marina'){
+  const landmarks=animation.reflections.filter(r=>r.landmark),houses=animation.reflections.filter(r=>!r.landmark&&r.x>=route.startX-65&&r.x<=route.endX-25).sort((a,b)=>a.x-b.x),selected=[...landmarks];
+  for(let i=0;i<2&&houses.length;i++)selected.push(houses[i===0?0:houses.length-1]);
+  water.setFacadeReflections(selected);
+ }
  yield*kit.finish();
  const flock=makeBirds(group,kit,id,route);
  lifeController=createEnvironmentLife({environmentId:id,group,boats:animation.boats,birds:flock,route,seaY:SEA_Y});

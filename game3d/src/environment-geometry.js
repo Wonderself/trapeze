@@ -11,11 +11,11 @@ export function rockGeometry({rx=10,rz=8,height=18,seed=1,kind='karst',segments=
  for(let j=0;j<=rings;j++){
   const t=j/rings;
   const tier=Math.floor(t*5)/5;
-  const taper=kind==='basalt'?(1.02-.12*t-.13*tier+.075*Math.sin(t*27+phase)):(t<.10?.78+2.2*t:1.04-.09*t-.11*Math.max(0,(t-.72)/.28)+.07*Math.sin(t*33+phase));
+  const taper=kind==='basalt'?(1.02-.12*t-.13*tier+.075*Math.sin(t*27+phase)):(.78+.26*Math.sin(Math.min(1,t/.18)*Math.PI*.5)-.18*t*t*t+.045*Math.sin(t*8+phase));
   for(let i=0;i<=segments;i++){
-   const a=i/segments*Math.PI*2,rough=1+.15*Math.sin(a*5+phase)+.075*Math.cos(a*9-phase)+.04*Math.sin(a*17+t*5);
+   const a=i/segments*Math.PI*2,rough=kind==='basalt'?1+.15*Math.sin(a*5+phase)+.075*Math.cos(a*9-phase)+.04*Math.sin(a*17+t*5):1+.18*Math.sin(a*3+phase)+.08*Math.cos(a*5-phase)+.035*Math.sin(a*9+t*3);
    const top=.97+.045*Math.sin(a*3+phase)+.025*Math.cos(a*7)+.01*Math.sin(a*15);
-   const fracture=.045*Math.sin(a*11+phase)*Math.sin(t*17+phase);
+   const fracture=kind==='basalt'?.045*Math.sin(a*11+phase)*Math.sin(t*17+phase):.045*Math.sin(a*7+phase)*Math.sin(t*9+phase);
    const x=Math.cos(a)*rx*(taper+fracture)*rough+.15*rx*t*t*Math.sin(phase),z=Math.sin(a)*rz*(taper-fracture)*rough;
    const y=t*height*top+.10*Math.sin(a*9+t*15)*Math.sin(t*Math.PI);
    p.push(x,y,z);uv.push(a*rx/3,y/3);
@@ -46,13 +46,15 @@ export function islandGeometry({rx=30,rz=20,height=5,seed=1,kind='basalt',segmen
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 export function basaltColumnGeometry({radius=1,height=5,seed=1}={}){
- const rnd=randomSeed(seed),p=[],uv=[],idx=[],sides=6,rings=4,top=Array.from({length:sides},()=>height*(.88+rnd()*.20)),rr=Array.from({length:sides},()=>radius*(.86+rnd()*.28));
+ const rnd=randomSeed(seed),p=[],uv=[],idx=[],sides=6,rings=4,top=Array.from({length:sides},()=>height*(.96+rnd()*.08)),rr=Array.from({length:sides},()=>radius*(.86+rnd()*.28));
  for(let j=0;j<=rings;j++)for(let i=0;i<=sides;i++){
-  const n=i%sides,a=n/sides*Math.PI*2,t=j/rings,r=rr[n]*(j===rings?.83:j===1?1.08:1)+.025*Math.sin(n*3+j*5);
+  // Reuse the same five rings for a tide-wet foot, long prism and small
+  // chipped crown bevel, rather than four equally spaced cardboard bands.
+  const n=i%sides,a=n/sides*Math.PI*2,t=[0,Math.min(.25,.8/height),Math.min(.55,1.6/height),.96,1][j],r=rr[n]*(j===rings?.84:j===1?1.06:1)+.025*Math.sin(n*3+j*5);
   p.push(Math.cos(a)*r+.08*radius*Math.sin(t*8+seed),top[n]*t,Math.sin(a)*r);uv.push(a*radius/3,top[n]*t/3);
   if(j&&i){const k=j*(sides+1)+i;idx.push(k-sides-2,k-1,k,k-sides-2,k,k-sides-1);}
  }
- const center=p.length/3;p.push(0,height*.97,0);uv.push(.5,.5);for(let i=0;i<sides;i++)idx.push(rings*(sides+1)+i,center,rings*(sides+1)+i+1);
+ const center=p.length/3;p.push(0,top.reduce((sum,value)=>sum+value,0)/sides*.985,0);uv.push(.5,.5);for(let i=0;i<sides;i++)idx.push(rings*(sides+1)+i,center,rings*(sides+1)+i+1);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);const flat=g.toNonIndexed();g.dispose();flat.computeVertexNormals();const fp=flat.attributes.position,fn=flat.attributes.normal,fu=flat.attributes.uv;for(let i=0;i<fp.count;i++)if(fn.getY(i)>.45)fu.setXY(i,fp.getX(i)/3,fp.getZ(i)/3);return flat;
 }
 export function hullGeometry(length=12,beam=3){
@@ -96,6 +98,15 @@ export function createKit(parent){
   if(material.userData.albedoVertexLift&&g.attributes.color){const c=g.attributes.color;for(let i=0;i<c.count;i++)c.setXYZ(i,.78+c.getX(i)*.22,.78+c.getY(i)*.22,.78+c.getZ(i)*.22);}
   if(material.userData.physicalUV){const p=g.attributes.position,n=g.attributes.normal,v=new Float32Array(p.count*2),metres=material.userData.physicalUV;for(let i=0;i<p.count;i++){const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));v[i*2]=(ny>=nx&&ny>=nz?p.getX(i):nx>nz?p.getZ(i):p.getX(i))/metres;v[i*2+1]=(ny>=nx&&ny>=nz?p.getZ(i):p.getY(i))/metres;}g.setAttribute('uv',new THREE.Float32BufferAttribute(v,2));}
   if(!g.attributes.color){const a=new Float32Array(g.attributes.position.count*3),c=new THREE.Color(material.userData.vertexFallback||'#ffffff');for(let i=0;i<a.length;i+=3){a[i]=c.r;a[i+1]=c.g;a[i+2]=c.b;}g.setAttribute('color',new THREE.Float32BufferAttribute(a,3));}
+  if(material.userData.wetShoreline){
+   // Actual baked world Y owns the water contact, including different island
+   // heights. Authored once during construction: no decal, map or frame loop.
+   const p=g.attributes.position,c=g.attributes.color;
+   for(let i=0;i<p.count;i++){
+    const dry=THREE.MathUtils.smoothstep(p.getY(i),SEA_Y+.05,SEA_Y+.90),wetGain=.64+.36*dry;
+    c.setXYZ(i,c.getX(i)*wetGain,c.getY(i)*wetGain,c.getZ(i)*wetGain);
+   }
+  }
   const key=`${zone||Math.floor(x/42)}:${material.uuid}`;
   if(!batches.has(key))batches.set(key,{parts:[],material,zone:zone||Math.floor(x/42)});batches.get(key).parts.push(g);materials.add(material);
   geometry.dispose();return g;

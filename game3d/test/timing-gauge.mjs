@@ -47,3 +47,15 @@ test('charge cannot move the release marker or its green window',()=>{
   assert.equal(host.dataset.direction,'backward');assert.equal(host.dataset.suitable,'false');
   assert(!transforms.some(value=>/NaN|Infinity/.test(value)));
 });
+
+test('a separate hollow pre-charge cue never replaces the actual release marker and disappears while held',()=>{
+ const host=container(),gauge=createTimingGauge({container:host}),track=host.children[0];
+ gauge.update({visible:true,cursor:.1,grade:'early',good:[.124,.416],prediction:{cursor:.28,grade:'perfect'}});
+ assert.equal(track.children[2].style.transform,'translateX(10%)');
+ assert.equal(track.children[3].hidden,false);assert(Math.abs(parseFloat(track.children[3].style.transform.slice(11))-28)<1e-10);
+ assert.equal(host.dataset.chargeReady,'true');assert.match(track.getAttribute('aria-valuetext'),/Hold now/);
+ gauge.update({visible:true,cursor:.28,grade:'perfect',charging:true,prediction:{cursor:.6,grade:'late'}});
+ assert.equal(track.children[3].hidden,true);assert.equal(host.dataset.chargeReady,'false');
+ assert.equal(track.getAttribute('aria-valuetext'),'Release now — green window.');
+ gauge.destroy();
+});

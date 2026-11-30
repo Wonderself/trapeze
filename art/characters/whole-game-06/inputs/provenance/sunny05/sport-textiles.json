@@ -1,0 +1,75 @@
+{
+  "schema": 4,
+  "kind": "historical-sport-patterns-current-solid-standard",
+  "license": "CC0-1.0",
+  "licenseScope": "Original archived procedural textile artwork; garment geometry retains its separately documented CC0 ancestry.",
+  "runtime": {
+    "mode": "standard",
+    "servedTextileImages": 0,
+    "material": "Solid MeshStandardMaterial",
+    "pigmentSource": {
+      "file": "game3d/src/character-render-profile.js",
+      "bytes": 2775,
+      "sha256": "a3e7f1c7a1c9f299b489001bff1608cef1ec1f64fae0ae0be941e8008f68a1c0"
+    },
+    "posedNormals": "Retained live source-aware posedNormal hook"
+  },
+  "assets": {
+    "claire-bottom": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/claire-bottom.webp",
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "bytes": 2278,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "claire-top": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/claire-top.webp",
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "bytes": 7530,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "marc-bottom": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/marc-bottom.webp",
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "bytes": 2270,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "marc-top": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/marc-top.webp",
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "bytes": 7544,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "historicalToon04": {
+    "file": "art/characters/sunny-real-05/inputs/provenance/toon04/sport-textiles.json",
+    "sha256": "f84efd16f26da5c3a0e9baa848fff1ac08eac8ac6391e86222ab12403fe8cb1f",
+    "bytes": 2468,
+    "served": false
+  },
+  "upstreamGeometry": {
+    "file": "docs/HUMAN-WARDROBE-SOURCES.json",
+    "bytes": 5360,
+    "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
+  },
+  "reviewScope": {
+    "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
+    "note": "Provenance consistency only. Native appearance/performance/gameplay acceptance recorded separately by Root."
+  },
+  "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope."
+}

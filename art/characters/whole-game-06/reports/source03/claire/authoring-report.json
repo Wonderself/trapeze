@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "status": "SOURCE03_LOCAL_ORBITAL_NATIVE_REVIEW_PENDING",
+  "character": "claire",
+  "input": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+  "inputSHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+  "referenceSunny05": "/workspace/trapeze/art/characters/whole-game-06/inputs-sunny05/claire/source.blend",
+  "referenceSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+  "operatorSHA256": "ba59be33cbaae7bbbda37d9ca888eb1d2366612796bc39bd815087ff2f42f25b",
+  "master": "/workspace/trapeze-evidence/whole-game-06/characters/source03/claire/source.blend",
+  "masterSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+  "mask": {
+    "kind": "C2 quintic product, no per-index damping",
+    "horizontalFull": 0.085,
+    "horizontalFadeEnd": 0.125,
+    "verticalStart": -0.102,
+    "verticalFull": -0.055,
+    "verticalFullEnd": 0.008,
+    "verticalEnd": 0.043
+  },
+  "movedMasterVertices": 1340,
+  "maximumRawCorrection": 0.018000000774146298,
+  "changedBounds": [
+    [
+      -0.17542095482349396,
+      0.1754184365272522
+    ],
+    [
+      -0.03266594931483269,
+      0.11114947497844696
+    ],
+    [
+      0.09108815342187881,
+      0.19369660317897797
+    ]
+  ],
+  "minimumDotAll5KeysVsSunny05": 0.5222317324064116,
+  "minimumDotThreshold": 0.25,
+  "negativeFaces": 0,
+  "creaseGate": {
+    "zoneEdges": 2958,
+    "maxIncreaseDegreesVsSunny05": 6.604013039684027,
+    "maximumAllowedDegrees": 8.0,
+    "introducedEdgesAboveTenDegrees": 0,
+    "criticalEdges": [
+      {
+        "masterEdge": [
+          95,
+          168
+        ],
+        "oldSunnyDegrees": 1.7499282245512429,
+        "source02Degrees": 90.037799554684,
+        "source03Degrees": 1.7499282245512429,
+        "source03IncreaseOverSunny": 0.0
+      },
+      {
+        "masterEdge": [
+          2329,
+          2398
+        ],
+        "oldSunnyDegrees": 1.7324555350199078,
+        "source02Degrees": 83.35575279621754,
+        "source03Degrees": 1.7324555350199078,
+        "source03IncreaseOverSunny": 0.0
+      },
+      {
+        "masterEdge": [
+          2396,
+          2397
+        ],
+        "oldSunnyDegrees": 6.985900649048276,
+        "source02Degrees": 66.24587317875917,
+        "source03Degrees": 6.985900649048276,
+        "source03IncreaseOverSunny": 0.0
+      },
+      {
+        "masterEdge": [
+          169,
+          170
+        ],
+        "oldSunnyDegrees": 6.9842450729896015,
+        "source02Degrees": 66.15947439806018,
+        "source03Degrees": 6.9842450729896015,
+        "source03IncreaseOverSunny": 0.0
+      }
+    ]
+  },
+  "protectedVertexCounts": {
+    "deepCheeks": 1088,
+    "repairedNeck": 175,
+    "lidCore": 236,
+    "noseCore": 426,
+    "mouth": 952
+  },
+  "allOtherMeshesIncludingHairExact": true,
+  "before": {
+    "bright.bottom": {
+      "positions": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "triangles": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "positions": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "triangles": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "positions": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "triangles": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "54e64f558532fa95d217e67081ec18cb503d9dbe69a84db8e9d0496e0c773dc6",
+        "Air inertia": "75a5c6b3faaf93ab53b29576d6bff6e180bf69bf325cbac4ddda06e00780bda1"
+      }
+    },
+    "bright.handNegative": {
+      "positions": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "triangles": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "positions": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "triangles": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "positions": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "triangles": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "7fec435b93744f347152c014cde0b2c484b0b60afa052f436edbbf9ef4ecf2bc",
+        "Blink": "190cf5d981c34470208e9fa3a3de095e36df168bbde76c87bc9aefe765b6c978",
+        "Expression": "4dda98f4ebe9c8d05325a5e173a6679bc81491916d8970a5257d99d1cbb8d5d9",
+        "Effort": "a732eb5402e73822e88f868b23289aa8cbb4f108229a18dc0d7ef2062f5e07cf",
+        "Relief": "9b3b4244fe0cf13ae0e6186c6ce400c16bd21c99c88f726cf5b1a2dca10be65d"
+      }
+    },
+    "bright.top": {
+      "positions": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "triangles": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  },
+  "after": {
+    "bright.bottom": {
+      "positions": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "triangles": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "positions": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "triangles": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "positions": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "triangles": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "54e64f558532fa95d217e67081ec18cb503d9dbe69a84db8e9d0496e0c773dc6",
+        "Air inertia": "75a5c6b3faaf93ab53b29576d6bff6e180bf69bf325cbac4ddda06e00780bda1"
+      }
+    },
+    "bright.handNegative": {
+      "positions": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "triangles": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "positions": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "triangles": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "positions": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "triangles": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "0c44352779053e426ed97c38d713e43b52f91adb453c5244a3b4d71de9b24a58",
+        "Blink": "724e7e7a5eb9b069edf0d0c14d4fa91906be835e249ebfe277e18a297f714939",
+        "Expression": "49b7a48ed6cf245786ae92af3ca3d1228e78f8067b4c30933f6e38f42f5329bd",
+        "Effort": "a691f5e4ff1afa44fd0961cb6777af77488d22874510b49af3fe3b6fb7fd659c",
+        "Relief": "4df9db7a511c8f3a43e095fb37787df37f5e1cd8f8ac9130d3652d8aba56ba9d"
+      }
+    },
+    "bright.top": {
+      "positions": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "triangles": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  }
+}

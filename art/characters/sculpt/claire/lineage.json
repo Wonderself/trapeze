@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "claire",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
-    "sha256": "e92ae7bbcf38f9627dfe221be8955fd2037205e70f5feda037d3bc3cb1d9315d"
+    "file": "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/claire/source.blend",
+    "sha256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205"
   },
   "childBlend": {
-    "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-03-final/claire-sunny-natural-03.blend",
-    "sha256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
+    "file": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+    "sha256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -45,14 +45,14 @@
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/claire/claire-top-fit-map.json",
-      "sha256": "d929e4e1a7e0a7befed62c315aa9d29aada63b0666e50ebc85975c562adfeb4f",
-      "sourceBlendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/claire/claire-top-fit-map.json",
+      "sha256": "ab883bc6a591ac0cc6308d631732612962ebbedfd90f9c3c299dd56476ea723f",
+      "sourceBlendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/sunny-real-05/characters/source-qa-03/maps/claire/claire-bottom-fit-map.json",
-      "sha256": "d671ceda8289501f4c643a27c2f228799632f1195e026bb4248a1124ff45e41a",
-      "sourceBlendSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9"
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/claire/claire-bottom-fit-map.json",
+      "sha256": "f0672d886af0984533192c0bd24f453c2473b91bf26de857cdb20eb0a1f050bc",
+      "sourceBlendSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

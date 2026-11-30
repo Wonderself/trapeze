@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4901099,
+      "sha256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+      "status": "sunny05-source03-native-reviewed",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "9fa60099fa0d7b504185a3e9407b9f61a3e09774cf8b06f15e1644ca489d288b"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "7ca59278c04774161ae144e691b30c357f11ad2a1954a8d47eb9069d6f92bda5"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "nativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5489272,
+      "sha256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+      "status": "sunny05-source03-native-reviewed",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "d929e4e1a7e0a7befed62c315aa9d29aada63b0666e50ebc85975c562adfeb4f"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "d671ceda8289501f4c643a27c2f228799632f1195e026bb4248a1124ff45e41a"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "nativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "SUNNY05_SOURCE03_STATIC_REVIEWED_NATIVE_REVIEW_PENDING",
+    "scope": [
+      "two blond children",
+      "Root retained actual source03/mat04 static view for sunny gameplay review"
+    ],
+    "notes": "No final beauty, all-route or hardware performance acceptance is implied; complete source03 native movies and sun views remain a separate Root gate."
+  },
+  "currentAuthoringRecipe": "art/characters/sunny-real-05/source03-recipe.json"
+}

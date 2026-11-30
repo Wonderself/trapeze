@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "status": "LOCAL03_PROVISIONAL_NATIVE_SUN_REVIEW_PENDING",
+  "operator": "art/characters/whole-game-06/authoring/author_orbital_transition_03.py",
+  "operatorSHA256": "ba59be33cbaae7bbbda37d9ca888eb1d2366612796bc39bd815087ff2f42f25b",
+  "inputs": {
+    "marc": {
+      "source02": "art/characters/whole-game-06/intermediate-source02/marc/source.blend",
+      "source02SHA256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
+      "referenceSunny05": "art/characters/whole-game-06/inputs-sunny05/marc/source.blend",
+      "referenceSHA256": "02fc25b64292ddd2aedd1f68683682f374d7fe9fc0fabfef35bc6f2940176bb7",
+      "canonical": "art/characters/sculpt/marc/source.blend",
+      "canonicalSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+    },
+    "claire": {
+      "source02": "art/characters/whole-game-06/intermediate-source02/claire/source.blend",
+      "source02SHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+      "referenceSunny05": "art/characters/whole-game-06/inputs-sunny05/claire/source.blend",
+      "referenceSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+      "canonical": "art/characters/sculpt/claire/source.blend",
+      "canonicalSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+    }
+  },
+  "method": "One analytic C2 quintic orbital rollback of Source02 structural field toward exact Sunny05; no per-index NoFlip damping. Same correction Basis+4absolute keys. Deep cheeks/nose core/lips/lid core/neck/hair/body unchanged.",
+  "reproduction": "Run Blender on intermediate-source02/ACTOR/source.blend, execute author_orbital_transition_03.py --reference inputs-sunny05/ACTOR/source.blend --output NEW/source.blend --report NEW/report.json. Then two fresh FULL pipelines, merge, rederive four fitmaps/lineages and TOP/bind fixtures. Do not copy a repaired JSON or relabel hashes.",
+  "previousRecipe": "art/characters/whole-game-06/source02-recipe.json",
+  "strictGuards": {
+    "minFaceNormalDotAllFiveKeysVsSunny05": 0.25,
+    "maxIntroducedUnderOrbitalDihedralDegrees": 8.0,
+    "criticalEdgesReturnToSunnyDegreesTolerance": 0.01
+  },
+  "beauty": "Root actualsun pending; no final approval implied"
+}

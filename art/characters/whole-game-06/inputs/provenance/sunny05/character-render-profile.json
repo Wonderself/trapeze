@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sunny-real-05-standard01",
+  "mode": "standard",
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "textureSize": 512
+}

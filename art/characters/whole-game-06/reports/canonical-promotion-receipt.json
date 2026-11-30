@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "PASS_CANONICAL_SOURCE02_FRESH_FULL16_LIDS_FACE_BIND24",
+  "sourceSHA256": {
+    "marc": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
+    "claire": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205"
+  },
+  "runtimeAndManifest": {
+    "game3d/src/data/human-sport.json": "9b1c1cbe9b2ad2bf6a136d49558c42a437e7c2bc9933a21f1caf5ac1f14a52c5",
+    "game3d/src/data/human-sculpt.json": "c5bb9e971a82d4d0ca244bb9e4e36c796634cc332d7e0b2b527f532c6c3a85f1",
+    "game3d/src/data/posed-garment-normal-groups.json": "b64bf46521ce830de5028a0ee7a04c98ef200393275b0e241a2b920c338cfdea",
+    "game3d/test/fixtures/child-forearm-bind.json": "7e6bbc493d77e4e62eb591ebfc47a58df468923d00e493b0e4778e4fb0b99121",
+    "art/characters/sculpt/manifest.json": "714a55321dc4df15a92f398b40a77de678a04bfaf38cabe17a5bfb8d1d9b828d"
+  },
+  "strictEvidence": {
+    "canonical-full-proof.json": {
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source02-final/canonical-full-proof.json",
+      "sha256": "120420e80021ada6573701dd4ca773e7c36a050ed26b10aadf642ff2e506b098"
+    },
+    "canonical-lids-proof.json": {
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source02-final/canonical-lids-proof.json",
+      "sha256": "c25a09dda386985945a924c05f17a81fbb5ed58eca1231dd74563add17ee39b6"
+    },
+    "canonical-face-detail-mat06.log": {
+      "file": "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source02-final/canonical-face-detail-mat06.log",
+      "sha256": "f92062b856be3a9fb15fc59c084eb0380cf1ab9767322565a57fb06930846e36"
+    }
+  },
+  "bodyBind24ContoursExact": true,
+  "legacyFailurePreserved": "canonical-face-detail.log (old Sunny05 pigment policy, not geometry failure)",
+  "scope": "Fresh canonical master FULL/HEAD coupling and strict CPU proof. Root static/front-threequarter KEEP; final sun/gameplay beauty remains a separate gate."
+}

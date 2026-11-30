@@ -2,7 +2,20 @@
 
 ## Direction actuelle
 
-La demande active Sunny05 veut **beaucoup plus de soleil et de couleur**, avec
+La passe active **WholeGame06** améliore ensemble design, personnages,
+mouvements et gameplay à partir de la release `26dcd10`. Garder le soleil,
+les couleurs, les deux enfants blonds, les portraits dessinés et le menu léger.
+Une demande de prochaine figure peut attendre le vrai premier tour qualifié
+de la figure courante ; elle doit être visible immédiatement et partir avec
+la vraie pose au moment du raccord. OPEN, chute et nouveau vol annulent cette
+intention. Ne jamais attribuer une figure à son appui. Le marqueur blanc garde
+le timing réel du lâcher ; le marqueur creux annonce la fin des **0,28 s de
+pleine charge**, sans attendre une autre fenêtre après le lâcher.
+Les nouvelles formes et matières exigent des vues comparables et des séquences
+réelles, les tests seuls ne valident pas leur qualité. Les préflights visuels
+rejetés restent historiques. Voir [la passe complète](docs/WHOLE-GAME-06-2026-11-30.md).
+
+La direction Sunny05 conservée veut **beaucoup plus de soleil et de couleur**, avec
 **des personnages enfants mieux modelés et plus naturels**. Elle remplace la
 préférence précédente pour un cartoon très plat. Garder les deux enfants blonds,
 les cheveux longs de Claire, les portraits dessinés et le chargement léger.

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "id": "whole-game-06-regional-standard01-provenance",
+  "family": "art/characters/whole-game-06",
+  "archiveManifest": "art/characters/whole-game-06/inputs/provenance/sunny05/manifest.json",
+  "expectedMode": "standard",
+  "textureSize": 512,
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "expectedTextureBytes": 135764,
+  "expectedMaps": {
+    "marc-face-color.webp": {
+      "sha256": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
+      "bytes": 2280,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "marc-hair.webp": {
+      "sha256": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2",
+      "bytes": 113748,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "claire-face-color.webp": {
+      "sha256": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
+      "bytes": 1440,
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    "claire-hair.webp": {
+      "sha256": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3",
+      "bytes": 18296,
+      "dimensions": [
+        512,
+        512
+      ]
+    }
+  },
+  "resizeConfig": "art/characters/toon-light-04/texture-resize.json",
+  "resizeInputManifest": "art/characters/toon-light-04/inputs/manifest.json",
+  "resizeGenerator": "tools/bake_toon_character_maps.py",
+  "sourceGeometry": "Editable MakeHuman-derived child anatomy, not a scan. Source02XYZ plus original vertex pigment/roughness adaptation.",
+  "materialCandidate": "Simple Standard Mat06, source02XYZ; same4image atlases",
+  "reviewScope": "Current Source03 data recorded from real canonical masters. Prior Source02 native witness certifies only identical Mat06 code/layout, never current geometry/beauty; current actualSun/route acceptance remains separate Root evidence.",
+  "facePigmentation": {
+    "policy": "wholegame06-warm-neutral-neck-rgb8-v1",
+    "maxBytesPerActor": 49152
+  },
+  "skinSurfaceResponse": {
+    "policy": "wholegame06-regional-roughness-r8-v1",
+    "attribute": "skinRoughness",
+    "maxBytesPerActor": 5120,
+    "neutralByte": 179,
+    "storage": "Normalized Uint8 R, PBR roughness",
+    "run": "One-time after final source sculpt; no normal/position modification or per-frame recompute"
+  },
+  "documentPath": "docs/WHOLE-GAME-06-CHARACTERS-2026-11-30.md",
+  "nativeWitnessScope": "material-code-only"
+}

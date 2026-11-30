@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "status": "PASS_CANONICAL_LOCAL03_FRESH_FULL16_LIDS_FACE_BIND24",
+  "sources": {
+    "marc": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+    "claire": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+  },
+  "derived": {
+    "game3d/src/data/human-sport.json": "229094bd97c7478837c2e1eda7fd07407c8d3469d7d1040123931a8e7a153c72",
+    "game3d/src/data/human-sculpt.json": "331b6fec3216237cd0e60ca3482ad5ad38d8d44732bea6a3e51329eef0407eb4",
+    "game3d/src/data/posed-garment-normal-groups.json": "c4edebeed91e2ea5e82e3499473b72a35b24792a84dfcc6ae0ce4b8f9decaf07",
+    "game3d/test/fixtures/child-forearm-bind.json": "71d46fbca2488206cb978a9d22ca26b1188e5d5b834f3c2a4b43ecefbf15597c"
+  },
+  "bodyBind24ContoursExact": true,
+  "commands": [
+    [
+      "blender",
+      "--background",
+      "--python-exit-code",
+      "1",
+      "--python",
+      "/workspace/trapeze/art/characters/whole-game-06/authoring/relink_child_fit_maps.py",
+      "--",
+      "--map-source-blend",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/marc/source.blend",
+      "--child-blend",
+      "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "--top-map",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/marc/top-fit-map.json",
+      "--bottom-map",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/marc/bottom-fit-map.json",
+      "--output-dir",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/marc"
+    ],
+    [
+      "blender",
+      "--background",
+      "--python-exit-code",
+      "1",
+      "--python",
+      "/workspace/trapeze/art/characters/whole-game-06/authoring/relink_child_fit_maps.py",
+      "--",
+      "--map-source-blend",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/claire/source.blend",
+      "--child-blend",
+      "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "--top-map",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/claire/top-fit-map.json",
+      "--bottom-map",
+      "/workspace/trapeze/art/characters/whole-game-06/intermediate-source02/claire/bottom-fit-map.json",
+      "--output-dir",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/maps/claire"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_pipeline.mjs",
+      "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+      "--output-dir=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-marc"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_pipeline.mjs",
+      "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+      "--output-dir=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-claire"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_merge.mjs",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-marc/human-sport.json",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-claire/human-sport.json",
+      "--output=/workspace/trapeze/game3d/src/data/human-sport.json"
+    ],
+    [
+      "node",
+      "tools/bright_human_merge.mjs",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-marc/head-sculpt.json",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-claire/head-sculpt.json",
+      "--output=/workspace/trapeze/game3d/src/data/human-sculpt.json"
+    ],
+    [
+      "node",
+      "tools/generate_posed_garment_normal_groups.mjs",
+      "--pack",
+      "game3d/src/data/human-sport.json",
+      "--rim-map",
+      "marc=art/characters/sculpt/marc/top-fit-map.json",
+      "--rim-map",
+      "claire=art/characters/sculpt/claire/top-fit-map.json",
+      "--blend",
+      "marc=art/characters/sculpt/marc/source.blend",
+      "--blend",
+      "claire=art/characters/sculpt/claire/source.blend",
+      "--out",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/posed-garment-normal-groups.json",
+      "--report",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/posed-garment-report.json"
+    ],
+    [
+      "node",
+      "/workspace/trapeze/art/characters/whole-game-06/authoring/generate_child_forearm_fixture.mjs",
+      "--repo",
+      "/workspace/trapeze",
+      "--pack",
+      "game3d/src/data/human-sport.json",
+      "--rim-map",
+      "marc=art/characters/sculpt/marc/top-fit-map.json",
+      "--rim-map",
+      "claire=art/characters/sculpt/claire/top-fit-map.json",
+      "--blend",
+      "marc=art/characters/sculpt/marc/source.blend",
+      "--blend",
+      "claire=art/characters/sculpt/claire/source.blend",
+      "--fresh-dir",
+      "marc=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-marc",
+      "--fresh-dir",
+      "claire=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/export-claire",
+      "--out",
+      "/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/child-forearm-bind.json"
+    ],
+    [
+      "node",
+      "tools/bright_human_full_verify.mjs",
+      "game3d/src/data/human-sport.json",
+      "game3d/src/data/human-sculpt.json",
+      "--require-render-rig=21",
+      "--require-casting",
+      "--require-source-files",
+      "--report=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/canonical-full-proof.json"
+    ],
+    [
+      "node",
+      "tools/bright_lid_checks.mjs",
+      "--character=all",
+      "--report=/workspace/trapeze-evidence/whole-game-06/characters/canonical-source03-final/canonical-lids-proof.json"
+    ],
+    [
+      "node",
+      "--test",
+      "game3d/test/face-detail.mjs"
+    ]
+  ],
+  "beauty": "PROVISIONAL_NATIVE_SUN_PENDING; no auto-publication approval"
+}

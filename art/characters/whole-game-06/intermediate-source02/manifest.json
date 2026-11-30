@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4900247,
+      "sha256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
+      "status": "whole-game06-source02-static-keep-native-sun-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "7fcc940068882d33d03c6411b2cd89e7a446dfaf51b92e3ee7dce628937becfd"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "eff41d6c6f9995c5242ee81b82247c3dab3958cef2275564f3f409928d773dd5"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5495635,
+      "sha256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+      "status": "whole-game06-source02-static-keep-native-sun-pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "9aeca9f8afdb030614690295755267f0d097df123b49c38ad52fed914a5645f3"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "f4add8dc89abfdaa567e1da8bef7f38ac5dede139934a17d00bc05c3d6203774"
+        }
+      },
+      "renderEyeScale": 1.08,
+      "historicalNativeAcceptance": "art/characters/sunny-real-05/native-acceptance.json"
+    }
+  ],
+  "nativeArtAcceptance": {
+    "status": "WHOLE_GAME06_SOURCE02_STUDIO_KEEP_NATIVE_SUN_PENDING",
+    "scope": [
+      "both child front portraits and available three-quarter views reviewed by Root",
+      "Claire face profile occluded by hair; no detailed profile approval claimed"
+    ],
+    "notes": "Final sun/gameplay/beauty and hardware performance acceptance are separate gates."
+  },
+  "currentAuthoringRecipe": "art/characters/whole-game-06/source02-recipe.json"
+}

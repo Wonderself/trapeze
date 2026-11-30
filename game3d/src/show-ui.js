@@ -72,10 +72,11 @@ export function createShowUI({onSelectShow=()=>{},onNextShow=()=>{}}={}) {
       const active=figure.type===item.type&&figure.phase==='active';
       item.button?.style.setProperty('--figure-progress',String(active?Math.max(0,Math.min(1,Number(figure.progress)||0)):turns?1:0));
       item.button?.classList.toggle('figure-earned',turns>0);
-      setText(item.count,turns>1?`×${turns}`:'');
+      setText(item.count,turns>1?`×${turns}`:turns?'✓':'');
     }
     const current=number(show.progress?.current),total=number(show.progress?.total||show.transfers);
     setText(progressLabel,`${current} / ${total}`);
+    progressLabel?.style.setProperty('--show-progress',String(total?Math.min(1,current/total):0));
     progressLabel?.setAttribute('aria-label',`${current} of ${total} catches`);
     progressLabel?.setAttribute('role','progressbar');progressLabel?.setAttribute('aria-valuemin','0');
     progressLabel?.setAttribute('aria-valuemax',String(total));progressLabel?.setAttribute('aria-valuenow',String(current));

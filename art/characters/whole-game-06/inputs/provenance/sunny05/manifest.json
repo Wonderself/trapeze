@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "kind": "immutable-active-Sunny05-before-wholegame06",
+  "snapshotRevision": "26dcd101e2ece9b8c619dde40b295157d1c055d4",
+  "files": {
+    "child-cast.json": {
+      "originalFile": "game3d/public/licenses/child-cast.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/child-cast.json",
+      "sha256": "cfc5a7d748843d4512228f7f19583d758dd9f35aa12f5150e83587bd952120b6",
+      "bytes": 26533,
+      "served": false
+    },
+    "sport-textiles.json": {
+      "originalFile": "game3d/public/licenses/sport-textiles.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/sport-textiles.json",
+      "sha256": "d794c46a783f66074facab5a0f78bee352f4e4655d51af38c2afd3a93e4b9eec",
+      "bytes": 2566,
+      "served": false
+    },
+    "atlas-provenance.json": {
+      "originalFile": "game3d/public/textures/characters/atlas-provenance.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/atlas-provenance.json",
+      "sha256": "660234c0c620485dc38e0fd50464aa7aae489fc85ea02a61159886f0e55ab760",
+      "bytes": 26580,
+      "served": false
+    },
+    "animated-cast.json": {
+      "originalFile": "game3d/public/licenses/animated-cast.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/animated-cast.json",
+      "sha256": "2bf88740410d6c8d67f1917c450753d7a4b2780beca317018a5e1750a1ca0634",
+      "bytes": 602,
+      "served": false
+    },
+    "current-render-manifest.json": {
+      "originalFile": "art/characters/sunny-real-05/current-render-manifest.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/current-render-manifest.json",
+      "sha256": "83941795433690e9bc474745b2884fde5c75431b0685fb497e1b1fcad0090bd6",
+      "bytes": 19263,
+      "served": false
+    },
+    "expected-masters.json": {
+      "originalFile": "art/characters/sunny-real-05/expected-masters.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/expected-masters.json",
+      "sha256": "6049f5e7c8e73b0499d5644463a05e2c0e26b8f8958ea24511393562934239fe",
+      "bytes": 161,
+      "served": false
+    },
+    "SUNNY-REAL-05-2026-11-30.md": {
+      "originalFile": "docs/SUNNY-REAL-05-2026-11-30.md",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/SUNNY-REAL-05-2026-11-30.md",
+      "sha256": "25e3b15a85efbb4675f1a59ed82b80676b44970d717bb1527b8565ee99074ef0",
+      "bytes": 8675,
+      "served": false
+    },
+    "character-render-profile.json": {
+      "originalFile": "game3d/src/character-render-profile.json",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/character-render-profile.json",
+      "sha256": "d7b53110cd7da7733999cf94a9d3dfda39498b01c23c424c158d3577c550a94d",
+      "bytes": 202,
+      "served": false
+    },
+    "character-render-profile.js": {
+      "originalFile": "game3d/src/character-render-profile.js",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/character-render-profile.js",
+      "sha256": "a3e7f1c7a1c9f299b489001bff1608cef1ec1f64fae0ae0be941e8008f68a1c0",
+      "bytes": 2775,
+      "served": false
+    },
+    "anatomical-surfaces.js": {
+      "originalFile": "game3d/src/anatomical-surfaces.js",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/anatomical-surfaces.js",
+      "sha256": "735e62d4c88ca5e84f7151538a4bd195d77b585ea4c2cf3d64f47ab3406c8643",
+      "bytes": 9094,
+      "served": false
+    },
+    "face-pigmentation.js": {
+      "originalFile": "game3d/src/face-pigmentation.js",
+      "archivedFile": "art/characters/whole-game-06/inputs/provenance/sunny05/face-pigmentation.js",
+      "sha256": "fce2d1514a70cfdcafc5e7a88a48a36b1066f6fd63a5e5d113ab8da72a6980e4",
+      "bytes": 2857,
+      "served": false
+    }
+  },
+  "scope": "Exact prior receipts, not currentSource06 acceptance."
+}

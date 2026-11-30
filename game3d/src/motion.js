@@ -333,16 +333,27 @@ function sampleMotionPose(context = {}) {
     result.hipTurnout=copyPair(source.hipTurnout,0).map(value=>mix(value,.02,hipOut));
     articulateFreeLegs(result,context);
     carryLowerBodyMomentum(result,source,age,.48);
-    const armSweep=smooth(.035,.44,age)*(1-smooth(duration-.82,duration-.26,age));
+    // One shoulder releases a fraction earlier; the other follows through the
+    // same gesture. No free-running cycle, and receiver IK removes the offset.
+    const lead=character==='claire'?-1:1;
+    const sharedSweep=smooth(.035,.49,age)*(1-smooth(duration-.82,duration-.26,age));
+    const armSweeps=[-1,1].map(side=>{const delay=side*lead*.018,individual=smooth(.035+delay,.49+delay,age)*(1-smooth(duration-.82+delay,duration-.26+delay,age));return mix(sharedSweep,individual,1-reach);});
+    const armSweep=(armSweeps[0]+armSweeps[1])*.5;
     result.shoulderLift=mix(finite(source.shoulderLift),-.015,hipOut)+.025*preparation-.015*armSweep+.020*followThrough;
     // After the force-out the free hands travel below the chest alongside the
     // ribs, rather than staying parallel in front of the shoulders throughout
     // the arc. They return on the same shoulder path before real receiver IK.
-    const angle=.15+(2.50+.10*power)*armSweep+.12*recoil;
     const radius=.745+.025*preparation+.025*armSweep;
     // Hands pass outside the head on a long shoulder arc, rather than folding
     // tightly in front of the face on the way back to the receiving bar.
-    const forwardHands=[0,1].map(i=>freeHands(result,angle+(i?1:-1)*.09*recoil,radius+(i?1:-1)*.012*recoil,.36)[i]);
+    const sharedAngle=.15+(2.50+.10*power)*sharedSweep+.12*recoil;
+    const forwardHands=[0,1].map(i=>{
+      const side=i?1:-1,leadAngle=(2.50+.10*power)*(armSweeps[i]-sharedSweep)+side*lead*.05*armSweep*(1-reach);
+      // Keep the expressive lead anatomical, even on a quick short-flight
+      // sweep. A small held stagger belongs to this same gesture, not a kick.
+      const angle=sharedAngle+.10*Math.tanh(leadAngle/.10)+side*.09*recoil;
+      return freeHands(result,angle,radius+side*.012*recoil,.36)[i];
+    });
     const forward={...result,hands:forwardHands};
     result.hands=interpolateHandsAroundShoulders(result,source,forward,smooth(.02,.32,age));
     result.hands=interpolateHandsAroundShoulders(result,{...result,hands:result.hands},{...result,hands:gripHands()},reach);
@@ -356,7 +367,7 @@ function sampleMotionPose(context = {}) {
     result.headYaw = mix(finite(source.headYaw, .025), .02, smooth(.02, .25, age));
     result.elbowBias = mix(finite(source.elbowBias, -.08), -.03, extension);
     result.scapularOffsets=(context.releasePose?.scapularOffsets||[[0,0,0],[0,0,0]]).map(point=>point.map(value=>value*Math.exp(-age/.10)));
-    result.elbowHints=elbowHintsForPose(result,armSweep);
+    result.elbowHints=[0,1].map(i=>elbowHintsForPose(result,armSweeps[i])[i]);
 
     const intentAge = Number.isFinite(context.trickAge) ? Math.max(0, context.trickAge) : age;
     const tuck = hasFigure(context)?0:Number.isFinite(context.tuckFraction) ? clamp(context.tuckFraction)
@@ -433,10 +444,13 @@ function sampleMotionPose(context = {}) {
 }
 
 export function sampleMotion(context={}){
-  const pose=sampleMotionPose(context),dt=.0001;
+  const pose=sampleMotionPose(context),dt=.0001,ahead=sampleMotionPose(advancePoseSample(context,dt));
   // Stateless local derivative of the same pose sampler. Snapshotting this
   // small record with a figure/release/catch preserves moving joints across
   // commands at any rendering cadence, without a second simulation clock.
-  pose.lowerBodyRates=measureLowerBodyRates(pose,sampleMotionPose(advancePoseSample(context,dt)),dt);
+  pose.lowerBodyRates=measureLowerBodyRates(pose,ahead,dt);
+  pose.upperBodyRates={shoulderLift:(ahead.shoulderLift-pose.shoulderLift)/dt,elbowBias:(ahead.elbowBias-pose.elbowBias)/dt,
+    hands:pose.hands.map((point,i)=>point.map((value,j)=>(ahead.hands[i][j]-value)/dt))};
+  if(pose.elbowHints&&ahead.elbowHints)pose.upperBodyRates.elbowHints=pose.elbowHints.map((point,i)=>point.map((value,j)=>(ahead.elbowHints[i][j]-value)/dt));
   return pose;
 }

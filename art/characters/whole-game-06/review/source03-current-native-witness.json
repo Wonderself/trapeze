@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "kind": "CURRENT_SOURCE03_ACTUAL_SUN_TWO_SCENE_WITNESS",
+  "status": "ACTUAL_SOURCE_DATA_AND_ACTIVE_GL_R8_VERIFIED_ROOT_BOUNDED_KEEP",
+  "masters": {
+    "marc": {
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 4901095,
+      "sha256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf"
+    },
+    "claire": {
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 5494147,
+      "sha256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6"
+    }
+  },
+  "FULL": {
+    "file": "game3d/src/data/human-sport.json",
+    "bytes": 4138164,
+    "sha256": "229094bd97c7478837c2e1eda7fd07407c8d3469d7d1040123931a8e7a153c72"
+  },
+  "HEAD": {
+    "file": "game3d/src/data/human-sculpt.json",
+    "bytes": 2190478,
+    "sha256": "331b6fec3216237cd0e60ca3482ad5ad38d8d44732bea6a3e51329eef0407eb4"
+  },
+  "profile": {
+    "file": "game3d/src/character-render-profile.json",
+    "sha256": "eeb8629d879a33a4bc8df2296632b8c83f67f18e720eb9c1364b60585fde0d82",
+    "definition": {
+      "schema": 1,
+      "id": "whole-game-06-regional-standard01",
+      "mode": "standard",
+      "characterIds": [
+        "marc",
+        "claire"
+      ],
+      "textureKinds": [
+        "face-color",
+        "hair"
+      ],
+      "textureSize": 512
+    }
+  },
+  "materialCode": [
+    {
+      "file": "game3d/src/character-render-profile.json",
+      "bytes": 211,
+      "sha256": "eeb8629d879a33a4bc8df2296632b8c83f67f18e720eb9c1364b60585fde0d82"
+    },
+    {
+      "file": "game3d/src/character-render-profile.js",
+      "bytes": 2985,
+      "sha256": "6f298bacc7e03660f6d17bd44b0ec643b52b7fc83dadab7d19b3a72d2751578a"
+    },
+    {
+      "file": "game3d/src/anatomical-surfaces.js",
+      "bytes": 9232,
+      "sha256": "35935259ee35310b08f5744ec024657401eda60d18917b3fe8f09e1346b5cbbe"
+    },
+    {
+      "file": "game3d/src/face-pigmentation.js",
+      "bytes": 5035,
+      "sha256": "b695e4c0459d5924c7e5deb0c91075bb9464e7229bda937627d7229c73d2b81f"
+    }
+  ],
+  "cases": [
+    {
+      "character": "marc",
+      "show": "marina",
+      "sourceMasterSHA256": "dfcc818248a73381b74c16432d83f26b95229eaa672049bb103ec67b97bc0dbf",
+      "report": {
+        "file": "art/characters/whole-game-06/review/source03-current/marc/report.json",
+        "sha256": "88389bcc72fd84a7bf81fd9a99ac77b61bc02be8e161d9efa5bdeda5ad4169cf",
+        "bytes": 637931
+      },
+      "images": [
+        {
+          "file": "art/characters/whole-game-06/review/source03-current/marc/marc-marina-mat06.png",
+          "sha256": "0d2a419fa77cf638dec601c5f59ce08b9432b94686bab37b75d237c0b8fc416c",
+          "bytes": 508547,
+          "dimensions": [
+            780,
+            1688
+          ],
+          "role": "mat06"
+        },
+        {
+          "file": "art/characters/whole-game-06/review/source03-current/marc/marc-marina-sunny05-control.png",
+          "sha256": "5ebeb5a2667c5e36c45ca47ffeae7423f98f4d740a6ed32ebd33dc30f81ed938",
+          "bytes": 507880,
+          "dimensions": [
+            780,
+            1688
+          ],
+          "role": "sunny05-control"
+        }
+      ],
+      "render": {
+        "entry": "assets/index-DO0J7v7U.js",
+        "entrySHA256": "c4c8034e5422f0407ae95e2fbbedf11c5498d340d3b5f6f3841ab7343ee783c7",
+        "identityHashAtCapture": "ef876ddd1b417d104958a79d059d6ad3520bd7569cf45be118ec499900999a9c",
+        "modelIdentityHashAtCapture": "ef876ddd1b417d104958a79d059d6ad3520bd7569cf45be118ec499900999a9c"
+      },
+      "controlsSHA256": "41085aff2fe8bd487e91377478238f71cf04f7341e55178c9ee0d0cae2798569",
+      "currentRGBSHA256": "59a4f960aee7a76ce759fe05db19b86e6e2c515210a821a221f2d9d2173be61a",
+      "actualSceneR8": {
+        "type": "Uint8Array",
+        "count": 4498,
+        "itemSize": 1,
+        "normalized": true,
+        "sha256": "43018b11d1f46c111fdc285eae022ad308e7c9e62f4b255dd03f560d1b924dad"
+      },
+      "actualFaceMaterialAndGPU": [
+        {
+          "kind": "face",
+          "type": "MeshStandardMaterial",
+          "color": [
+            1,
+            0.935,
+            0.875
+          ],
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "opacity": 1,
+          "vertexColors": true,
+          "qaControl": null,
+          "qaCompiled": null,
+          "gpu": {
+            "R8Location": 4,
+            "roughness": 0.699999988079071,
+            "envMapIntensity": 0.8500000238418579,
+            "diffuse": [
+              1,
+              0.9350000023841858,
+              0.875
+            ],
+            "opacity": 1
+          }
+        }
+      ],
+      "historicalControlFaceAndGPU": [
+        {
+          "kind": "face",
+          "type": "MeshStandardMaterial",
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "opacity": 1,
+          "vertexColors": true,
+          "qaControl": {
+            "revision": "26dcd101e2ece9b8c619dde40b295157d1c055d4",
+            "role": "face",
+            "sourceGeometry": "Unchanged CURRENT Source02, not a historical source claim"
+          },
+          "qaCompiled": {
+            "vertexUsesR8": false,
+            "fragmentUsesR8": false
+          },
+          "gpu": {
+            "R8Location": -1,
+            "roughness": 0.699999988079071,
+            "envMapIntensity": 0.8500000238418579,
+            "diffuse": [
+              1,
+              0.9599999785423279,
+              0.9200000166893005
+            ],
+            "opacity": 1
+          }
+        }
+      ],
+      "geometryRendered": true,
+      "activeR8GPUAttributeObserved": true,
+      "GPUBufferBytesReadBack": false
+    },
+    {
+      "character": "claire",
+      "show": "airshow",
+      "sourceMasterSHA256": "6b06015f9d61dfedaefc6f7f3b9c3a55fbf61cde4a6e86f0fb2b67b180b294a6",
+      "report": {
+        "file": "art/characters/whole-game-06/review/source03-current/claire/report.json",
+        "sha256": "72ea2837b12c3f95b25151d821284896c3d3e91321cd1d646043217a7607746d",
+        "bytes": 623599
+      },
+      "images": [
+        {
+          "file": "art/characters/whole-game-06/review/source03-current/claire/claire-airshow-mat06.png",
+          "sha256": "d8bfa5ab74fc03f1039131c2571363177e5b4208ca7320936040347a6cba6568",
+          "bytes": 578550,
+          "dimensions": [
+            780,
+            1688
+          ],
+          "role": "mat06"
+        },
+        {
+          "file": "art/characters/whole-game-06/review/source03-current/claire/claire-airshow-sunny05-control.png",
+          "sha256": "612b881c3d38c3c049c63dfa6f954ac598d607141e6af124eaf141c8307d9544",
+          "bytes": 577976,
+          "dimensions": [
+            780,
+            1688
+          ],
+          "role": "sunny05-control"
+        }
+      ],
+      "render": {
+        "entry": "assets/index-DO0J7v7U.js",
+        "entrySHA256": "c4c8034e5422f0407ae95e2fbbedf11c5498d340d3b5f6f3841ab7343ee783c7",
+        "identityHashAtCapture": "d2b39c89cb4b98d40223de2378306ae3bc01fec0e3e38e31dd7813decac83317",
+        "modelIdentityHashAtCapture": "d2b39c89cb4b98d40223de2378306ae3bc01fec0e3e38e31dd7813decac83317"
+      },
+      "controlsSHA256": "79678eb850b62a8cff2b0f34c7a77508d869c4aaf07f38be54a3fa5b41352345",
+      "currentRGBSHA256": "fd97a4c1832b3d0167952d0a4b649310b5340f4cb00f56bb5353740ef4825c97",
+      "actualSceneR8": {
+        "type": "Uint8Array",
+        "count": 4548,
+        "itemSize": 1,
+        "normalized": true,
+        "sha256": "f0757105e975a0a3bbb1f05d641ecd1948222804ff59498db5421ff56a9a755f"
+      },
+      "actualFaceMaterialAndGPU": [
+        {
+          "kind": "face",
+          "type": "MeshStandardMaterial",
+          "color": [
+            1,
+            0.935,
+            0.875
+          ],
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "opacity": 1,
+          "vertexColors": true,
+          "qaControl": null,
+          "qaCompiled": null,
+          "gpu": {
+            "R8Location": 4,
+            "roughness": 0.699999988079071,
+            "envMapIntensity": 0.8500000238418579,
+            "diffuse": [
+              1,
+              0.9350000023841858,
+              0.875
+            ],
+            "opacity": 1
+          }
+        }
+      ],
+      "historicalControlFaceAndGPU": [
+        {
+          "kind": "face",
+          "type": "MeshStandardMaterial",
+          "color": [
+            1,
+            0.96,
+            0.92
+          ],
+          "roughness": 0.7,
+          "envMapIntensity": 0.85,
+          "opacity": 1,
+          "vertexColors": true,
+          "qaControl": {
+            "revision": "26dcd101e2ece9b8c619dde40b295157d1c055d4",
+            "role": "face",
+            "sourceGeometry": "Unchanged CURRENT Source02, not a historical source claim"
+          },
+          "qaCompiled": {
+            "vertexUsesR8": false,
+            "fragmentUsesR8": false
+          },
+          "gpu": {
+            "R8Location": -1,
+            "roughness": 0.699999988079071,
+            "envMapIntensity": 0.8500000238418579,
+            "diffuse": [
+              1,
+              0.9599999785423279,
+              0.9200000166893005
+            ],
+            "opacity": 1
+          }
+        }
+      ],
+      "geometryRendered": true,
+      "activeR8GPUAttributeObserved": true,
+      "GPUBufferBytesReadBack": false
+    }
+  ],
+  "identityBeforeRootFinalRefresh": {
+    "game3d/src/character-identity.js": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__src__character-identity.js",
+      "sha256": "5aceccfd154e233936074b87822600b0eeeeeab98cf2055187daece31b96c5aa",
+      "bytes": 338
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__public__licenses__character-models.json",
+      "sha256": "1cf2bbc0c63ce1e8060e4192effaf7af70a49ebade257f9fa96befe75b43df5e",
+      "bytes": 8709
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__src__assets__portraits__runtime.json",
+      "sha256": "f668b611f877b056a0965fd18bea0779b03334784a5bdcc7dfe7a456635a38cc",
+      "bytes": 840
+    }
+  },
+  "priorCodeOnlyWitnessPreserved": true,
+  "RootVisualReview": "Sharp external double crease from Source02 disappeared in these Source03 views; eyes/nose/lips/hair conserved. KEEP bounded stylized result; no AAA claim.",
+  "scope": "Two static actualSun phone scenes: Marc Marina and Claire Airshow, Mat06 versus exact Sunny05 material control, same source/pose/camera/clock/light within each pair. No full route, animation, other-light, physical-phone FPS or direct GPU buffer readback claim.",
+  "newShaderOrMaterial": false
+}

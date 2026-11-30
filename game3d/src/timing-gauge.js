@@ -9,7 +9,9 @@ export function timingGaugeState(input={}){
   const perfect=rawPerfect.map(value=>Math.min(good[1],Math.max(good[0],value)));
   const grade=input.grade||input.phase;
   const feedback=known(input.feedback)?input.feedback:null;
-  return {visible:input.visible===true,cursor:clamp(input.cursor),good,perfect,
+  const prediction=input.charging!==true&&input.prediction&&Number.isFinite(input.prediction.cursor)
+    ?{cursor:clamp(input.prediction.cursor),grade:known(input.prediction.grade)?input.prediction.grade:'waiting'}:null;
+  return {visible:input.visible===true,cursor:clamp(input.cursor),good,perfect,charging:input.charging===true,prediction,
     grade:known(grade)?grade:'waiting',feedback,suitable:input.suitable!==false,
     direction:input.direction<0?'backward':'forward'};
 }
@@ -26,6 +28,7 @@ export function createTimingGauge({container}){
   track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');
   const good=element('timing-good',track),perfect=element('timing-perfect',track),cursor=element('timing-cursor',track);
   for(const node of[good,perfect,cursor])node.setAttribute('aria-hidden','true');
+  const prediction=element('timing-prediction',track);prediction.setAttribute('aria-hidden','true');prediction.hidden=true;
   const feedback=element('timing-feedback',container);
   feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');feedback.setAttribute('aria-atomic','true');
   let latest=timingGaugeState();
@@ -39,8 +42,11 @@ export function createTimingGauge({container}){
     transform(good,`translateX(${state.good[0]*100}%) scaleX(${state.good[1]-state.good[0]})`);
     transform(perfect,`translateX(${state.perfect[0]*100}%) scaleX(${state.perfect[1]-state.perfect[0]})`);
     transform(cursor,`translateX(${state.cursor*100}%)`);
+    prediction.hidden=!state.prediction||state.charging;
+    if(state.prediction)transform(prediction,`translateX(${state.prediction.cursor*100}%)`);
+    container.dataset.chargeReady=String(!!state.prediction&&['good','perfect'].includes(state.prediction.grade));
     attribute(track,'aria-valuenow',String(Math.round(state.cursor*100)));
-    attribute(track,'aria-valuetext',state.grade==='good'||state.grade==='perfect'?'Release now — green window.':'Wait for the green release window.');
+    attribute(track,'aria-valuetext',state.prediction?(['good','perfect'].includes(state.prediction.grade)?'Hold now — a full charge will reach the green release window.':'Wait before holding — the hollow marker shows a full charge ahead.'):state.grade==='good'||state.grade==='perfect'?'Release now — green window.':'Wait for the green release window.');
     const message=state.feedback?labels[state.feedback]:'';
     if(feedback.textContent!==message)feedback.textContent=message;
     attribute(feedback,'aria-label',state.feedback?descriptions[state.feedback]:'');

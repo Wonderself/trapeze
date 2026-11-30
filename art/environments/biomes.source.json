@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Trapeze Stars — three authored playable environments",
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "authoring": {
     "method": "Deterministic, editable geometry authoring in metres; local generators are the source assets, not an AI image or a downloaded opaque scene.",
     "sources": [
@@ -21,6 +21,37 @@
       "courseBars": 96,
       "physicalSectors": 4,
       "environmentDoesNotModifyPhysics": true
+    },
+    "wholeGame06": {
+      "revision": "environment02",
+      "sourceSHA256": {
+        "game3d/src/environment-biomes.js": "910e4e445c6b76d94f1eab8610b80dd64f6ded3b102d7d52b0860b536a5cbee1",
+        "game3d/src/environment-geometry.js": "df13a899209ff29a58974dc9a3af302bb34b542f26a5c8bec58d1de518fd7b67",
+        "game3d/src/environment-water.js": "9f9892a686c73e5573bdc362c944b9a34955cf897b7705c5fe03caec7cd83342"
+      },
+      "scope": "Marina low/high coral-mint-ivory skyline and stepped lookout; authored shore contact; broader limestone and chipped basalt crowns; shore shelf/channel pigments and four static Marina facade reflection proxies.",
+      "reflectionTechnique": "Four source-linked analytic facade proxies, initialized once; an evocation, not SSR/ray tracing or a captured scene texture. Same shared linear RGBM reflection decoder and sky/IBL pair.",
+      "nativeEvidence": {
+        "status": "ROOT_KEPT_ENVIRONMENT02_AFTER_NATIVE03",
+        "coverage": "3 worlds, Marc, portrait, balanced; ready/air/catch game+face frames have exact locked controls (18 captured images). Root art review read the three ready/game images full-size.",
+        "strictBookkeepingException": "Three unique named Marina animation paths move by exactly two static batch indices; all transforms/counts/instances/wing data/uniforms and other controls remain exact. New paired toolchain03, raw evidence preserved.",
+        "actorScope": "A/B actors are frozen base26. This world review does not certify current Source02/Source03 character appearance or final integrated release."
+      },
+      "measuredCPUCostRelativeToBase26": {
+        "marina": {
+          "additionalMeshes": 2,
+          "additionalTriangles": 4464,
+          "additionalTypedGeometryBytes": 589248,
+          "additionalShadowCasters": 2
+        },
+        "airshow": "No additional geometry/resources",
+        "regatta": "No additional geometry/resources",
+        "additionalTextures": 0,
+        "additionalRenderTargets": 0,
+        "additionalMaterials": 0,
+        "hardwareFPS": "NOT_MEASURED"
+      },
+      "welcomeStatus": "Six Root-reviewed genuine native stills promoted from Source03 build with humans hidden. Five preserved PNGs plus one native recovery; sixWebP290450B, provenance8248B, qualities75..79. No character appearance acceptance inherited; Sunny05 inputs archived byte-exact."
     }
   },
   "worlds": {

@@ -2,6 +2,7 @@
 // that retains genuine overcommitment risk. All actions use native controls.
 import assert from 'node:assert/strict';
 import {createRoutineSuite,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
+import {verifyNativeFigureRequest,verifyQualifiedLink} from './native_figure_request_contract.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'routine-risk');
 const quick=process.argv.includes('--quick'),integrationOnly=process.argv.includes('--integration-only'),preselectionOnly=process.argv.includes('--preselection-only'),responseOnly=process.argv.includes('--response-only'),responseWitnessOnly=process.argv.includes('--response-witness-only');
 // Keep all14 pre-existing pure-flight phases AND the known native CI outlier.
@@ -69,25 +70,32 @@ async function flowStyle(game,type,{late=false,choiceAt=.08}={}){
  else assert.equal(events.length,0,'a last-moment button press received a fake complete figure');
  row.status='PASS';return row;
 }
-async function flowChain(game,hold,{first='tuck',second='twist',secondAt=.75,requireBoth=true}={}){
+async function flowChain(game,hold,{first='tuck',second='twist',secondAt=.75,requireBoth=true,expectedRequest='started'}={}){
  const{launch,samples}=await begin(game,hold);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure(first));
- samples.push(...await game.advance(240,'age',secondAt));const before=await game.read(),chosen=await game.figure(second);assert(chosen.routine.figure.commandCount>before.routine.figure.commandCount,'the requested second style was silently refused');samples.push(chosen);
+ samples.push(...await game.advance(240,'age',secondAt));const before=await game.read(),disabled=await game.page.locator(FIGURES[second].selector).isDisabled(),chosen=await game.figure(second);samples.push(chosen);
+ const request=verifyNativeFigureRequest(before,chosen,second,expectedRequest);assert.equal(disabled,expectedRequest==='rejected','the visible native control disagrees with actual link admission');
+ if(expectedRequest==='queued')assert.equal(await game.page.locator(FIGURES[second].selector).getAttribute('aria-pressed'),'true','accepted link has no queued UI acknowledgement');
  const end=await finishFlight(game,samples),events=completed(samples);
+ const link=expectedRequest==='queued'?verifyQualifiedLink(samples,first,second):null;
+ if(expectedRequest==='rejected'){assert(events.some(e=>e.type===first&&e.qualified),'rejecting a short link interrupted the original real turn');assert(!events.some(e=>e.type===second),'a rejected link manufactured the unavailable style');assert(!end.show.lastBank.figures.includes(second));}
  if(requireBoth)for(const type of[first,second]){assert(events.some(e=>e.type===type&&e.qualified));assert(end.show.lastBank.figures.includes(type),`normal Flow flight cannot bank ${type} in its two-style chain`);}
  assert(events.every(e=>e.rotation>=Math.PI*2-.35-1e-5),'changing style credited an incomplete earlier pose');
- const nominals={...FIGURES[first].nominal,...FIGURES[second].nominal};
+ const nominals=expectedRequest==='rejected'?{...FIGURES[first].nominal}:{...FIGURES[first].nominal,...FIGURES[second].nominal};
  // A later body shape inherits the first somersault's direction. Its positive
  // default on a separate flight is not the direction of this ongoing flight.
- if(FIGURES[first].nominal.pitch)nominals.pitch=Math.sign(FIGURES[first].nominal.pitch)*Math.max(Math.abs(FIGURES[first].nominal.pitch),Math.abs(FIGURES[second].nominal.pitch||0));
- return{kind:requireBoth?'Flow two styles on a normal or charged flight, no OPEN input':'Flow cross-axis transition preserves and lands inherited rotation',character:game.character,first,second,secondAt,hold,duration:launch.flight.duration,events,end,openingMotion:openingMotion(samples,first+'→'+second,nominals),physical:checkCatch(launch.before,end,samples,'accessible two-style chain'),status:'PASS'};
+ if(FIGURES[first].nominal.pitch&&expectedRequest!=='rejected')nominals.pitch=Math.sign(FIGURES[first].nominal.pitch)*Math.max(Math.abs(FIGURES[first].nominal.pitch),Math.abs(FIGURES[second].nominal.pitch||0));
+ return{kind:expectedRequest==='rejected'?'Flow honestly rejects an unavailable short link and preserves the original turn':requireBoth?'Flow two styles on a normal or charged flight, no OPEN input':'Flow cross-axis transition preserves and lands inherited rotation',character:game.character,first,second,secondAt,hold,duration:launch.flight.duration,request,link,events,end,openingMotion:openingMotion(samples,first+'→'+second,nominals),physical:checkCatch(launch.before,end,samples,'accessible two-style chain'),status:'PASS'};
 }
 async function shapeDirection(game,types){
  const{launch,samples}=await begin(game,CHARGED_HOLD),sign=Math.sign(FIGURES[types[0]].nominal.pitch),commands=[];
  for(const[type,at]of types.map((type,index)=>[type,[.08,.35,.60][index]])){
   samples.push(...await game.advance(240,'age',at));const before=await game.read(),selected=await game.figure(type);samples.push(selected);
-  assert(selected.routine.figure.commandCount>before.routine.figure.commandCount,`${type} shape change was refused`);commands.push({type,at:selected.age});
+  const request=verifyNativeFigureRequest(before,selected,type,commands.length?'queued':'started');
+  if(commands.length)assert.equal(await game.page.locator(FIGURES[type].selector).getAttribute('aria-pressed'),'true','replacement link has no queued UI acknowledgement');commands.push({...request,at:selected.age});
  }
- const end=await finishFlight(game,samples),fly=samples.filter(s=>s.state==='fly'&&s.age>=.30);
+ const end=await finishFlight(game,samples),fly=samples.filter(s=>s.state==='fly'&&s.age>=.30),link=verifyQualifiedLink(samples,types[0],types[2]),events=completed(samples);
+ for(const type of[types[0],types[2]])assert(events.some(e=>e.type===type&&e.qualified),`${type}: first/final requested shape never really qualified`);
+ assert(!events.some(e=>e.type===types[1]),'a replaced waiting request received fake style credit');
  let reverse=0;
  for(let i=1;i<fly.length;i++){
   const a=fly[i-1],b=fly[i],dt=b.age-a.age;if(dt<=0)continue;
@@ -96,7 +104,7 @@ async function shapeDirection(game,types){
  }
  assert(reverse<=.2*10.8+.05,`changing shape reversed the actual mesh (${reverse}rad/s)`);
  assert(sign*measuredBodyAxes(fly).pitch>3,'shape-only changes did not maintain a visible forward somersault');
- return{kind:'three somersault shapes preserve the FIRST chosen direction',character:game.character,commands,expectedSign:sign,reverse,end,physical:checkCatch(launch.before,end,samples,'continuous somersault direction'),status:'PASS'};
+ return{kind:'three native requests replace the waiting shape without reversing the FIRST somersault',character:game.character,commands,link,expectedSign:sign,reverse,end,physical:checkCatch(launch.before,end,samples,'continuous somersault direction'),status:'PASS'};
 }
 async function flowLock(game){
  const{launch,samples}=await begin(game);samples.push(...await game.advance(240,'age',.08));samples.push(await game.figure('corkscrew'));
@@ -133,8 +141,8 @@ async function modifierCommands(game){
   for(const modifier of['Control','Meta'])for(const key of['S','P','C','F','L','T'])await game.page.keyboard.press(`${modifier}+Key${key}`);
   const events=await game.page.evaluate(()=>__modifierProbe),after=await game.read();assert.equal(events.length,12,'browser shortcuts did not reach the real page');assert(events.every(e=>e.trusted&&(e.ctrl||e.meta)),'modifier witness used untrusted synthetic events');
   assert.equal(after.routine.figure.commandCount,before.routine.figure.commandCount,'a browser shortcut selected an aerial figure');assert.equal(after.routine.figure.type,before.routine.figure.type);assert.equal(after.releaseCount,before.releaseCount);assert.equal(after.routine.pending.trickScore,before.routine.pending.trickScore);
-  await game.page.keyboard.press('Digit5');const valid=await game.read();assert.equal(valid.routine.figure.commandCount,before.routine.figure.commandCount+1);assert.equal(valid.routine.figure.type,'star','the shortcut guard also swallowed a real unmodified figure command');samples.push(valid);
-  const end=await finishFlight(game,samples);return{kind:'twelve native Control/Meta browser commands do not trigger tricks; unmodified Digit5 still works',character:game.character,events,end,physical:checkCatch(launch.before,end,samples,'native modified keyboard commands'),status:'PASS'};
+  await game.page.keyboard.press('Digit5');const valid=await game.read();samples.push(valid);const request=verifyNativeFigureRequest(before,valid,'star','queued');assert.equal(await game.page.locator(FIGURES.star.selector).getAttribute('aria-pressed'),'true','unmodified STAR has no queued UI acknowledgement');
+  const end=await finishFlight(game,samples),link=verifyQualifiedLink(samples,'layout','star');for(const type of['layout','star'])assert(end.show.lastBank.figures.includes(type),`${type}: native unmodified link never genuinely banked`);return{request,link,kind:'twelve native Control/Meta browser commands do not trigger tricks; unmodified Digit5 still works',character:game.character,events,end,physical:checkCatch(launch.before,end,samples,'native modified keyboard commands'),status:'PASS'};
  }finally{await game.page.evaluate(()=>{removeEventListener('keydown',__modifierDefault);delete window.__modifierDefault;});}
 }
 async function pausedModeChange(game,initialFlow,phase){
@@ -229,7 +237,7 @@ try{
    if(Object.keys(identities).length===6)console.log(`RISK ${character}: six Flow styles landed with bounded actual recovery motion`);
    if(!quick)for(let i=0;i<TYPES.length;i++){const type=TYPES[i],choiceAt=[.35,.70,.85][i%3];await record(`${character}/Flow naive/${type}/${choiceAt}`,()=>flowStyle(game,type,{choiceAt}));}
    for(const hold of quick?[TAP_HOLD]:[TAP_HOLD,CHARGED_HOLD])await record(`${character}/Flow chain/${hold}`,()=>flowChain(game,hold));
-   for(const[first,second,secondAt]of[['twist','pike',.75],['layout','twist',.50],['star','tuck',.50]])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,TAP_HOLD,{first,second,secondAt,requireBoth:false}));
+   for(const[first,second,secondAt,expectedRequest]of[['twist','pike',.75,'started'],['layout','twist',.50,'queued'],['star','tuck',.50,'rejected']])await record(`${character}/Flow inherited ${first}/${second}`,()=>flowChain(game,TAP_HOLD,{first,second,secondAt,expectedRequest,requireBoth:false}));
    for(const types of[['tuck','pike','layout'],['layout','pike','tuck']])await record(`${character}/Flow shape direction ${types.join('/')}`,()=>shapeDirection(game,types));
    for(const type of quick?['star']:['star','corkscrew'])await record(`${character}/Flow late/${type}`,()=>flowStyle(game,type,{late:true}));
    await record(`${character}/Flow exploratory buttons`,()=>flowRapidChoices(game));

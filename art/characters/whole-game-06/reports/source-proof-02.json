@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "status": "PASS",
+  "scope": "authored anatomical source02 strict geometry/proxy proof, not native art approval",
+  "actors": {
+    "marc": {
+      "sourceSHA256": "5553434231ff7e4d6ceed58c93884563e4ce08708b8326ab1a782fd56ed08726",
+      "bodyTopBottomRawExact": true,
+      "handsExact": true,
+      "physicalBonesBindExact": true,
+      "landmarksOpticsExact": true,
+      "hairSameAsReviewedDirection06": true,
+      "protectedSourceRegions": {
+        "repairedNeck": {
+          "runtimeVertices": 220,
+          "maximumDelta": 0.0
+        },
+        "actualLidCoreAcrossAllKeys": {
+          "runtimeVertices": 477,
+          "maximumDelta": 0.0
+        },
+        "nativeNoseCore": {
+          "runtimeVertices": 403,
+          "maximumDelta": 0.0
+        }
+      },
+      "maximumSharedStructuralError": 7.450580596923828e-09,
+      "movedRuntimeHeadVertices": 1581,
+      "maximumRawHeadXYZChange": 0.018000007040087203,
+      "triangleNormalChecks": [
+        {
+          "key": -1,
+          "minimumFaceNormalDot": 0.3219459547202037,
+          "negativeFaces": 0
+        },
+        {
+          "key": 0,
+          "minimumFaceNormalDot": 0.3577088510715384,
+          "negativeFaces": 0
+        },
+        {
+          "key": 1,
+          "minimumFaceNormalDot": 0.3278686949300204,
+          "negativeFaces": 0
+        },
+        {
+          "key": 2,
+          "minimumFaceNormalDot": 0.3057515405523201,
+          "negativeFaces": 0
+        },
+        {
+          "key": 3,
+          "minimumFaceNormalDot": 0.32106251232243327,
+          "negativeFaces": 0
+        }
+      ]
+    },
+    "claire": {
+      "sourceSHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+      "bodyTopBottomRawExact": true,
+      "handsExact": true,
+      "physicalBonesBindExact": true,
+      "landmarksOpticsExact": true,
+      "hairSameAsReviewedDirection06": true,
+      "protectedSourceRegions": {
+        "repairedNeck": {
+          "runtimeVertices": 177,
+          "maximumDelta": 0.0
+        },
+        "actualLidCoreAcrossAllKeys": {
+          "runtimeVertices": 272,
+          "maximumDelta": 0.0
+        },
+        "nativeNoseCore": {
+          "runtimeVertices": 450,
+          "maximumDelta": 0.0
+        }
+      },
+      "maximumSharedStructuralError": 7.450580596923828e-09,
+      "movedRuntimeHeadVertices": 1871,
+      "maximumRawHeadXYZChange": 0.018000007846932658,
+      "triangleNormalChecks": [
+        {
+          "key": -1,
+          "minimumFaceNormalDot": 0.33354286517678217,
+          "negativeFaces": 0
+        },
+        {
+          "key": 0,
+          "minimumFaceNormalDot": 0.2513518564488534,
+          "negativeFaces": 0
+        },
+        {
+          "key": 1,
+          "minimumFaceNormalDot": 0.33358426687996456,
+          "negativeFaces": 0
+        },
+        {
+          "key": 2,
+          "minimumFaceNormalDot": 0.3391540552516958,
+          "negativeFaces": 0
+        },
+        {
+          "key": 3,
+          "minimumFaceNormalDot": 0.3330917603744213,
+          "negativeFaces": 0
+        }
+      ]
+    }
+  }
+}

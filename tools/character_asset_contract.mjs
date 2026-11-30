@@ -29,7 +29,7 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  if(CHARACTER_RENDER_MODE!=='standard')return runtime;
  const pigment=runtime.facePigmentation;
  assert(pigment&&typeof pigment==='object',`${character}: missing actual face pigmentation witness`);
- assert.equal(pigment.policy,'sunny05-subtle-neutral-neck-rgb8-v1','unknown face pigmentation policy');
+ assert.equal(pigment.policy,'wholegame06-warm-neutral-neck-rgb8-v1','unknown face pigmentation policy');
  assert.equal(pigment.character,character,'face pigmentation belongs to another actor');
  assert.equal(pigment.arrayType,'Uint8Array');assert.equal(pigment.itemSize,3);
  assert.equal(pigment.normalized,true,'pigment metadata must declare normalized RGB8');
@@ -46,6 +46,10 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  const bytes=pigment.colorBytes;
  assert(Array.isArray(bytes)&&bytes.length===count*3,'missing actual RGB8 bytes');
  assert(bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255),'invalid RGB8 channel');
+ // Independent policy envelope: rounded255*(1-[.04,.04+.025+.145,.06+.035+.105]).
+ // These are coefficient bounds, not values sampled from an accepted image.
+ const minimumChannels=[245,201,204];
+ assert(bytes.every((value,index)=>value>=minimumChannels[index%3]),'RGB8 pigment exceeds the bounded warm multiplier envelope');
  const protectedIds=pigment.protectedVertexIds;
  assert(Array.isArray(protectedIds)&&protectedIds.length>100,'actual protected neck/back witness is too small');
  assert.equal(new Set(protectedIds).size,protectedIds.length,'duplicate protected vertex IDs');
@@ -58,6 +62,32 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  assert(faces.length&&bodies.length,'missing actual face or body material');
  for(const face of faces)assert.equal(face.vertexColors,true,'face material does not consume actual pigment colors');
  for(const body of bodies)assert.equal(body.vertexColors,false,'body skin must stay neutral without face vertex pigment');
+ return runtime;
+}
+export function verifyRuntimeFaceSurface(runtime,character){
+ if(CHARACTER_RENDER_MODE!=='standard')return runtime;
+ const surface=runtime.skinSurfaceResponse,pigment=runtime.facePigmentation;
+ assert(surface&&typeof surface==='object',`${character}: missing actual regional roughness witness`);
+ assert.equal(surface.policy,'wholegame06-regional-roughness-r8-v1');assert.equal(surface.character,character);
+ assert.equal(surface.attribute,'skinRoughness');assert.equal(surface.storage,'Uint8 R, PBR roughness');assert.equal(surface.baseRoughness,.70);
+ assert.equal(surface.arrayType,'Uint8Array');assert.equal(surface.itemSize,1);assert.equal(surface.normalized,true);assert.equal(surface.attributeNormalized,true);
+ const count=surface.positionCount;assert(Number.isSafeInteger(count)&&count>0);assert.equal(count,pigment.positionCount);
+ for(const key of ['vertexCount','attributeCount','attributeByteLength','byteLength'])assert.equal(surface[key],count,`R8 ${key} differs from actual position count`);
+ assert(count<=5120,'regional roughness exceeds5KiB per actor');
+ assert(/^[a-f0-9]{64}$/.test(surface.sourceSHA256||''));assert.equal(surface.sourceSHA256,surface.sculptSourceSHA256);assert.equal(surface.sourceSHA256,pigment.sourceSHA256);
+ const bytes=surface.roughnessBytes;assert(Array.isArray(bytes)&&bytes.length===count,'missing actual R8 bytes');
+ assert(bytes.every(value=>Number.isInteger(value)&&value>=138&&value<=209),'R8 outside the accepted .54–.82 response');
+ assert.deepEqual(surface.protectedVertexIds,pigment.protectedVertexIds,'roughness protection differs from the actual neck/back geometry');
+ for(const id of surface.protectedVertexIds)assert.equal(bytes[id],179,'protected neck/back roughness must be exactly neutral179');
+ const changed=bytes.filter(value=>value!==179).length;assert(changed>100,'regional roughness is a constant fallback');assert.equal(surface.changedVertices,changed);
+ const faces=runtime.materials.filter(m=>m.surfaceKind==='face'),bodies=runtime.materials.filter(m=>m.surfaceKind==='native-body-skin');assert(faces.length&&bodies.length);
+ for(const face of faces){
+  assert.equal(face.roughness,.70);assert.equal(face.skinSurfaceResponse?.policy,surface.policy);assert.equal(face.skinSurfaceResponse?.attribute,'skinRoughness');
+  assert.equal(face.skinSurfaceCompiled?.policy,surface.policy);assert.equal(face.skinSurfaceCompiled?.attribute,'skinRoughness');
+  assert.equal(face.skinSurfaceCompiled?.afterRoughnessMap,true);assert.equal(face.skinSurfaceCompiled?.normalShaderUnchanged,true);
+  assert.deepEqual(face.skinRoughnessAttribute,{arrayType:'Uint8Array',itemSize:1,normalized:true,count,byteLength:count});
+ }
+ for(const body of bodies){assert.equal(body.roughness,.70);assert.equal(body.skinSurfaceResponse,null,'body acquired a face-only roughness hook');assert.equal(body.skinSurfaceCompiled,null);assert.equal(body.skinRoughnessAttribute,null,'body acquired a head-only attribute');}
  return runtime;
 }
 export function verifyRuntimeCharacterAssets(runtime,character){
@@ -73,6 +103,7 @@ export function verifyRuntimeCharacterAssets(runtime,character){
  for(const kind of requiredKinds)assert(runtime.materials.some(m=>m.surfaceKind===kind),`actor has no observed ${kind} material`);
  for(const material of runtime.materials)verifyCharacterMaterial(material);
  verifyRuntimeFacePigmentation(runtime,character);
+ verifyRuntimeFaceSurface(runtime,character);
  verifyCharacterTextureRequests(runtime.requestedCharacterURLs);
  return runtime;
 }

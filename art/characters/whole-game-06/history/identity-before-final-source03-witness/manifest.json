@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "scope": "Exact identity metadata before Root final refresh, never modified as old acceptance",
+  "files": {
+    "game3d/src/character-identity.js": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__src__character-identity.js",
+      "sha256": "5aceccfd154e233936074b87822600b0eeeeeab98cf2055187daece31b96c5aa",
+      "bytes": 338
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__public__licenses__character-models.json",
+      "sha256": "1cf2bbc0c63ce1e8060e4192effaf7af70a49ebade257f9fa96befe75b43df5e",
+      "bytes": 8709
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/whole-game-06/history/identity-before-final-source03-witness/game3d__src__assets__portraits__runtime.json",
+      "sha256": "f668b611f877b056a0965fd18bea0779b03334784a5bdcc7dfe7a456635a38cc",
+      "bytes": 840
+    }
+  }
+}

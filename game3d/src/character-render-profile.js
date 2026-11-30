@@ -24,7 +24,7 @@ export const CHARACTER_RENDER_PROFILE=Object.freeze({
  colourSpace:'sRGB albedo; no normal/roughness data maps',normalMaps:false,roughnessMaps:false,clothMaps:false,
  eyeCatchlights:'Live restrained specular response; no painted iris catchlights',
  opticalGeometry:'Authored source eyeScale; factory never resizes or rebinds eyes',
- skinNormals:'Native skinned normals',garmentNormals:'Existing posedNormal attribute hook retained',
+ skinNormals:'Native skinned normals; no perturbation',skinResponse:'Face-only normalized R8 vertex roughness, once after final sculpt; body scalar roughness',facePigment:'Original warm low-frequency RGB8 vertex pigment; neck/back exactly neutral',garmentNormals:'Existing posedNormal attribute hook retained',
 });
 export const CHARACTER_COLOURS=Object.freeze({
  marc:Object.freeze({skin:0xebc6ae,hair:0xc8b989,brow:0xa78f55,top:0x13cad2,bottom:0x27538c}),

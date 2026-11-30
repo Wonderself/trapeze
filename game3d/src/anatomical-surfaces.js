@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {characterTextureUrl} from './asset-url.js';
 import {makeStandardMaterial} from './character-standard-material.js';
+import {configureFaceSurfaceMaterial} from './face-pigmentation.js';
 import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
 
 // Native UV albedo and native hair alpha remain the only downloaded surfaces.
@@ -49,8 +50,9 @@ export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}
 export function makeFaceMaterial(character,color=characterSkinTone(character),overrides={}){
  const record=surfaceRecord(character,'face-color'),reference=new THREE.Color(characterSkinTone(record.key)),tint=new THREE.Color(color);
  tint.setRGB(tint.r/reference.r,tint.g/reference.g,tint.b/reference.b);
- tint.multiply(new THREE.Color().setRGB(1,.96,.92));
+ tint.multiply(new THREE.Color().setRGB(1,.935,.875));
  const material=makeStandardMaterial({color:tint,map:record.map,vertexColors:true,roughness:.70,envMapIntensity:.85},overrides);
+ if(material.vertexColors)configureFaceSurfaceMaterial(material);
  material.name=`Naturally lit skin ${record.key}`;material.userData={...material.userData,surfaceKind:'face',character:record.key,packing:'albedo-only',textureMode:CHARACTER_RENDER_MODE};
  record.users.add(material);return material;
 }
@@ -75,10 +77,10 @@ export function makeEyeMaterial(kind,character='marc',overrides={}){
  let material;
  // Same four surfaces / optical mesh bindings. No rescaling of authored eyes.
  if(kind==='sclera')material=makeStandardMaterial({color:0xe8e7db,roughness:.36,envMapIntensity:.34},overrides);
- else if(kind==='iris')material=makeStandardMaterial({color:0xffffff,map:irisMap(character),roughness:.33,envMapIntensity:.36},overrides);
+ else if(kind==='iris')material=makeStandardMaterial({color:0xffffff,map:irisMap(character),roughness:.30,envMapIntensity:.40},overrides);
  else if(kind==='pupil')material=new THREE.MeshBasicMaterial({color:0x10191c,...basicParameters(overrides)});
- else if(kind==='cornea')material=new THREE.MeshPhongMaterial({color:0xffffff,specular:0xbac8c9,shininess:90,
-  transparent:true,opacity:.035,depthWrite:false,...basicParameters(overrides)});
+ else if(kind==='cornea')material=new THREE.MeshPhongMaterial({color:0xffffff,specular:0xb7c3c2,shininess:110,
+  transparent:true,opacity:.045,depthWrite:false,...basicParameters(overrides)});
  else throw new Error(`Unknown eye surface: ${kind}`);
  material.name=`Naturally lit eye ${kind}`;material.userData={...material.userData,surfaceKind:`eye-${kind}`,renderMode:CHARACTER_RENDER_MODE};return material;
 }
@@ -107,9 +109,9 @@ export function makeNativeHairMaterial(character,overrides={}){
  const record=surfaceRecord(character,'hair');
  // Multiplicative honey pigment preserves the native fibre/root contrasts.
  // A rougher surface and restrained IBL avoid the pale chalk-like highlight.
- const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.92,.84,.69]:[.88,.80,.64]));
+ const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.91,.81,.71]:[.87,.76,.66]));
  const material=makeStandardMaterial({color:pigment,map:record.map,alphaTest:.33,side:THREE.DoubleSide,
-  transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.74,envMapIntensity:.26},overrides);
+  transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.64,envMapIntensity:.34},overrides);
  material.name=`Native naturally lit hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
  record.users.add(material);return material;
 }

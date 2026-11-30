@@ -32,7 +32,7 @@ function sampleCurve(plan,age){
 export function createRoutineController({autoOpen=true}={}){
  return {flightId:0,duration:0,time:0,phase:'open',type:null,age:0,openAge:0,pitch:0,twist:0,rates:{pitch:0,twist:0},fold:0,opening:1,progress:0,
   baselinePitch:0,baselineRate:0,targetPitch:0,pitchDirection:0,episode:null,events:[],pendingPoints:0,openingPlan:null,openingStart:1,foldStart:0,
-  lastCommand:null,commandCount:0,openRequestedAt:null,figurePose:null,openingPose:null,autoOpen:!!autoOpen,autoOpenTriggered:false,autoOpenedAt:null,openReason:null,flowPlan:null,flowBrakingAt:null,carriedRates:{pitch:0,twist:0}};
+  lastCommand:null,commandCount:0,openRequestedAt:null,figurePose:null,openingPose:null,autoOpen:!!autoOpen,autoOpenTriggered:false,autoOpenedAt:null,openReason:null,flowPlan:null,flowBrakingAt:null,carriedRates:{pitch:0,twist:0},queuedStance:null,lastLink:null};
 }
 export function beginRoutineFlight(s,{flightId,duration,pitch,pitchRate=0,twist=0,targetPitch,autoOpen=true}){
  Object.assign(s,createRoutineController({autoOpen}),{flightId,duration,pitch,twist,rates:{pitch:pitchRate,twist:0},baselinePitch:pitch,baselineRate:pitchRate,targetPitch:pitch+wrap(targetPitch-pitch)});
@@ -52,9 +52,65 @@ export function chooseStance(s,type,sourcePose=null){
  if(!s.pitchDirection&&STANCES[type].pitchRate)s.pitchDirection=Math.sign(STANCES[type].pitchRate);
  const next=stanceRates(s,type);
  s.carriedRates={pitch:next.pitch===0?(previous.pitch||s.carriedRates.pitch||0):0,twist:next.twist===0?(previous.twist||s.carriedRates.twist||0):0};
- s.type=type;s.phase='active';s.age=0;s.progress=0;s.openingPlan=null;s.figurePose=sourcePose;
+ s.queuedStance=null;s.type=type;s.phase='active';s.age=0;s.progress=0;s.openingPlan=null;s.figurePose=sourcePose;
  s.episode={type,start:axisValue(s,type),rawStart:STANCES[type].axis==='twist'?s.twist:s.pitch,pitchStart:s.pitch,twistStart:s.twist,credited:0,activeTime:0};
  s.lastCommand={type,at:s.time};s.commandCount++;return true;
+}
+// Optional player-facing links preserve an unfinished first turn. Authoring
+// chooseStance remains immediate. Forecasts advance only a private controller,
+// never the live body, bars, COM, clock, score bank or physical assistance.
+const choiceCache=new WeakMap(),LINK_PREVIEW_DT=1/120,LINK_PREVIEW_INTERVAL=.08;
+function firstTurnPreview(s){
+ if(s.phase!=='active'||!s.episode||s.episode.credited>0||s.flowPlan)return null;
+ const probe={...s,rates:{...s.rates},carriedRates:{...s.carriedRates},episode:{...s.episode},events:s.events.map(event=>({...event})),queuedStance:null};
+ const target=probe.episode.credited+1,start=s.time;
+ while(probe.phase==='active'&&!probe.flowPlan&&probe.duration-probe.time>FIGURE_LOCK_REMAINING+LINK_PREVIEW_DT){
+  stepRoutine(probe,LINK_PREVIEW_DT);
+  if(probe.episode?.credited>=target)return {state:probe,wait:probe.time-start};
+ }
+ return null;
+}
+function minimumLinkTime(s,type){
+ if(s.autoOpen)return minimumFlowTime(type);
+ const stance=STANCES[type],rate=stance.axis==='both'?Math.min(Math.abs(stance.pitchRate),Math.abs(stance.twistRate)):Math.abs(stance.axis==='twist'?stance.twistRate:stance.pitchRate);
+ return TAU/rate+.20+OPEN_LIMITS.duration;
+}
+function choiceOptions(s){
+ const live=Object.keys(STANCES).map(type=>({type,available:isStanceAvailable(s,type),linkable:false,wait:0,remaining:s.duration-s.time,minimumTime:minimumLinkTime(s,type)}));
+ if(s.phase==='active'&&s.episode?.credited===0){
+  const preview=firstTurnPreview(s);
+  for(const option of live){
+   if(option.type===s.type)continue;
+   option.linkable=!!preview&&isStanceAvailable(preview.state,option.type)&&preview.state.duration-preview.state.time>=option.minimumTime;
+   option.wait=preview?.wait??null;option.remaining=preview?preview.state.duration-preview.state.time:0;
+   option.available=option.available&&option.linkable;
+  }
+ }
+ return live;
+}
+// UI may call this frequently; at most one short controller-only forecast per
+// 80ms. Actual button requests always use a fresh projection before accepting.
+export function routineStanceOptions(s){
+ const key=[s.flightId,s.duration,s.type,s.phase,s.episode?.credited??-1,s.commandCount,s.autoOpen,!!s.flowPlan,s.queuedStance?.type].join(':');
+ const cached=choiceCache.get(s);
+ if(cached&&cached.key===key&&s.time>=cached.at&&s.time-cached.at<LINK_PREVIEW_INTERVAL)return cached.options.map(option=>({...option}));
+ const options=choiceOptions(s);choiceCache.set(s,{at:s.time,key,options});return options.map(option=>({...option}));
+}
+export function requestRoutineStance(s,type,sourcePose=null){
+ const result=(accepted,kind,reason=null)=>({accepted,kind,type,reason,queuedType:s.queuedStance?.type??null});
+ if(!STANCES[type])return result(false,'rejected','unknown-figure');
+ if(s.queuedStance?.type===type||s.phase==='active'&&s.type===type){
+  if(!s.queuedStance)return result(false,'rejected','already-active');
+  s.queuedStance=null;s.lastCommand={type:'link-cancel',at:s.time};s.commandCount++;return result(true,'cancelled');
+ }
+ if(!isStanceAvailable(s,type))return result(false,'rejected','preparing-to-land');
+ if(s.phase==='active'&&s.episode?.credited===0){
+  const option=choiceOptions(s).find(option=>option.type===type);
+  if(!option?.linkable)return result(false,'rejected','not-enough-time-to-link');
+  s.queuedStance={type,requestedAt:s.time,afterType:s.type,afterCredit:s.episode.credited+1,projectedWait:option.wait,projectedRemaining:option.remaining};
+  s.lastCommand={type:'link-queue',figure:type,at:s.time};s.commandCount++;return result(true,'queued');
+ }
+ return chooseStance(s,type,sourcePose)?result(true,'started'):result(false,'rejected','unavailable');
 }
 export function openingPlan(s,remaining=s.duration-s.time){
  const duration=Math.max(OPEN_LIMITS.minDuration,Math.min(OPEN_LIMITS.duration,remaining-.05));
@@ -67,6 +123,7 @@ export function openingPlan(s,remaining=s.duration-s.time){
  return {duration,pitch,twist,feasible,peakSpeed,peakAcceleration};
 }
 export function openRoutine(s,sourcePose=null,reason='manual'){
+ s.queuedStance=null;
  if(s.phase==='open'||s.phase==='opening')return false;
  if(s.autoOpen){if(!s.flowPlan)s.flowPlan=buildFlowPlan(s);if(s.flowPlan&&s.flowBrakingAt===null)s.flowBrakingAt=s.time;s.openingPlan={duration:.40};}
  else s.openingPlan=openingPlan(s);
@@ -101,7 +158,7 @@ function qualify(s){
  const styles=new Set(s.events.map(e=>e.type)).size;
  s.pendingPoints=Math.round(s.events.reduce((sum,e)=>sum+e.points,0)*(1+.25*Math.max(0,styles-1)));
 }
-export function stepRoutine(s,dt,{openingPose=null}={}){
+export function stepRoutine(s,dt,{openingPose=null,linkPose=null}={}){
  if(s.autoOpen&&s.type&&!s.flowPlan&&s.duration-s.time-dt<=FLOW_BRAKE_REMAINING+1e-8){s.flowPlan=buildFlowPlan(s);if(s.flowPlan)s.flowBrakingAt=s.time;}
  if(s.autoOpen&&s.phase==='active'&&s.flowPlan&&s.duration-s.time-dt<=FLOW_OPEN_REMAINING+1e-8){
   if(openRoutine(s,openingPose,'flow')){s.autoOpenTriggered=true;s.autoOpenedAt=s.time;}
@@ -118,6 +175,16 @@ export function stepRoutine(s,dt,{openingPose=null}={}){
  }else{
   s.pitch+=s.rates.pitch*dt;s.twist+=s.rates.twist*dt;s.fold=0;s.opening=1;
  }
+ const queued=s.queuedStance;
+ if(queued&&(s.phase!=='active'||s.flowPlan))s.queuedStance=null;
+ else if(queued&&s.episode?.credited>=queued.afterCredit){
+  s.queuedStance=null;
+  const available=isStanceAvailable(s,queued.type),sourcePose=available?(typeof linkPose==='function'?linkPose():linkPose):null;
+  if(available&&chooseStance(s,queued.type,sourcePose)){
+   s.lastLink={from:queued.afterType,to:queued.type,requestedAt:queued.requestedAt,startedAt:s.time};
+   s.lastCommand={type:queued.type,at:s.time,source:'link',requestedAt:queued.requestedAt};
+  }
+ }
  return s;
 }
 export function routineSnapshot(s){
@@ -125,12 +192,12 @@ export function routineSnapshot(s){
  const nominal=stanceRates(s);
  return {flightId:s.flightId,flightT:s.time,duration:s.duration,type:s.type,phase:s.phase,age:s.age,openAge:s.openAge,fold:s.fold,opening:s.opening,progress:s.progress,pitch:s.pitch,twist:s.twist,rates:{...s.rates},
   completed:s.events.map(e=>({...e})),pendingPoints:s.pendingPoints,styles:[...new Set(s.events.map(e=>e.type))],canOpenSafely:safety.feasible,safeOpenDuration:safety.duration,
-  openRequestedAt:s.openRequestedAt,lastCommand:s.lastCommand,commandCount:s.commandCount,sourcePose:s.figurePose,openingPose:s.openingPose,
+  openRequestedAt:s.openRequestedAt,lastCommand:s.lastCommand,commandCount:s.commandCount,sourcePose:s.figurePose,openingPose:s.openingPose,queuedType:s.queuedStance?.type??null,queuedLink:s.queuedStance?{...s.queuedStance}:null,lastLink:s.lastLink?{...s.lastLink}:null,
   autoOpen:s.autoOpen,autoOpenAt:Math.max(0,s.duration-FLOW_OPEN_REMAINING),autoOpenTriggered:s.autoOpenTriggered,autoOpenedAt:s.autoOpenedAt,openReason:s.openReason,figureAvailable:Object.keys(STANCES).some(type=>isStanceAvailable(s,type)),braking:!!s.flowPlan,flowBrakingAt:s.flowBrakingAt,flowBrake:s.flowPlan,carriedRates:{...s.carriedRates},pitchDirection:s.pitchDirection,nominalRates:{pitch:nominal.pitch||s.carriedRates.pitch,twist:nominal.twist||s.carriedRates.twist}};
 }
 export function canCatchRoutine(s){return s.opening>=.94&&s.fold<=.15&&Math.abs(wrap(s.twist))<.20&&Math.abs(s.rates.twist)<1.2;}
 export function bankRoutine(s){
  const result={flightId:s.flightId,points:s.pendingPoints,events:s.events.map(e=>({...e})),figures:s.events.map(e=>e.type),styles:[...new Set(s.events.map(e=>e.type))]};
- s.pendingPoints=0;s.events=[];s.episode=null;return result;
+ s.pendingPoints=0;s.events=[];s.episode=null;s.queuedStance=null;return result;
 }
-export function discardRoutine(s){s.pendingPoints=0;s.events=[];s.episode=null;}
+export function discardRoutine(s){s.pendingPoints=0;s.events=[];s.episode=null;s.queuedStance=null;}

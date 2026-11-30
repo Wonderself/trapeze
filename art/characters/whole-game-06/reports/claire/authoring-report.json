@@ -1,0 +1,369 @@
+{
+  "schema": 1,
+  "status": "SOURCE02_NATIVE_ART_REVIEW_PENDING",
+  "character": "claire",
+  "input": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
+  "inputSHA256": "9e6f060589b054fd82f7eddad486285d7c10c75f5a7f117ba3450e209a1abdb9",
+  "operatorSHA256": "424896b560b74e3354fa7001a34ccecfd756e7821114926f89b0b1c203b56ee9",
+  "master": "/workspace/trapeze-evidence/whole-game-06/characters/source02/claire/source.blend",
+  "masterSHA256": "ee85efbb2567c189d9d7586f092b45551ccf35bcbb61701195eb6d02b208a205",
+  "hairSource": "/workspace/trapeze-evidence/whole-game-06/characters/source-final/claire/source.blend",
+  "hairSourceSHA256": "5ba59f39c1e143e31a94e191b5980545ae1104ac3ad2330bb63d3462138c3221",
+  "method": "XYZ native anatomical retarget with convex child cheeks; no depth-sheet diffusion",
+  "cageAnchors": [
+    [
+      -0.063967,
+      0.036076,
+      0.114709
+    ],
+    [
+      0.063942,
+      0.036076,
+      0.114709
+    ],
+    [
+      -0.063967,
+      0.075076,
+      0.15916221574540385
+    ],
+    [
+      0.063942,
+      0.075076,
+      0.15916064015532339
+    ],
+    [
+      -0.000627,
+      -0.10697,
+      0.170796
+    ],
+    [
+      -0.000933,
+      -0.02419,
+      0.200252
+    ],
+    [
+      -0.000953,
+      -0.174118,
+      0.147635
+    ],
+    [
+      -0.1,
+      -0.071,
+      0.12380451022577645
+    ],
+    [
+      0.1,
+      -0.071,
+      0.12378159619616563
+    ],
+    [
+      0.0,
+      0.25862500071525574,
+      0.03271700069308281
+    ],
+    [
+      0.0,
+      0.1844799965620041,
+      -0.1461849957704544
+    ],
+    [
+      -0.14246299862861633,
+      0.10453300178050995,
+      0.022600000724196434
+    ],
+    [
+      0.14246299862861633,
+      0.10453300178050995,
+      0.022600000724196434
+    ],
+    [
+      -0.10601899772882462,
+      -0.11869499832391739,
+      0.028526000678539276
+    ],
+    [
+      0.10592199862003326,
+      -0.11869499832391739,
+      0.028526000678539276
+    ],
+    [
+      -0.0003490000090096146,
+      -0.1586190015077591,
+      0.005896999966353178
+    ],
+    [
+      -0.09249799698591232,
+      -0.18212799727916718,
+      -0.021838000044226646
+    ],
+    [
+      0.09239699691534042,
+      -0.18212799727916718,
+      -0.021838000044226646
+    ]
+  ],
+  "cageTargets": [
+    [
+      -0.08041273802518845,
+      0.06840962916612625,
+      0.1340734362602234
+    ],
+    [
+      0.08038131892681122,
+      0.06840962916612625,
+      0.1340734362602234
+    ],
+    [
+      -0.08094142377376556,
+      0.11128342151641846,
+      0.18292997777462006
+    ],
+    [
+      0.08090975135564804,
+      0.11128327995538712,
+      0.18292821943759918
+    ],
+    [
+      -0.0008117216639220715,
+      -0.07466945797204971,
+      0.17941835522651672
+    ],
+    [
+      -0.00110024178866297,
+      0.01002125907689333,
+      0.1833629459142685
+    ],
+    [
+      -0.0009629124542698264,
+      -0.1336279809474945,
+      0.1381007432937622
+    ],
+    [
+      -0.128,
+      -0.033,
+      0.177
+    ],
+    [
+      0.128,
+      -0.033,
+      0.177
+    ],
+    [
+      0.0,
+      0.3359855115413666,
+      0.04344967007637024
+    ],
+    [
+      0.0,
+      0.24629579484462738,
+      -0.160127192735672
+    ],
+    [
+      -0.18284139037132263,
+      0.14061801135540009,
+      0.027719132602214813
+    ],
+    [
+      0.18284139037132263,
+      0.14061801135540009,
+      0.027719132602214813
+    ],
+    [
+      -0.12370232492685318,
+      -0.0882866382598877,
+      0.03415873646736145
+    ],
+    [
+      0.12358914315700531,
+      -0.0882866382598877,
+      0.03415873646736145
+    ],
+    [
+      -0.00035406119422987103,
+      -0.12457030266523361,
+      0.007728800643235445
+    ],
+    [
+      -0.09091194719076157,
+      -0.15378829836845398,
+      -0.02164370007812977
+    ],
+    [
+      0.09081267565488815,
+      -0.15378829836845398,
+      -0.02164370007812977
+    ]
+  ],
+  "retargetMix": 0.78,
+  "maximumRawDisplacement": 0.018000000000000002,
+  "changedMasterVertices": 1845,
+  "changedBounds": [
+    [
+      -0.17542095482349396,
+      0.1754184365272522
+    ],
+    [
+      -0.14464925229549408,
+      0.2133205533027649
+    ],
+    [
+      0.08515948057174683,
+      0.19369660317897797
+    ]
+  ],
+  "normalGuard": {
+    "minimumDotAllFiveKeys": 0.25134988897127464,
+    "initialBelowPoint25": 110,
+    "backtrackIterations": 9,
+    "negativeFaces": 0
+  },
+  "eyeScale": 1.08,
+  "noseLipLidCoreAndNeckExact": true,
+  "allOtherMeshesExact": true,
+  "before": {
+    "bright.bottom": {
+      "position": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "index": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "index": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "index": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "763ddadd0a3392234fc5f2bb0ba612fbc35705eecc0331146c3025cb4bac1149",
+        "Air inertia": "e2d5b35fc74f7f6c21327603c84b099269fe29a87a1d196bd13083f47c180f80"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "index": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "29e7813d3aac72b20f7e8f315afeb891c5bcf317691b6fc106f7bb5475e011ec",
+        "Blink": "7e30fe4e0de9394a8c0d9b6de461341ee7cdb9811cc7403df2c3529ae9b73f56",
+        "Expression": "dab4a3184e1a7d944073e2d5a396ac11aa9cafbab6863dd85fb842cee7406fbd",
+        "Effort": "82508a6a785a4d7f4f12309d5b51a643720cc2fa4248892123242a6bfbf72227",
+        "Relief": "58f879109b8acf693a1a431c256065fb4675e44f042faccae007711b020a1dfa"
+      }
+    },
+    "bright.top": {
+      "position": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "index": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  },
+  "after": {
+    "bright.bottom": {
+      "position": "f23f1c93d14ff7f1ffb9e3f4083bcaabc43c01b736758692e85f1301d5a949a8",
+      "index": "0a3bf81a0cbea95ec5bffde789f50c4592635a1bdc475048620a6848a9e6648f",
+      "uv": "4ed86a02a5b5e013904b4fab3c220200aaf7ca6353ba5bdb079bcc3110a2de27",
+      "weights": "6e44aa0be80ea05a677c6fe35486d858fadc75a5658db28c83b2320e145bf29e",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.chest": {
+      "position": "ea7c402e9d0ee31f0b64fc2b8953f0ee3c93630252f095a2bac65afc74b60b93",
+      "index": "ab15aa60f512c22b2d6e0eb9981ea3a2c732bc563bb12571d686c1dcdd992d11",
+      "uv": "3d28ec980014cf974ea9e49f383663a6fc18247e849db4032001507629fc3926",
+      "weights": "9650ad52c2dfc0fa1938ca92f688393a805735483b2c4bb08fb1bac07b04dcae",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    },
+    "bright.hair": {
+      "position": "28d95fbef523826cfd46d0940e28893c445f810aee20573a2736f1c5fac7676c",
+      "index": "78db01115c2898dcf3aeaade9a6286b11cf087e2a059e9604cf37cddd424edc4",
+      "uv": "23dab2e02d1df86ac67502f91e5dd067e99ee010f85041d1e76e85a45ff43cda",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "54e64f558532fa95d217e67081ec18cb503d9dbe69a84db8e9d0496e0c773dc6",
+        "Air inertia": "75a5c6b3faaf93ab53b29576d6bff6e180bf69bf325cbac4ddda06e00780bda1"
+      }
+    },
+    "bright.handNegative": {
+      "position": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+      "index": "8b6b9a4299fe20ca987c8e5d9ff25e9b55e346649c9d26bb743f35203605762c",
+      "uv": "7e372754e9c72814626fb015e1a640cb4a061638dc6267003580c6ad6d4ca986",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "c0e986b2b8be477ba8c0c80f6eb0aa078e03af96980e741c57ae31d79a58f18c",
+      "keys": {
+        "Basis": "7f9408a8e0f60f2bf1f6e4961611e423405cf1288db3b338aad2666aed8ae1eb",
+        "Anatomical finger grip": "a49dfadb70d7fe62abf81369a233176b7c88f16a01ab7d4716970a82abe25924"
+      }
+    },
+    "bright.handPositive": {
+      "position": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+      "index": "d6cf8a2fcc343e4fc0094abfa96c48d82263f3bbe1fd02a40e2ea61a4359b478",
+      "uv": "63744200e967016298decc259b9f947909861b6a82456972cea9de123f9df031",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "677171c0a6d18d9d48910e69cd4a52d4c0d92d1d369a571f3a02e56cdbae34a9",
+      "keys": {
+        "Basis": "1b1c66759dd4a0cab9aed6e6fe54921ba199b459a58a54d10eb0e07120207f1f",
+        "Anatomical finger grip": "e898dd3e525526e3434834861f82067e79e9b7397b445740b8b12765a1450317"
+      }
+    },
+    "bright.head": {
+      "position": "5465363379213c5ca07e8bdd1c7958f023409236a6d17048e5f56295f6bd8d03",
+      "index": "58a835b983f14f1af137e67cb2b47fa4f92f325df96c70fb0c289912921d8b5d",
+      "uv": "4ce0d7128f7c56877fde3b16189bc490c9dde9655973302ccbcc45bd72f074ef",
+      "weights": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "matrix": "b472c417155ff6560ec473cfc13bf3acaf14bc076db5f6a19eacc29b9b47062e",
+      "keys": {
+        "Basis": "7fec435b93744f347152c014cde0b2c484b0b60afa052f436edbbf9ef4ecf2bc",
+        "Blink": "190cf5d981c34470208e9fa3a3de095e36df168bbde76c87bc9aefe765b6c978",
+        "Expression": "4dda98f4ebe9c8d05325a5e173a6679bc81491916d8970a5257d99d1cbb8d5d9",
+        "Effort": "a732eb5402e73822e88f868b23289aa8cbb4f108229a18dc0d7ef2062f5e07cf",
+        "Relief": "9b3b4244fe0cf13ae0e6186c6ce400c16bd21c99c88f726cf5b1a2dca10be65d"
+      }
+    },
+    "bright.top": {
+      "position": "26828b9d2e17b4c8f782380dcc72d144d24a6d02ac013957fa05d37ae5237af9",
+      "index": "a91231ebdd984f869b1547680f13ff1e23997ea83f90e1b11bcbde9377390edf",
+      "uv": "5ffd0cda62ecd9dd379290f010f7bbfce6b62ca040cc31dc18cc628803611582",
+      "weights": "eacfe24a0c859fd12fd1062aa93d604e8de3938679bc1c8e111923f8d7b30c6c",
+      "matrix": "ccc7977ae7987f37c2235e57c320a5142d6b58413825b6457a4a1c9fe469ac1c",
+      "keys": {}
+    }
+  }
+}

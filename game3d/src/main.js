@@ -15,7 +15,8 @@ import { createCourse, RING_ARC_HEIGHT, BARS_PER_WORLD, WORLD_COUNT as NWORLDS, 
 import { createFlightFeel } from './flight-feel.js';
 import {retreatPlayCameraFrame} from './camera.js';
 import { createSupportOcclusion } from './support-occlusion.js';
-import {STANCES,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,chooseStance,isStanceAvailable,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
+import {STANCES,CHARGE_FULL_TIME,FLOW_OPEN_REMAINING,FIGURE_LOCK_REMAINING,createRoutineController,beginRoutineFlight,requestRoutineStance,routineStanceOptions,isStanceAvailable,openRoutine,stepRoutine,routineSnapshot,canCatchRoutine,bankRoutine,discardRoutine,chargeEffort} from './routine-controller.js';
+import {createLaunchTimingCue} from './launch-timing-cue.js';
 import {createShowProgramme} from './show-programme.js';
 import {getMenuShell} from './menu-shell.js';
 import { createMonkeyGuide } from './monkey-guide.js';
@@ -918,7 +919,7 @@ function routineState(){
  const inFlight=(G.mode==='playing'||G.mode==='paused')&&G.state==='fly';
  const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(!inFlight){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
  return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,durationFallback:!!G.launchDurationFallback,requestedAir:G.launchRequestedAir,flightId:G.releaseCount,
-  lastReleaseTiming:G.lastJumpTiming,figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
+  lastReleaseTiming:G.lastJumpTiming,figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:inFlight?figure.queuedType:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
   autoOpen:inFlight?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.mode==='playing'&&(G.state==='swing'||inFlight&&figure.figureAvailable),braking:inFlight&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
 }
 const showUI=menuShell.view;
@@ -1069,15 +1070,20 @@ function requestOpen(){
   if(G.mode!=='playing'||G.state!=='fly')return false;
   lastInputT=G.t;G.launchQueuedFigure=null;
   poseHero(hero,G.t,'fly',0,motionContext());G.openingPose=clonePose(hero.userData.motionState);if(G.openingPose)G.openingPose.figureType=AIR.type;
-  const accepted=openRoutine(AIR,G.openingPose);if(accepted){sfx.grabArm();vibrate(8);}return accepted;
+  const accepted=openRoutine(AIR,G.openingPose);if(accepted){sfx.grabArm();vibrate(8);updateControlCue();renderShowHUD();}return accepted;
 }
 function requestFigure(type){
   if(!STANCES[type]||G.mode!=='playing'||!['swing','fly'].includes(G.state))return false;
-  if(G.state==='fly'&&!isStanceAvailable(AIR,type))return false;
   initAudio();lastInputT=G.t;
   if(G.state==='swing'){G.queuedFigure=G.queuedFigure===type?null:type;updateControlCue();return true;}
-  poseHero(hero,G.t,'fly',0,motionContext());G.figurePose=clonePose(hero.userData.motionState);
-  const accepted=chooseStance(AIR,type,G.figurePose);if(accepted){G.flipRequested=true;G.trick=true;sfx.flip({figureType:type});vibrate(8);}return accepted;
+  poseHero(hero,G.t,'fly',0,motionContext());
+  const result=requestRoutineStance(AIR,type,clonePose(hero.userData.motionState));
+  if(result.accepted){
+    if(result.kind==='started'){G.figurePose=AIR.figurePose;G.flipRequested=true;G.trick=true;sfx.flip({figureType:type});vibrate(8);}
+    else vibrate(4);
+    updateControlCue();renderShowHUD();
+  }
+  return result.accepted;
 }
 function availableSalto(){return G.mode==='playing'&&(G.state==='swing'||G.state==='fly'&&isStanceAvailable(AIR,'tuck'));}
 function requestFlip(){return requestFigure('tuck');}
@@ -1257,7 +1263,7 @@ function motionContext() {
   const easeLoad=v=>{const q=Math.max(0,Math.min(1,v));return q*q*(3-2*q);};
   const monkeyCharge = encounter?.type === 'monkey' && G.state === 'swing' ? .65*easeLoad((G.simT-G.attachAtSim)/.72)+.35*(G.primaryCharging?easeLoad((G.simT-G.holdAt)/.28):0) : 0;
   const gripPoint = receiver ? bobPos(receiver) : null;
-  return { phase,figure,figurePose:G.figurePose,openingPose:G.openingPose,twistAngle:G.twistAngle,grabReady:false,grabArmed:false,grabAge:0,catchRequested:G.state==='swing'||(G.state==='fly'&&canCatchRoutine(AIR)),grabQuality:G.grade, encounter, monkeyCharge, lookTarget:encounter?.type==='monkey'?monkeyGuide.group.position.clone().add(new THREE.Vector3(0,.4,0)):null, launchPower:G.launchPower, fallAge:Math.max(0,G.simT-G.fallAt),fallPose:G.fallPose,waterAge:G.state==='water'?Math.max(0,G.simT-G.waterAt):0,waterPose:G.waterPose,waterPhase:waterFall.state?.phase||'impact',waterImpactSpeed:G.waterImpactSpeed,sharkTarget:waterFall.state?.sharkTarget,waterDepth:Math.max(0,SEA_Y-G.com.y), flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
+  return { phase,figure,figurePose:figure?.sourcePose||G.figurePose,openingPose:G.openingPose,twistAngle:G.twistAngle,grabReady:false,grabArmed:false,grabAge:0,catchRequested:G.state==='swing'||(G.state==='fly'&&canCatchRoutine(AIR)),grabQuality:G.grade, encounter, monkeyCharge, lookTarget:encounter?.type==='monkey'?monkeyGuide.group.position.clone().add(new THREE.Vector3(0,.4,0)):null, launchPower:G.launchPower, fallAge:Math.max(0,G.simT-G.fallAt),fallPose:G.fallPose,waterAge:G.state==='water'?Math.max(0,G.simT-G.waterAt):0,waterPose:G.waterPose,waterPhase:waterFall.state?.phase||'impact',waterImpactSpeed:G.waterImpactSpeed,sharkTarget:waterFall.state?.sharkTarget,waterDepth:Math.max(0,SEA_Y-G.com.y), flightT: G.flyT, duration: G.flyDur, velocity, speed: Math.hypot(velocity.x, velocity.y), com: { x: G.com.x, y: G.com.y, z: 0 },
     bodySwingAngle: G.body.angle, bodySwingOmega: G.body.omega, bodyLength: G.body.length, bodyRestLength: G.body.restLength, bodyLengthRate: G.body.lengthV,
     attitudeAngle: G.attitude, attitudeOmega: G.state==='fly'?AIR.rates.pitch:G.angularMomentum/bodyInertia(0,heroScale()), plannedCatchAngle: G.plannedCatchAngle || 0, physicalInertia: G.state==='fly'?figureInertia(figure,heroScale()):bodyInertia(0,heroScale()), angularMomentum: G.angularMomentum,
     charging:G.primaryCharging,chargeProgress:G.primaryCharging?chargeEffort(G.simT-G.holdAt):0,launchEffort:G.launchEffort,holding: G.holding, autoBalance:G.mode==='playing'&&G.state==='swing', jumpQueued:G.jumpQueued, flipRequested:G.flipRequested, pump: G.charge, anticipation, releaseAnticipation: G.releaseAnticipation,
@@ -1284,6 +1290,7 @@ function launchTiming(predictSeconds=0){
   if(!hero||G.state!=='swing'||!bars[G.active+1])return null;
   return evaluateLaunchTiming({...launchArguments(),effort:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,predictSeconds});
 }
+const launchTimingCue=createLaunchTimingCue({forecast:()=>launchTiming(CHARGE_FULL_TIME)?.predicted});
 function launchPlan() {
   if(G.state!=='swing'||!bars[G.active+1])return null;
   return planTimedLaunch(launchArguments());
@@ -1483,7 +1490,13 @@ function physics(dt) {
     const flowOpening=AIR.autoOpen&&AIR.phase==='active'&&AIR.duration-AIR.time-dt<=FLOW_OPEN_REMAINING+1e-8;
     let openingPose=null;
     if(flowOpening){openingPose=clonePose(hero.userData.motionState);if(openingPose)openingPose.figureType=AIR.type;G.openingPose=openingPose;}
-    stepRoutine(AIR,dt,{openingPose});
+    const previousLink=AIR.lastLink?.startedAt;
+    stepRoutine(AIR,dt,{openingPose,linkPose:()=>{
+      G.attitude=AIR.pitch;G.twistAngle=AIR.twist;G.tuckFraction=AIR.fold;
+      poseHero(hero,G.t,'fly',0,motionContext());
+      return clonePose(hero.userData.motionState);
+    }});
+    if(AIR.lastLink&&AIR.lastLink.startedAt!==previousLink){G.figurePose=AIR.figurePose;G.flipRequested=true;G.trick=true;sfx.flip({figureType:AIR.type});vibrate(8);}
     if(flowOpening&&AIR.autoOpenTriggered){sfx.grabArm();}
     G.attitude=AIR.pitch;G.twistAngle=AIR.twist;G.tuckFraction=AIR.fold;G.angularMomentum=figureInertia(routineSnapshot(AIR),heroScale())*AIR.rates.pitch;G.flipCompleted=AIR.events.length>0;
     G.flipRot = Math.abs(G.attitude - G.releaseAttitude); G.trickAngle = G.attitude - G.releaseAttitude;
@@ -1577,20 +1590,24 @@ let previewTimer = 0, previewPlan = null;
 function updateControlCue(){
  const playing=G.mode==='playing',fly=playing&&G.state==='fly',ground=playing&&G.state==='swing',retry=playing&&['fumble','water'].includes(G.state),figure=routineSnapshot(AIR),autoOpen=G.state==='fly'?AIR.autoOpen:REC.autoOpen;
  const timing=ground?launchTiming():null;
- timingGauge.update({...timing,visible:ground,feedback:playing&&G.lastJumpTiming&&G.simT-G.lastJumpTimingAt<.8?G.lastJumpTiming.grade:null});
+ const cue=launchTimingCue.update({timing,visible:ground,charging:G.primaryCharging,time:G.simT,identity:G.char+':'+G.active+':'+G.releaseCount});
+ timingGauge.update({...cue,feedback:playing&&G.lastJumpTiming&&G.simT-G.lastJumpTimingAt<.8?G.lastJumpTiming.grade:null});
  tapBtn.classList.toggle('on',ground||(fly&&(figure.phase!=='open'||G.launchQueuedFigure))||retry);tapBtn.classList.toggle('charging',ground&&G.primaryCharging);tapBtn.classList.toggle('air',fly);tapBtn.classList.toggle('opening',fly&&figure.phase==='opening');tapBtn.classList.toggle('open-safe',fly&&figure.canOpenSafely);tapBtn.classList.toggle('open-risk',fly&&!figure.canOpenSafely);tapBtn.classList.toggle('retry',retry);
  for(const name of['catch-mode','catch-ready','catch-armed','catch-late','queued','ready'])tapBtn.classList.remove(name);
  if(!ground&&!fly)document.getElementById('receiverCue')?.classList.remove('on');
  const label=retry?'RETRY':fly?(figure.phase==='opening'?'OPENING':'OPEN'):G.primaryCharging?'RELEASE':'JUMP';const text=tapBtn.querySelector('.action-label');if(text&&text.textContent!==label)text.textContent=label;
+ tapBtn.classList.toggle('press-ready',ground&&!G.primaryCharging&&!!cue.prediction&&['good','perfect'].includes(cue.prediction.grade));
  tapBtn.style.setProperty('--charge',String(ground&&G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort));tapBtn.style.setProperty('--opening',String(figure.opening));
  tapBtn.setAttribute('aria-label',retry?'Retry this jump':fly?'Open and prepare to land':G.primaryCharging?'Release to jump':'Jump — hold for more airtime');tapBtn.setAttribute('aria-disabled','false');tapBtn.setAttribute('aria-busy',String(G.jumpQueued));
  tapBtn.title=retry?'Retry — Space / Enter':fly?'Open — Space / Enter':'Hold, then release — Space / Enter';
+ const choices=fly?routineStanceOptions(AIR):[];
  for(const[button,type,labelText]of figureButtons)if(button){
   const stance=STANCES[type],rate=stance.axis==='both'?Math.min(Math.abs(stance.pitchRate),Math.abs(stance.twistRate)):Math.abs(stance.axis==='twist'?stance.twistRate:stance.pitchRate);
   const need=Math.PI*2/rate+.18+(autoOpen?FLOW_OPEN_REMAINING:.40),airtime=fly?G.flyDur-G.flyT:launchProfile(bars[G.active].encounter,G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort).preferredAir;
-  const available=ground||fly&&isStanceAvailable(AIR,type);
-  button.classList.toggle('on',ground||fly);button.classList.toggle('figure-active',fly&&figure.type===type&&figure.phase==='active');button.classList.toggle('selected',ground&&G.queuedFigure===type);
-  button.classList.toggle('danger',!autoOpen&&airtime<need);button.disabled=!available;button.setAttribute('aria-label',labelText+(!available?' — preparing to land':!autoOpen&&airtime<need?' — risky, little airtime':''));
+  const option=choices.find(item=>item.type===type),queued=fly&&figure.queuedType===type;
+  const available=ground||fly&&(queued||option?.available);
+  button.classList.toggle('on',ground||fly);button.classList.toggle('figure-active',fly&&figure.type===type&&figure.phase==='active');button.classList.toggle('selected',ground&&G.queuedFigure===type);button.classList.toggle('figure-queued',queued);
+  button.classList.toggle('danger',!autoOpen&&airtime<need);button.disabled=!available;button.setAttribute('aria-pressed',String(queued||ground&&G.queuedFigure===type));button.setAttribute('aria-label',labelText+(queued?' — queued next, press to cancel':!available?' — not enough airtime to link':!autoOpen&&airtime<need?' — risky, little airtime':''));
  }
  trajectory.visible=false;landingHalo.visible=false;ui.timingCue.style.display='none';ui.timingCue.textContent='';
  if(fly&&G.flyDur-G.flyT<.6&&canCatchRoutine(AIR)){landingHalo.position.copy(bobPos(bars[G.flyNext]));landingHalo.rotation.y=Math.PI/2;landingHalo.visible=true;}

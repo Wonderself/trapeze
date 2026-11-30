@@ -9,8 +9,8 @@
     "material": "Solid MeshStandardMaterial",
     "pigmentSource": {
       "file": "game3d/src/character-render-profile.js",
-      "bytes": 2775,
-      "sha256": "a3e7f1c7a1c9f299b489001bff1608cef1ec1f64fae0ae0be941e8008f68a1c0"
+      "bytes": 2985,
+      "sha256": "6f298bacc7e03660f6d17bd44b0ec643b52b7fc83dadab7d19b3a72d2751578a"
     },
     "posedNormals": "Retained live source-aware posedNormal hook"
   },
@@ -56,10 +56,10 @@
       ]
     }
   },
-  "historicalToon04": {
-    "file": "art/characters/sunny-real-05/inputs/provenance/toon04/sport-textiles.json",
-    "sha256": "f84efd16f26da5c3a0e9baa848fff1ac08eac8ac6391e86222ab12403fe8cb1f",
-    "bytes": 2468,
+  "historicalSunny05": {
+    "file": "art/characters/whole-game-06/inputs/provenance/sunny05/sport-textiles.json",
+    "sha256": "d794c46a783f66074facab5a0f78bee352f4e4655d51af38c2afd3a93e4b9eec",
+    "bytes": 2566,
     "served": false
   },
   "upstreamGeometry": {
@@ -69,7 +69,7 @@
   },
   "reviewScope": {
     "kind": "PROVENANCE_ONLY_NOT_NATIVE_ACCEPTANCE",
-    "note": "Provenance consistency only. Native appearance/performance/gameplay acceptance recorded separately by Root."
+    "note": "Current Source03 data recorded from real canonical masters. Prior Source02 native witness certifies only identical Mat06 code/layout, never current geometry/beauty; current actualSun/route acceptance remains separate Root evidence."
   },
   "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope."
 }

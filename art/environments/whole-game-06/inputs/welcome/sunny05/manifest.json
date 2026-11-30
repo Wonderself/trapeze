@@ -1,0 +1,33 @@
+{
+  "kind": "byte-exact Sunny05 welcome inputs",
+  "files": {
+    "provenance.json": {
+      "bytes": 9546,
+      "sha256": "6e669bf136a3098212a8076a17554ee747db477afa244962dbafba63b02fd63a"
+    },
+    "coast-landscape.webp": {
+      "bytes": 54932,
+      "sha256": "d0aa15d7dff3d84ab22ecbd755b7cc470d3e5a5ba697886b8b6262432452452e"
+    },
+    "coast-portrait.webp": {
+      "bytes": 37684,
+      "sha256": "e3c569f1a5ddda6bd84a5e1963ab027e511fdf6c6a00e8145c1bb2a71d635429"
+    },
+    "airshow-landscape.webp": {
+      "bytes": 52612,
+      "sha256": "d4a9d60b2bed67d1a97a7b3f629dd117a075a9a96a8aaf54cb3be236217e6fbd"
+    },
+    "airshow-portrait.webp": {
+      "bytes": 52732,
+      "sha256": "f01a783d939b2cef11d259955de7a4badb96534875a4db8ccf5cec7a021f3ea0"
+    },
+    "regatta-landscape.webp": {
+      "bytes": 20856,
+      "sha256": "bac70f51babd862682dac5fd42963c47951d29ce81f7330da9340964a534d5c1"
+    },
+    "regatta-portrait.webp": {
+      "bytes": 20762,
+      "sha256": "3e2f0a8eee3b33f689f3f3b3b3dca2a060f43e4f4f26c587771cf39f545988f3"
+    }
+  }
+}
