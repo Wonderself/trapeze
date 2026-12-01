@@ -5,6 +5,7 @@
 // Browser creation is explicit: importing this module cannot occupy the GPU.
 import assert from 'node:assert/strict';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
+import {installRoutineInputClock} from './routine_input_clock.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
@@ -404,13 +405,14 @@ export async function createRoutineSuite(siteArg,outArg,name){
   const photoManifest=await readFile(path.join(site,'licenses/character-portraits.json'),'utf8').then(JSON.parse).catch(()=>null);
   const precache=await readFile(path.join(site,'precache-assets.json'),'utf8').then(JSON.parse).catch(()=>null);
   const atmospheres=await readFile(path.join(site,'textures/environments/provenance.json'),'utf8').then(JSON.parse).catch(()=>null);
-  const report={name,definition:'Native inputs: skilled departures use the same public launch gauge as the player; raw timing-risk scenarios never wait for it. Fixed60Hz simulation is not hardware FPS or a human playtest. Geometry is measured from real scene nodes.',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
+  const report={name,definition:'Native inputs: skilled departures use the same public launch gauge as the player; raw timing-risk scenarios never wait for it. Fixed60Hz simulation is not hardware FPS or a human playtest. Geometry is measured from real scene nodes.',inputClock:'controlled-native-input-interval-v1; native time outside held operator inputs',site,bundle,bundleSHA256:createHash('sha256').update(await readFile(path.join(site,bundle))).digest('hex'),runs:[],failures:[]};
   const started=Date.now(),server=await startStaticServer(site);let browser;
   try{browser=await launchChromium({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});}
   catch(error){await server.close();throw error;}
   async function open(character='marc',touch=true,{fullfx=false,landscape=false,viewport=null,deviceScaleFactor=1,initialStorage={}}={}){
     const context=await browser.newContext({viewport:viewport||(landscape?{width:844,height:390}:touch?{width:390,height:844}:{width:1280,height:800}),deviceScaleFactor,hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
     await context.addInitScript(observeImageBitmapDecodes);
+    await context.addInitScript(installRoutineInputClock);
     await context.addInitScript(legacy=>{
       // Seed a fresh scenario once. Reloads must preserve real app writes so
       // storage-recovery and persistence checks cannot be reset by the harness.
@@ -425,6 +427,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         const result=originalGetContext.call(this,type,...args);if(gl&&result&&!observedContexts.has(result)){observedContexts.add(result);__routineGL.contexts++;}return result;
       };
       let now=0,id=0;const callbacks=new Map();
+      window.__routineVirtualNow=()=>now;
       requestAnimationFrame=fn=>{callbacks.set(++id,fn);return id;};cancelAnimationFrame=key=>callbacks.delete(key);
       window.__routineFrame=0;window.__routineInputs=[];let lastCaptureToken='',lastCaptureGap=null;
       window.__routineTick=()=>{if(!now)now=performance.now();now+=1000/60;__routineFrame++;const list=[...callbacks.values()];callbacks.clear();for(const fn of list)fn(now);};
@@ -558,15 +561,20 @@ export async function createRoutineSuite(siteArg,outArg,name){
       }return trace;
     },{count,stop,target});
     const down=async(selector='#tapBtn',key='Space')=>{
-      if(!touch){await page.keyboard.down(key);return;}
-      const b=await page.locator(selector).boundingBox();assert(b,`${selector} must be visible`);
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:0}]});
+      const source=touch?'pointer':key;
+      await page.evaluate(source=>__routineInputClock.begin(source),source);
+      try{
+        if(!touch){await page.keyboard.down(key);return;}
+        const b=await page.locator(selector).boundingBox();assert(b,`${selector} must be visible`);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:0}]});
+      }catch(error){await page.evaluate(source=>__routineInputClock.end(source),source);throw error;}
     };
-    const up=async(key='Space')=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.keyboard.up(key);
-    const cancelPointer=async()=>{assert(touch,'Native touch cancellation requires a touch context');await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});};
+    const up=async(key='Space')=>{try{await(touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.keyboard.up(key));}finally{await page.evaluate(source=>__routineInputClock.end(source),touch?'pointer':key);}};
+    const cancelPointer=async()=>{assert(touch,'Native touch cancellation requires a touch context');try{await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});}finally{await page.evaluate(()=>__routineInputClock.end('pointer'));}};
     const press=async(selector='#tapBtn',key='Space')=>{await down(selector,key);await up(key);return read();};
     const click=async selector=>{if(touch)await page.locator(selector).tap({force:true});else await page.locator(selector).click({force:true});if(['#nextShowBtn','#replayBtn','#dailyBtn'].includes(selector))await waitForPlay();};
     async function menu(){
+      await page.evaluate(()=>__routineInputClock.reset());
       const mode=await page.evaluate(()=>window.__game?.state().mode||'menu');
       if(mode==='playing')await click('#pauseBtn');
       if((await page.evaluate(()=>window.__game?.state().mode))==='paused')await click('#pauseMenuBtn');

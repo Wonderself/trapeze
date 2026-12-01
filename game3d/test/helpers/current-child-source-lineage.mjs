@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
+import {validateCharacterRenderProfile} from '../../src/character-render-profile-contract.js';
 
 const ROOT=fileURLToPath(new URL('../../../',import.meta.url));
 const FAMILY='art/characters/swift-13/source-verification/';
@@ -25,6 +26,20 @@ function portable(root,relative){
  assert(typeof relative==='string'&&!path.isAbsolute(relative)&&!/[\\:#?%]/.test(relative)&&!relative.split('/').includes('..'),'Portable current source lineage path');
  const file=path.resolve(root,relative);assert(file.startsWith(path.resolve(root)+path.sep),'Current source lineage escaped repository');return file;
 }
+// Pixel14's public CLI combines two qualifications. This unchanged body fixture
+// belongs to its explicitly retained FULL21 reference, whose original executable
+// is archived byte-for-byte. Keep the recorded pin; only its namespace changes.
+export function qualifiedPhysicalToolPath(relative,profile){
+ if(profile?.id!=='pixel14-voxel-v1'&&profile?.mode!=='pixel')return relative;
+ const checked=validateCharacterRenderProfile(profile);
+ assert.equal(checked.id,'pixel14-voxel-v1');assert.equal(checked.mode,'pixel');
+ return relative==='tools/bright_human_full_verify.mjs'?'tools/bright_human_full_reference_verify.mjs':relative;
+}
+export function verifyQualifiedPhysicalTool(relative,expected,readBytes,profile){
+ const actual=qualifiedPhysicalToolPath(relative,profile);
+ assert.equal(sha(readBytes(actual)),expected,'Qualified physical-reference source tool changed: '+actual);
+ return actual;
+}
 export function readCurrentChildLineage(character,{repositoryRoot=ROOT}={}){
  const root=path.resolve(repositoryRoot),bytes=rel=>fs.readFileSync(portable(root,rel)),read=rel=>JSON.parse(bytes(rel));
  const packFile='game3d/src/data/original-cartoon-head.json',fullFile='game3d/src/data/human-sport.json',referenceFile='game3d/src/data/human-sculpt.json';
@@ -33,7 +48,9 @@ export function readCurrentChildLineage(character,{repositoryRoot=ROOT}={}){
  for(const rel of [packFile,fullFile,referenceFile])assert.equal(sha(bytes(rel)),recorded.installed?.[rel],'Actual current source lineage input changed: '+rel);
  assert.equal(recorded.sourceManifest?.file,FAMILY+'manifest.json');assert.equal(sha(bytes(recorded.sourceManifest.file)),recorded.sourceManifest.sha256,'Actual current source master manifest changed');
  assert.equal(recorded.installed[recorded.sourceManifest.file],recorded.sourceManifest.sha256,'Current source master manifest is outside the qualified closure');
- for(const [rel,expected]of Object.entries(recorded.tools))assert.equal(sha(bytes(rel)),expected,'Qualified current source tool changed: '+rel);
+ const profileFile=portable(root,'game3d/src/character-render-profile.json');
+ const profile=fs.existsSync(profileFile)?JSON.parse(fs.readFileSync(profileFile)):null;
+ for(const [rel,expected]of Object.entries(recorded.tools))verifyQualifiedPhysicalTool(rel,expected,bytes,profile);
  const exports=new Map(recorded.exports.map(row=>[row.name,row]));
  const load=name=>{
   const row=exports.get(name);assert(row&&row.file.startsWith(FAMILY),'Independent current source export missing: '+name);assert(row.bytes>0&&row.bytes<32*1024*1024);

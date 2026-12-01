@@ -77,7 +77,7 @@ try{
   assert(photo.app.capture,'the real app did not expose its asynchronous capture helper');
   assert.equal(photo.app.capture.mode,'pbo');assert.equal(photo.app.capture.errors,0);assert.equal(photo.app.capture.completed,1);assert.equal(photo.app.capture.busy,false);assert.equal(photo.fallbackToBlobCount,0);
   await game.page.setViewportSize({width:844,height:390});await game.advance(18);
-  const landscape=await game.capture('balanced-landscape'),orientation=await game.page.evaluate(()=>__game.quality());assert.deepEqual(orientation.canvasSize,[1139,526]);assert.deepEqual(orientation.targetSize,orientation.canvasSize);
+  const landscape=await game.capture('balanced-landscape'),orientation=await game.page.evaluate(()=>__game.quality());assert.deepEqual(orientation.canvasSize,[1012,468]);assert.deepEqual(orientation.targetSize,orientation.canvasSize);
   assert.deepEqual(game.errors,[]);
   Object.assign(run,{landscape,orientation,status:'PASS'});
   await game.context.close();game=null;

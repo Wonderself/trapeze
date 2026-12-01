@@ -3,7 +3,22 @@ import assert from 'node:assert/strict';
 import {createHero} from '../src/player.js';
 import childSourceBind from './fixtures/child-forearm-bind.json' with {type:'json'};
 import {assertChildSourceGeometry} from './helpers/child-source-contract.mjs';
-import {readCurrentChildLineage,verifyRetainedChildLineage,assertCurrentChildSourceLineage,RETAINED_CHILD_BODY_BASELINE} from './helpers/current-child-source-lineage.mjs';
+import {readCurrentChildLineage,verifyRetainedChildLineage,assertCurrentChildSourceLineage,RETAINED_CHILD_BODY_BASELINE,qualifiedPhysicalToolPath,verifyQualifiedPhysicalTool} from './helpers/current-child-source-lineage.mjs';
+import {readFileSync} from 'node:fs';
+import pixelProfile from '../src/character-render-profile.json' with {type:'json'};
+
+test('Pixel physical references retain the exact original verifier pin in an explicit namespace',()=>{
+ const root=new URL('../../',import.meta.url),recorded=JSON.parse(readFileSync(new URL('art/characters/swift-13/source-verification/recorded-exports.json',root))),rel='tools/bright_human_full_verify.mjs';
+ const original=readFileSync(new URL('tools/bright_human_full_reference_verify.mjs',root));
+ const requests=[];assert.equal(verifyQualifiedPhysicalTool(rel,recorded.tools[rel],file=>{requests.push(file);return original;},pixelProfile),'tools/bright_human_full_reference_verify.mjs');
+ assert.deepEqual(requests,['tools/bright_human_full_reference_verify.mjs']);
+ assert.throws(()=>verifyQualifiedPhysicalTool(rel,recorded.tools[rel],()=>Buffer.concat([original,Buffer.from('\nchanged')]),pixelProfile),/source tool changed/);
+ assert.throws(()=>verifyQualifiedPhysicalTool(rel,recorded.tools[rel],()=>readFileSync(new URL(rel,root)),pixelProfile),/source tool changed/);
+ assert.equal(qualifiedPhysicalToolPath(rel,{id:'historical',mode:'toon'}),rel);
+ assert.equal(qualifiedPhysicalToolPath('tools/export_original_head.py',pixelProfile),'tools/export_original_head.py');
+ assert.throws(()=>qualifiedPhysicalToolPath(rel,{...pixelProfile,mode:'toon'}));
+ assert.throws(()=>qualifiedPhysicalToolPath(rel,{...pixelProfile,id:'forged-pixel'}));
+});
 
 for(const character of ['marc','claire']){
  const baseline=childSourceBind.actors[character],facts=readCurrentChildLineage(character);
