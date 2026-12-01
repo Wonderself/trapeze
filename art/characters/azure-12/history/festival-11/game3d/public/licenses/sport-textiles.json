@@ -1,0 +1,392 @@
+{
+  "schema": 6,
+  "kind": "historical-sport-patterns-current-source-bound-vertex-pigment",
+  "license": "CC0-1.0",
+  "licenseScope": "Original archived procedural textile artwork; garment geometry retains its separately documented CC0 ancestry.",
+  "runtime": {
+    "mode": "toon",
+    "servedTextileImages": 0,
+    "material": "MeshToonMaterial with actual source-bound RGB8 garment colour panels",
+    "pigmentSource": {
+      "file": "game3d/src/festival-character-style.js",
+      "bytes": 9881,
+      "sha256": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d"
+    },
+    "posedNormals": "Retained live source-aware posedNormal hook",
+    "gradient": "One shared256x1RGBA8linear Toon response,1024bytes",
+    "environmentIBL": false,
+    "regionalRoughnessConsumed": false,
+    "vertexColors": true,
+    "vertexPigmentation": {
+      "marc": {
+        "policy": "festival11-source-surface-pigment-v1",
+        "baseColorSHA256": "cbefc7e12ac29d34d5aae841b77f77946126920e3de9f34fa5c35be73c85b65b",
+        "baseRoughnessSHA256": "b36feee0bcfb5b447d28a4a670b0240f8f72c6f7006d8f8d9ae38e525fd6ef96",
+        "face": {
+          "policy": "festival11-source-surface-pigment-v1",
+          "basePolicy": "wholegame06-warm-neutral-neck-rgb8-v1",
+          "overlayPolicy": "festival11-source-surface-pigment-v1",
+          "parameters": {
+            "maxFreckleStrength": 0.29,
+            "freckleRed": 0.32,
+            "freckleGreen": 0.68,
+            "freckleBlue": 0.79,
+            "cheekGreen": 0.026,
+            "cheekBlue": 0.041,
+            "protectedBelowY": -0.05,
+            "protectedBehindZ": 0.16
+          },
+          "character": "marc",
+          "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+          "mode": "once-only RGB8 multiplication on saved authored face positions",
+          "changedVertices": 410,
+          "freckleVertices": 4,
+          "geometryUnchanged": true,
+          "neckAndBackNeutral": true,
+          "retainedR8Unchanged": true,
+          "addedTextures": 0,
+          "addedDraws": 0
+        },
+        "wardrobe": {
+          "policy": "festival11-source-surface-pigment-v1",
+          "character": "marc",
+          "parts": [
+            {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "marc",
+              "part": "top",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "vertexCount": 4120,
+              "bytes": 12360,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "marc",
+              "part": "bottom",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "vertexCount": 2774,
+              "bytes": 8322,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            }
+          ],
+          "totalBytes": 20682,
+          "addedTextures": 0,
+          "addedDraws": 0
+        },
+        "garments": [
+          {
+            "name": "Native top",
+            "part": "top",
+            "source": {
+              "part": "top",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "format": "authored-full-human-geometry"
+            },
+            "pigment": {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "marc",
+              "part": "top",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "vertexCount": 4120,
+              "bytes": 12360,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            "materialType": "MeshToonMaterial",
+            "vertexColors": true,
+            "materialColor": [
+              1,
+              1,
+              1
+            ],
+            "normalized": true,
+            "byteLength": 12360,
+            "count": 4120,
+            "itemSize": 3,
+            "colorSHA256": "b9eb4e05c9a9fc6bf70008300f51eaa4dc5e8c7ce606a4e5df9beb1d2cb884ff",
+            "positionSHA256": "73f2ac26df0d07866e1e0075290218606b00907c7cc0f8c49fb00fe6a31568a2",
+            "normalSHA256": "2e7c44b34397ac661ef8b90b02b7bd13a1d5435ef884e75733b1dabe4c9bf161",
+            "uvSHA256": "03936d1b181aa9b170a67cc7e0f63ad94964eb6a228b02ab14e3c12a5cd502b4",
+            "indexSHA256": "438398a475b8d535af8470daa6c2b717683bdafbc80c8df91ba67121d09c3d8f",
+            "skinIndexSHA256": "09f64c082495b610f2d46aaed3f11c288b664d6b59c5ec19e06c9313e9d7cb05",
+            "skinWeightSHA256": "e094548819749474d859b5510d908a2d215cbc15886120e04974147a431826e3"
+          },
+          {
+            "name": "Native bottom",
+            "part": "bottom",
+            "source": {
+              "part": "bottom",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "format": "authored-full-human-geometry"
+            },
+            "pigment": {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "marc",
+              "part": "bottom",
+              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "vertexCount": 2774,
+              "bytes": 8322,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            "materialType": "MeshToonMaterial",
+            "vertexColors": true,
+            "materialColor": [
+              1,
+              1,
+              1
+            ],
+            "normalized": true,
+            "byteLength": 8322,
+            "count": 2774,
+            "itemSize": 3,
+            "colorSHA256": "acb732327569869ab69c6f2aa904077045d1532d6867379477a661af39adefcf",
+            "positionSHA256": "899c8c18319f940a24c7ec91eefb17a8c375a41fed67b8018068512dbb2e14b0",
+            "normalSHA256": "576ed4f2dc77206086f5349e4f3d68015b67e5c5f9e973ed07c323f592791914",
+            "uvSHA256": "fa7d768338fc8893ec66b612866a181dde7c6f9aeb171e23b9e7b613f75f8c84",
+            "indexSHA256": "21cadd0e39a06f13f1be844144d9e90a51b6767db587439db264f7c91a994f0b",
+            "skinIndexSHA256": "d94ba694b6583ceb9261c003ba4975bead909fff295ca716d8ea541b8957cdb7",
+            "skinWeightSHA256": "71f5aab3a5233086093a09f7a01d64c2145594c28f4361ed1c0f401393ee003c"
+          }
+        ]
+      },
+      "claire": {
+        "policy": "festival11-source-surface-pigment-v1",
+        "baseColorSHA256": "2305694701102b6d164a776639f7473207db5cd492d037000f2faf9953e9362f",
+        "baseRoughnessSHA256": "02afaa8e78dda33b11863600a07590357c901fb46010dc7976801c99ef4e9bbc",
+        "face": {
+          "policy": "festival11-source-surface-pigment-v1",
+          "basePolicy": "wholegame06-warm-neutral-neck-rgb8-v1",
+          "overlayPolicy": "festival11-source-surface-pigment-v1",
+          "parameters": {
+            "maxFreckleStrength": 0.29,
+            "freckleRed": 0.32,
+            "freckleGreen": 0.68,
+            "freckleBlue": 0.79,
+            "cheekGreen": 0.026,
+            "cheekBlue": 0.041,
+            "protectedBelowY": -0.05,
+            "protectedBehindZ": 0.16
+          },
+          "character": "claire",
+          "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+          "mode": "once-only RGB8 multiplication on saved authored face positions",
+          "changedVertices": 410,
+          "freckleVertices": 5,
+          "geometryUnchanged": true,
+          "neckAndBackNeutral": true,
+          "retainedR8Unchanged": true,
+          "addedTextures": 0,
+          "addedDraws": 0
+        },
+        "wardrobe": {
+          "policy": "festival11-source-surface-pigment-v1",
+          "character": "claire",
+          "parts": [
+            {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "claire",
+              "part": "top",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "vertexCount": 4224,
+              "bytes": 12672,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "claire",
+              "part": "bottom",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "vertexCount": 2901,
+              "bytes": 8703,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            }
+          ],
+          "totalBytes": 21375,
+          "addedTextures": 0,
+          "addedDraws": 0
+        },
+        "garments": [
+          {
+            "name": "Native top",
+            "part": "top",
+            "source": {
+              "part": "top",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "format": "authored-full-human-geometry"
+            },
+            "pigment": {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "claire",
+              "part": "top",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "vertexCount": 4224,
+              "bytes": 12672,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            "materialType": "MeshToonMaterial",
+            "vertexColors": true,
+            "materialColor": [
+              1,
+              1,
+              1
+            ],
+            "normalized": true,
+            "byteLength": 12672,
+            "count": 4224,
+            "itemSize": 3,
+            "colorSHA256": "347e75394fd539e9fa9c242f75dd0b9098e72f35d66c8d98685646bf2c1447e2",
+            "positionSHA256": "b8db895f7a2853d3e88763662319050cae7ca8d435bcea76509f8e0e36d8ff9f",
+            "normalSHA256": "566cfd3f4c0f9910ae95d0e1e1f0de2c35fc55da739d771e5a8d0e7cfc7af2bf",
+            "uvSHA256": "86e355a2754801e0ad741266bc117bb7cebfbddf8788a453924ae69033f0e75f",
+            "indexSHA256": "67f60403a4e0ad2a04c7029c8ea47d7b71c99974bfd82d347aacd468129d5f6e",
+            "skinIndexSHA256": "2a9548f578655f093ce89cfe1a124d211c3f5e18e48b0d4ccaf7bf489574438f",
+            "skinWeightSHA256": "6cb71f752996ff12718d1a8cc1f2fb3f5c27450501045eeeed608db28f433b1b"
+          },
+          {
+            "name": "Native bottom",
+            "part": "bottom",
+            "source": {
+              "part": "bottom",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "format": "authored-full-human-geometry"
+            },
+            "pigment": {
+              "policy": "festival11-source-surface-pigment-v1",
+              "character": "claire",
+              "part": "bottom",
+              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "vertexCount": 2901,
+              "bytes": 8703,
+              "storage": "Uint8 RGB linear albedo",
+              "geometryUnchanged": true,
+              "addedTextures": 0,
+              "addedDraws": 0
+            },
+            "materialType": "MeshToonMaterial",
+            "vertexColors": true,
+            "materialColor": [
+              1,
+              1,
+              1
+            ],
+            "normalized": true,
+            "byteLength": 8703,
+            "count": 2901,
+            "itemSize": 3,
+            "colorSHA256": "da47cb4b0a8a607f0479427596824c76ba747e94860fcca7ddfb38bf1c6c29db",
+            "positionSHA256": "c5b3aced0ff9b6f04445e107b28bb457e5cc5f6bd0f104729040c1c08914ff9c",
+            "normalSHA256": "a364075f57c9464588b4267885ae06bd65f572327d39f86afca5da75621b1ca2",
+            "uvSHA256": "db3bbab7bf01bfa80d93d3da666f7b7b7eebd368edc4dcca6eca1abd64471581",
+            "indexSHA256": "7b5272b9e3b8370e242cca037575140c9a80025a4a47657785f7e6ac4835e911",
+            "skinIndexSHA256": "d257904e6b79d60202fd772d27bca455664d81a879b0682745366e98d035fdf4",
+            "skinWeightSHA256": "84f4952f6577a2ecd973cb4ffcc7bde0c16b71781e980ef85a18c193b173645a"
+          }
+        ]
+      }
+    }
+  },
+  "assets": {
+    "claire-bottom": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/claire-bottom.webp",
+      "sha256": "5e687d3a8d8e77618a3e44bb051a7ab189356f17b9167c5d36171edce2d2f0e4",
+      "bytes": 2278,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "claire-top": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/claire-top.webp",
+      "sha256": "632f82fda02c3e3f0e98fef507f438a44345e60a3602e6595f9a0d4d7f8cbb6b",
+      "bytes": 7530,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "marc-bottom": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/marc-bottom.webp",
+      "sha256": "856293d486e67b95244fe788cdf971adaf926370216dd839e5d9562d5a5ba44a",
+      "bytes": 2270,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    "marc-top": {
+      "served": false,
+      "archivedFile": "art/characters/toon-light-04/inputs/maps/marc-top.webp",
+      "sha256": "be2929aeb21d33bbffc71db5b32b7891d5720f593f2c945a1fc1758c850c3bae",
+      "bytes": 7544,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "historicalSunny05": {
+    "file": "art/characters/whole-game-06/inputs/provenance/sunny05/sport-textiles.json",
+    "sha256": "d794c46a783f66074facab5a0f78bee352f4e4655d51af38c2afd3a93e4b9eec",
+    "bytes": 2566,
+    "served": false
+  },
+  "upstreamGeometry": {
+    "file": "docs/HUMAN-WARDROBE-SOURCES.json",
+    "bytes": 5360,
+    "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
+  },
+  "reviewScope": {
+    "kind": "FESTIVAL11_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "note": "Current retained sources, original pigment, actual factories/IDs and optional current native reports. Art, gameplay, public and offline release acceptance remain separate."
+  },
+  "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
+  "historicalWholeGame06": {
+    "file": "art/characters/sun-07/history/whole-game-06/game3d/public/licenses/sport-textiles.json",
+    "bytes": 2692,
+    "sha256": "93ce445a12f722cabeb581b26466bf4f15d1d03cb0ab334439782accd696b679",
+    "served": false
+  },
+  "historicalPublishedSun07": {
+    "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/sport-textiles.json",
+    "bytes": 2944,
+    "sha256": "5ec4caaa2d155ff4bf7076a71d358d784a3120f93524afeeb1954fc7c48dc1d7",
+    "served": false
+  },
+  "historicalPublishedCartoon09": {
+    "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/sport-textiles.json",
+    "bytes": 3381,
+    "sha256": "4c77247c377a2e3d846d5b28aff721993746a296011cd8c245de8dd9ac21792c",
+    "served": false
+  },
+  "historicalPublishedCartoon10": {
+    "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/sport-textiles.json",
+    "bytes": 3618,
+    "sha256": "48369ea47f0b3e7ce75432363ba350ce85f5f47055042fb09a10fb32a1302152",
+    "served": false
+  },
+  "documentation": "docs/FESTIVAL-11-2026-12-01.md"
+}

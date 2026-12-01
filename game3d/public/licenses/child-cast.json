@@ -2,7 +2,7 @@
   "schema": 6,
   "license": "CC0-1.0",
   "licenseScope": "Retained original Cartoon10 head/hair and MakeHuman-derived body/garments CC0-1.0. Original F11 pigment/brow/brand artwork CC0-1.0. Project/Three code keeps its license; former OpenAI illustrations keep their separate provenance.",
-  "title": "Festival11 original cartoon personality on retained editable child models",
+  "title": "Azure12 recognizable blue/white cartoon team on retained editable child models",
   "notAScan": true,
   "maps": {
     "marc-face-color.webp": {
@@ -89,7 +89,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": {
@@ -118,7 +118,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": {
@@ -147,7 +147,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": null,
@@ -172,7 +172,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": null,
@@ -299,7 +299,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": {
@@ -328,7 +328,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": {
@@ -357,7 +357,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": null,
@@ -382,7 +382,7 @@
           ],
           "opacity": 1,
           "gradient": true,
-          "gradientUUID": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+          "gradientUUID": "195bab41-50b2-4488-8d4a-dbaea00ee076",
           "shadingPolicy": "soft-diffuse-shelves-c09-v1",
           "environmentIBL": false,
           "regionalRoughness": null,
@@ -493,7 +493,7 @@
     },
     "sharedGradient": {
       "policy": "soft-diffuse-shelves-c09-v1",
-      "uuid": "d6bcab1c-06d4-4958-b2a9-11bd627eb4d4",
+      "uuid": "195bab41-50b2-4488-8d4a-dbaea00ee076",
       "isDataTexture": true,
       "width": 256,
       "height": 1,
@@ -1549,7 +1549,7 @@
     "regionalRoughnessConsumed": false,
     "actorIBL": false,
     "nativeShaderWitness": {
-      "status": "CURRENT_NATIVE_FESTIVAL11_BUFFERS_AND_TOON_BINDINGS_OBSERVED",
+      "status": "CURRENT_NATIVE_AZURE12_BUFFERS_AND_TOON_BINDINGS_OBSERVED",
       "observed": [
         {
           "actor": "marc",
@@ -1560,7 +1560,7 @@
             "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
             "sourceStatus": "SAVED_EDITABLE_MASTER"
           },
-          "modelIdentityHash": "9861d8709260ca25105c6a1c8ae42fd2b6e264d05f7bc40cac8d9dd4794c0635",
+          "modelIdentityHash": "6872ce566301782a5e2b70a8eba03c6239041d43767d6218386fc33d1cf863f4",
           "faceColorSHA256": "d3ae5bce49e2ee36a529e4b856aec8bfce1004ce75f6a5bea379197d7877e77e",
           "baseColorSHA256": "cbefc7e12ac29d34d5aae841b77f77946126920e3de9f34fa5c35be73c85b65b",
           "retainedR8SHA256": "b36feee0bcfb5b447d28a4a670b0240f8f72c6f7006d8f8d9ae38e525fd6ef96",
@@ -1571,19 +1571,19 @@
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
               "vertexColors": true,
               "bytes": 12360,
-              "colorSHA256": "b9eb4e05c9a9fc6bf70008300f51eaa4dc5e8c7ce606a4e5df9beb1d2cb884ff"
+              "colorSHA256": "e87f822ac1e58deb9b521b1d7b6eb6dca3190be1279ec8853db4f3f7761da333"
             },
             {
               "part": "bottom",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
               "vertexColors": true,
               "bytes": 8322,
-              "colorSHA256": "acb732327569869ab69c6f2aa904077045d1532d6867379477a661af39adefcf"
+              "colorSHA256": "718c0a766d2463818eb03dbec52f5522c609f21539de6f153bddcd0f956044b9"
             }
           ],
           "gradient": {
             "policy": "soft-diffuse-shelves-c09-v1",
-            "uuid": "05f5b38c-ccec-4dcd-aae7-77baeff6fc12",
+            "uuid": "5d0586a3-8f4c-4e28-84d5-4c55bbfd8074",
             "width": 256,
             "height": 1,
             "bytes": 1024,
@@ -1606,7 +1606,7 @@
             "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
             "sourceStatus": "SAVED_EDITABLE_MASTER"
           },
-          "modelIdentityHash": "0a4d81d32320311be8a7afa637e57ba6041a31bb83fa33726d3825d01f343602",
+          "modelIdentityHash": "9cd116e4e84dff6bce2cbae2050c8e4eab2f53c65739eb04af265bb6a3e68d99",
           "faceColorSHA256": "65b76c8d68177c49400ff01ac70f146e56036c7c0b893bd9d23ca04a8d1704a9",
           "baseColorSHA256": "2305694701102b6d164a776639f7473207db5cd492d037000f2faf9953e9362f",
           "retainedR8SHA256": "02afaa8e78dda33b11863600a07590357c901fb46010dc7976801c99ef4e9bbc",
@@ -1617,19 +1617,19 @@
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
               "vertexColors": true,
               "bytes": 12672,
-              "colorSHA256": "347e75394fd539e9fa9c242f75dd0b9098e72f35d66c8d98685646bf2c1447e2"
+              "colorSHA256": "28c4e7a7d73f5f6f3db0dbc79f473ecd9e948f8799dcd2bdad8fbf3f007be89b"
             },
             {
               "part": "bottom",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
               "vertexColors": true,
               "bytes": 8703,
-              "colorSHA256": "da47cb4b0a8a607f0479427596824c76ba747e94860fcca7ddfb38bf1c6c29db"
+              "colorSHA256": "2e61104cfd2c1fb3c0469f5eedca48fade5bf6f599d9aa3653e18e0637b95bf9"
             }
           ],
           "gradient": {
             "policy": "soft-diffuse-shelves-c09-v1",
-            "uuid": "c1cb8884-c14c-47e2-9f46-1938ecfca4f4",
+            "uuid": "4a646718-8280-4e4a-a5bb-151bbaf77115",
             "width": 256,
             "height": 1,
             "bytes": 1024,
@@ -1646,14 +1646,9 @@
       ],
       "reports": [
         {
-          "file": "/workspace/trapeze-evidence/festival-11/native/combos01/festival-combos.json",
-          "bytes": 36017316,
-          "sha256": "3bdf628cf0ae7c4b359650dcd6af5a8ceb86717764a3f1540b5fccef7701a5ac"
-        },
-        {
-          "file": "/workspace/trapeze-evidence/festival-11/native/worlds02/festival-worlds-native.json",
-          "bytes": 5444727,
-          "sha256": "14e1c2f5c5ffb567d09ed886ccb669bdc5571490a2ab94ac21db320d52edda59"
+          "file": "/workspace/trapeze-evidence/azure-12/native/combos01/festival-combos.json",
+          "bytes": 36002273,
+          "sha256": "604325f239756ca5135f2e911848f69784b32cfaa2d20a4c4c067e482c38f1b4"
         }
       ],
       "currentAttributeGPUValuesObserved": false,
@@ -1665,8 +1660,8 @@
   "runtimeMaterialSources": [
     {
       "file": "game3d/src/festival-character-style.js",
-      "bytes": 9881,
-      "sha256": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d"
+      "bytes": 11937,
+      "sha256": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f"
     },
     {
       "file": "game3d/src/player.js",
@@ -1777,7 +1772,7 @@
     "noNativeHairAlphaLineage": true
   },
   "reviewScope": {
-    "kind": "FESTIVAL11_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "kind": "AZURE12_WARDROBE_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
     "note": "Current retained sources, original pigment, actual factories/IDs and optional current native reports. Art, gameplay, public and offline release acceptance remain separate."
   },
   "historicalSunny05": {
@@ -1796,12 +1791,49 @@
     "status": "CURRENT_NATIVE_MODEL_AND_PIXELS_VERIFIED",
     "record": {
       "file": "game3d/public/licenses/character-portraits.json",
-      "bytes": 65738,
-      "sha256": "3372e1d09a07f3061f0e964168abc3c60c7e583ca58eee68fd2787eecc8dff30"
+      "bytes": 65897,
+      "sha256": "19b6cc919056cdccd2ff0980e22d7ee30bff14d30327e14e3f1fec3d7f22649a"
     },
     "kind": "offline-game-renderer-portraits"
   },
   "runtimeGeometryContext": {
+    "retainedPublishedFestival11CharacterInputs": {
+      "game3d/src/player.js": {
+        "file": "game3d/src/player.js",
+        "bytes": 31787,
+        "sha256": "6a12883aa4f4c8f25a8e7a2a229a365642a1d19f94a30d37dd3ab7451ae52652"
+      },
+      "game3d/src/original-head-geometry.js": {
+        "file": "game3d/src/original-head-geometry.js",
+        "bytes": 6506,
+        "sha256": "e08018dc514290f3502ae1f5cdb947c4992af82b4808e8f4f205c71cda4b8edd"
+      },
+      "game3d/src/character-articulation.js": {
+        "file": "game3d/src/character-articulation.js",
+        "bytes": 8265,
+        "sha256": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47"
+      },
+      "game3d/src/motion.js": {
+        "file": "game3d/src/motion.js",
+        "bytes": 32161,
+        "sha256": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f"
+      },
+      "game3d/src/lower-body-motion.js": {
+        "file": "game3d/src/lower-body-motion.js",
+        "bytes": 5215,
+        "sha256": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b"
+      },
+      "game3d/src/trick-choreography.js": {
+        "file": "game3d/src/trick-choreography.js",
+        "bytes": 15281,
+        "sha256": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7"
+      },
+      "faceBrowExpressionFunctionBlock": {
+        "sha256": "27190d1a8f9f2887d7b3d953c60b1911cb6023db65dea0436fe33df3378572d6",
+        "bytes": 5328,
+        "unchangedFromCommit": "2d731c752cce9bafc7a1b2594cd0162b9c54dcf4"
+      }
+    },
     "retainedFromPublishedCartoon10": {
       "commit": "0aeb1482f5d42dbac2000285ac2b733b31133f27",
       "files": {
@@ -2098,8 +2130,8 @@
       }
     },
     "currentStrictReplay": {
-      "file": "art/characters/festival-11/reports/current-source-replay.json",
-      "sha256": "47199d8bafc3d3e8373623b5478f2b96cd8d3283e45624cd4e4c75c489ad7a1a",
+      "file": "art/characters/azure-12/reports/current-source-replay.json",
+      "sha256": "578a07869fb96057792d479e4766aed26c190960a66677578d21c3e2f2df2572",
       "status": "PASS",
       "poses": 16,
       "meaning": "Current consumer/physical gates recomputed against recorded independently authored C10 exports; not a new Blender run."
@@ -2257,10 +2289,14 @@
         },
         "wardrobe": {
           "policy": "festival11-source-surface-pigment-v1",
+          "designId": "azure12-blue-white-team-v1",
+          "signature": "cobalt-lightning",
           "character": "marc",
           "parts": [
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -2273,6 +2309,8 @@
             },
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -2299,6 +2337,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -2320,7 +2360,7 @@
             "byteLength": 12360,
             "count": 4120,
             "itemSize": 3,
-            "colorSHA256": "b9eb4e05c9a9fc6bf70008300f51eaa4dc5e8c7ce606a4e5df9beb1d2cb884ff",
+            "colorSHA256": "e87f822ac1e58deb9b521b1d7b6eb6dca3190be1279ec8853db4f3f7761da333",
             "positionSHA256": "73f2ac26df0d07866e1e0075290218606b00907c7cc0f8c49fb00fe6a31568a2",
             "normalSHA256": "2e7c44b34397ac661ef8b90b02b7bd13a1d5435ef884e75733b1dabe4c9bf161",
             "uvSHA256": "03936d1b181aa9b170a67cc7e0f63ad94964eb6a228b02ab14e3c12a5cd502b4",
@@ -2338,6 +2378,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -2359,7 +2401,7 @@
             "byteLength": 8322,
             "count": 2774,
             "itemSize": 3,
-            "colorSHA256": "acb732327569869ab69c6f2aa904077045d1532d6867379477a661af39adefcf",
+            "colorSHA256": "718c0a766d2463818eb03dbec52f5522c609f21539de6f153bddcd0f956044b9",
             "positionSHA256": "899c8c18319f940a24c7ec91eefb17a8c375a41fed67b8018068512dbb2e14b0",
             "normalSHA256": "576ed4f2dc77206086f5349e4f3d68015b67e5c5f9e973ed07c323f592791914",
             "uvSHA256": "fa7d768338fc8893ec66b612866a181dde7c6f9aeb171e23b9e7b613f75f8c84",
@@ -2400,10 +2442,14 @@
         },
         "wardrobe": {
           "policy": "festival11-source-surface-pigment-v1",
+          "designId": "azure12-blue-white-team-v1",
+          "signature": "azure-shooting-star",
           "character": "claire",
           "parts": [
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -2416,6 +2462,8 @@
             },
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -2442,6 +2490,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -2463,7 +2513,7 @@
             "byteLength": 12672,
             "count": 4224,
             "itemSize": 3,
-            "colorSHA256": "347e75394fd539e9fa9c242f75dd0b9098e72f35d66c8d98685646bf2c1447e2",
+            "colorSHA256": "28c4e7a7d73f5f6f3db0dbc79f473ecd9e948f8799dcd2bdad8fbf3f007be89b",
             "positionSHA256": "b8db895f7a2853d3e88763662319050cae7ca8d435bcea76509f8e0e36d8ff9f",
             "normalSHA256": "566cfd3f4c0f9910ae95d0e1e1f0de2c35fc55da739d771e5a8d0e7cfc7af2bf",
             "uvSHA256": "86e355a2754801e0ad741266bc117bb7cebfbddf8788a453924ae69033f0e75f",
@@ -2481,6 +2531,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -2502,7 +2554,7 @@
             "byteLength": 8703,
             "count": 2901,
             "itemSize": 3,
-            "colorSHA256": "da47cb4b0a8a607f0479427596824c76ba747e94860fcca7ddfb38bf1c6c29db",
+            "colorSHA256": "2e61104cfd2c1fb3c0469f5eedca48fade5bf6f599d9aa3653e18e0637b95bf9",
             "positionSHA256": "c5b3aced0ff9b6f04445e107b28bb457e5cc5f6bd0f104729040c1c08914ff9c",
             "normalSHA256": "a364075f57c9464588b4267885ae06bd65f572327d39f86afca5da75621b1ca2",
             "uvSHA256": "db3bbab7bf01bfa80d93d3da666f7b7b7eebd368edc4dcca6eca1abd64471581",
@@ -2515,18 +2567,24 @@
     },
     "source": {
       "file": "game3d/src/festival-character-style.js",
-      "bytes": 9881,
-      "sha256": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d"
+      "bytes": 11937,
+      "sha256": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f"
     },
     "addedTextures": 0,
     "addedDraws": 0,
-    "garmentPigment": "Original RGB8 source-position colour panels, sash and star emblems on actual skinned top/bottom; material.vertexColors=true and white multiplier. Not a scalar-colour garment."
+    "garmentPigment": "Original Azure12 vivid blue/white team panels and distinct actor signatures on actual source-bound skinned top/bottom; material.vertexColors=true and white multiplier. The F11 face pigment stays byte-identical. Not a scalar-colour garment."
   },
-  "documentation": "docs/FESTIVAL-11-2026-12-01.md",
+  "documentation": "docs/AZURE-12-CHARACTER-CONSISTENCY-2026-12-01.md",
   "historicalPublishedCartoon10": {
     "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/child-cast.json",
     "bytes": 97423,
     "sha256": "ab452f9dbdb813b47e3fc7057b1fb034884962df63d100fa2dc77613172a55b4",
+    "served": false
+  },
+  "historicalPublishedFestival11": {
+    "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/child-cast.json",
+    "bytes": 70661,
+    "sha256": "90cb980638c7a48b6e7aaddf34110ad90d65985b42c05621e634a4dfd89fb119",
     "served": false
   }
 }

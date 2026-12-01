@@ -2,6 +2,16 @@
 
 ## Direction actuelle
 
+La passe **Azure12** part de `2d731c7` et reste limitée à la reconnaissance des
+deux héros : mêmes modèles et coiffures entre l'accueil et le jeu, tenues de
+sport bleu et blanc vifs, avec une signature distincte par enfant. Les nouveaux
+portraits sont de vrais bustes du même héros, du même renderer et de la même
+lumière que le jeu ; leur cadrage laisse voir le visage, les cheveux et la tenue
+sans recadrage CSS qui les coupe. Garder le menu statique et compact. Renouveler
+identités et pixels après le changement des pigments ; préserver les preuves
+Festival11. La physique, les animations, le gameplay, les mondes et le logo
+restent ceux déjà approuvés.
+
 La passe active **Festival11** part de `0aeb148`. L’utilisateur apprécie les
 couleurs et la base cartoon10, mais demande des bras et jambes nettement plus
 souples, des personnages plus originaux, un logo de marque plus fort et un jeu

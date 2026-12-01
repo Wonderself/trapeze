@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import {createFrontSurfaceSampler} from './geometry-surface.js';
 
 export const FESTIVAL_CHARACTER_STYLE='festival11-source-surface-pigment-v1';
+// The source-position RGB8 method is unchanged; this identifies its current
+// authored clothing design separately from the retained Festival11 face.
+export const FESTIVAL_WARDROBE_DESIGN='azure12-blue-white-team-v1';
 export const FESTIVAL_FACE_BASE_POLICY='wholegame06-warm-neutral-neck-rgb8-v1';
 export const FESTIVAL_FACE_OVERLAY_PARAMETERS=Object.freeze({maxFreckleStrength:.29,freckleRed:.32,freckleGreen:.68,freckleBlue:.79,cheekGreen:.026,cheekBlue:.041,protectedBelowY:-.05,protectedBehindZ:.16});
 const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
@@ -11,8 +14,8 @@ const bell=x=>Math.exp(-.5*x*x);
 const actor=character=>{if(!['marc','claire'].includes(character))throw Error('Unknown festival character');return character;};
 const rgb=hex=>new THREE.Color(hex).toArray();
 const palettes=Object.freeze({
- marc:Object.freeze({base:rgb(0x13cad2),ink:rgb(0x153f68),cream:rgb(0xfff4ca),accent:rgb(0xffb83d),coral:rgb(0xff795f),trouser:rgb(0x27538c)}),
- claire:Object.freeze({base:rgb(0xb35cf4),ink:rgb(0x4b3a8c),cream:rgb(0xfff3cf),accent:rgb(0xffcd50),coral:rgb(0x29d7d0),trouser:rgb(0x495fd4)}),
+ marc:Object.freeze({base:rgb(0x0868ff),ink:rgb(0x123778),white:rgb(0xffffff),accent:rgb(0x00b4ff),trouser:rgb(0x155be0),signature:'cobalt-lightning'}),
+ claire:Object.freeze({base:rgb(0x008dff),ink:rgb(0x153d83),white:rgb(0xffffff),accent:rgb(0x72cfff),trouser:rgb(0x087bec),signature:'azure-shooting-star'}),
 });
 
 // A pigment-only signature. The neutral cervical ring and back stay byte exact.
@@ -96,51 +99,78 @@ function starField(x,y,cx,cy,radius){
  const edge=radius*(.70+.30*Math.cos(angle*5));return 1-smooth(r,edge-.006,edge+.006);
 }
 
+const BOLT=[[-.10,1],[.66,1],[.16,.17],[.66,.17],[-.58,-1],[-.19,-.12],[-.65,-.12]];
+function boltField(x,y,cx,cy,radius){
+ // Original seven-corner lightning silhouette, painted on the actual jersey.
+ // A signed edge distance gives it the same soft source-surface edge as the star.
+ const px=(x-cx)/radius,py=(y-cy)/radius;
+ let inside=false,distance=Infinity;
+ for(let i=0,j=BOLT.length-1;i<BOLT.length;j=i++){
+  const [ax,ay]=BOLT[j],[bx,by]=BOLT[i],vx=bx-ax,vy=by-ay;
+  if((ay>py)!==(by>py)&&px<(bx-ax)*(py-ay)/(by-ay)+ax)inside=!inside;
+  const t=clamp(((px-ax)*vx+(py-ay)*vy)/(vx*vx+vy*vy),0,1);
+  distance=Math.min(distance,Math.hypot(px-ax-vx*t,py-ay-vy*t)*radius);
+ }
+ return smooth(inside?distance:-distance,-.004,.004);
+}
+
 function writeGarmentPigment(colours,index,x,y,z,part,character){
  const p=palettes[character],front=smooth(z,.025,.075);
  if(part==='bottom'){
-  const side=smooth(Math.abs(x),.125,.163);
-  // A clean narrow side ribbon follows the real skinned trouser surface.
-  const ink=side*.22,ribbon=side*.82*(1-smooth(y,.18,.24));
+  const side=smooth(Math.abs(x),character==='marc'?.125:.143,character==='marc'?.163:.181);
+  // Marc has one clean white racing ribbon. Claire has a broader white
+  // side panel and two white ankle bands: recognizable during actual figures.
+  const ink=side*.20,whiteRibbon=character==='marc'?side*.98:side*.95;
+  const cuff=character==='claire'?Math.max(
+   smooth(y,-.605,-.595)*(1-smooth(y,-.568,-.558)),
+   smooth(y,-.537,-.527)*(1-smooth(y,-.500,-.490))):0;
   for(let k=0;k<3;k++){
-   const c=THREE.MathUtils.lerp(THREE.MathUtils.lerp(p.trouser[k],p.ink[k],ink),p.coral[k],ribbon);
+   let c=THREE.MathUtils.lerp(p.trouser[k],p.ink[k],ink);
+   c=THREE.MathUtils.lerp(c,p.white[k],Math.max(whiteRibbon,cuff*.98));
    colours[index+k]=Math.round(clamp(c,0,1)*255);
   }
   return;
  }
- const shoulder=smooth(y,character==='marc'?.93:.96,character==='marc'?.985:1.015)*.94;
- const panel=(1-smooth(Math.abs(x+(character==='marc'?.13:-.13)),.030,.055))*(1-smooth(y,.77,.88))*.53;
- // A diagonal club sash, different handedness for each child.
- const diagonal=y-(character==='marc'?-.39:.39)*x;
- const sash=smooth(diagonal,.745,.760)*(1-smooth(diagonal,.800,.815))*front*.98;
- const cx=character==='marc'?.073:-.071,cy=character==='marc'?.866:.867;
- const star=starField(x,y,cx,cy,.063)*front;
- const outline=starField(x,y,cx,cy,.073)*front;
+ const shoulder=smooth(y,character==='marc'?.945:.957,character==='marc'?.990:1.002)*.98;
+ const panel=(1-smooth(Math.abs(x+(character==='marc'?.13:-.13)),.030,.055))*(1-smooth(y,.76,.88))*.45;
+ // Shared blue/white team, two different graphic rhythms. Marc's straight
+ // diagonal is sporty; Claire's rising curve reads as a shooting-star trail.
+ const diagonal=y+.46*x;
+ const curve=y-(.803+.25*x+1.15*x*x);
+ const sash=(character==='marc'?
+  smooth(diagonal,.758,.772)*(1-smooth(diagonal,.812,.826)):
+  smooth(curve,-.006,.009)*(1-smooth(curve,.046,.061)))*front*.98;
+ const cx=character==='marc'?.068:-.067,cy=character==='marc'?.880:.890;
+ const emblem=(character==='marc'?boltField(x,y,cx,cy,.066):starField(x,y,cx,cy,.061))*front;
+ const outline=(character==='marc'?boltField(x,y,cx,cy,.078):starField(x,y,cx,cy,.072))*front;
  for(let k=0;k<3;k++){
-  let c=THREE.MathUtils.lerp(p.base[k],p.cream[k],shoulder);
-  c=THREE.MathUtils.lerp(c,p.ink[k],panel);c=THREE.MathUtils.lerp(c,p.coral[k],sash);
-  c=THREE.MathUtils.lerp(c,p.ink[k],outline);c=THREE.MathUtils.lerp(c,p.accent[k],star);
+  let c=THREE.MathUtils.lerp(p.base[k],p.white[k],shoulder);
+  c=THREE.MathUtils.lerp(c,p.ink[k],panel);c=THREE.MathUtils.lerp(c,p.white[k],sash);
+  // A sky-blue narrow rim under the navy keyline keeps white emblems readable
+  // against both the blue chest and the white shoulder cap.
+  c=THREE.MathUtils.lerp(c,p.accent[k],outline*.26);
+  c=THREE.MathUtils.lerp(c,p.ink[k],outline);c=THREE.MathUtils.lerp(c,p.white[k],emblem);
   colours[index+k]=Math.round(clamp(c,0,1)*255);
  }
 }
 
 export function applyFestivalWardrobeStyle(wardrobe,character){
  actor(character);if(!wardrobe?.parts)throw Error('Existing source-bound wardrobe required');
- if(wardrobe.festivalStyle?.policy===FESTIVAL_CHARACTER_STYLE&&wardrobe.festivalStyle.character===character)return wardrobe.festivalStyle;
+ if(wardrobe.festivalStyle?.policy===FESTIVAL_CHARACTER_STYLE&&wardrobe.festivalStyle.designId===FESTIVAL_WARDROBE_DESIGN&&wardrobe.festivalStyle.character===character)return wardrobe.festivalStyle;
  const records=[];
  for(const mesh of wardrobe.parts){
   const part=mesh.name==='Native top'?'top':mesh.name==='Native bottom'?'bottom':null;
   if(!part)continue;
-  if(mesh.geometry.userData.festivalWardrobeStyle?.policy===FESTIVAL_CHARACTER_STYLE)continue;
+  if(mesh.geometry.userData.festivalWardrobeStyle?.policy===FESTIVAL_CHARACTER_STYLE&&mesh.geometry.userData.festivalWardrobeStyle.designId===FESTIVAL_WARDROBE_DESIGN)continue;
   const geometry=mesh.geometry,p=geometry.attributes.position,source=geometry.userData.authoredHuman;
   if(!p||!source?.sourceSHA256||!mesh.material.isMeshToonMaterial)throw Error('Real source-bound Toon garment required');
   const colours=new Uint8Array(p.count*3);
   for(let i=0;i<p.count;i++)writeGarmentPigment(colours,i*3,p.getX(i),p.getY(i),p.getZ(i),part,character);
   geometry.setAttribute('color',new THREE.BufferAttribute(colours,3,true));
   mesh.material.color.set(0xffffff);mesh.material.vertexColors=true;mesh.material.needsUpdate=true;
-  const record={policy:FESTIVAL_CHARACTER_STYLE,character,part,sourceSHA256:source.sourceSHA256,vertexCount:p.count,bytes:colours.byteLength,storage:'Uint8 RGB linear albedo',geometryUnchanged:true,addedTextures:0,addedDraws:0};
+  const record={policy:FESTIVAL_CHARACTER_STYLE,designId:FESTIVAL_WARDROBE_DESIGN,signature:palettes[character].signature,character,part,sourceSHA256:source.sourceSHA256,vertexCount:p.count,bytes:colours.byteLength,storage:'Uint8 RGB linear albedo',geometryUnchanged:true,addedTextures:0,addedDraws:0};
   geometry.userData.festivalWardrobeStyle=record;mesh.material.userData.festivalWardrobeStyle=FESTIVAL_CHARACTER_STYLE;records.push(record);
  }
- wardrobe.festivalStyle={policy:FESTIVAL_CHARACTER_STYLE,character,parts:records,totalBytes:records.reduce((sum,row)=>sum+row.bytes,0),addedTextures:0,addedDraws:0};
+ wardrobe.festivalStyle={policy:FESTIVAL_CHARACTER_STYLE,designId:FESTIVAL_WARDROBE_DESIGN,signature:palettes[character].signature,character,parts:records,totalBytes:records.reduce((sum,row)=>sum+row.bytes,0),addedTextures:0,addedDraws:0};
  return wardrobe.festivalStyle;
 }

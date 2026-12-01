@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {createHero} from '../src/player.js';
 import {applyFacePigmentation} from '../src/face-pigmentation.js';
 import {CHARACTER_COLOURS} from '../src/character-render-profile.js';
-import {applyFestivalFaceStyle,applyFestivalWardrobeStyle,createFestivalEyebrowGeometry,festivalExpressionWeight,FESTIVAL_CHARACTER_STYLE} from '../src/festival-character-style.js';
+import {applyFestivalFaceStyle,applyFestivalWardrobeStyle,createFestivalEyebrowGeometry,festivalExpressionWeight,FESTIVAL_CHARACTER_STYLE,FESTIVAL_WARDROBE_DESIGN} from '../src/festival-character-style.js';
 const sha=array=>createHash('sha256').update(new Uint8Array(array.buffer,array.byteOffset,array.byteLength)).digest('hex');
 const geometryRecord=geometry=>({attributes:Object.fromEntries(Object.entries(geometry.attributes).filter(([key])=>key!=='color').map(([key,a])=>[key,sha(a.array)])),index:sha(geometry.index.array),morph:Object.fromEntries(Object.entries(geometry.morphAttributes).map(([key,attrs])=>[key,attrs.map(a=>sha(a.array))])),groups:structuredClone(geometry.groups)});
 // The current factory may already install the accepted style. Reset only its
@@ -39,6 +39,33 @@ for(const character of ['marc','claire'])test(character+': face pigment and suit
   assert.equal(mesh.geometry.userData.festivalWardrobeStyle.sourceSHA256,mesh.geometry.userData.authoredHuman.sourceSHA256);
  }
  assert.equal(face.userData.festivalFaceStyle.sourceSHA256,face.userData.authoredHead.sourceSHA256);
+});
+
+test('the actual team garments stay vivid blue and white, with contrasting upper chests and two declared signatures',()=>{
+ const signatures=[];
+ for(const character of ['marc','claire']){
+  const wardrobe=createHero(character).userData.wardrobe;
+  assert.equal(wardrobe.festivalStyle.designId,FESTIVAL_WARDROBE_DESIGN);
+  signatures.push(wardrobe.festivalStyle.signature);
+  for(const mesh of wardrobe.parts.filter(mesh=>mesh.geometry.userData.festivalWardrobeStyle)){
+   const p=mesh.geometry.attributes.position,c=mesh.geometry.attributes.color;
+   let white=0,blue=0,chest=0,chestWhite=0,chestBlue=0;
+   for(let i=0;i<p.count;i++){
+    const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
+    assert(b>=g&&g>=r,'the blue/white team must not introduce red, green or purple cloth');
+    const isWhite=Math.min(r,g,b)>.82,isBlue=b>.55&&b-r>.28&&b-g>.28;
+    white+=isWhite;blue+=isBlue;
+    if(p.getZ(i)>.08&&p.getY(i)>.78&&p.getY(i)<1.02){chest++;chestWhite+=isWhite;chestBlue+=isBlue;}
+   }
+   assert(white>p.count*.10&&blue>p.count*.40,'both large white and vivid-blue regions must reach the real garment');
+   if(mesh.name==='Native top')assert(chest>100&&chestWhite>chest*.10&&chestBlue>chest*.40,'front bust crops must contain both team colours');
+   assert.equal(mesh.geometry.userData.festivalWardrobeStyle.designId,FESTIVAL_WARDROBE_DESIGN);
+  }
+  const before=wardrobe.parts.map(mesh=>mesh.geometry.attributes.color?sha(mesh.geometry.attributes.color.array):null);
+  applyFestivalWardrobeStyle(wardrobe,character);
+  assert.deepEqual(wardrobe.parts.map(mesh=>mesh.geometry.attributes.color?sha(mesh.geometry.attributes.color.array):null),before,'current wardrobe application remains idempotent');
+ }
+ assert.deepEqual(signatures,['cobalt-lightning','azure-shooting-star']);
 });
 
 test('the historical native face remains unstyled and both original brows fit actual source surface at fixed existing budget',()=>{

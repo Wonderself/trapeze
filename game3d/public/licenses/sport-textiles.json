@@ -9,8 +9,8 @@
     "material": "MeshToonMaterial with actual source-bound RGB8 garment colour panels",
     "pigmentSource": {
       "file": "game3d/src/festival-character-style.js",
-      "bytes": 9881,
-      "sha256": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d"
+      "bytes": 11937,
+      "sha256": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f"
     },
     "posedNormals": "Retained live source-aware posedNormal hook",
     "gradient": "One shared256x1RGBA8linear Toon response,1024bytes",
@@ -49,10 +49,14 @@
         },
         "wardrobe": {
           "policy": "festival11-source-surface-pigment-v1",
+          "designId": "azure12-blue-white-team-v1",
+          "signature": "cobalt-lightning",
           "character": "marc",
           "parts": [
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -65,6 +69,8 @@
             },
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -91,6 +97,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -112,7 +120,7 @@
             "byteLength": 12360,
             "count": 4120,
             "itemSize": 3,
-            "colorSHA256": "b9eb4e05c9a9fc6bf70008300f51eaa4dc5e8c7ce606a4e5df9beb1d2cb884ff",
+            "colorSHA256": "e87f822ac1e58deb9b521b1d7b6eb6dca3190be1279ec8853db4f3f7761da333",
             "positionSHA256": "73f2ac26df0d07866e1e0075290218606b00907c7cc0f8c49fb00fe6a31568a2",
             "normalSHA256": "2e7c44b34397ac661ef8b90b02b7bd13a1d5435ef884e75733b1dabe4c9bf161",
             "uvSHA256": "03936d1b181aa9b170a67cc7e0f63ad94964eb6a228b02ab14e3c12a5cd502b4",
@@ -130,6 +138,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
               "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
@@ -151,7 +161,7 @@
             "byteLength": 8322,
             "count": 2774,
             "itemSize": 3,
-            "colorSHA256": "acb732327569869ab69c6f2aa904077045d1532d6867379477a661af39adefcf",
+            "colorSHA256": "718c0a766d2463818eb03dbec52f5522c609f21539de6f153bddcd0f956044b9",
             "positionSHA256": "899c8c18319f940a24c7ec91eefb17a8c375a41fed67b8018068512dbb2e14b0",
             "normalSHA256": "576ed4f2dc77206086f5349e4f3d68015b67e5c5f9e973ed07c323f592791914",
             "uvSHA256": "fa7d768338fc8893ec66b612866a181dde7c6f9aeb171e23b9e7b613f75f8c84",
@@ -192,10 +202,14 @@
         },
         "wardrobe": {
           "policy": "festival11-source-surface-pigment-v1",
+          "designId": "azure12-blue-white-team-v1",
+          "signature": "azure-shooting-star",
           "character": "claire",
           "parts": [
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -208,6 +222,8 @@
             },
             {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -234,6 +250,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -255,7 +273,7 @@
             "byteLength": 12672,
             "count": 4224,
             "itemSize": 3,
-            "colorSHA256": "347e75394fd539e9fa9c242f75dd0b9098e72f35d66c8d98685646bf2c1447e2",
+            "colorSHA256": "28c4e7a7d73f5f6f3db0dbc79f473ecd9e948f8799dcd2bdad8fbf3f007be89b",
             "positionSHA256": "b8db895f7a2853d3e88763662319050cae7ca8d435bcea76509f8e0e36d8ff9f",
             "normalSHA256": "566cfd3f4c0f9910ae95d0e1e1f0de2c35fc55da739d771e5a8d0e7cfc7af2bf",
             "uvSHA256": "86e355a2754801e0ad741266bc117bb7cebfbddf8788a453924ae69033f0e75f",
@@ -273,6 +291,8 @@
             },
             "pigment": {
               "policy": "festival11-source-surface-pigment-v1",
+              "designId": "azure12-blue-white-team-v1",
+              "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
               "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
@@ -294,7 +314,7 @@
             "byteLength": 8703,
             "count": 2901,
             "itemSize": 3,
-            "colorSHA256": "da47cb4b0a8a607f0479427596824c76ba747e94860fcca7ddfb38bf1c6c29db",
+            "colorSHA256": "2e61104cfd2c1fb3c0469f5eedca48fade5bf6f599d9aa3653e18e0637b95bf9",
             "positionSHA256": "c5b3aced0ff9b6f04445e107b28bb457e5cc5f6bd0f104729040c1c08914ff9c",
             "normalSHA256": "a364075f57c9464588b4267885ae06bd65f572327d39f86afca5da75621b1ca2",
             "uvSHA256": "db3bbab7bf01bfa80d93d3da666f7b7b7eebd368edc4dcca6eca1abd64471581",
@@ -360,7 +380,7 @@
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
   "reviewScope": {
-    "kind": "FESTIVAL11_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "kind": "AZURE12_WARDROBE_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
     "note": "Current retained sources, original pigment, actual factories/IDs and optional current native reports. Art, gameplay, public and offline release acceptance remain separate."
   },
   "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
@@ -388,5 +408,11 @@
     "sha256": "48369ea47f0b3e7ce75432363ba350ce85f5f47055042fb09a10fb32a1302152",
     "served": false
   },
-  "documentation": "docs/FESTIVAL-11-2026-12-01.md"
+  "documentation": "docs/AZURE-12-CHARACTER-CONSISTENCY-2026-12-01.md",
+  "historicalPublishedFestival11": {
+    "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/sport-textiles.json",
+    "bytes": 16077,
+    "sha256": "4741bd7a66c29108e34276ff9567a6afca6d757d8e1e5cd73b0a1a3c2d6eeab3",
+    "served": false
+  }
 }

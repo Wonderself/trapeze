@@ -1,0 +1,77 @@
+{
+  "commit": "2d731c752cce9bafc7a1b2594cd0162b9c54dcf4",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 70639,
+      "sha256": "a5b8e4573e3b969aed95227444f6bb65f0797c1a76df9b0d9f2728c4136a36e8",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/child-cast.json",
+      "bytes": 70661,
+      "sha256": "90cb980638c7a48b6e7aaddf34110ad90d65985b42c05621e634a4dfd89fb119",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/sport-textiles.json",
+      "bytes": 16077,
+      "sha256": "4741bd7a66c29108e34276ff9567a6afca6d757d8e1e5cd73b0a1a3c2d6eeab3",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/character-models.json",
+      "bytes": 10265,
+      "sha256": "cdda581d499677ffc64a58499136ec8cdd0a371a6d6d081f623d7f377bc9d607",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/character-portraits.json",
+      "bytes": 65738,
+      "sha256": "3372e1d09a07f3061f0e964168abc3c60c7e583ca58eee68fd2787eecc8dff30",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/src/assets/portraits/provenance.json",
+      "bytes": 65738,
+      "sha256": "3372e1d09a07f3061f0e964168abc3c60c7e583ca58eee68fd2787eecc8dff30",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/src/assets/portraits/runtime.json",
+      "bytes": 1003,
+      "sha256": "f6120762e54add33c2e3bced379351a1f9f5ff33ff60be1f257d5034b0489915",
+      "served": false
+    },
+    "game3d/src/character-render-profile.json": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/src/character-render-profile.json",
+      "bytes": 201,
+      "sha256": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+      "served": false
+    },
+    "game3d/src/festival-character-style.js": {
+      "file": "art/characters/azure-12/history/festival-11/game3d/src/festival-character-style.js",
+      "bytes": 9881,
+      "sha256": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d",
+      "served": false
+    },
+    "docs/FESTIVAL-11-2026-12-01.md": {
+      "file": "art/characters/azure-12/history/festival-11/docs/FESTIVAL-11-2026-12-01.md",
+      "bytes": 3158,
+      "sha256": "b25c6b8500855831b6412cfb71dffbb7d83c448fac40c7bf963a4f9b6928e0c6",
+      "served": false
+    },
+    "art/characters/festival-11/current-render-manifest.json": {
+      "file": "art/characters/azure-12/history/festival-11/art/characters/festival-11/current-render-manifest.json",
+      "bytes": 67856,
+      "sha256": "167b6fc2de9fc1e832955e00060a19ee4a4dcbba280cabb5b0b43b40c89687b7",
+      "served": false
+    },
+    "tools/record_festival11_provenance.py": {
+      "file": "art/characters/azure-12/history/festival-11/tools/record_festival11_provenance.py",
+      "bytes": 22598,
+      "sha256": "095dbf3e774569f7a55128fbbb24ca7e735afe18d52b9bf12e2c95a9ee6a325d",
+      "served": false
+    }
+  }
+}

@@ -37,7 +37,7 @@ button{transition:background .15s,transform .15s,opacity .15s}button:active{tran
 .pickRow{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:14px;margin-bottom:18px}
 .pick{position:relative;display:flex;flex-direction:column;padding:0;min-width:0;height:330px;overflow:hidden;text-align:left;color:#fffaf3;background:#10151f;border:1px solid #ffffff4d;box-shadow:0 12px 28px #06111e26;isolation:isolate}
 .portrait-view{position:relative;display:block;flex:1;min-height:0;width:100%;overflow:hidden;background:radial-gradient(ellipse at 52% 43%,#ecffff,#70dce8 70%,#37bdcf)}
-.pick.claire .portrait-view{background:radial-gradient(ellipse at 48% 43%,#fff4ef,#ffc8ce 70%,#f49bb7)}
+.pick.claire .portrait-view{background:radial-gradient(ellipse at 48% 43%,#f4fdff,#a8e6ff 70%,#259de8)}
 .portrait-view::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#ffffff0a 0%,transparent 75%,#ffffff08 100%)}
 .portrait-image{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform .25s ease-out}
 .pick-name{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;min-height:48px;padding:11px 16px;background:#fffaf2f5;color:#183348;font-size:17px;font-weight:700;letter-spacing:1.6px}
@@ -207,7 +207,7 @@ html[data-page-hidden='true'] .welcome-bird,html[data-page-hidden='true'] .welco
 #menu .pickRow{align-self:flex-end;width:min(100%,286px);gap:10px;margin-bottom:14px}
 #menu .pick{height:150px;border-radius:15px;box-shadow:0 7px 20px #195b7426}
 #menu .pick-name{min-height:36px;padding:8px 10px;font-size:14px;letter-spacing:1px}
-#menu .portrait-image{object-position:50% 30%}
+#menu .portrait-image{object-fit:contain;object-position:50% 50%}
 #hud .hud-sub{flex-wrap:wrap;column-gap:12px;row-gap:4px}
 #collectibleCount{color:#ffdc98;font-size:14px;white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){#menu .pickRow{width:240px;align-self:center}#menu .pick{height:138px}#menu .pick-name{min-height:34px;font-size:14px}#menu .menuBottom{bottom:max(20px,var(--ui-safe-bottom))}}

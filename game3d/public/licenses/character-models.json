@@ -4,7 +4,7 @@
   "characters": {
     "marc": {
       "character": "marc",
-      "identityHash": "9861d8709260ca25105c6a1c8ae42fd2b6e264d05f7bc40cac8d9dd4794c0635",
+      "identityHash": "6872ce566301782a5e2b70a8eba03c6239041d43767d6218386fc33d1cf863f4",
       "identitySources": {
         "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
         "src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
@@ -31,7 +31,7 @@
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
         "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
         "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
-        "src/festival-character-style.js": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d",
+        "src/festival-character-style.js": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f",
         "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
         "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
         "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
@@ -56,7 +56,7 @@
     },
     "claire": {
       "character": "claire",
-      "identityHash": "0a4d81d32320311be8a7afa637e57ba6041a31bb83fa33726d3825d01f343602",
+      "identityHash": "9cd116e4e84dff6bce2cbae2050c8e4eab2f53c65739eb04af265bb6a3e68d99",
       "identitySources": {
         "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
         "src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
@@ -83,7 +83,7 @@
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
         "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
         "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
-        "src/festival-character-style.js": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d",
+        "src/festival-character-style.js": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f",
         "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
         "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
         "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
