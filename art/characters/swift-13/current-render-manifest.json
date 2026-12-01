@@ -2579,8 +2579,8 @@
     },
     {
       "file": "game3d/src/player-boot.js",
-      "bytes": 6445,
-      "sha256": "c354c08121660af52daa4909789af45584131bee84929f9324a2db1a7c9f4c4e"
+      "bytes": 6683,
+      "sha256": "ec8c5a0f627fc9a22348e91f897d3e4853d41d019b4f158efd70f06c6fe54767"
     },
     {
       "file": "game3d/src/environment-biomes.js",
