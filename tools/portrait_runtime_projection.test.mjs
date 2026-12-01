@@ -24,12 +24,23 @@ test('historical studio still export keeps its original exact-model contract',()
 
 function nativeStill(){
  return{version:3,kind:'offline-game-renderer-portraits',license:{kind:'rendered-project-artwork',modelAssets:'CC0-1.0',note:'Original renders of project-adapted CC0 models; code rights remain separate.'},history:[{file:'art/history-illustrations.json',sha256:digest('c')}],portraits:Object.fromEntries(['marc','claire'].map((character,i)=>[character,{
-  character,source:'native-game-model-still',modelIdentityHash:digest(i?'a':'b'),identitySources:{'src/player.js':digest('c')},renderHash:digest(i?'d':'e'),
+  character,source:'native-game-model-still',modelIdentityHash:digest(i?'a':'b'),identitySources:{'src/player.js':digest('c'),'src/festival-character-style.js':digest('f')},renderHash:digest(i?'d':'e'),
   sourceImage:{file:`art/native/${character}.png`,sha256:digest('f'),bytes:100,width:640,height:800},
   capture:{kind:'actual-game-frame',renderer:'existing-game-renderer',sameHero:true,sameRenderer:true,contexts:1,scene:'marina',sourceHashes:Object.fromEntries(PORTRAIT_SCENE_SOURCES.map(file=>[file,digest('c')])),sourceBuildId:'a'.repeat(12),sourceBundleSHA256:digest('b'),camera:{position:[0,1,2],quaternion:[0,0,0,1],fov:24}},
   variants:[320,640].map(width=>({file:`${character}-${width}.webp`,width,height:width*5/4,bytes:100,sha256:digest('e')})),
  }]))};
 }
+test('published Cartoon10 stills retain their exact historical nine-source scene contract',()=>{
+ const full=nativeStill();
+ for(const record of Object.values(full.portraits)){
+  delete record.identitySources['src/festival-character-style.js'];
+  for(const file of Object.keys(record.capture.sourceHashes))if(/\/(?:festival-|helper-animal-)/.test(file))delete record.capture.sourceHashes[file];
+  assert.equal(Object.keys(record.capture.sourceHashes).length,9);
+ }
+ assert.equal(projectPortraitRuntime(full).kind,'offline-game-renderer-portraits');
+ const current=nativeStill();delete current.portraits.marc.capture.sourceHashes['game3d/src/festival-landmarks.js'];
+ assert.throws(()=>projectPortraitRuntime(current),/complete scene/);
+});
 test('native game stills project captured model and render identities without source tables or menu rendering',()=>{
  const full=nativeStill(),small=projectPortraitRuntime(full);assert.equal(small.kind,full.kind);assert(Buffer.byteLength(JSON.stringify(small))<2048);
  for(const actor of['marc','claire']){assert.deepEqual(Object.keys(small.portraits[actor]),['source','character','renderHash','modelIdentityHash','variants']);assert.equal(small.portraits[actor].modelIdentityHash,full.portraits[actor].modelIdentityHash);assert(!JSON.stringify(small).includes('identitySources'));assert(!JSON.stringify(small).includes('camera'));assert(!JSON.stringify(small).includes('artHash'));}

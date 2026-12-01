@@ -11,7 +11,7 @@ export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
  'src/player.js','src/optic-detail.js','src/optic-lod.js','src/player-metadata.js','src/anatomy-geometry.js','src/face-geometry.js',
  'src/native-wardrobe.js','src/native-wardrobe-source.js','src/native-hands.js','src/character-render-rig.js',
  'src/character-detail-geometry.js','src/anatomical-surfaces.js','src/character-surfaces.js','src/face-pigmentation.js',
- 'src/body-surfaces.js','src/character-articulation.js','src/geometry-surface.js',
+ 'src/body-surfaces.js','src/character-articulation.js','src/geometry-surface.js','src/festival-character-style.js',
  'src/motion.js','src/lower-body-motion.js','src/trick-choreography.js','src/asset-url.js',
  'tools/portrait-studio.js',
  'src/character-sculpt.js','src/render-optics-contract.js','src/data/human-sculpt.json',
@@ -20,7 +20,7 @@ export const CHARACTER_IDENTITY_SOURCES=Object.freeze([
  'src/skin-seam.js',
  'src/posed-garment-normals.js','src/data/posed-garment-normal-groups.json',
 ]);
-const optionalOriginalFiles=new Set(['src/data/active-head-profile.json','src/data/original-cartoon-head.json','src/original-head-geometry.js','src/original-head-codec.js']);
+const optionalOriginalFiles=new Set(['src/festival-character-style.js','src/data/active-head-profile.json','src/data/original-cartoon-head.json','src/original-head-geometry.js','src/original-head-codec.js']);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function characterIdentity(gameRoot,character){
  if(!['marc','claire'].includes(character))throw new RangeError('Unknown character identity');

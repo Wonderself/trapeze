@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "name": "Trapeze Stars \u2014 Flying Star",
+  "status": "ROOT_ART_APPROVED_SHAPE_FROZEN",
+  "direction": "Project-authored cut-corner italic lettering, dark navy keyline, cream upper word, large golden lower word, coral swing underline, independent tilted-trapeze/star mark.",
+  "mainLogo": {
+    "file": "game3d/src/assets/brand/festival11/wordmark-stacked.svg",
+    "viewBox": [
+      0,
+      0,
+      742,
+      332
+    ],
+    "html": "<h1 id=\"title\" aria-label=\"Trapeze Stars\"><img class=\"brand-lockup\" src=\"./src/assets/brand/festival11/wordmark-stacked.svg\" width=\"742\" height=\"332\" alt=\"\" aria-hidden=\"true\" decoding=\"async\" fetchpriority=\"high\"></h1>",
+    "replace": "Replace the old sunset-crest and two logo-line spans; keep one accessible h1."
+  },
+  "optionalWideLogo": {
+    "file": "game3d/src/assets/brand/festival11/wordmark-horizontal.svg",
+    "viewBox": [
+      0,
+      0,
+      1190,
+      255
+    ],
+    "use": "Wide presentation/banner only; do not impose the stacked aspect ratio when using it."
+  },
+  "smallMark": "game3d/src/assets/brand/festival11/mark.svg",
+  "productionCopies": [
+    {
+      "from": "game3d/src/assets/brand/festival11/favicon.svg",
+      "to": "game3d/public/favicon.svg"
+    },
+    {
+      "from": "art/festival11/brand/exports/icon-192.png",
+      "to": "game3d/public/icon-192.png"
+    },
+    {
+      "from": "art/festival11/brand/exports/icon-512.png",
+      "to": "game3d/public/icon-512.png"
+    }
+  ],
+  "iconPolicy": "PNG background is fully opaque and full bleed. OS supplies its icon mask. Essential-colour content stays within the standard central80%-diameter safe circle. Both any/maskable may use the same512 file.",
+  "cssProposal": "art/festival11/brand/integration.css",
+  "fontPolicy": "The logo needs no font. Trapeze Display is referenced only by the former title in current source; Root may decide whether to retain its preload for compatibility guards.",
+  "palette": {
+    "ink": "#103247",
+    "deep": "#0b2638",
+    "cream": "#fffdf1",
+    "gold": "#ffdc52",
+    "coral": "#ff796c",
+    "cyan": "#43e4df"
+  },
+  "artRights": "Original project vector paths and icon art, CC0-1.0; no traced game/trademark/font outlines, remote graphics or font licence dependency.",
+  "validation": "CPU librsvg/Cairo PNG renders opened and inspected at full size and320px. XML well formed, only local path references, no fonts/scripts/images/filters.192/512 PNG dimensions and alpha255 verified; file hashes recorded in verification.json.",
+  "limits": "No browser/GPU/runtime integration or responsive-layout PASS is claimed by this asset handoff. Root owns HTML/public icon integration and actual menu captures."
+}

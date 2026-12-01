@@ -4,6 +4,7 @@ import activeHeadProfile from './data/active-head-profile.json' with {type:'json
 import authoredHeads from './data/original-cartoon-head.json' with {type:'json'};
 import {validateAuthoredEyeScale} from './render-optics-contract.js';
 import {applyFacePigmentation} from './face-pigmentation.js';
+import {applyFestivalFaceStyle} from './festival-character-style.js';
 
 export const AUTHORED_CARTOON_HEAD_KIND='authored-cartoon-head-v1';
 export const LEGACY_NATIVE_HEAD_KIND='legacy-native-head-v1';
@@ -61,6 +62,7 @@ export function createAuthoredFaceGeometry(character){
  geometry.userData.intentMorphs={effort:2,relief:3};
  geometry.userData.materialRoles=['skin','lip'];
  applyFacePigmentation(geometry,character);
+ applyFestivalFaceStyle(geometry,character);
  if(geometry.userData.facePigmentation.sourceSHA256!==geometry.userData.authoredHead.sourceSHA256||geometry.userData.skinSurfaceResponse.sourceSHA256!==geometry.userData.authoredHead.sourceSHA256)throw Error('Original face pigment source mismatch');
  return geometry;
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createFestivalEyebrowGeometry,applyFestivalWardrobeStyle} from './festival-character-style.js';
 import {opticalDetailProfile,OPTICAL_IRIS_RADIUS,OPTICAL_PUPIL_RADIUS} from './optic-detail.js';
 import {registerOpticalLOD} from './optic-lod.js';
 export {prepareOpticalLOD,updateOpticalLOD,suspendOpticalLOD,disposeOpticalLOD,inspectOpticalLOD} from './optic-lod.js';
@@ -113,7 +114,7 @@ function* assembleHero(char,{opticalDetail='high',headProfile}={}) {
     const corneal=mesh(gaze,cornealGeometry,cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
     eyes.push(gaze);
     const brow = landmarks[index === 0 ? 'leftBrow' : 'rightBrow'];
-    const eyebrow=mesh(headArt,createEyebrowGeometry(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
+    const eyebrow=mesh(headArt,(authoredHead?createFestivalEyebrowGeometry:createEyebrowGeometry)(brow,side,claire,faceGeometry),hairShade,0,HEAD_Y,0);eyebrow.scale.setScalar(HEAD_SCALE);
     yield side<0?'eye-left':'eye-right';
   }
   g.userData.eyes=eyes;registerOpticalLOD(g,opticalDetail);
@@ -189,6 +190,7 @@ function* assembleHero(char,{opticalDetail='high',headProfile}={}) {
   }
   yield 'rig';
   g.userData.wardrobe=yield* createNativeWardrobeSteps(g);
+  if(authoredHead&&g.userData.wardrobe.authoredSource)applyFestivalWardrobeStyle(g.userData.wardrobe,char);
   poseHero(g, 0, 'idle', 0);
   yield 'pose';
   return g;

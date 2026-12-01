@@ -1,0 +1,7 @@
+/* Proposal only: Root owns index.html. Use after existing menu media rules. */
+.menuTop{width:clamp(260px,29vw,405px);height:auto;aspect-ratio:742/332;top:max(42px,var(--ui-safe-top))}
+#title{font-size:initial;line-height:1;margin:0;letter-spacing:normal}
+#title .brand-lockup{display:block;width:100%;height:auto;aspect-ratio:742/332;max-width:none;filter:none}
+@media(max-width:600px) and (orientation:portrait){.menuTop{width:min(79vw,355px);left:max(20px,var(--ui-safe-left));top:max(42px,var(--ui-safe-top))}}
+@media(max-height:650px) and (orientation:portrait){.menuTop{width:76vw;max-width:300px;top:max(30px,var(--ui-safe-top))}}
+@media(orientation:landscape) and (max-height:600px){.menuTop{width:clamp(210px,32vw,315px);left:max(24px,var(--ui-safe-left));top:max(28px,var(--ui-safe-top))}}

@@ -10,8 +10,13 @@ export function articulateSuspendedLegs(pose,{theta,omega,load,hipCharge}){
   // Support speed and the real swing angle carry a small give through the
   // hips and lower legs. A quiet suspension has no independent kicking clock.
   const give=clamp(Math.abs(omega)/2.4)*(.5+.5*Math.cos(theta))*(1-.75*load)*(1-.7*hipCharge);
+  // The beat follows the real pendulum, with the knee receiving the hip's
+  // action rather than two straight legs rotating as a single rigid board.
+  const returnGive=clamp(-omega/2.4)*smooth(-.85,.15,theta)*(1-.70*load)*(1-.7*hipCharge);
   for(let i=0;i<2;i++){
-    pose.thighs[i]+=.035*give;pose.knees[i]-=.065*give;pose.ankles[i]-=.032*give;
+    pose.thighs[i]+=.060*give+.025*returnGive;
+    pose.knees[i]-=.115*give+.080*returnGive;
+    pose.ankles[i]-=.048*give+.022*returnGive;
   }
   return pose;
 }
@@ -26,9 +31,9 @@ export function articulateFreeLegs(pose,context){
   const preparation=delay=>smooth(Math.max(.22,duration-.38)+delay,duration-.10+delay,age);
   const hips=relax(0),knees=relax(.045),feet=relax(.085);
   for(let i=0;i<2;i++){
-    pose.thighs[i]+=.085*strength*hips+.075*preparation(0);
-    pose.knees[i]-=.14*strength*knees+.12*preparation(.035);
-    pose.ankles[i]+=.065*strength*feet-.070*preparation(.075);
+    pose.thighs[i]+=.100*strength*hips+.075*preparation(0);
+    pose.knees[i]-=.165*strength*knees+.12*preparation(.035);
+    pose.ankles[i]+=.080*strength*feet-.070*preparation(.075);
   }
   pose.hipShift+=.006*hips+.007*preparation(0);
   pose.spine-=.012*hips+.015*preparation(0);

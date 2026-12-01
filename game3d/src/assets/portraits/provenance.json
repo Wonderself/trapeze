@@ -8,28 +8,28 @@
   },
   "history": [
     {
-      "file": "art/characters/cartoon-10/menu/history/previous-provenance.json",
-      "sha256": "079db50150444701eb5f06977ecacd3a9ad25a00cb400bb88e9a563378715fa1",
+      "file": "art/characters/festival-11/menu/history/previous-provenance-e9eed5706e94302d.json",
+      "sha256": "e9eed5706e94302d2a3b5ddb9b5c00f7045ee82eaad35de67fd6445252c0c078",
       "kind": "offline-game-renderer-portraits"
     }
   ],
-  "sourceRevision": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+  "sourceRevision": "0aeb1482f5d42dbac2000285ac2b733b31133f27",
   "sourceRevisionMeaning": "Base revision only; actual working-tree model and scene hashes are pinned independently. Capture build may differ from final image-containing release build.",
   "portraits": {
     "marc": {
       "character": "marc",
       "source": "native-game-model-still",
-      "modelIdentityHash": "cccb53ba9a2d5ecfa2d3480e5a69071b62e37daeb9f4fbb0fa21a879edd4488c",
+      "modelIdentityHash": "9861d8709260ca25105c6a1c8ae42fd2b6e264d05f7bc40cac8d9dd4794c0635",
       "identitySources": {
         "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
         "src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
-        "src/original-head-geometry.js": "31651c667506bcc2f2a179cf39f751df97910b4e3a77284c48b72d597699bae0",
+        "src/original-head-geometry.js": "e08018dc514290f3502ae1f5cdb947c4992af82b4808e8f4f205c71cda4b8edd",
         "src/original-head-codec.js": "a75e7054f41afcfa6d4fd966f5c53b454bc331363b40a952559f52331388818c",
         "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
         "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
         "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
         "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
-        "src/player.js": "2970ed70a0c37a505864f57fd6c12f4737c89c9948c110f6a63d2ae1941d985f",
+        "src/player.js": "6a12883aa4f4c8f25a8e7a2a229a365642a1d19f94a30d37dd3ab7451ae52652",
         "src/optic-detail.js": "11caf0ceff4a95dc8ed91d1acf1f18fb301be0d3a612fa6fc1e01fa09618a556",
         "src/optic-lod.js": "4811e9304ed8a14b98677afbbed696e61582f1dbfa2e7a94905c353441939757",
         "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
@@ -44,11 +44,12 @@
         "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
         "src/face-pigmentation.js": "823389fefe7474902b42c79012b4902887879cdfc9b326f0028018f396a68624",
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
-        "src/character-articulation.js": "9cbfcf2eae2a542cc79c0056fbbcbf17045cb36f9712c1ffdb7ec7d50b971b30",
+        "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
         "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
-        "src/motion.js": "1746e83c1d2bb73e1ee3cd1209e521707efd7c59becdb3d810eb146dd269b6f4",
-        "src/lower-body-motion.js": "b4ad1e2bc0f37228b6f22e788865133bc6d6d7cec672cf0408634dd72a5c1b7f",
-        "src/trick-choreography.js": "2fa8dbecbc2ba640fa7d5245e1e63fce11681982224ca45cb8953648dbd70e7d",
+        "src/festival-character-style.js": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d",
+        "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
+        "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
+        "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
         "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
         "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
         "src/character-sculpt.js": "ded92d90bab1c68c1acdeb14a81eaf766b8570db1a2b7ba445b2a98dbbaf0fd3",
@@ -68,9 +69,9 @@
         "public/textures/characters/marc-hair.webp": "755e8bebc0147cd48a0efd7fa6a0298188d20931a7fbf8dbd8b0640f1c5cbc7e"
       },
       "sourceImage": {
-        "file": "art/characters/cartoon-10/menu/captures/marc.png",
-        "sha256": "ca82e388546af3b28d7806eae53a80a9afe337ebfe81e614933f3cc3c2a8b7e5",
-        "bytes": 490501,
+        "file": "art/characters/festival-11/menu/captures/marc-d3e51dc2ed6ff5e0.png",
+        "sha256": "d3e51dc2ed6ff5e0de20979123e279d271f3d0fc21c13e81b76caaac0a166d69",
+        "bytes": 486534,
         "width": 640,
         "height": 800
       },
@@ -82,7 +83,7 @@
         "contexts": 1,
         "scene": "marina",
         "framingPolicy": {
-          "version": 6,
+          "version": 8,
           "verticalSpanInHeroSizes": 0.7,
           "faceLocalFocusY": 0.12,
           "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
@@ -104,8 +105,8 @@
           "aspect": 0.8
         },
         "originalCamera": {
-          "hero": "cad3ccbb-6d51-4c85-89ad-48f766b3042b",
-          "camera": "c33af3cf-83dd-4ab1-84a5-923c9369fc4f",
+          "hero": "574490cc-d4f6-46b6-9f65-b00e3d76c20a",
+          "camera": "037992ae-9022-4e0a-b959-65dac364d185",
           "gl": 1,
           "position": [
             0.19851824791792794,
@@ -120,7 +121,7 @@
           ],
           "fov": 50
         },
-        "heroUUID": "cad3ccbb-6d51-4c85-89ad-48f766b3042b",
+        "heroUUID": "574490cc-d4f6-46b6-9f65-b00e3d76c20a",
         "actor": "marc",
         "actualPose": {
           "phase": "idle",
@@ -269,7 +270,7 @@
             ]
           ],
           "eyeBlink": 0,
-          "faceExpression": 0.16499999999999998,
+          "faceExpression": 0.33,
           "hairWind": 0.1451074631814833,
           "shoeFlex": 0,
           "scapularOffsets": [
@@ -298,7 +299,7 @@
           ],
           "bodyPitch": 0
         },
-        "actualIdentity": "cccb53ba9a2d5ecfa2d3480e5a69071b62e37daeb9f4fbb0fa21a879edd4488c",
+        "actualIdentity": "9861d8709260ca25105c6a1c8ae42fd2b6e264d05f7bc40cac8d9dd4794c0635",
         "sceneEnvironment": {
           "id": "marina",
           "stage": {
@@ -323,7 +324,7 @@
               "marina"
             ],
             "residentCount": 1,
-            "pmremSubmissionMs": 42.10000002384186,
+            "pmremSubmissionMs": 72.89999999990687,
             "error": null
           },
           "world": {
@@ -426,11 +427,11 @@
               "surfaceY": -8.35,
               "groupName": "environment-marina",
               "geometry": {
-                "meshes": 139,
-                "triangles": 79513,
-                "vertices": 212362,
-                "materials": 20,
-                "geometries": 139
+                "meshes": 151,
+                "triangles": 80632,
+                "vertices": 215719,
+                "materials": 22,
+                "geometries": 141
               },
               "landmarks": [
                 {
@@ -676,6 +677,88 @@
                   "networkAssets": 0
                 }
               },
+              "festival": {
+                "environmentId": "marina",
+                "kind": "sun-pontoon-and-bunting",
+                "disposed": false,
+                "time": 0,
+                "wind": 0,
+                "reducedMotion": false,
+                "visible": true,
+                "stations": [
+                  {
+                    "x": -16,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 8.455336706987506,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 32.91067341397501,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 57.366010120962514,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 81.82134682795002,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 106.27668353493752,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                ],
+                "resources": {
+                  "meshes": 12,
+                  "geometries": 2,
+                  "materials": 2,
+                  "maximumDrawCalls": 12,
+                  "networkAssets": 0,
+                  "shadowCasters": 0,
+                  "uniqueTriangles": 1119,
+                  "stationCapacity": 6,
+                  "attributeArrayBytes": 120852
+                }
+              },
               "boats": 5,
               "birds": 6
             }
@@ -683,7 +766,7 @@
           "assets": "ready"
         },
         "opticalReason": "offline-native-menu-portrait",
-        "sourceFrame": 30,
+        "sourceFrame": 28,
         "quality": {
           "preset": "high",
           "pixelRatio": 1,
@@ -721,7 +804,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 2
           },
           {
@@ -735,7 +818,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 0
           },
           {
@@ -749,7 +832,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 2
           },
           {
@@ -791,7 +874,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 2
           },
           {
@@ -805,7 +888,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 1
           },
           {
@@ -819,7 +902,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 1
           },
           {
@@ -833,7 +916,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "7d79cdf4-116a-45ce-885c-d4984ecc9aca",
+            "expectedGradientUUID": "bf874f85-bb63-4cfa-833d-16953e80727a",
             "gradientUnit": 2
           },
           {
@@ -851,19 +934,23 @@
           "toneMapping": 4,
           "preserveDrawingBuffer": false
         },
-        "sourceBuildId": "1fde9428bec0",
-        "sourceBundleSHA256": "8dd8dc85747f0b8a2296a24a3e1cfd7849d8c70e315412d86ea493005adc979b",
-        "captureToolSHA256": "04c62d26dca3522d99b659f0c813196ec87753073ac7b65ecde00acf55909a2c",
+        "sourceBuildId": "cd30de485cbc",
+        "sourceBundleSHA256": "0e00796f9c83d031ab1699ce18035839cb9259eddd3a488da13b9462973fd2aa",
+        "captureToolSHA256": "83bb8d25a46a23b473737bdd5c9d724f0144fe7b7e8eed1356303bb9c06a0858",
         "sourceHashes": {
-          "game3d/src/main.js": "2909d310fdbbde3dc8a377f2e681b6a9b56ee5f85bb93c364d82a6daa3eae707",
+          "game3d/src/main.js": "bbe2f90508c61db260f0067c66936df31fdab6cd79ec198ff4495731b2aeaa31",
           "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
           "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
           "game3d/src/environment-assets.json": "3b4e4eab2426b1e15fba14e44872eb081ab277b5229a35a9502533227b1fa9fc",
-          "game3d/src/environment-biomes.js": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac",
+          "game3d/src/environment-biomes.js": "f0b4e2f281c0e62fc611ee18f51bf8e96b63cc7cc1125719c97712a84ca25718",
           "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
           "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0",
           "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
-          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2"
+          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2",
+          "game3d/src/festival-celebration.js": "a76c27b8643591ded711ebbe7c3cfc8ff6c77814fd418eb8b5e1832e3c3582f7",
+          "game3d/src/festival-landmarks.js": "a2423b30a170f4be921a5f5311bb56df2d5ceb10b8e4fab775b4283d1cbbe31e",
+          "game3d/src/helper-animal-guide.js": "f3d41a18e4988a3ba1aa0942c3b22d3d3f41b04b3d8572d766bd7cf81297e28f",
+          "game3d/src/helper-animal-policy.js": "cef9408c1f5599b51194a069c540b04705462f07880c0a858b1cddd78ab07bf0"
         }
       },
       "variants": [
@@ -871,33 +958,33 @@
           "file": "marc-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 12558,
-          "sha256": "f98be6a80d0d01e39926e55bbae04d6fb3255fa177e5ee0619866bb5338fe59a"
+          "bytes": 12272,
+          "sha256": "f23682dbe18a1369ebc462ff8aa0f26822483436a3224dd7ad72733d733350a4"
         },
         {
           "file": "marc-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 35656,
-          "sha256": "2ed7be5fc6718c7d5136152a6655c6da3aeb41bc61011c910715f19f66ddb499"
+          "bytes": 34904,
+          "sha256": "925efe8222c41e87d8124e9a9203809e0dfa4cc7655687f21bcdee6ba18cf025"
         }
       ],
-      "renderHash": "c64bcf73d23c55a9b4442b8ad242c0e107749ddea02d84d528a64772ebcfb365"
+      "renderHash": "1c6f8c7e48ddb24ae64e28e33b55049e558370a46549c672a8f676f9929db1ab"
     },
     "claire": {
       "character": "claire",
       "source": "native-game-model-still",
-      "modelIdentityHash": "74cc5084c85ead1c5ed3566b1202d2af7999f9c762f256b242e2bdc7c39e5de3",
+      "modelIdentityHash": "0a4d81d32320311be8a7afa637e57ba6041a31bb83fa33726d3825d01f343602",
       "identitySources": {
         "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
         "src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
-        "src/original-head-geometry.js": "31651c667506bcc2f2a179cf39f751df97910b4e3a77284c48b72d597699bae0",
+        "src/original-head-geometry.js": "e08018dc514290f3502ae1f5cdb947c4992af82b4808e8f4f205c71cda4b8edd",
         "src/original-head-codec.js": "a75e7054f41afcfa6d4fd966f5c53b454bc331363b40a952559f52331388818c",
         "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
         "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
         "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
         "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
-        "src/player.js": "2970ed70a0c37a505864f57fd6c12f4737c89c9948c110f6a63d2ae1941d985f",
+        "src/player.js": "6a12883aa4f4c8f25a8e7a2a229a365642a1d19f94a30d37dd3ab7451ae52652",
         "src/optic-detail.js": "11caf0ceff4a95dc8ed91d1acf1f18fb301be0d3a612fa6fc1e01fa09618a556",
         "src/optic-lod.js": "4811e9304ed8a14b98677afbbed696e61582f1dbfa2e7a94905c353441939757",
         "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
@@ -912,11 +999,12 @@
         "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
         "src/face-pigmentation.js": "823389fefe7474902b42c79012b4902887879cdfc9b326f0028018f396a68624",
         "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
-        "src/character-articulation.js": "9cbfcf2eae2a542cc79c0056fbbcbf17045cb36f9712c1ffdb7ec7d50b971b30",
+        "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
         "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
-        "src/motion.js": "1746e83c1d2bb73e1ee3cd1209e521707efd7c59becdb3d810eb146dd269b6f4",
-        "src/lower-body-motion.js": "b4ad1e2bc0f37228b6f22e788865133bc6d6d7cec672cf0408634dd72a5c1b7f",
-        "src/trick-choreography.js": "2fa8dbecbc2ba640fa7d5245e1e63fce11681982224ca45cb8953648dbd70e7d",
+        "src/festival-character-style.js": "15dd3f75d557ed485b2cab915dbc6c6147fa8eff6f4b7fe576134973aeaedf4d",
+        "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
+        "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
+        "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
         "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
         "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
         "src/character-sculpt.js": "ded92d90bab1c68c1acdeb14a81eaf766b8570db1a2b7ba445b2a98dbbaf0fd3",
@@ -936,9 +1024,9 @@
         "public/textures/characters/claire-hair.webp": "59001474b8de3d16b4f6a06245e5b504d4eeb67829ee820617a79c04974846ba"
       },
       "sourceImage": {
-        "file": "art/characters/cartoon-10/menu/captures/claire.png",
-        "sha256": "211bf0d6c183cb28eef24a4a4baedcbf60e3affadac7b3d0a4258c204b1e1bd5",
-        "bytes": 470260,
+        "file": "art/characters/festival-11/menu/captures/claire-aea80822359611b9.png",
+        "sha256": "aea80822359611b9f8692d3fa64ca5df37b1dfaaec34b26ee20eaa65f24343ab",
+        "bytes": 482529,
         "width": 640,
         "height": 800
       },
@@ -950,7 +1038,7 @@
         "contexts": 1,
         "scene": "marina",
         "framingPolicy": {
-          "version": 6,
+          "version": 8,
           "verticalSpanInHeroSizes": 0.7,
           "faceLocalFocusY": 0.12,
           "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
@@ -972,8 +1060,8 @@
           "aspect": 0.8
         },
         "originalCamera": {
-          "hero": "b5062dac-03b7-4f14-90ec-d0442e6a6eae",
-          "camera": "6f49f428-696e-4add-8c3d-affd60c284e7",
+          "hero": "711dd001-f1c1-4144-8340-110137430ec2",
+          "camera": "f9c63519-33cc-4c20-85d5-6e8b17ddfb8c",
           "gl": 1,
           "position": [
             0.5687423481228939,
@@ -988,7 +1076,7 @@
           ],
           "fov": 50
         },
-        "heroUUID": "b5062dac-03b7-4f14-90ec-d0442e6a6eae",
+        "heroUUID": "711dd001-f1c1-4144-8340-110137430ec2",
         "actor": "claire",
         "actualPose": {
           "phase": "idle",
@@ -1137,7 +1225,7 @@
             ]
           ],
           "eyeBlink": 0,
-          "faceExpression": 0.16499999999999998,
+          "faceExpression": 0.38,
           "hairWind": 0.1547082683658364,
           "shoeFlex": 0,
           "scapularOffsets": [
@@ -1166,7 +1254,7 @@
           ],
           "bodyPitch": 0
         },
-        "actualIdentity": "74cc5084c85ead1c5ed3566b1202d2af7999f9c762f256b242e2bdc7c39e5de3",
+        "actualIdentity": "0a4d81d32320311be8a7afa637e57ba6041a31bb83fa33726d3825d01f343602",
         "sceneEnvironment": {
           "id": "marina",
           "stage": {
@@ -1191,7 +1279,7 @@
               "marina"
             ],
             "residentCount": 1,
-            "pmremSubmissionMs": 173.19999998807907,
+            "pmremSubmissionMs": 87.29999999981374,
             "error": null
           },
           "world": {
@@ -1294,11 +1382,11 @@
               "surfaceY": -8.35,
               "groupName": "environment-marina",
               "geometry": {
-                "meshes": 139,
-                "triangles": 79513,
-                "vertices": 212362,
-                "materials": 20,
-                "geometries": 139
+                "meshes": 151,
+                "triangles": 80632,
+                "vertices": 215719,
+                "materials": 22,
+                "geometries": 141
               },
               "landmarks": [
                 {
@@ -1544,6 +1632,88 @@
                   "networkAssets": 0
                 }
               },
+              "festival": {
+                "environmentId": "marina",
+                "kind": "sun-pontoon-and-bunting",
+                "disposed": false,
+                "time": 0,
+                "wind": 0,
+                "reducedMotion": false,
+                "visible": true,
+                "stations": [
+                  {
+                    "x": -16,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 8.455336706987506,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 32.91067341397501,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 57.366010120962514,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 81.82134682795002,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  },
+                  {
+                    "x": 106.27668353493752,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ]
+                  }
+                ],
+                "resources": {
+                  "meshes": 12,
+                  "geometries": 2,
+                  "materials": 2,
+                  "maximumDrawCalls": 12,
+                  "networkAssets": 0,
+                  "shadowCasters": 0,
+                  "uniqueTriangles": 1119,
+                  "stationCapacity": 6,
+                  "attributeArrayBytes": 120852
+                }
+              },
               "boats": 5,
               "birds": 6
             }
@@ -1551,7 +1721,7 @@
           "assets": "ready"
         },
         "opticalReason": "offline-native-menu-portrait",
-        "sourceFrame": 24,
+        "sourceFrame": 32,
         "quality": {
           "preset": "high",
           "pixelRatio": 1,
@@ -1589,7 +1759,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 2
           },
           {
@@ -1603,7 +1773,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 0
           },
           {
@@ -1617,7 +1787,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 2
           },
           {
@@ -1659,7 +1829,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 2
           },
           {
@@ -1673,7 +1843,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 1
           },
           {
@@ -1687,7 +1857,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 1
           },
           {
@@ -1701,7 +1871,7 @@
             },
             "skinRoughnessLocation": -1,
             "actualGradientBinding": true,
-            "expectedGradientUUID": "6130fbb6-add4-41b4-b893-2eac5651fce8",
+            "expectedGradientUUID": "ad955e1b-c36e-4691-8eb4-407d90f3118e",
             "gradientUnit": 2
           },
           {
@@ -1719,19 +1889,23 @@
           "toneMapping": 4,
           "preserveDrawingBuffer": false
         },
-        "sourceBuildId": "1fde9428bec0",
-        "sourceBundleSHA256": "8dd8dc85747f0b8a2296a24a3e1cfd7849d8c70e315412d86ea493005adc979b",
-        "captureToolSHA256": "04c62d26dca3522d99b659f0c813196ec87753073ac7b65ecde00acf55909a2c",
+        "sourceBuildId": "cd30de485cbc",
+        "sourceBundleSHA256": "0e00796f9c83d031ab1699ce18035839cb9259eddd3a488da13b9462973fd2aa",
+        "captureToolSHA256": "83bb8d25a46a23b473737bdd5c9d724f0144fe7b7e8eed1356303bb9c06a0858",
         "sourceHashes": {
-          "game3d/src/main.js": "2909d310fdbbde3dc8a377f2e681b6a9b56ee5f85bb93c364d82a6daa3eae707",
+          "game3d/src/main.js": "bbe2f90508c61db260f0067c66936df31fdab6cd79ec198ff4495731b2aeaa31",
           "game3d/src/scene.js": "24870f59d71236b4c6590959f277252bea92ac184b4ae744929029c01eea9a80",
           "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
           "game3d/src/environment-assets.json": "3b4e4eab2426b1e15fba14e44872eb081ab277b5229a35a9502533227b1fa9fc",
-          "game3d/src/environment-biomes.js": "5a9308561bc9c1be3a3a5ab7b9716e00011330afa5ea8598c43e01dd03bb0bac",
+          "game3d/src/environment-biomes.js": "f0b4e2f281c0e62fc611ee18f51bf8e96b63cc7cc1125719c97712a84ca25718",
           "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
           "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0",
           "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
-          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2"
+          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2",
+          "game3d/src/festival-celebration.js": "a76c27b8643591ded711ebbe7c3cfc8ff6c77814fd418eb8b5e1832e3c3582f7",
+          "game3d/src/festival-landmarks.js": "a2423b30a170f4be921a5f5311bb56df2d5ceb10b8e4fab775b4283d1cbbe31e",
+          "game3d/src/helper-animal-guide.js": "f3d41a18e4988a3ba1aa0942c3b22d3d3f41b04b3d8572d766bd7cf81297e28f",
+          "game3d/src/helper-animal-policy.js": "cef9408c1f5599b51194a069c540b04705462f07880c0a858b1cddd78ab07bf0"
         }
       },
       "variants": [
@@ -1739,18 +1913,18 @@
           "file": "claire-320.webp",
           "width": 320,
           "height": 400,
-          "bytes": 13310,
-          "sha256": "60c9bcc6dca2145a710554cd32b0c2410751f8fe41baf74f18b4afda07aebf41"
+          "bytes": 13550,
+          "sha256": "4539aece8794c76b163fea60bb9043ebab356966864c38486842d787b83d097b"
         },
         {
           "file": "claire-640.webp",
           "width": 640,
           "height": 800,
-          "bytes": 36518,
-          "sha256": "cf3597f420f4fec005598cca4253329ea38d983a972af290e795fb5f89df67f6"
+          "bytes": 36668,
+          "sha256": "249204cb4794a0d9aeeca20165e76d3dea2f5e52992fee152a7ddce148066fc2"
         }
       ],
-      "renderHash": "e90c37dcfc37fd6d820d6117e51ea3e9f237a56312464a93a6edec4b2dd11ff9"
+      "renderHash": "6e6fde90c3be89587aa2f6ab24090e8dda82db9710ba6d9cf025d2d08b0912f5"
     }
   }
 }

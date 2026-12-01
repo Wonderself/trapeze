@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {festivalExpressionWeight} from './festival-character-style.js';
 import {prepareAnatomicalArmFrames} from './native-wardrobe.js';
 
 const clamp=THREE.MathUtils.clamp;
@@ -77,7 +78,9 @@ export function poseCharacterDetails(hero,t,state,pose,context,barTargets) {
   // A tiny corner/cheek motion on the same native face; no fixed mannequin
   // smile and no change to skull, jaw, landmarks, contacts or mass markers.
   const facialEffort=clamp(number(intention.effort,number(context.setEffort)+.45*number(context.anticipation)+.18*load),0,1);
-  const expression=clamp(.12+(idle?.045:0)+.12*number(intention.relief)-.07*facialEffort-.06*number(intention.surprise),0,.34);
+  const expression=hero.userData.face?.geometry.userData.authoredHead
+    ?festivalExpressionWeight({character:hero.userData.char,idle,relief:number(intention.relief),effort:facialEffort,surprise:number(intention.surprise),recentCatch,catchAge})
+    :clamp(.12+(idle?.045:0)+.12*number(intention.relief)-.07*facialEffort-.06*number(intention.surprise),0,.34);
   if(hero.userData.face?.morphTargetInfluences.length>1)hero.userData.face.morphTargetInfluences[1]=expression;
   const intentMorphs=hero.userData.face?.geometry.userData.intentMorphs||{};
   for(const [name,index]of Object.entries(intentMorphs))if(index>=2&&index<hero.userData.face.morphTargetInfluences.length){

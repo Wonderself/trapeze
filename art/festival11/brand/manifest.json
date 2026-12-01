@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "kind": "original-project-vector-brand",
+  "name": "Trapeze Stars \u2014 Flying Star",
+  "copyright": "Original project artwork; CC0-1.0",
+  "fontDependency": false,
+  "externalResources": false,
+  "filters": false,
+  "palette": {
+    "ink": "#103247",
+    "deep": "#0b2638",
+    "cream": "#fffdf1",
+    "gold": "#ffdc52",
+    "coral": "#ff796c",
+    "cyan": "#43e4df"
+  },
+  "files": {
+    "wordmark-stacked.svg": {
+      "bytes": 3157,
+      "sha256": "b5b7747f12f364eb051a66588849becd27a7ad9d6faccb1879bd3771b1bef90f"
+    },
+    "wordmark-horizontal.svg": {
+      "bytes": 3141,
+      "sha256": "456a5fba5b91f55ac2d0574e11e15426c6dd5a642082b5108bf494f8c14007a5"
+    },
+    "mark.svg": {
+      "bytes": 1109,
+      "sha256": "b46fb3cd1fbba116b898426cbc0516a259475264926b64870e2198365e458034"
+    },
+    "icon-master.svg": {
+      "bytes": 1219,
+      "sha256": "3548410edb8bc0b52cdde85135bdecd63b06d9b543df20b8f618b8161a69e2ab"
+    },
+    "favicon.svg": {
+      "bytes": 797,
+      "sha256": "c0e5e2e59ff1e598e20cffc2fbdfd216a8dcc0e4e4dfafdaf4a7edaeafb62f6a"
+    }
+  }
+}

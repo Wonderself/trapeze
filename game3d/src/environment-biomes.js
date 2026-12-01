@@ -6,6 +6,7 @@ import geology from './environment-geology.json' with {type:'json'};
 import {interiorGlass} from './cinematic-materials.js';
 import {createEnvironmentLife} from './environment-life.js';
 import {createPalmLeafMaterial,createPalmFronds} from './coastal-palms.js';
+import {createFestivalLandmarks} from './festival-landmarks.js';
 
 export const ENVIRONMENT_IDS=Object.freeze(['marina','airshow','regatta']);
 export const normalizeEnvironmentId=id=>id==='boardwalk'?'airshow':ENVIRONMENT_IDS.includes(id)?id:'marina';
@@ -472,9 +473,9 @@ function makeBirds(group,kit,id,route){
 export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=()=>{}}={}){
  const id=normalizeEnvironmentId(requestId),route=environmentRoute(id),palette=P[id],group=new THREE.Group();group.name=`environment-${id}`;group.userData.environmentId=id;
  const kit=createKit(group),anchors=[],animation={boats:[],palm:null,cascade:null,reflections:[]};
- let lifeController=null;
+ let lifeController=null,festival=null;
  let disposed=false,focusX=route.startX,time=0,wind=0,progress=0,variant=programme?.variant||0;
- const dispose=()=>{if(disposed)return;disposed=true;lifeController?.dispose();kit.dispose();};onAllocate({group,dispose});
+ const dispose=()=>{if(disposed)return;disposed=true;lifeController?.dispose();festival?.dispose();kit.dispose();};onAllocate({group,dispose});
  const surfaces=makeMaterials(id,kit),m=surfaces.m;
  yield `${id}-materials`;
  const water=createBiomeOcean(route.startX-180,route.endX+100,{id,deep:palette.deep,shallow:palette.shallow,waveScale:palette.waves});group.add(water.ocean);kit.materials.add(water.material);
@@ -489,6 +490,8 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
   water.setFacadeReflections(selected);
  }
  yield*kit.finish();
+ festival=createFestivalLandmarks({environmentId:id,route,parent:group});
+ yield `${id}-festival-landmarks`;
  const flock=makeBirds(group,kit,id,route);
  lifeController=createEnvironmentLife({environmentId:id,group,boats:animation.boats,birds:flock,route,seaY:SEA_Y});
  water.material.uniforms.uBoatTrails.value=lifeController.boatTrails;
@@ -518,6 +521,7 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
   if(animation.cascade)animation.cascade.scale.x=1+Math.sin(t*1.4)*.015;
   if(animation.cascadeMap)animation.cascadeMap.offset.y=t*.38;
   lifeController.update(t,context,events);
+  festival.update(t,context);
   for(const event of events){if(event.type==='release')life.releases++;if(event.type==='catch')life.catches++;if(event.type==='water')life.water++;life.lastEvent={type:event.type,at:event.time,active:event.active};}
   life.celebrating=programme?.status==='completed'&&context.mode!=='menu';
  }
@@ -525,7 +529,7 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
  setProgramme(programme);
  const inspect=()=>({id,environmentId:id,disposed,time,progress,wind,variant,route:{...route},surfaceY:SEA_Y,groupName:group.name,
   geometry:{...geometry},landmarks:anchors.map(a=>({...a})),assets:{expected:surfaces.assets.length,loaded:surfaces.loaded.length,failed:[...surfaces.failed],urls:[...surfaces.assets]},
-  topology:id==='marina'?'horizontal-urban-quay':id==='airshow'?'vertical-karst-gorge':'disconnected-basalt-archipelago',life:lifeController.inspect(),boats:animation.boats.length,birds:6});
+  topology:id==='marina'?'horizontal-urban-quay':id==='airshow'?'vertical-karst-gorge':'disconnected-basalt-archipelago',life:lifeController.inspect(),festival:festival.inspect(),boats:animation.boats.length,birds:6});
  return{ id,group,water:water.ocean,ready,route,anchors,dispose,update,applyStage,setProgramme,
   setFocus:x=>{focusX=x;progress=THREE.MathUtils.clamp((x-route.startX)/(route.endX-route.startX),0,1);},
   progress:()=>progress,inspect,activity:()=>lifeController.inspect(),batches:{biome:id,...geometry},birds:flock.positions,

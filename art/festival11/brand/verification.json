@@ -1,0 +1,65 @@
+{
+  "status": "PASS_CPU_VECTOR_AND_ICON_EXPORT",
+  "artistReview": "Root approved actual CPU stacked/icon preview before shape freeze",
+  "scope": "XML/local references, actual CPU-raster pixels, nominal byte sizes and app mask safe zone; no browser or runtime integration claim",
+  "files": {
+    "game3d/src/assets/brand/festival11/favicon.svg": {
+      "bytes": 797,
+      "sha256": "c0e5e2e59ff1e598e20cffc2fbdfd216a8dcc0e4e4dfafdaf4a7edaeafb62f6a",
+      "viewBox": "0 0 64 64",
+      "localPathOnly": true
+    },
+    "game3d/src/assets/brand/festival11/icon-master.svg": {
+      "bytes": 1219,
+      "sha256": "3548410edb8bc0b52cdde85135bdecd63b06d9b543df20b8f618b8161a69e2ab",
+      "viewBox": "0 0 256 256",
+      "localPathOnly": true
+    },
+    "game3d/src/assets/brand/festival11/mark.svg": {
+      "bytes": 1109,
+      "sha256": "b46fb3cd1fbba116b898426cbc0516a259475264926b64870e2198365e458034",
+      "viewBox": "0 0 256 256",
+      "localPathOnly": true
+    },
+    "game3d/src/assets/brand/festival11/wordmark-horizontal.svg": {
+      "bytes": 3141,
+      "sha256": "456a5fba5b91f55ac2d0574e11e15426c6dd5a642082b5108bf494f8c14007a5",
+      "viewBox": "0 0 1190 255",
+      "localPathOnly": true
+    },
+    "game3d/src/assets/brand/festival11/wordmark-stacked.svg": {
+      "bytes": 3157,
+      "sha256": "b5b7747f12f364eb051a66588849becd27a7ad9d6faccb1879bd3771b1bef90f",
+      "viewBox": "0 0 742 332",
+      "localPathOnly": true
+    },
+    "art/festival11/brand/exports/icon-192.png": {
+      "bytes": 8553,
+      "sha256": "bd62c104fadafad1cc2949fb83f0428e385b3827219eb33737ed8d08be20928e",
+      "dimensions": [
+        192,
+        192
+      ],
+      "alphaRange": [
+        255,
+        255
+      ],
+      "essentialPaletteMaximumRadiusFraction": 0.7592385279746484,
+      "safeMaskRadiusFraction": 0.8
+    },
+    "art/festival11/brand/exports/icon-512.png": {
+      "bytes": 23345,
+      "sha256": "fcae8223cf83c2ff8b5b5743df95bd0884c9e2f7ca81f1016993025e681b7f0b",
+      "dimensions": [
+        512,
+        512
+      ],
+      "alphaRange": [
+        255,
+        255
+      ],
+      "essentialPaletteMaximumRadiusFraction": 0.7748024965701945,
+      "safeMaskRadiusFraction": 0.8
+    }
+  }
+}

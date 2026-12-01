@@ -10,6 +10,7 @@ import originalHeads from '../src/data/original-cartoon-head.json' with {type:'j
 import {createNativeHairGeometry} from '../src/character-detail-geometry.js';
 import {applyCharacterSculpt} from '../src/character-sculpt.js';
 import {createHero,poseHero} from '../src/player.js';
+import {applyFacePigmentation} from '../src/face-pigmentation.js';
 import sculpture from '../src/data/human-sculpt.json' with {type:'json'};
 
 // Independent source expectation for the explicitly versioned sparse encoding.
@@ -96,8 +97,26 @@ for(const character of ['marc','claire'])test(`${character}: active authored top
  }
 });
 
-for(const character of['marc','claire'])test(`${character}: final-source RGB8 and generated R8 stay source-bound and stable through actual acting morphs`,()=>{
+for(const character of['marc','claire'])test(`${character}: historical native reference keeps its original low-frequency skin budget`,()=>{
+ const hero=createHero(character,{headProfile:'legacy-native-head-v1'}),g=hero.userData.face.geometry,p=g.attributes.position,rgb=g.attributes.color.array,rho=g.attributes.skinRoughness.array;
+ assert.equal(g.userData.facePigmentation.policy,'wholegame06-warm-neutral-neck-rgb8-v1');
+ assert.equal(g.userData.festivalFaceStyle,undefined,'historical native skin cannot inherit the new cartoon pigment');
+ for(let i=0;i<p.count;i++){
+  const colour=Array.from(rgb.subarray(i*3,i*3+3));
+  assert(colour.every((value,k)=>value>=[245,201,204][k]&&value<=255),'historical low-frequency albedo budget remains unchanged');
+  assert(rho[i]>=138&&rho[i]<=209);
+  if(p.getY(i)<=-.135||p.getZ(i)<=.065){assert.deepEqual(colour,[255,255,255]);assert.equal(rho[i],179);}
+ }
+ hero.traverse(object=>{if(object.isMesh)object.geometry.dispose();});
+});
+
+for(const character of['marc','claire'])test(`${character}: current layered RGB8 and generated R8 stay source-bound and stable through actual acting morphs`,()=>{
  const hero=createHero(character),face=hero.userData.face,g=face.geometry,p=g.attributes.position,colour=g.attributes.color;
+ // Rebuild the original producer independently on a geometry clone. The old
+ // skin budget remains strict; only the explicitly declared, localized overlay
+ // gets its own bounded pigment envelope on the current cartoon face.
+ const baseGeometry=g.clone();baseGeometry.userData={...g.userData};applyFacePigmentation(baseGeometry,character);
+ const baseColour=baseGeometry.attributes.color.array,baseRoughness=baseGeometry.attributes.skinRoughness.array;
  const before=colour.array.slice(),meta=structuredClone(g.userData.facePigmentation),version=colour.version;
  const rough=g.attributes.skinRoughness,roughBefore=rough.array.slice(),roughMeta=structuredClone(g.userData.skinSurfaceResponse),roughVersion=rough.version;
  assert(rough.array instanceof Uint8Array);assert.equal(rough.itemSize,1);assert.equal(rough.normalized,true);assert.equal(rough.count,p.count);assert.equal(rough.array.byteLength,p.count);assert(rough.array.byteLength<=5120);
@@ -105,12 +124,19 @@ for(const character of['marc','claire'])test(`${character}: final-source RGB8 an
  assert(colour.array instanceof Uint8Array,'pigment is actual RGB8, not Float32 or a metadata claim');
  assert.equal(colour.itemSize,3);assert.equal(colour.normalized,true);assert.equal(colour.count,p.count);
  assert.equal(colour.array.byteLength,p.count*3);assert(colour.array.byteLength<=48*1024);
- assert.equal(meta.policy,'wholegame06-warm-neutral-neck-rgb8-v1');assert.equal(meta.character,character);
+ assert.equal(meta.policy,'festival11-source-surface-pigment-v1');assert.equal(meta.basePolicy,'wholegame06-warm-neutral-neck-rgb8-v1');assert.equal(meta.overlayPolicy,'festival11-source-surface-pigment-v1');assert.equal(meta.character,character);
  assert.equal(meta.sourceSHA256,sculpture.sources[character].blendSHA256,'pigment must be generated after the current authored sculpt');
  assert.equal(meta.vertexCount,p.count);assert.equal(meta.byteLength,colour.array.byteLength);assert.equal(meta.normalized,true);
- let neutral=0,changed=0,roughChanged=0,redChanged=0,seams=0;const byPosition=new Map();
+ assert.deepEqual(roughBefore,baseRoughness,'the colour overlay cannot alter regional roughness source data');
+ let neutral=0,changed=0,roughChanged=0,redChanged=0,seams=0,overlayChanged=0,strongFreckles=0;const byPosition=new Map();
  for(let i=0;i<p.count;i++){
-  const rgb=Array.from(before.subarray(i*3,i*3+3)),rho=roughBefore[i];assert(rgb.every((value,k)=>value>=[245,201,204][k]&&value<=255),'low-frequency pigment stays within its accepted albedo budget');assert(rho>=138&&rho<=209,'PBR roughness stays within the accepted .54–.82 interval');if(rgb[0]<255)redChanged++;if(rho!==179)roughChanged++;
+  const rgb=Array.from(before.subarray(i*3,i*3+3)),base=Array.from(baseColour.subarray(i*3,i*3+3)),rho=roughBefore[i];
+  assert(base.every((value,k)=>value>=[245,201,204][k]&&value<=255),'base low-frequency pigment stays within its original albedo budget');
+  assert(rgb.every((value,k)=>value>=[222,156,149][k]&&value<=base[k]),'declared cheek/freckle overlay stays within its independent albedo budget');
+  if(rgb.some((value,k)=>value!==base[k]))overlayChanged++;
+  if(base[0]-rgb[0]>=5)strongFreckles++;
+  if(p.getY(i)<=-.05||p.getZ(i)<=.16)assert.deepEqual(rgb,base,'the overlay cannot reach the protected cervical/back region');
+  assert(rho>=138&&rho<=209,'PBR roughness stays within the accepted .54–.82 interval');if(rgb[0]<255)redChanged++;if(rho!==179)roughChanged++;
   if(rgb[1]<255||rgb[2]<255)changed++;
   // Independent seam contract: changing helper parameters cannot silently
   // tint the neck/back by changing both implementation and expected values.
@@ -121,6 +147,8 @@ for(const character of['marc','claire'])test(`${character}: final-source RGB8 an
    if(uv[0]!==previous.uv[0]||uv[1]!==previous.uv[1])seams++;
   }else byPosition.set(key,{rgb,uv,rho});
  }
+ assert(overlayChanged>100&&overlayChanged<=600,'the new pigment is a localized cheek/freckle treatment, not a global skin replacement');
+ assert(strongFreckles>=3&&strongFreckles<=12,'the actual RGB8 contains a small set of visible freckle vertices');
  assert(neutral>100,'the protected seam check must cover actual geometry');
  assert(changed>100,'a constant white fallback is not face pigmentation');assert(redChanged>10,'the accepted warm lip response must be present');assert(roughChanged>100,'a constant roughness fallback is not a regional response');assert(seams>0,'actual UV splits must be exercised');
  const faceMaterials=Array.isArray(face.material)?face.material:[face.material],bodyMaterials=[];
@@ -159,5 +187,5 @@ for(const character of['marc','claire'])test(`${character}: final-source RGB8 an
   assert.deepEqual(colour.array,before,'all acting shapes retain the same source-bound pigment bytes');
   assert.deepEqual(g.userData.facePigmentation,meta);
  }
- hero.traverse(object=>{if(object.isMesh)object.geometry.dispose();});
+ baseGeometry.dispose();hero.traverse(object=>{if(object.isMesh)object.geometry.dispose();});
 });

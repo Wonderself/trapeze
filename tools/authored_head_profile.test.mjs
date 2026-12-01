@@ -12,7 +12,7 @@ async function actualLoader(value,run){
  try{
   fs.mkdirSync(path.join(dir,'data'));fs.writeFileSync(path.join(dir,'package.json'),'{"type":"module"}\n');
   fs.symlinkSync(path.join(path.dirname(sourceRoot),'node_modules'),path.join(dir,'node_modules'),'dir');
-  for(const name of ['original-head-geometry.js','original-head-codec.js','face-pigmentation.js','render-optics-contract.js'])fs.copyFileSync(path.join(sourceRoot,name),path.join(dir,name));
+  for(const name of ['original-head-geometry.js','original-head-codec.js','face-pigmentation.js','render-optics-contract.js','festival-character-style.js','geometry-surface.js'])fs.copyFileSync(path.join(sourceRoot,name),path.join(dir,name));
   fs.symlinkSync(path.join(sourceRoot,'data/original-cartoon-head.json'),path.join(dir,'data/original-cartoon-head.json'));
   fs.writeFileSync(path.join(dir,'data/active-head-profile.json'),JSON.stringify(value));
   const module=await import(pathToFileURL(path.join(dir,'original-head-geometry.js')).href);await run(module);

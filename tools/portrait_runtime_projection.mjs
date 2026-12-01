@@ -1,5 +1,6 @@
 // Authoring/publication-only. Welcome imports only the generated small JSON.
-export const PORTRAIT_SCENE_SOURCES=Object.freeze(['main.js','scene.js','environment-profiles.js','environment-assets.json','environment-biomes.js','environment-water.js','environment-radiance.js','coastal-reflection.js','environment-resources.js'].map(file=>'game3d/src/'+file));
+const LEGACY_PORTRAIT_SCENE_SOURCES=Object.freeze(['main.js','scene.js','environment-profiles.js','environment-assets.json','environment-biomes.js','environment-water.js','environment-radiance.js','coastal-reflection.js','environment-resources.js'].map(file=>'game3d/src/'+file));
+export const PORTRAIT_SCENE_SOURCES=Object.freeze([...LEGACY_PORTRAIT_SCENE_SOURCES,...['festival-celebration.js','festival-landmarks.js','helper-animal-guide.js','helper-animal-policy.js'].map(file=>'game3d/src/'+file)]);
 const actors=['marc','claire'],hash=/^[a-f0-9]{64}$/;
 function requireValue(condition,message){if(!condition)throw new TypeError('Portrait runtime projection: '+message);}
 export function projectPortraitRuntime(full){
@@ -36,7 +37,8 @@ export function projectPortraitRuntime(full){
    requireValue(typeof sourceImage?.file==='string'&&hash.test(sourceImage.sha256)&&Number.isInteger(sourceImage.bytes)&&sourceImage.bytes>0&&sourceImage.width===640&&sourceImage.height===800,actor+' actual full-resolution PNG source required');
    requireValue(capture?.kind==='actual-game-frame'&&capture.renderer==='existing-game-renderer'&&capture.sameHero===true&&capture.sameRenderer===true&&capture.contexts===1,actor+' actual existing renderer/hero capture required');
    requireValue(capture.scene==='marina',actor+' actual Marina capture scene required');
-   requireValue(capture.sourceHashes&&Object.keys(capture.sourceHashes).sort().join(',')===[...PORTRAIT_SCENE_SOURCES].sort().join(',')&&PORTRAIT_SCENE_SOURCES.every(file=>typeof capture.sourceHashes[file]==='string'&&hash.test(capture.sourceHashes[file])),actor+' exact complete scene/light source hashes required');
+   const sceneSources=Object.hasOwn(record.identitySources,'src/festival-character-style.js')?PORTRAIT_SCENE_SOURCES:LEGACY_PORTRAIT_SCENE_SOURCES;
+   requireValue(capture.sourceHashes&&Object.keys(capture.sourceHashes).sort().join(',')===[...sceneSources].sort().join(',')&&sceneSources.every(file=>typeof capture.sourceHashes[file]==='string'&&hash.test(capture.sourceHashes[file])),actor+' exact complete scene/light source hashes required');
    requireValue(/^[a-f0-9]{12}$/.test(capture.sourceBuildId||'')&&hash.test(capture.sourceBundleSHA256||''),actor+' source build/bundle capture required');
    requireValue(finiteArray(capture.camera?.position,3)&&finiteArray(capture.camera?.quaternion,4)&&Number.isFinite(capture.camera.fov)&&capture.camera.fov>0&&capture.camera.fov<90,actor+' captured actual camera required');
   }

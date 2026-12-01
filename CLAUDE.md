@@ -2,6 +2,23 @@
 
 ## Direction actuelle
 
+La passe active **Festival11** part de `0aeb148`. L’utilisateur apprécie les
+couleurs et la base cartoon10, mais demande des bras et jambes nettement plus
+souples, des personnages plus originaux, un logo de marque plus fort et un jeu
+plus vivant : combinaisons de figures choisies, animaux utiles, feux d’artifice
+et détails de décor. Garder les deux enfants blonds et les cheveux longs de
+Claire. Améliorer le dessin et les expressions sans défaire les sources de
+tête originales approuvées. Les enchaînements restent facultatifs, utilisent
+les vraies figures qualifiées et ne valent des points qu’après une vraie prise.
+Les animaux ajoutés donnent des repères visibles honnêtes ; le contact et
+l’impulsion du capucin existant restent vérifiés. Les célébrations sont
+bornées, respectent la pause, HOME et les réglages d’effets. Le menu reste
+statique, avec portraits du même modèle et logo vectoriel léger. Toute nouvelle
+apparence ou animation renouvelle les identités et les portraits ; les preuves
+cartoon10 restent historiques. Vérifier de vrais mouvements continus et les
+parties complètes avant publication, sans affaiblir paumes, COM, inertie,
+coutures, sources, anneaux ni qualification des figures.
+
 La passe active **Cartoon10** part de `a8612c8`. Les personnages Cartoon09 ont
 été rejetés par l’utilisateur : leur apparence de poupée adulte ne répond pas
 à la demande. Repenser les proportions, le regard et son espacement, le bas du

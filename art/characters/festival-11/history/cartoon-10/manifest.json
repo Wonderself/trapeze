@@ -1,0 +1,71 @@
+{
+  "commit": "0aeb1482f5d42dbac2000285ac2b733b31133f27",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 97307,
+      "sha256": "b59a359e323882e32bb8181f8aed1fb55eda11c6170611ea25bad1604d5be5b9",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/child-cast.json",
+      "bytes": 97423,
+      "sha256": "ab452f9dbdb813b47e3fc7057b1fb034884962df63d100fa2dc77613172a55b4",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/sport-textiles.json",
+      "bytes": 3618,
+      "sha256": "48369ea47f0b3e7ce75432363ba350ce85f5f47055042fb09a10fb32a1302152",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/character-models.json",
+      "bytes": 10043,
+      "sha256": "227379568d3f9afadae71350eddb047a0d30dfd23687097c3ccffa6a8e0bcff8",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/public/licenses/character-portraits.json",
+      "bytes": 59727,
+      "sha256": "e8127085eda2f96e368d421ef9d96faba573cb4a12052689b21b4bbc43bd8a8e",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/src/assets/portraits/provenance.json",
+      "bytes": 59727,
+      "sha256": "e8127085eda2f96e368d421ef9d96faba573cb4a12052689b21b4bbc43bd8a8e",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/src/assets/portraits/runtime.json",
+      "bytes": 1003,
+      "sha256": "f8c478075c6907d1fb5ace86ee7fb1ebf975f8ed98a30a67edcfd6927f98e121",
+      "served": false
+    },
+    "game3d/src/character-render-profile.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/game3d/src/character-render-profile.json",
+      "bytes": 201,
+      "sha256": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+      "served": false
+    },
+    "docs/CARTOON-10-CHARACTERS-2026-12-01.md": {
+      "file": "art/characters/festival-11/history/cartoon-10/docs/CARTOON-10-CHARACTERS-2026-12-01.md",
+      "bytes": 4237,
+      "sha256": "87aa8dc6207447ebfd312684101477cea5cbb4cc17f3966a86d1fd64fbf29552",
+      "served": false
+    },
+    "art/characters/cartoon-10/current-render-manifest.json": {
+      "file": "art/characters/festival-11/history/cartoon-10/art/characters/cartoon-10/current-render-manifest.json",
+      "bytes": 101854,
+      "sha256": "3a26bf3f9614923f40a390195430a2e8d0f2e464a2761a7f48465c7817676e38",
+      "served": false
+    },
+    "tools/record_cartoon10_character_provenance.py": {
+      "file": "art/characters/festival-11/history/cartoon-10/tools/record_cartoon10_character_provenance.py",
+      "bytes": 44372,
+      "sha256": "8a1eeb8717e8d673c564286bc2812dca1fa9d48631b071ba08ecfb9da6ce037b",
+      "served": false
+    }
+  }
+}

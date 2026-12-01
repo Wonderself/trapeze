@@ -4,6 +4,7 @@ import {initAudio,setMuted} from './audio.js';
 import {registerWelcomeServiceWorker,prepareOfflineGame} from './service-worker-client.js';
 import {initCharacterSelect} from './character-select.js';
 import {createMenuPrefetch,waitForWelcomePaint} from './menu-prefetch.js';
+import {initFestivalOptions} from './festival-options.js';
 
 // A real PLAY/Daily gesture is the only path that evaluates the engine graph.
 // After the static welcome paints, idle fetches may cache its exact bytes.
@@ -35,6 +36,7 @@ const shell=initMenuShell({
 });
 window.__menuShell=shell;
 initUI(shell);
+initFestivalOptions();
 prefetch=createMenuPrefetch({onState:state=>{document.documentElement.dataset.menuPrefetch=state.phase;}});
 window.__menuPrefetch=prefetch;
 prefetch.update(shell.snapshot());

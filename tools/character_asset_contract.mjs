@@ -5,6 +5,13 @@ export {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCo
 // the current product profile, never guessed compatibility from observed maps.
 export const captureCharacterTextureCount=({legacyAssets=false,eagerAssets=false,character}={})=>legacyAssets?6:eagerAssets?10:expectedCharacterTextureCount(character);
 const fileOf=path=>new URL(path,'http://asset-contract.invalid/').pathname.split('/').pop();
+export const BASE_FACE_PIGMENT_POLICY='wholegame06-warm-neutral-neck-rgb8-v1';
+export const FESTIVAL_FACE_PIGMENT_POLICY='festival11-source-surface-pigment-v1';
+// Independent coefficient bounds. These are not sampled from accepted pixels.
+export const FESTIVAL_FACE_OVERLAY_BOUNDS=Object.freeze({maxFreckleStrength:.29,freckleRed:.32,freckleGreen:.68,freckleBlue:.79,cheekGreen:.026,cheekBlue:.041,protectedBelowY:-.05,protectedBehindZ:.16});
+export const FACE_BASE_MINIMUM_CHANNELS=Object.freeze([245,201,204]);
+export const FESTIVAL_FACE_MAXIMUM_LOSS=Object.freeze([.29*.32,.026+.29*.68,.041+.29*.79]);
+export const FESTIVAL_FACE_MINIMUM_CHANNELS=Object.freeze(FACE_BASE_MINIMUM_CHANNELS.map((value,k)=>Math.round(value*(1-FESTIVAL_FACE_MAXIMUM_LOSS[k]))));
 export function expectedCharacterMaterialType(kind){
  const role=['face','native-body-skin','skin'].includes(kind)?'skin':['native-hair','hair-strands','hair'].includes(kind)?'hair':['native-garment','fabric','leather','metal'].includes(kind)?'fabric':null;
  return role?CHARACTER_RENDER_PROFILE[role]:kind?.startsWith('eye-')?CHARACTER_RENDER_PROFILE.eyes[kind.slice(4)]:null;
@@ -29,7 +36,7 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  if(CHARACTER_RENDER_MODE!=='standard'&&!(typeof CHARACTER_RENDER_PROFILE==='object'&&CHARACTER_RENDER_MODE==='toon'&&CHARACTER_RENDER_PROFILE.id==='cartoon-09-soft-lit-toon-01'))return runtime;
  const pigment=runtime.facePigmentation;
  assert(pigment&&typeof pigment==='object',`${character}: missing actual face pigmentation witness`);
- assert.equal(pigment.policy,'wholegame06-warm-neutral-neck-rgb8-v1','unknown face pigmentation policy');
+ assert([BASE_FACE_PIGMENT_POLICY,FESTIVAL_FACE_PIGMENT_POLICY].includes(pigment.policy),'unknown face pigmentation policy');
  assert.equal(pigment.character,character,'face pigmentation belongs to another actor');
  assert.equal(pigment.arrayType,'Uint8Array');assert.equal(pigment.itemSize,3);
  assert.equal(pigment.normalized,true,'pigment metadata must declare normalized RGB8');
@@ -51,7 +58,25 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  assert(bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255),'invalid RGB8 channel');
  // Independent policy envelope: rounded255*(1-[.04,.04+.025+.145,.06+.035+.105]).
  // These are coefficient bounds, not values sampled from an accepted image.
- const minimumChannels=[245,201,204];
+ let minimumChannels=FACE_BASE_MINIMUM_CHANNELS;
+ if(pigment.policy===FESTIVAL_FACE_PIGMENT_POLICY){
+  const style=pigment.festivalStyle;
+  assert.equal(pigment.basePolicy,BASE_FACE_PIGMENT_POLICY);assert.equal(pigment.overlayPolicy,FESTIVAL_FACE_PIGMENT_POLICY);
+  assert(style&&typeof style==='object','Festival11 needs its actual source-bound overlay witness');
+  assert.equal(style.policy,FESTIVAL_FACE_PIGMENT_POLICY);assert.equal(style.basePolicy,BASE_FACE_PIGMENT_POLICY);assert.equal(style.overlayPolicy,FESTIVAL_FACE_PIGMENT_POLICY);
+  assert.equal(style.character,character);assert.equal(style.sourceSHA256,pigment.sourceSHA256);
+  assert(pigment.geometrySource,'Festival11 cannot be relabelled as legacy native pigment');
+  assert.deepEqual(style.parameters,FESTIVAL_FACE_OVERLAY_BOUNDS,'Festival11 overlay coefficients changed without a new policy');
+  assert.equal(style.geometryUnchanged,true);assert.equal(style.neckAndBackNeutral,true);assert.equal(style.retainedR8Unchanged,true);assert.equal(style.addedTextures,0);assert.equal(style.addedDraws,0);
+  const base=style.baseColorBytes;assert(Array.isArray(base)&&base.length===count*3,'Actual pre-overlay RGB8 bytes missing');
+  assert(base.every((value,index)=>Number.isInteger(value)&&value>=FACE_BASE_MINIMUM_CHANNELS[index%3]&&value<=255),'Base RGB8 no longer satisfies the unchanged legacy envelope');
+  assert(bytes.every((value,index)=>value<=base[index]&&value>=Math.round(base[index]*(1-FESTIVAL_FACE_MAXIMUM_LOSS[index%3]))),'Festival11 exceeds the independent multiplicative overlay envelope');
+  const retained=style.baseRoughnessBytes;assert(Array.isArray(retained)&&retained.length===count&&retained.every(value=>Number.isInteger(value)&&value>=138&&value<=209),'Actual pre-overlay R8 bytes missing');
+  let overlayChanged=0;for(let i=0;i<count;i++)if(bytes.slice(i*3,i*3+3).some((value,k)=>value!==base[i*3+k]))overlayChanged++;
+  assert.equal(style.changedVertices,overlayChanged);assert(overlayChanged>100,'Festival11 overlay has no actual coloured region');
+  assert(Number.isInteger(style.freckleVertices)&&style.freckleVertices>0&&style.freckleVertices<=count);
+  minimumChannels=FESTIVAL_FACE_MINIMUM_CHANNELS;
+ }
  assert(bytes.every((value,index)=>value>=minimumChannels[index%3]),'RGB8 pigment exceeds the bounded warm multiplier envelope');
  const protectedIds=pigment.protectedVertexIds;
  assert(Array.isArray(protectedIds)&&protectedIds.length>100,'actual protected neck/back witness is too small');
@@ -84,6 +109,7 @@ export function verifyRuntimeFaceSurface(runtime,character){
  }else assert.equal(surface.sourceSHA256,surface.sculptSourceSHA256);
  assert.equal(surface.sourceSHA256,pigment.sourceSHA256);
  const bytes=surface.roughnessBytes;assert(Array.isArray(bytes)&&bytes.length===count,'missing actual R8 bytes');
+ if(pigment.policy===FESTIVAL_FACE_PIGMENT_POLICY)assert.deepEqual(bytes,pigment.festivalStyle.baseRoughnessBytes,'Festival11 must preserve every retained base R8 byte');
  assert(bytes.every(value=>Number.isInteger(value)&&value>=138&&value<=209),'R8 outside the accepted .54–.82 response');
  assert.deepEqual(surface.protectedVertexIds,pigment.protectedVertexIds,'roughness protection differs from the actual neck/back geometry');
  for(const id of surface.protectedVertexIds)assert.equal(bytes[id],179,'protected neck/back roughness must be exactly neutral179');
@@ -153,6 +179,30 @@ export function verifyRuntimeCharacterAssets(runtime,character){
  verifyRuntimeFacePigmentation(runtime,character);
  verifyRuntimeFaceSurface(runtime,character);
  verifyRuntimeCartoonShading(runtime);
+ verifyRuntimeFestivalWardrobe(runtime,character);
  verifyCharacterTextureRequests(runtime.requestedCharacterURLs);
  return runtime;
+}
+
+export function verifyRuntimeFestivalWardrobe(runtime,character){
+ if(runtime.facePigmentation?.policy!==FESTIVAL_FACE_PIGMENT_POLICY){assert(!runtime.wardrobePigmentation,'New garment pigment cannot claim an unversioned face style');return runtime;}
+ const wardrobe=runtime.wardrobePigmentation;
+ assert(wardrobe&&typeof wardrobe==='object','Festival11 requires actual garment colour observations');
+ assert.equal(wardrobe.policy,FESTIVAL_FACE_PIGMENT_POLICY);assert.equal(wardrobe.character,character);assert.equal(wardrobe.addedTextures,0);assert.equal(wardrobe.addedDraws,0);
+ assert(Array.isArray(wardrobe.parts));assert.deepEqual(wardrobe.parts.map(row=>row.part).sort(),['bottom','top']);
+ let total=0;
+ for(const row of wardrobe.parts){
+  assert.equal(row.policy,FESTIVAL_FACE_PIGMENT_POLICY);assert.equal(row.character,character);
+  assert.equal(row.sourceSHA256,runtime.facePigmentation.sourceSHA256);assert.equal(row.geometrySource?.sourceSHA256,row.sourceSHA256);assert.equal(row.geometrySource?.part,row.part);
+  assert.equal(row.materialType,'MeshToonMaterial');assert.equal(row.materialVertexColors,true);assert.equal(row.arrayType,'Uint8Array');assert.equal(row.itemSize,3);assert.equal(row.normalized,true);
+  const count=row.positionCount;assert(Number.isSafeInteger(count)&&count>1000&&count<10000);assert.equal(row.vertexCount,count);assert.equal(row.attributeCount,count);assert.equal(row.attributeByteLength,count*3);assert.equal(row.bytes,count*3);
+  const bytes=row.colorBytes;assert(Array.isArray(bytes)&&bytes.length===count*3&&bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255),'Actual garment RGB8 bytes missing');
+  assert(new Set(bytes).size>20,'A solid fallback cannot claim the Festival11 garment pattern');
+  let fingerprint=2166136261;for(const value of bytes)fingerprint=Math.imul(fingerprint^value,16777619)>>>0;
+  assert.deepEqual(row.colorSummary,{algorithm:'fnv1a32',value:fingerprint.toString(16).padStart(8,'0'),bytes:count*3},'Garment colour summary differs from actual bytes');
+  const material=runtime.materials.find(material=>material.surfaceKind==='native-garment'&&material.garment===`${character}-${row.part}`);
+  assert(material,'Actual styled garment material missing');assert.equal(material.type,'MeshToonMaterial');assert.equal(material.vertexColors,true);assert.equal(material.festivalWardrobeStyle,FESTIVAL_FACE_PIGMENT_POLICY);
+  assert.equal(row.geometryUnchanged,true);assert.equal(row.addedTextures,0);assert.equal(row.addedDraws,0);total+=row.bytes;
+ }
+ assert.equal(wardrobe.totalBytes,total);assert(total<24*1024,'Festival11 garment RGB8 exceeds its explicit per-actor budget');return runtime;
 }

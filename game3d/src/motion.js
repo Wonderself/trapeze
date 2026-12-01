@@ -156,12 +156,14 @@ function attachedPose(context) {
     lift: load * .022 - traction * .008 + .012*hipCharge - .008*shoulderSet + .012 * monkey,
     hipShift: load * .040 + .015*hipCharge + .020 * monkey,
     spine: -.10 * load - .030*hipCharge - .025*shoulderSet - .025 * monkey,
-    thighs: pair(.06 + .25*load + .12*hipCharge + lag + .08*monkey),
-    knees: pair(-.20 - .43*load - .23*kneeCharge - .07*(1-traction) - .16*monkey),
-    ankles: pair(.10 - .10 * load - .035*kneeCharge - .04 * monkey),
+    thighs: pair(.10 + .25*load + .12*hipCharge + lag + .08*monkey),
+    knees: pair(-.30 - .43*load - .23*kneeCharge - .07*(1-traction) - .16*monkey),
+    ankles: pair(.12 - .10 * load - .035*kneeCharge - .04 * monkey),
     hands: gripHands(),
     yaw: .025, headPitch: clamp(-pitch * .22, -.16, .16), headYaw: .025,
-    shoulderLift: -.018 * traction + .038 * load + .016*shoulderCharge + .018 * monkey,
+    // Moving shoulders yield into the swing; a motionless loaded suspension
+    // keeps its genuinely long native arms rather than holding a curl.
+    shoulderLift: .014*clamp(Math.abs(omega)/.9) - .018 * traction + .038 * load + .016*shoulderCharge + .018 * monkey,
     elbowBias: -.08 + .08 * (1 - traction) - .035 * load,
     supportLoad: traction,
     load: beat,
@@ -315,8 +317,12 @@ function sampleMotionPose(context = {}) {
     const hipDrive=drive*smooth(0,.08,age)*(1-smooth(.14,.30,age));
     const kneeDrive=drive*smooth(.045,.15,age)*(1-smooth(.23,.43,age));
     const footDrive=drive*smooth(.08,.21,age)*(1-smooth(.30,.52,age));
-    const kneeSoft=clamp(.46+.26*airSpeed+.14*recoil,.44,.87);
-    const sideLag=.035*impulse*Math.sin(age*5)*Math.exp(-age/1.2);
+    const kneeSoft=clamp(.53+.24*airSpeed+.12*recoil,.50,.87);
+    // A single trailing leg belongs to the force-out and returns with the
+    // receiving preparation. It is not an alternating walk cycle in the air.
+    const legLead=character==='claire'?-1:1;
+    const legTrail=Math.sin(Math.PI*smooth(.06,Math.max(.35,duration-.18),age));
+    const sideLag=.036*legLead*drive*legTrail*(1-reach);
     // A released leg is not a rod. Hips lead, knees follow, then the ankles
     // settle. Both legs share the same impulse; one trails by only a few degrees.
     const thighs=copyPair(source.thighs,.25),knees=copyPair(source.knees,-.65),ankles=copyPair(source.ankles,.08);
@@ -343,7 +349,7 @@ function sampleMotionPose(context = {}) {
     // After the force-out the free hands travel below the chest alongside the
     // ribs, rather than staying parallel in front of the shoulders throughout
     // the arc. They return on the same shoulder path before real receiver IK.
-    const radius=.745+.025*preparation+.025*armSweep;
+    const radius=.745+.012*preparation+.016*armSweep;
     // Hands pass outside the head on a long shoulder arc, rather than folding
     // tightly in front of the face on the way back to the receiving bar.
     const sharedAngle=.15+(2.50+.10*power)*sharedSweep+.12*recoil;

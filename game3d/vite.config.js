@@ -51,7 +51,7 @@ export default defineConfig({
       // dynamic engine chunks, meshes, atlases, HDR and audio wait for Play.
       const welcome = [...new Set(['./index.html',...welcomePublic,
         ...[...welcomeChunks].map(file => './' + file),
-        ...assets.filter(file => /^\.\/assets\/(?:marc|claire)-(?:320|640)-[^/]+\.webp$/.test(file) || /^\.\/assets\/welcome\/(?:coast-(?:portrait|landscape)\.webp|provenance\.json)$/.test(file)),
+        ...assets.filter(file => /^\.\/assets\/(?:marc|claire)-(?:320|640)-[^/]+\.webp$/.test(file) || /^\.\/assets\/wordmark-stacked-[^/]+\.svg$/.test(file) || /^\.\/assets\/welcome\/(?:coast-(?:portrait|landscape)\.webp|provenance\.json)$/.test(file)),
         ...[...welcomeChunks].flatMap(file => [...(bundle[file].viteMetadata?.importedCss || [])].map(css => './' + css))
       ])].filter(file => assets.includes(file)).sort();
       const environmentAssets=JSON.parse(readFileSync(path.join(root,'src/environment-assets.json'),'utf8'));

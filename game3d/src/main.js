@@ -21,6 +21,11 @@ import {createShowProgramme} from './show-programme.js';
 import {getMenuShell} from './menu-shell.js';
 import { createMonkeyGuide } from './monkey-guide.js';
 import { createWaterFall } from './water-fall.js';
+import {createAerialComboDirector} from './aerial-combos.js';
+import {aerialCombo,aerialComboSequence,FREESTYLE_COMBO} from './aerial-combo-catalog.js';
+import {getFestivalOptions} from './festival-options.js';
+import {createFestivalCelebration} from './festival-celebration.js';
+import {createHelperAnimalGuide} from './helper-animal-guide.js';
 import {GRIP_Y,COM_Y,characterScale} from './player-metadata.js';
 import { initAudio, updateAudio, setWorld as setAudioWorld, setMuted, audioState, sfx, flightAudio, crowdReact, updateCrowd } from './audio.js';
 import { netConfigured, netSetConfig, fetchWorldTop, submitWorldScore, netNewRun, SCORE_MAX } from './net.js';
@@ -190,6 +195,10 @@ performance.mark('trapeze-world-controller-ready');
 const flightFeel = createFlightFeel(stage);
 const monkeyGuide = createMonkeyGuide(stage);
 const waterFall = createWaterFall(stage);
+const festivalFireworks=createFestivalCelebration({parent:scene});
+const animalHelpers=createHelperAnimalGuide(stage,{seaY:SEA_Y});
+const festivalViewDirection=new THREE.Vector3();
+const festivalViewUp=new THREE.Vector3();
 flightFeel.setReducedMotion(reduceMotion());
 
 /* ══════════════ TRAPEZE RIG ══════════════ */
@@ -364,9 +373,19 @@ function applyLayout(daily, seed = dailySeed()) {
   }
 }
 
-// Scores and catches use a restrained glint; no fireworks interrupt the coast.
-function fireworksShow() {}
-function updateFireworks() {}
+// Celebrations follow earned, banked events and never enter scoring/physics.
+function celebrateFestival(event){
+  if(!festivalOptions.celebrations||!hero)return false;
+  return festivalFireworks.trigger({...event,position:hero.position,cameraPosition:camera.position,
+    viewDirection:camera.getWorldDirection(festivalViewDirection),viewUp:festivalViewUp.set(0,1,0).applyQuaternion(camera.quaternion),
+    fov:camera.fov,aspect:camera.aspect},
+    {reducedMotion:reduceMotion(),reducedFlashes:reduceFlashes()});
+}
+function fireworksShow(){
+  const result=PROGRAMME.result();
+  return result?.finished?celebrateFestival({id:'finish:'+G.runToken,type:'show-complete',finished:true}):false;
+}
+function updateFireworks(dt){festivalFireworks.update(dt,{mode:G.mode});}
 
 /* ══════════════ TRAIL (soft cool motes behind the true COM) ══════════════ */
 const TRAIL_N = 36;
@@ -571,6 +590,8 @@ const playerBoot=createPlayerBoot({
 async function warmPlayer(actor,module,yieldControl,intent){return warmActorGPU(actor,module,yieldControl,intent);}
 
 const AIR=createRoutineController(),PROGRAMME=createShowProgramme();
+let festivalOptions=getFestivalOptions();
+const comboDirector=createAerialComboDirector({selected:festivalOptions.combo});
 const G = {
   mode: 'menu', char: 'marc',runToken:0,selectedShow:'marina',selectedVariant:0,runStartedAt:0,
   primaryCharging:false,holdAt:0,lastHoldDuration:0,launchEffort:0,queuedFigure:null,launchQueuedFigure:null,twistAngle:0,figurePose:null,openingPose:null,
@@ -742,6 +763,8 @@ function refreshDaily() {
   button.setAttribute('aria-label','Daily '+name+(d?' — best '+d.s.toLocaleString('en'):''));
 }
 function enterMenu() {
+  comboDirector.reset();
+  festivalFireworks.reset();animalHelpers.reset();
   G.mode = 'menu';stopLoop();document.body.classList.remove('in-game');document.getElementById('receiverCue')?.classList.remove('on');
   updateAudio('menu');
   pendingPhoto=false;photoCapture.cancel();
@@ -920,7 +943,7 @@ function routineState(){
  const pending=pendingRoutine(),figure=routineSnapshot(AIR);if(!inFlight){figure.type=null;figure.phase='open';figure.opening=1;figure.fold=0;figure.pitch=G.attitude;figure.twist=G.twistAngle;}
  return {pendingScore:pending.score,pendingPoints:pending.score,charge:G.primaryCharging?chargeEffort(G.simT-G.holdAt):G.launchEffort,holdAge:G.primaryCharging?G.simT-G.holdAt:0,charging:G.primaryCharging,launchEffort:G.launchEffort,lastHoldDuration:G.lastHoldDuration,lastLaunchWait:G.lastJumpWait,durationFallback:!!G.launchDurationFallback,requestedAir:G.launchRequestedAir,flightId:G.releaseCount,
   lastReleaseTiming:G.lastJumpTiming,figure,pending,banked:G.score,styles:[...G.stylesBanked],chain:G.styleChain,queuedFigure:inFlight?figure.queuedType:G.queuedFigure,canOpenSafely:figure.canOpenSafely,remaining:Math.max(0,G.flyDur-G.flyT),lastBank:G.lastBank,
-  autoOpen:inFlight?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.mode==='playing'&&(G.state==='swing'||inFlight&&figure.figureAvailable),braking:inFlight&&figure.braking,autoBrakeAt:figure.flowBrakingAt};
+  autoOpen:inFlight?AIR.autoOpen:REC.autoOpen,autoOpenPreference:REC.autoOpen,autoOpenAt:Math.max(0,G.flyDur-FLOW_OPEN_REMAINING),autoOpenTriggered:figure.autoOpenTriggered,figureAvailable:G.mode==='playing'&&(G.state==='swing'||inFlight&&figure.figureAvailable),braking:inFlight&&figure.braking,autoBrakeAt:figure.flowBrakingAt,combo:comboDirector.snapshot()};
 }
 const showUI=menuShell.view;
 function renderShowHUD(){showUI.hud({show:PROGRAMME.snapshot(),routine:routineState()});}
@@ -930,12 +953,13 @@ function finishShow(success=false){
  if(!success)PROGRAMME.event({type:'end',score:G.score,elapsed:G.t-G.runStartedAt});
  if(G.daily){const selection=PROGRAMME.snapshot();saveDaily(G.score,G.dailyRunSeed,selection.id,selection.variant);refreshDaily();}
  G.mode='over';G.runFinished=success;clearHeldInputs();ui.hud.style.display='none';ui.pause.classList.add('hidden');ui.pauseBtn.classList.add('hidden');ui.entry.classList.add('hidden');tapBtn.classList.remove('on');
+ comboDirector.reset();
  updateCrowd({mode:'over'});
  for(const [b]of figureButtons)b?.classList.remove('on');
  trail.visible=false;trajectory.visible=false;landingHalo.visible=false;document.getElementById('receiverCue')?.classList.remove('on');ui.over.classList.remove('hidden');
  ui.big.textContent=success?'SHOW COMPLETE':'ONE MORE TRY';ui.bigsub.textContent=G.score.toLocaleString('en');ui.newBest.classList.add('hidden');ui.overBoard.classList.add('hidden');
  ui.overStats.innerHTML='';ui.overMedals.textContent='';renderResultPhoto();showUI.result(PROGRAMME.result(),PROGRAMME.progress());world.setProgramme?.(PROGRAMME.snapshot());
- if(success){crowdReact('show',1,`show:${G.runToken}`);sfx.applause();sfx.fanfare();}else sfx.fumble();
+ if(success){fireworksShow();crowdReact('show',1,`show:${G.runToken}`);sfx.applause();sfx.fanfare();}else sfx.fumble();
 }
 function startGame(daily) {
   initAudio();
@@ -947,6 +971,7 @@ function startGame(daily) {
 function setShowSoundtrack(){setAudioWorld(({marina:0,airshow:1,regatta:2})[G.selectedShow]??0);}
 function beginGame(daily) {
   initAudio();
+  festivalFireworks.reset();animalHelpers.reset();
   G.daily = !!daily;
   G.dailyRunSeed = G.daily ? dailySeed() : null;
   const programme=PROGRAMME.start({id:G.selectedShow,variant:G.selectedVariant});world.setProgramme?.(programme);
@@ -959,6 +984,7 @@ function beginGame(daily) {
   G.spin = 0; G.pumpAmp = 1.0; clearHeldInputs();primeGamepad();
   G.releaseAt = G.catchAt = G.catchSimAt = -1e6; G.trickAngle = G.trickVelocity = 0; G.charge = .85;
   Object.assign(AIR,createRoutineController({autoOpen:REC.autoOpen}));
+  comboDirector.reset();comboDirector.select(festivalOptions.combo);
   G.grabCueFlightId=-1;G.jumpQueued = false; G.releaseCount = 0; G.lastJumpWait = 0;G.launchDurationFallback=false;G.launchRequestedAir=0; G.attachAtSim = 0;G.monkeyContactTime=0;G.monkeyContactActive=-1;
   G.flipRequested = G.flipCompleted = false; G.flipPlan = null; G.flipReserve = 1;
   monkeyGuide.reset(); waterFall.reset(); G.waterEntry = null; G.launchPower = 0; G.launchEncounter = null; G.lastWaterFall = null; G.ringPasses = G.ringAttempts = 0; G.lastRing = null;
@@ -1068,12 +1094,14 @@ function requestJump(){
 }
 function requestOpen(){
   if(G.mode!=='playing'||G.state!=='fly')return false;
+  comboDirector.cancel('open');
   lastInputT=G.t;G.launchQueuedFigure=null;
   poseHero(hero,G.t,'fly',0,motionContext());G.openingPose=clonePose(hero.userData.motionState);if(G.openingPose)G.openingPose.figureType=AIR.type;
   const accepted=openRoutine(AIR,G.openingPose);if(accepted){sfx.grabArm();vibrate(8);updateControlCue();renderShowHUD();}return accepted;
 }
-function requestFigure(type){
+function requestFigure(type,source='manual'){
   if(!STANCES[type]||G.mode!=='playing'||!['swing','fly'].includes(G.state))return false;
+  if(source!=='combo')comboDirector.cancel('manual-figure');
   initAudio();lastInputT=G.t;
   if(G.state==='swing'){G.queuedFigure=G.queuedFigure===type?null:type;updateControlCue();return true;}
   poseHero(hero,G.t,'fly',0,motionContext());
@@ -1087,6 +1115,15 @@ function requestFigure(type){
 }
 function availableSalto(){return G.mode==='playing'&&(G.state==='swing'||G.state==='fly'&&isStanceAvailable(AIR,'tuck'));}
 function requestFlip(){return requestFigure('tuck');}
+function requestCombo(){
+  if(G.mode!=='playing'||!['swing','fly'].includes(G.state)||festivalOptions.combo===FREESTYLE_COMBO)return false;
+  initAudio();lastInputT=G.t;
+  let accepted=false;
+  if(G.state==='swing'){G.queuedFigure=null;accepted=comboDirector.arm();}
+  else accepted=comboDirector.start(AIR);
+  if(accepted){sfx.click();vibrate(5);updateControlCue();}
+  return accepted;
+}
 function handleDown(source='script'){
   if(G.mode!=='playing'||heldInputs.has(source))return;
   heldInputs.add(source);G.holding=true;lastInputT=G.t;
@@ -1109,6 +1146,7 @@ addEventListener('keydown',e=>{
   if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&gameSpace(e)){e.preventDefault();spaceControlHeld=true;handleDown(e.code==='Space'?'space':'enter');}
   const figureKey={Digit1:'tuck',KeyF:'tuck',ArrowUp:'tuck',Digit2:'layout',KeyL:'layout',Digit3:'twist',KeyT:'twist',Digit4:'pike',KeyP:'pike',Digit5:'star',KeyS:'star',Digit6:'corkscrew',KeyC:'corkscrew'}[e.code];
   if(figureKey&&!typingTarget()&&G.mode==='playing'){e.preventDefault();if(!e.repeat)requestFigure(figureKey);}
+  if((e.code==='Digit7'||e.code==='KeyB')&&!typingTarget()&&G.mode==='playing'){e.preventDefault();if(!e.repeat)requestCombo();}
 });
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){if(spaceControlHeld)e.preventDefault();spaceControlHeld=false;handleUp(e.code==='Space'?'space':'enter');}});
 function pointerDown(e){
@@ -1130,6 +1168,18 @@ for(const [button,type]of figureButtons){
   button?.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();if(!e.repeat)requestFigure(type);}});
   button?.addEventListener('keyup',e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();e.stopPropagation();}});
 }
+const chainBtn=$('chainBtn');
+chainBtn?.addEventListener('pointerdown',event=>{event.preventDefault();event.stopPropagation();requestCombo();});
+chainBtn?.addEventListener('click',event=>{if(event.detail===0)requestCombo();});
+chainBtn?.addEventListener('keydown',event=>{if(event.code==='Enter'||event.code==='Space'){event.preventDefault();event.stopPropagation();if(!event.repeat)requestCombo();}});
+chainBtn?.addEventListener('keyup',event=>{if(event.code==='Enter'||event.code==='Space'){event.preventDefault();event.stopPropagation();}});
+document.addEventListener('trapeze:festival-options',()=>{
+  const next=getFestivalOptions();
+  if(next.combo!==festivalOptions.combo)comboDirector.select(next.combo);
+  festivalOptions=next;updateControlCue();
+  if(!festivalOptions.celebrations)festivalFireworks.reset();
+  if(!festivalOptions.guides)animalHelpers.reset();
+});
 
 /* ══════════════ GAMEPAD — button A = grip/release (same as Space), d-pad/stick to navigate ══════════════ */
 let gpActive = false, gpPrevA = false;
@@ -1318,6 +1368,7 @@ function releaseBar(plan=launchPlan()) {
   const inertia = bodyInertia(0, heroScale()), oldMomentum = G.angularMomentum;
   G.angularMomentum = inertia * plan.angularVelocity;
   beginRoutineFlight(AIR,{flightId:G.releaseCount,duration:G.flyDur,pitch:G.attitude,pitchRate:plan.angularVelocity,twist:G.twistAngle,targetPitch:G.plannedCatchAngle,autoOpen:REC.autoOpen});
+  comboDirector.beginFlight(AIR);
   G.flightItems=[];G.pendingCollectible=0;G.launchQueuedFigure=G.queuedFigure;G.queuedFigure=null;G.figurePose=G.openingPose=null;
   G.launchSpinImpulse = G.angularMomentum - oldMomentum;
   G.releaseReaction = applyReleaseReaction(b, G.body, G.launchImpulse, G.launchSpinImpulse, L);
@@ -1393,6 +1444,8 @@ function doCatch(ci) {
   const gain=100+pending.score;G.score+=gain;G.wScore[caught.w]+=gain;G.starsGot+=starsBanked;G.ringPasses+=ringIds.length;
   for(const item of G.flightItems)if(item.kind==='ring'&&G.lastRing?.bar===item.object.gi){G.lastRing.awarded=150;G.lastRing.pending=0;G.lastRing.banked=true;G.lastRing.scoreAfter=G.score;}
   G.lastBank={flightId:G.releaseCount,points:gain,trickScore:pending.trickScore,collectibleScore:pending.collectibleScore,figures:bank.figures,rings:ringIds,score:G.score};G.flightItems=[];G.pendingCollectible=0;
+  comboDirector.bank(bank);
+  celebrateFestival({id:'combo:'+G.runToken+':'+G.releaseCount,type:'combo',banked:true,perfect:G.lastJumpTiming?.grade==='perfect',styles:bank.figures});
   PROGRAMME.event({type:'catch',flightId:G.releaseCount,bar:ci,figures:bank.figures,rings:ringIds,score:G.score,elapsed:G.t-G.runStartedAt});
   showCombo('+'+gain);const options={impact,quality:G.grade,velocity:G.comVelocity,speed:G.comVelocity.length()};
   const showFinished=PROGRAMME.snapshot().finished;
@@ -1413,6 +1466,7 @@ function startDive(){
 }
 function beginFall() {
   if(G.state==='fumble'||G.state==='water')return;
+  comboDirector.cancel('fall');
   crowdReact('fall',.8,`fall:${G.runToken}:${++G.fallCount}`);
   restoreFlightItems();discardRoutine(AIR);G.styleChain=0;PROGRAMME.event({type:'fall',flightId:G.releaseCount,score:G.score,elapsed:G.t-G.runStartedAt});
   G.fallTwistRate=G.state==='fly'?AIR.rates.twist:0;G.waterImpactSpeed=0;G.waterEntry=null;G.diveQueued=false;G.fallFov=camera.fov;G.fallPose=clonePose(hero.userData.motionState);G.fallAt=G.simT;G.jumpQueued=false;G.state='fumble';G.netBounce=false;
@@ -1487,6 +1541,7 @@ function physics(dt) {
     G.comVelocity.x += G.flightWindAccel * dt; G.comVelocity.y -= GF * dt;
     G.launchApex=Math.max(G.launchApex,G.com.y);
     if(G.launchQueuedFigure&&G.flyT>=.10){const type=G.launchQueuedFigure;G.launchQueuedFigure=null;requestFigure(type);}
+    comboDirector.update(AIR,{request:type=>requestFigure(type,'combo')});
     const flowOpening=AIR.autoOpen&&AIR.phase==='active'&&AIR.duration-AIR.time-dt<=FLOW_OPEN_REMAINING+1e-8;
     let openingPose=null;
     if(flowOpening){openingPose=clonePose(hero.userData.motionState);if(openingPose)openingPose.figureType=AIR.type;G.openingPose=openingPose;}
@@ -1587,9 +1642,19 @@ trajectory.frustumCulled = false; trajectory.visible = false; scene.add(trajecto
 const landingHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 6, 32), new THREE.MeshBasicMaterial({ color: 0xb9ded3, transparent: true, opacity: 0.72, depthWrite: false }));
 landingHalo.visible = false; scene.add(landingHalo);
 let previewTimer = 0, previewPlan = null;
+let currentVisibleTiming=null;
 function updateControlCue(){
+  if(chainBtn){
+    const recipe=aerialCombo(festivalOptions.combo),combo=comboDirector.snapshot(),active=combo.active&&!['cancelled','landed','missed','unavailable'].includes(combo.active.status);
+    chainBtn.hidden=!recipe;chainBtn.disabled=G.mode!=='playing'||!['swing','fly'].includes(G.state)||!!(G.state==='fly'&&(active||AIR.type||AIR.events.length||AIR.phase==='opening'));
+    chainBtn.setAttribute('aria-pressed',String(!!combo.armed||!!active));
+    chainBtn.setAttribute('aria-label',recipe?`${recipe.label}: ${aerialComboSequence(recipe.id)}${combo.armed?' — ready for next jump':''}`:'Aerial combinations off');
+    const name=chainBtn.querySelector('.action-label'),sequence=chainBtn.querySelector('.combo-sequence');
+    if(name)name.textContent=recipe?.label||'CHAIN';if(sequence)sequence.textContent=recipe?aerialComboSequence(recipe.id)+(recipe.airtime==='HOLD'&&G.state==='swing'?' · HOLD':''):'';
+  }
  const playing=G.mode==='playing',fly=playing&&G.state==='fly',ground=playing&&G.state==='swing',retry=playing&&['fumble','water'].includes(G.state),figure=routineSnapshot(AIR),autoOpen=G.state==='fly'?AIR.autoOpen:REC.autoOpen;
  const timing=ground?launchTiming():null;
+ currentVisibleTiming=timing;
  const cue=launchTimingCue.update({timing,visible:ground,charging:G.primaryCharging,time:G.simT,identity:G.char+':'+G.active+':'+G.releaseCount});
  timingGauge.update({...cue,feedback:playing&&G.lastJumpTiming&&G.simT-G.lastJumpTimingAt<.8?G.lastJumpTiming.grade:null});
  tapBtn.classList.toggle('on',ground||(fly&&(figure.phase!=='open'||G.launchQueuedFigure))||retry);tapBtn.classList.toggle('charging',ground&&G.primaryCharging);tapBtn.classList.toggle('air',fly);tapBtn.classList.toggle('opening',fly&&figure.phase==='opening');tapBtn.classList.toggle('open-safe',fly&&figure.canOpenSafely);tapBtn.classList.toggle('open-risk',fly&&!figure.canOpenSafely);tapBtn.classList.toggle('retry',retry);
@@ -1741,6 +1806,7 @@ let renderEnabled = true;
 function measuredBodyWorldAngle(){if(!hero)return null;hero.updateMatrixWorld(true);const up=new THREE.Vector3(0,1,0).transformDirection(hero.userData.skeleton.body.matrixWorld);return Math.atan2(-up.x,up.y);}
 /* ══════════════ TEST HARNESS ══════════════ */
 window.__game = {
+  festival:()=>({options:{...festivalOptions},combo:comboDirector.snapshot(),celebration:festivalFireworks.inspect(),animals:animalHelpers.debug()}),
   launchTiming:(predictSeconds=0)=>({...launchTiming(predictSeconds),lastReleaseTiming:G.lastJumpTiming,lastReleaseAt:G.lastJumpTimingAt}),
   boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char}),
   whenReady:()=>playerBoot.whenReady(),
@@ -1775,7 +1841,7 @@ window.__game = {
   feel: () => flightFeel.debug(),
   catchControl:()=>({required:false,automatic:true,ready:G.state==='fly'&&canCatchRoutine(AIR),armed:false,reason:'open-posture',catches:PROGRAMME.snapshot().progress.current}),
   collectibles:()=>({stars:G.starsGot,rings:G.ringPasses,pending:G.flightItems.map(({id,kind,points})=>({id,kind,points})),objects:stars.filter(s=>s.gi===G.active).map(s=>({id:s.id,got:s.got,position:s.m.position.toArray()}))}),
-  routine:routineState,showProgramme:()=>({snapshot:PROGRAMME.snapshot(),result:PROGRAMME.result(),progress:PROGRAMME.progress()}),selectShow,nextShow,retry:requestRetry,open:requestOpen,figure:requestFigure,
+  routine:routineState,showProgramme:()=>({snapshot:PROGRAMME.snapshot(),result:PROGRAMME.result(),progress:PROGRAMME.progress()}),selectShow,nextShow,retry:requestRetry,open:requestOpen,figure:requestFigure,chain:requestCombo,
   flip: requestFlip,
   dive: startDive,
   forceMissForTest: () => {if(G.mode==='playing')beginFall();},
@@ -1941,7 +2007,7 @@ function updateFrame(now){
   G.timeScale+=(desiredTimeScale-G.timeScale)*Math.min(1,dt*9);
   const sdt = dt * G.timeScale;
 
-  world.update(G.t,{hero:hero?.position||menuPosition,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind});
+  world.update(G.t,{hero:hero?.position||menuPosition,phase:G.state,mode:G.mode,active:G.active,district:G.world,bars,encounter:bars[G.active]?.encounter,releaseCount:G.releaseCount,releaseId:G.releaseCount,catchAt:G.catchAt,velocity:G.comVelocity,wind:G.wind,reducedMotion:reduceMotion()});
   world.applyMood(stage,G.mode==='menu'?PODX:(hero?.position.x??PODX),{wind:G.wind});
   // Moving targets must be current before flight/catch physics, but visible
   // ropes and bars are laid out after the pendulum step to avoid a frame of lag.
@@ -1986,6 +2052,15 @@ function updateFrame(now){
     flightAudio({ phase: 'idle', speed: 0, intensity: 0, dt });
   }
   updateMonkeyGuide(sdt);
+  if(hero){
+    const ring=rings.find(item=>item.gi===G.active&&item.enabled&&!item.got);
+    animalHelpers.update(sdt,{mode:G.mode,phase:G.state,environmentId:PROGRAMME.snapshot().environment,
+      active:G.active,releaseId:G.releaseCount,barPosition:bobPos(bars[G.active]),
+      receiverPosition:bobPos(bars[Math.min(NBARS-1,G.state==='fly'?G.flyNext:G.active+1)]),
+      ringCenter:ring?.m.position||null,heroPosition:hero.position,timing:currentVisibleTiming,
+      flightT:G.flyT,duration:G.flyDur,autoOpen:AIR.autoOpen,enabled:festivalOptions.guides,
+      reducedMotion:reduceMotion(),lowFx:REC.reduceFx});
+  }
   const rigX=G.mode==='menu'?PODX:(hero?.position.x??PODX);
   const perchedBar=world.perchBar?.()??-1;
   for (let index = 0; index < bars.length; index++) {

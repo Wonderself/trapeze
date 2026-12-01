@@ -142,11 +142,11 @@ function workingPose(base,figure){
     pose.lift=-.015;pose.hipShift=-.030-.008*wave;pose.spine=.105+.025*wave;
     pose.thighs=pair(-.12+.045*echo);pose.knees=pair(-.145-.04*wave);pose.ankles=pair(.19-.035*echo);
     pose.shoulderLift=-.018+.007*wave;pose.elbowBias=-.12;
-    pose.hands=[hand(pose,-1,2.70+.045*wave,.765,.34),hand(pose,1,2.76+.045*echo,.765,.34)];
+    pose.hands=[hand(pose,-1,2.70+.045*wave,.752,.34),hand(pose,1,2.76+.045*echo,.752,.34)];
     pose.headPitch=-.075;pose.headYaw=.08;
   }else if(type==='twist'){
     pose.lift=-.012;pose.hipShift=-.012;pose.spine=-.055-.02*wave;
-    pose.thighs=pair(.08+.035*echo);pose.knees=pair(-.22-.045*wave);pose.ankles=pair(.14+.03*echo);
+    pose.thighs=pair(.10+.035*echo);pose.knees=pair(-.29-.045*wave);pose.ankles=pair(.14+.03*echo);
     pose.pelvisTwist=(-.055-.018*wave)*direction;pose.spineTwist=(.145+.035*echo)*direction;
     pose.hipAbduction=pair(.025);pose.hipTurnout=pair(.035);
     pose.shoulderLift=.008+.008*wave;pose.elbowBias=.20;
@@ -163,10 +163,10 @@ function workingPose(base,figure){
     pose.headPitch=.065;pose.headYaw=.015;
   }else if(type==='star'){
     pose.lift=-.008;pose.hipShift=-.012;pose.spine=.01-.025*wave;
-    pose.thighs=pair(.12+.04*echo);pose.knees=pair(-.24-.045*wave);pose.ankles=pair(.12+.025*echo);
+    pose.thighs=pair(.15+.04*echo);pose.knees=pair(-.31-.045*wave);pose.ankles=pair(.12+.025*echo);
     pose.hipAbduction=pair(1.08+.055*wave);pose.hipTurnout=pair(.14);
     pose.shoulderLift=.012;pose.elbowBias=-.08;
-    pose.hands=[rayHand(pose,0,[-1,.13+.06*wave,.055],.76),rayHand(pose,1,[1,.13+.06*echo,.055],.76)];
+    pose.hands=[rayHand(pose,0,[-1,.13+.06*wave,.055],.73),rayHand(pose,1,[1,.13+.06*echo,.055],.73)];
     pose.headPitch=-.035;pose.headYaw=.035;
   }else if(type==='corkscrew'){
     pose.lift=.008;pose.hipShift=.04;pose.spine=-.14-.035*wave;
