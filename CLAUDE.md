@@ -2,6 +2,21 @@
 
 ## Direction actuelle
 
+La passe **Swift13** part de `6f9f9af`. L'utilisateur signale un lancement
+bloqué et demande explicitement de préparer le jeu dès l'arrivée. Cette demande
+remplace les anciennes règles interdisant l'import moteur ou le contexte GPU
+avant PLAY : afficher d'abord l'accueil statique interactif, puis préparer en
+arrière-plan le moteur, le personnage et le monde sélectionnés, sans lancer
+la partie, le score ou la simulation. PLAY réutilise cette préparation réelle.
+Les erreurs doivent permettre une reprise visible et les attentes sont bornées.
+Le menu reste une image avec oiseaux ; la boucle de jeu reste arrêtée au menu.
+Conserver les deux enfants blonds et les tenues bleu/blanc, refaire les cheveux
+en grandes masses cartoon originales plus légères, avec nouveaux masters et
+exports vérifiés. Les décors conservent leurs géométries, ciels, eau et lumière,
+avec un profil de surfaces cartoon explicite évitant les textures de relief
+coûteuses. Renouveler les portraits du même héros, les identités et les preuves.
+Préserver les contraintes de source, visage, poids, paumes, COM et physique.
+
 La passe **Azure12** part de `2d731c7` et reste limitée à la reconnaissance des
 deux héros : mêmes modèles et coiffures entre l'accueil et le jeu, tenues de
 sport bleu et blanc vifs, avec une signature distincte par enfant. Les nouveaux

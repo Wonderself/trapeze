@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
 import viteConfig from '../game3d/vite.config.js';
 import {createOfflinePackRegistry,OFFLINE_PACK_ORDER} from '../game3d/build/offline-packs.js';
+import {ENVIRONMENT_SURFACE_PROFILE_ID,activeEnvironmentSurfaceURLs,isInactiveEnvironmentSurfaceAsset} from '../game3d/src/environment-surface-profile.js';
 
 function emittedManifest({duplicateHTML=false}={}){
  const names=['assets/index-fixture.js','assets/main-fixture.js','assets/player-fixture.js','assets/marc-320-photo.webp','assets/claire-320-photo.webp','assets/character-marc-fixture.js','assets/character-claire-fixture.js'];let result;
@@ -56,10 +57,12 @@ test('registry covers exact selected dependencies and excludes every 3D pack fro
  assert(!manifest.welcome.some(url=>/^\.\/(?:textures|audio|models|sky)\//.test(url)));
  for(const id of ['marc','claire']){const pack=manifest.packs['character:'+id];assert.equal(pack.expectedTextures,2);assert.equal(pack.textureAssets.length,2);assert.equal(pack.geometryAssets.length,1);assert.equal(pack.assets.length,3);assert.deepEqual(pack.assets.slice().sort(),[...pack.textureAssets,...pack.geometryAssets].sort());assert(!manifest.packs.shared.assets.includes(pack.geometryAssets[0]),'selected actor chunk must never leak into shared preload');assert(!manifest.welcome.includes(pack.geometryAssets[0]),'an emitted actor entry is not the HTML welcome entry');}
  for(const id of ['marina','airshow','regatta']){
-  const pack=manifest.packs['environment:'+id],r=pack.requirements;assert.notEqual(r.sky,r.lighting,'RGBM sky must stay distinct from linear HDR IBL');assert(r.sky.endsWith('.webp')&&r.lighting.endsWith('.hdr'));assert(pack.assets.includes(r.sky)&&pack.assets.includes(r.lighting));assert.equal(r.surfaces.length,id==='marina'?9:3);
+  const pack=manifest.packs['environment:'+id],r=pack.requirements;assert.notEqual(r.sky,r.lighting,'RGBM sky must stay distinct from linear HDR IBL');assert(r.sky.endsWith('.webp')&&r.lighting.endsWith('.hdr'));assert(pack.assets.includes(r.sky)&&pack.assets.includes(r.lighting));assert.equal(r.surfaces.length,id==='marina'?3:1);
+  assert.equal(r.surfaceProfile,ENVIRONMENT_SURFACE_PROFILE_ID);assert.equal(pack.materialProfile,ENVIRONMENT_SURFACE_PROFILE_ID);assert.equal(r.surfaceMaterialType,'MeshStandardMaterial');assert.deepEqual(r.surfaceKinds,['albedo']);assert.deepEqual([...r.surfaces].sort(),activeEnvironmentSurfaceURLs(id).sort());
   for(const url of pack.assets)assert(!/coastal-dusk|dusk-light|facade-modules/.test(url));
  }
  const source=copy(manifest);source.assets.push('./.nojekyll');assert(!manifest.assets.includes('./.nojekyll'));
+ assert(!manifest.assets.some(isInactiveEnvironmentSurfaceAsset),'historical relief maps leaked into another current pack');
  const env=Object.fromEntries(['marina','airshow','regatta'].map(id=>[id,{sky:manifest.packs['environment:'+id].requirements.sky,lighting:manifest.packs['environment:'+id].requirements.lighting,preview:manifest.packs['environment:'+id].requirements.preview}]));
  assert.throws(()=>createOfflinePackRegistry({assets:manifest.assets.filter(url=>!url.includes('claire-hair.webp')),welcome:manifest.welcome,environmentAssets:env,characterGeometryAssets:Object.fromEntries(['marc','claire'].map(id=>[id,manifest.packs['character:'+id].geometryAssets]))}),/claire hair/);
 });
@@ -97,6 +100,11 @@ test('malformed pack ownership/dependencies and missing exact material maps fail
   m=>m.packs['character:claire'].geometryAssets[0]=m.packs['character:marc'].geometryAssets[0],
   m=>delete m.packs['character:marc'].geometryAssets,
   m=>m.packs['environment:regatta'].requirements.surfaces.pop(),
+  m=>m.packs['environment:marina'].requirements.surfaceProfile='unknown-profile',
+  m=>m.packs['environment:marina'].requirements.surfaceKinds=['albedo','normal'],
+  m=>m.packs['environment:marina'].requirements.surfaceMaterialType='MeshBasicMaterial',
+  m=>m.packs['environment:marina'].materialProfile='historical-pbr',
+  m=>{const bad='./textures/coast/stone-normal.webp';m.assets.push(bad);m.packs.shared.assets.push(bad);},
   m=>m.packs.shared.assets.push(m.welcome[0]),
   m=>m.assets.push('./.nojekyll'),
  ]){const manifest=copy(base);corrupt(manifest);const h=await workerHarness(manifest);await assert.rejects(h.event('install'));assert.equal(h.requests.length,1,'invalid registry downloaded game bytes');assert(h.stores.has('trapeze-stars-old'));}

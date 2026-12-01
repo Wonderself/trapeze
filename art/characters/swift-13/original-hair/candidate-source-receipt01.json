@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "status": "CPU_SOURCE_CANDIDATE_ONLY_ROOT_ART_PENDING",
+  "newPack": {
+    "bytes": 1742941,
+    "gzipBytes": 548193,
+    "sha256": "c03969c84b7a82775f9fc5aa2fb4044c3639aabfcfa508d0208858dbc99a9faf"
+  },
+  "oldPack": {
+    "bytes": 2886254,
+    "gzipBytes": 893206
+  },
+  "actors": {
+    "marc": {
+      "master": {
+        "blend": "art/characters/swift-13/original-hair/marc/master.blend",
+        "blendSHA256": "0e636dfe2e949a8ffc8b3a83b2dbaf0aa30b118b1053d2f2e972efee81f8261e",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "faceSourceAttributesAndMorphsUnchanged": true,
+      "oldHairVertices": 3172,
+      "hairVertices": 698,
+      "oldHairTriangles": 5408,
+      "hairTriangles": 1300,
+      "verticesSaved": 2474,
+      "trianglesSaved": 4108,
+      "closedGeometricBoundaryCount": 0,
+      "nonManifoldEdges": 0,
+      "bodyAndReferenceFingerprintProof": "art/characters/swift-13/original-hair/marc/master.json"
+    },
+    "claire": {
+      "master": {
+        "blend": "art/characters/swift-13/original-hair/claire/master.blend",
+        "blendSHA256": "0d5f31668c84860cbccbc30db4fa9aa211759f1bd2ac7aa3e853db554cb1298c",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "faceSourceAttributesAndMorphsUnchanged": true,
+      "oldHairVertices": 6380,
+      "hairVertices": 821,
+      "oldHairTriangles": 11568,
+      "hairTriangles": 1540,
+      "verticesSaved": 5559,
+      "trianglesSaved": 10028,
+      "closedGeometricBoundaryCount": 0,
+      "nonManifoldEdges": 0,
+      "bodyAndReferenceFingerprintProof": "art/characters/swift-13/original-hair/claire/master.json"
+    }
+  }
+}

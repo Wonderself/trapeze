@@ -6,7 +6,7 @@
   "runtime": {
     "mode": "toon",
     "servedTextileImages": 0,
-    "material": "MeshToonMaterial with actual source-bound RGB8 garment colour panels",
+    "material": "MeshToonMaterial with exact retained Azure12 source-bound RGB8",
     "pigmentSource": {
       "file": "game3d/src/festival-character-style.js",
       "bytes": 11937,
@@ -37,7 +37,7 @@
             "protectedBehindZ": 0.16
           },
           "character": "marc",
-          "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+          "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
           "mode": "once-only RGB8 multiplication on saved authored face positions",
           "changedVertices": 410,
           "freckleVertices": 4,
@@ -59,7 +59,7 @@
               "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "vertexCount": 4120,
               "bytes": 12360,
               "storage": "Uint8 RGB linear albedo",
@@ -73,7 +73,7 @@
               "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "vertexCount": 2774,
               "bytes": 8322,
               "storage": "Uint8 RGB linear albedo",
@@ -92,7 +92,7 @@
             "part": "top",
             "source": {
               "part": "top",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "format": "authored-full-human-geometry"
             },
             "pigment": {
@@ -101,7 +101,7 @@
               "signature": "cobalt-lightning",
               "character": "marc",
               "part": "top",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "vertexCount": 4120,
               "bytes": 12360,
               "storage": "Uint8 RGB linear albedo",
@@ -133,7 +133,7 @@
             "part": "bottom",
             "source": {
               "part": "bottom",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "format": "authored-full-human-geometry"
             },
             "pigment": {
@@ -142,7 +142,7 @@
               "signature": "cobalt-lightning",
               "character": "marc",
               "part": "bottom",
-              "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+              "sourceSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
               "vertexCount": 2774,
               "bytes": 8322,
               "storage": "Uint8 RGB linear albedo",
@@ -190,7 +190,7 @@
             "protectedBehindZ": 0.16
           },
           "character": "claire",
-          "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+          "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
           "mode": "once-only RGB8 multiplication on saved authored face positions",
           "changedVertices": 410,
           "freckleVertices": 5,
@@ -212,7 +212,7 @@
               "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "vertexCount": 4224,
               "bytes": 12672,
               "storage": "Uint8 RGB linear albedo",
@@ -226,7 +226,7 @@
               "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "vertexCount": 2901,
               "bytes": 8703,
               "storage": "Uint8 RGB linear albedo",
@@ -245,7 +245,7 @@
             "part": "top",
             "source": {
               "part": "top",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "format": "authored-full-human-geometry"
             },
             "pigment": {
@@ -254,7 +254,7 @@
               "signature": "azure-shooting-star",
               "character": "claire",
               "part": "top",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "vertexCount": 4224,
               "bytes": 12672,
               "storage": "Uint8 RGB linear albedo",
@@ -286,7 +286,7 @@
             "part": "bottom",
             "source": {
               "part": "bottom",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "format": "authored-full-human-geometry"
             },
             "pigment": {
@@ -295,7 +295,7 @@
               "signature": "azure-shooting-star",
               "character": "claire",
               "part": "bottom",
-              "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+              "sourceSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
               "vertexCount": 2901,
               "bytes": 8703,
               "storage": "Uint8 RGB linear albedo",
@@ -380,8 +380,8 @@
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
   "reviewScope": {
-    "kind": "AZURE12_WARDROBE_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
-    "note": "Current retained sources, original pigment, actual factories/IDs and optional current native reports. Art, gameplay, public and offline release acceptance remain separate."
+    "kind": "SWIFT13_NEW_SAVED_HAIR_SOURCE_AND_RETAINED_CHARACTER_PROVENANCE",
+    "note": "Actual current source consumers, preserved body/face/bluewhite pigment and optional new native reports. Startup, art, environment and public release acceptance remain separate."
   },
   "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
   "historicalWholeGame06": {
@@ -408,11 +408,17 @@
     "sha256": "48369ea47f0b3e7ce75432363ba350ce85f5f47055042fb09a10fb32a1302152",
     "served": false
   },
-  "documentation": "docs/AZURE-12-CHARACTER-CONSISTENCY-2026-12-01.md",
+  "documentation": "docs/SWIFT-13-LOAD-AND-CARTOON-2026-12-01.md",
   "historicalPublishedFestival11": {
     "file": "art/characters/azure-12/history/festival-11/game3d/public/licenses/sport-textiles.json",
     "bytes": 16077,
     "sha256": "4741bd7a66c29108e34276ff9567a6afca6d757d8e1e5cd73b0a1a3c2d6eeab3",
+    "served": false
+  },
+  "historicalPublishedAzure12": {
+    "file": "art/characters/swift-13/history/azure-12/game3d/public/licenses/sport-textiles.json",
+    "bytes": 17398,
+    "sha256": "c62ad27af8b2fd9b38f38e29c1fc36a0dc3b7da7187393f40d47df14e4bb4b65",
     "served": false
   }
 }

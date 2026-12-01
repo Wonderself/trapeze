@@ -52,14 +52,14 @@ export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},onMen
  function render(state){
   renderBackdrop(state.showId);
   root.dataset.menuShell='ready';root.dataset.sceneBoot=state.pending?'loading':state.phase==='error'?'error':state.sceneLoaded?'ready':'deferred';
-  root.dataset.menuActive=String(state.phase!=='playing');root.dataset.menuStage=state.phase;
+  root.dataset.menuActive=String(state.phase!=='playing');root.dataset.menuStage=state.phase;root.dataset.gamePreload=state.warmup?.phase||'idle';
   for(const card of doc.querySelectorAll('.pick[data-char]')){const selected=card.dataset.char===state.character;card.classList.toggle('sel',selected);card.setAttribute('aria-pressed',String(selected));card.disabled=false;}
   renderSettings(state);view.menu({definitions:programme.definitions(),selected:{id:state.showId,variant:state.variant},progress,autoOpen:state.settings.autoOpen});
   for(const id of ['playBtn','dailyBtn']){const button=$(id);if(!button)continue;button.disabled=false;button.setAttribute('aria-busy',String(state.pending));button.classList.toggle('preparing',state.pending);if(!state.pending)button.style.setProperty('--prepare-progress','0');}
   label($('playBtn'),state.pending?'PREPARING…':state.phase==='error'?'RETRY':'PLAY');
   const name=programme.definitions().find(show=>show.id===state.showId)?.name||'MARINA';
   label($('dailyBtn'),state.pending?'Preparing…':`Daily ${name}`);
-  const status=$('sceneStatus');if(status){status.hidden=!state.pending&&!state.error;text(status,state.pending?`Preparing ${state.character==='claire'?'Claire':'Marc'}…`:state.error?'Couldn’t prepare the game. Tap RETRY.':'');}
+  const status=$('sceneStatus');if(status){status.hidden=!state.pending&&!state.warming&&!state.error;text(status,state.pending?`Preparing ${state.character==='claire'?'Claire':'Marc'}…`:state.error?'Couldn’t prepare the game. Tap RETRY.':state.warming?'Loading game…':'');}
   let daily=null;try{daily=JSON.parse(storage?.getItem('ts3d_show_daily_v3')||'null');}catch{}
   const now=new Date(),day=now.getUTCFullYear()*10000+(now.getUTCMonth()+1)*100+now.getUTCDate(),score=daily?.d===day?daily.scores?.[`${state.showId}:${state.variant}`]:null;
   $('dailyBtn')?.setAttribute('aria-label',`Daily ${name}`+(Number.isFinite(score)&&score>=0?` — best ${Math.floor(score).toLocaleString('en')}`:''));
@@ -89,7 +89,7 @@ export function initMenuShell({loadScene,onGesture=()=>{},onStarted=()=>{},onMen
  win?.addEventListener('gamepadconnected',gamepad.refresh);win?.addEventListener('gamepaddisconnected',gamepad.refresh);
  doc.addEventListener('visibilitychange',gamepad.refresh);
  instance={view,connect:controller.connect,syncSelection:controller.syncSelection,
-  requestStart:controller.requestStart,whenReady:controller.whenReady,cancelStart:controller.cancel,
+  requestStart:controller.requestStart,preload:controller.preload,whenReady:controller.whenReady,cancelStart:controller.cancel,
   snapshot:()=>({...controller.snapshot(),programme:{definitions:programme.definitions(),progress:programme.progress()}}),
   refresh,returnToMenu(){if(!controller.isImporting()){controller.syncSelection({settings:readMenuSettings(storage)});controller.returnToMenu();}refresh();}};
  refresh();root.dataset.welcomeReady='true';return instance;

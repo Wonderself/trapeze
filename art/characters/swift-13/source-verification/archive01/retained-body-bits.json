@@ -1,0 +1,35 @@
+{
+  "status": "PASS_FRESH_BLENDER_PAIR_WITH_EXACT_RETAINED_BODY_AND_HISTORICAL_GEOMETRY",
+  "rows": [
+    {
+      "character": "marc",
+      "source": {
+        "blend": "art/characters/swift-13/original-hair/marc/master.blend",
+        "blendSHA256": "0e636dfe2e949a8ffc8b3a83b2dbaf0aa30b118b1053d2f2e972efee81f8261e",
+        "snapshotSHA256": "fcb647bef90b8237c046ec94ca94fa595110fd6c095aa6f0617a94a8489a7711",
+        "blender": "4.3.2",
+        "geometryExportMode": "full-native-v1",
+        "nativeSourceCorrectionSHA256": "552101a6a60c9e0937d2c3c53d7ea971915aab409dffb9b57e172d3dc5f21527",
+        "renderRigVersion": 21
+      },
+      "fullNonSourceSHA256": "3c29166d38e83c978fb8b95a5aba8f988f77acc269d65096fb389c58aa208e70",
+      "historicalReferenceSHA256": "79935c424088dd02d30f392c69066e5b7acde421a1f704b314c98aaf95e2b6d9",
+      "allNonSourceFieldsExactlyUnchanged": true
+    },
+    {
+      "character": "claire",
+      "source": {
+        "blend": "art/characters/swift-13/original-hair/claire/master.blend",
+        "blendSHA256": "0d5f31668c84860cbccbc30db4fa9aa211759f1bd2ac7aa3e853db554cb1298c",
+        "snapshotSHA256": "3331bc9f311de60f3d92e5efb69a755353e77a2c5d1c8e8e5d8ea3d32bb9f691",
+        "blender": "4.3.2",
+        "geometryExportMode": "full-native-v1",
+        "nativeSourceCorrectionSHA256": "8f1f77873da77d15ed14abd51e4030e30de091ea0348b1569884de7d4c45bc3c",
+        "renderRigVersion": 21
+      },
+      "fullNonSourceSHA256": "6bac4389d90e2cf9c4c5f72e8b1f28f4fe4dfc5c437204292cce220cf995ae8e",
+      "historicalReferenceSHA256": "054a9c25888722db015ef6544eb40e2bd0745f895646c1b3596d519eeacde57e",
+      "allNonSourceFieldsExactlyUnchanged": true
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
-import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
+import {readColdMenuProof,verifyWelcomeStartup,verifyPreparedWelcome,hasVisibleWelcomePreload} from './menu_prefetch_contract.mjs';
 import {expectedCharacterTextureCount,verifyRuntimeCharacterAssets,verifyCharacterTextureRequests} from './character_asset_contract.mjs';
 
 // This registry is the agreed product contract, independent of app definitions.
@@ -49,13 +49,13 @@ export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three|environ
 // world, infer beauty from counters, or equate cached bytes with GPU residency.
 export function readActiveEnvironment(){
   const frame=__game.inspectFrame(),state=__game.environment?.(),root=frame.environment||frame.scene?.getObjectByName('activeEnvironmentWorld');
-  const textureInfo=texture=>{const image=texture?.image;return{isTexture:!!texture?.isTexture,name:texture?.name||'',url:texture?.userData.sourceUrl||image?.currentSrc||image?.src||null,sourceSHA256:texture?.userData.sourceSHA256||null,linearRadiance:texture?.userData.linearRadiance===true,radianceResponse:texture?.userData.runtimeRadianceResponse||null,encoding:texture?.userData.encoding||null,rgbmRange:texture?.userData.rgbmRange||0,colorSpace:texture?.colorSpace,format:texture?.format,type:texture?.type,premultiplyAlpha:texture?.premultiplyAlpha,flipY:texture?.flipY,imageBitmap:typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap,bitmapDecode:window.__trapezeBitmapDecodes?.get(image)||null,generatedPMREM:texture?.userData.generatedPMREM===true,sourceDimensions:texture?.userData.sourceDimensions||null,renderTargetTexture:texture?.isRenderTargetTexture===true,mapping:texture?.mapping,width:image?.naturalWidth||image?.width||0,height:image?.naturalHeight||image?.height||0,dataTexture:!!texture?.isDataTexture,dataLength:image?.data?.length||0};};
+  const textureInfo=texture=>{const image=texture?.image;return{isTexture:!!texture?.isTexture,name:texture?.name||'',url:texture?.userData.sourceUrl||image?.currentSrc||image?.src||null,sourceSHA256:texture?.userData.sourceSHA256||null,linearRadiance:texture?.userData.linearRadiance===true,radianceResponse:texture?.userData.runtimeRadianceResponse||null,encoding:texture?.userData.encoding||null,rgbmRange:texture?.userData.rgbmRange||0,colorSpace:texture?.colorSpace,format:texture?.format,type:texture?.type,premultiplyAlpha:texture?.premultiplyAlpha,flipY:texture?.flipY,imageBitmap:typeof ImageBitmap!=='undefined'&&image instanceof ImageBitmap,bitmapDecode:window.__trapezeBitmapDecodes?.get(image)||null,generatedPMREM:texture?.userData.generatedPMREM===true,sourceDimensions:texture?.userData.sourceDimensions||null,renderTargetTexture:texture?.isRenderTargetTexture===true,mapping:texture?.mapping,width:image?.naturalWidth||image?.width||0,height:image?.naturalHeight||image?.height||0,dataTexture:!!texture?.isDataTexture,canvasTexture:texture?.isCanvasTexture===true,canvasElement:typeof HTMLCanvasElement!=='undefined'&&image instanceof HTMLCanvasElement,dataLength:image?.data?.length||0};};
   const geometry=new Set(),materials=new Set(),textures=new Set();let meshes=0,triangles=0;
   root?.traverse(object=>{if(!object.isMesh)return;meshes++;const g=object.geometry;geometry.add(g);triangles+=(g.index?.count||g.attributes.position.count)/3*(object.isInstancedMesh?object.count:1);for(const material of(Array.isArray(object.material)?object.material:[object.material])){materials.add(material);for(const value of Object.values(material))if(value?.isTexture)textures.add(value);for(const value of Object.values(material.uniforms||{}))if(value?.value?.isTexture)textures.add(value.value);}});
   const dome=frame.scene?.getObjectByName('showEnvironmentAtmosphere'),sky=dome?.material.uniforms?.uPanorama?.value;
   const waterSkyReferences=[];root?.traverse(object=>{const u=object.material?.uniforms;if(u?.uSkyMap)waterSkyReferences.push({sameAsDome:u.uSkyMap.value===sky,hasSkyMap:u.uHasSkyMap?.value,rgbmRange:u.uSkyRGBMRange?.value,radianceResponse:u.uSkyRadianceResponse?.value?.toArray()||null,texture:textureInfo(u.uSkyMap.value)});});
   return{state,programme:__game.showProgramme().snapshot,root:root?{uuid:root.uuid,name:root.name,attached:root.parent===frame.scene,children:root.children.length,childUUID:root.children[0]?.uuid,childName:root.children[0]?.name,environmentId:root.children[0]?.userData.environmentId}:null,
-    actual:{meshes,triangles,geometries:geometry.size,materials:materials.size,textures:[...textures].map(textureInfo)},sky:textureInfo(sky),bitmapDecodeSupported:typeof window.createImageBitmap==='function',skyDecodeRange:dome?.material.uniforms.uPanoramaRGBMRange?.value,skyRadianceResponse:dome?.material.uniforms.uSkyRadianceResponse?.value?.toArray()||null,waterSkyReferences,lighting:textureInfo(frame.scene?.environment),sceneId:frame.scene?.userData.environmentId,gameAssets:document.documentElement.dataset.gameAssets};
+    actual:{meshes,triangles,geometries:geometry.size,materials:materials.size,surfaceMaterials:[...materials].filter(m=>m.isMeshStandardMaterial).map(m=>{const palmTimeValue=Number.isFinite(m.userData.palmTime?.value)?m.userData.palmTime.value:null,palmProgramCacheKey=palmTimeValue!==null?m.customProgramCacheKey?.():null;return{type:m.type,profile:m.userData.environmentSurfaceProfile||null,vertexColors:m.vertexColors===true,palmFrond:palmTimeValue!==null&&palmProgramCacheKey==='coast-palm-frond-v2',palmTimeValue,palmProgramCacheKey,map:m.map?textureInfo(m.map):null,normalMap:!!m.normalMap,roughnessMap:!!m.roughnessMap,aoMap:!!m.aoMap,bumpMap:!!m.bumpMap};}),textures:[...textures].map(textureInfo)},sky:textureInfo(sky),bitmapDecodeSupported:typeof window.createImageBitmap==='function',skyDecodeRange:dome?.material.uniforms.uPanoramaRGBMRange?.value,skyRadianceResponse:dome?.material.uniforms.uSkyRadianceResponse?.value?.toArray()||null,waterSkyReferences,lighting:textureInfo(frame.scene?.environment),sceneId:frame.scene?.userData.environmentId,gameAssets:document.documentElement.dataset.gameAssets};
 }
 export function verifyActiveEnvironment(proof,{atmospheres,precache,baseURL}={}){
   const id=proof.programme.environment==='boardwalk'?'airshow':proof.programme.environment,world=proof.state?.world,stage=proof.state?.stage;
@@ -104,6 +104,35 @@ export function verifyActiveEnvironment(proof,{atmospheres,precache,baseURL}={})
   assert.deepEqual(actualSurfaces,expectedSurfaces,'active geometry uses missing, stale or foreign surface maps');
   for(const url of expectedSurfaces){const texture=proof.actual.textures.find(t=>t.url&&absolute(t.url)===url);assert(texture.width>1&&texture.height>1,'active surface is a fallback pixel');assert(precache.assets.some(route=>absolute(route)===url),'active surface omitted from offline inventory');}
   if(precache.packsVersion===1){assert(offlinePack,'selected biome has no offline pack');assert.deepEqual([...offlinePack.requirements.surfaces].map(absolute).sort(),expectedSurfaces);}
+  const surfaceProfile=world.pack.surfaceProfile;
+  if(surfaceProfile){
+    const idExpected='swift13-cartoon-albedo-v1';
+    assert.equal(surfaceProfile.id,idExpected,'unknown environment material profile');
+    assert.equal(offlinePack?.requirements.surfaceProfile,idExpected,'offline pack and actual cartoon surface profile differ');
+    assert.equal(offlinePack.materialProfile,idExpected);assert.deepEqual(offlinePack.requirements.surfaceKinds,['albedo']);assert.equal(offlinePack.requirements.surfaceMaterialType,'MeshStandardMaterial');
+    assert.equal(world.pack.assets.materialProfile,idExpected);
+    assert.equal(surfaceProfile.materialType,'MeshStandardMaterial');assert.deepEqual(surfaceProfile.activeTextureKinds,['albedo']);
+    for(const key of ['normalMaps','roughnessMaps','aoMaps','proceduralReliefMaps'])assert.equal(surfaceProfile[key],false);
+    assert.equal(surfaceProfile.vertexColors,true);
+    assert.equal(expectedSurfaces.length,id==='marina'?3:1,'cartoon world did not reduce its actual selected surface set');
+    assert(expectedSurfaces.every(url=>/-albedo(?:-[a-f0-9]+)?\.webp$/.test(new URL(url).pathname)),'cartoon material consumes an inactive normal/packed map');
+    const actualMaterials=proof.actual.surfaceMaterials;assert(Array.isArray(actualMaterials)&&actualMaterials.length>0,'actual Standard material slots were not observed');
+    for(const m of actualMaterials){assert.equal(m.type,'MeshStandardMaterial');for(const slot of ['normalMap','roughnessMap','aoMap','bumpMap'])assert.equal(m[slot],false,'cartoon world retained a relief/packed texture');}
+    const tagged=actualMaterials.filter(m=>m.profile===idExpected);assert(tagged.length>0,'no actual Standard material consumes the declared profile');
+    for(const m of actualMaterials){
+      if(m.profile!==null||m.map?.url)assert.equal(m.profile,idExpected,'a downloaded Standard surface does not consume the declared profile');
+      if(m.profile===null&&m.map){
+        const generatedData=m.map.dataTexture===true&&m.map.dataLength>0;
+        const actualPalmCanvas=m.palmFrond===true&&Number.isFinite(m.palmTimeValue)&&m.palmProgramCacheKey==='coast-palm-frond-v2'&&m.map.canvasTexture===true&&m.map.canvasElement===true&&m.map.dataTexture===false&&m.map.width===512&&m.map.height===1024&&!m.map.url;
+        assert(generatedData||actualPalmCanvas,'unprofiled albedo is neither actual generated data nor the existing native palm canvas shader');
+      }
+    }
+    assert(tagged.some(m=>m.vertexColors),'cartoon surface colour attributes are not consumed by any actual material');
+    for(const m of tagged)if(m.map?.url)assert(expectedSurfaces.includes(absolute(m.map.url)),'profile-tagged material uses a foreign albedo');
+  }else{
+    // Historical PBR records keep their original complete 9/3-map contract.
+    assert.equal(expectedSurfaces.length,id==='marina'?9:3,'reduced map set requires an explicit current material profile');
+  }
   return proof;
 }
 // This observes the real lightweight UI bridge/DOM, never an emulated __game.
@@ -111,6 +140,7 @@ export function readMenuState(){
   const shell=window.__menuShell?.snapshot?.();
   return{kind:'menu-shell',mode:document.getElementById('menu')?.classList.contains('hidden')?'hidden':'menu',enginePresent:!!window.__game,
     shell:shell||null,phase:document.documentElement.dataset.sceneBoot,menuShell:document.documentElement.dataset.menuShell,
+    warmup:window.__menuWarmup?.snapshot?.()??null,
     character:document.querySelector('.pick[aria-pressed="true"]')?.dataset.char,
     showId:document.querySelector('#showChoices [aria-pressed="true"]')?.dataset.show,
     autoOpenPreference:document.getElementById('autoOpenBtn')?.getAttribute('aria-pressed')==='true',
@@ -120,6 +150,27 @@ export function readMenuState(){
 export async function waitForMenuShell(page,{timeout=60000}={}){
   await page.waitForFunction(()=>document.documentElement.dataset.menuShell==='ready'&&!!window.__menuShell&&document.fonts.status==='loaded'&&document.documentElement.dataset.portraits==='ready'&&!document.getElementById('playBtn')?.disabled,null,{timeout,polling:20});
   const menu=await page.evaluate(readMenuState);assert.equal(menu.mode,'menu');verifyMenuPortraits(await page.evaluate(readMenuPortraits));return menu;
+}
+// Tests use the same real background preparation as a player who waits on the
+// welcome. Controlled-RAF suites must explicitly let its yielding work advance.
+// No click, start request, actor setter or gameplay step is manufactured here.
+export async function waitForPreparedWelcome(page,{tick='__routineTick',timeout=120000,fresh=true}={}){
+ const deadline=Date.now()+timeout;let proof;
+ do{
+  await page.evaluate(tick=>{if(window.__game)window.__game.setRender(false);if(tick){const run=typeof window[tick]==='function'?window[tick]:tick.includes('(')?Function(tick):null;if(run){run();run();}}},tick);
+  proof=await page.evaluate(readColdMenuProof);
+  if(!hasVisibleWelcomePreload(proof))return null;
+  assert(!proof.menu?.error&&!proof.menu?.warmup?.error&&!proof.warmup?.error,`automatic welcome preparation failed: ${JSON.stringify({menu:proof.menu,warmup:proof.warmup,boot:proof.runtime?.boot})}`);
+  if(proof.warmup.phase==='ready'&&proof.menu?.warmup?.phase==='ready'){verifyPreparedWelcome(proof,{ready:true,fresh});return proof;}
+  await page.waitForTimeout(20);
+ }while(Date.now()<deadline);
+ assert.fail(`automatic welcome preparation did not finish: ${JSON.stringify({warmup:proof?.warmup,boot:proof?.runtime?.boot})}`);
+}
+export async function verifyNativeMenuIdle(page,{ready=true,fresh=true}={}){
+ const proof=await page.evaluate(readColdMenuProof);
+ if(hasVisibleWelcomePreload(proof))return verifyPreparedWelcome(proof,{ready,fresh});
+ assert.equal(proof.enginePresent,false,'legacy cold menu evaluated the engine before PLAY');
+ return{contract:'legacy-byte-only-welcome',enginePresent:false};
 }
 // Static-photo identity is separate from runtime material readiness. None of
 // these observations creates a rig, loads an atlas or opens a WebGL context.
@@ -148,11 +199,18 @@ export function verifyMenuPortraits(portraits){
 export function readRuntimeCharacter(){
   const frame=__game.inspectFrame(),hero=frame.hero;if(!hero)return null;
   const byteSummary=array=>{if(!array)return null;let value=2166136261;for(const byte of array)value=Math.imul(value^byte,16777619)>>>0;return{algorithm:'fnv1a32',value:value.toString(16).padStart(8,'0'),bytes:array.byteLength};};
-  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=new Set(),materials=[];
+  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=new Set(),materials=[];let authoredHairGeometry=null;
+  const attributeWitness=attribute=>attribute?{name:attribute.name||'',arrayType:attribute.array?.constructor?.name||null,itemSize:attribute.itemSize,normalized:attribute.normalized===true,count:attribute.count,byteLength:attribute.array?.byteLength??null,values:attribute.array?Array.from(attribute.array):null}:null;
   const mapPath=map=>{const image=map?.image,url=map?.userData?.sourceUrl||image?.currentSrc||image?.src;if(!url)return'';const u=new URL(url,document.baseURI),source=u.pathname+u.search;dimensions[source]=[image.naturalWidth||image.width,image.naturalHeight||image.height];return source;};
   hero.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){
     if(material.userData?.surfaceKind==='face'){sources.face=mapPath(material.map);sources.surface=mapPath(material.normalMap);}
-    else if(material.userData?.surfaceKind==='native-hair')sources.hair=mapPath(material.map);
+    else if(material.userData?.surfaceKind==='native-hair'){
+      sources.hair=mapPath(material.map);const geometry=object.geometry;
+      if(geometry?.userData.authoredHead?.part==='hair'){
+        const positions=geometry.morphAttributes.position||[],normals=geometry.morphAttributes.normal||[],wind=positions.findIndex(attribute=>attribute.name==='Wind');
+        authoredHairGeometry={source:structuredClone(geometry.userData.authoredHead),position:attributeWitness(geometry.attributes.position),normal:attributeWitness(geometry.attributes.normal),uv:attributeWitness(geometry.attributes.uv),index:attributeWitness(geometry.index),morphTargetsRelative:geometry.morphTargetsRelative,morphNames:positions.map(attribute=>attribute.name),wind:{position:attributeWitness(positions[wind]),normal:attributeWitness(normals[wind])}};
+      }
+    }
     else if(material.userData?.surfaceKind==='native-garment')sources.garments[material.userData.garment]=mapPath(material.map);
     const files=[];for(const[slot,value]of Object.entries(material))if(value?.isTexture){const path=mapPath(value);if(path){paths.add(path);files.push({slot,path});}}
     const roughness=object.geometry?.attributes.skinRoughness,gradient=material.gradientMap,gradientImage=gradient?.image;
@@ -181,7 +239,7 @@ export function readRuntimeCharacter(){
   });
   const wardrobePigmentation=hero.userData.wardrobe?.festivalStyle?{...hero.userData.wardrobe.festivalStyle,parts:styledGarments}:null;
   const requestedCharacterURLs=performance.getEntriesByType('resource').map(row=>row.name).filter(url=>/\/textures\/characters\/[^/]+\.(?:webp|png|jpe?g|avif|ktx2?)$/i.test(new URL(url,document.baseURI).pathname));
-  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,facePigmentation,skinSurfaceResponse,...(wardrobePigmentation?{wardrobePigmentation}:{}),requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,facePigmentation,skinSurfaceResponse,...(authoredHairGeometry?{authoredHairGeometry}:{}),...(wardrobePigmentation?{wardrobePigmentation}:{}),requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
 }
 export function verifyRuntimeCharacter(runtime,character){
   assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');
@@ -406,9 +464,11 @@ export async function createRoutineSuite(siteArg,outArg,name){
     async function waitReady(){
       if(isSceneMenuBaseline(report.bundleSHA256))return waitLegacyMenu();
       const menu=await waitForMenuShell(page);
-      assert.equal(menu.enginePresent,false,'initial menu imported the real game before Play');
-      const proof=await page.evaluate(readColdMenuProof);
-      const menuBytes=verifyColdMenuPrefetch(proof,{manifest:precache,requests:requestedResources,menuPrefetchPlan});
+      const firstWelcome=await page.evaluate(readColdMenuProof);
+      const preparedWelcome=hasVisibleWelcomePreload(firstWelcome)?await waitForPreparedWelcome(page):null;
+      const proof=preparedWelcome||firstWelcome;
+      const menuBytes=verifyWelcomeStartup(proof,{manifest:precache,requests:requestedResources,menuPrefetchPlan,ready:!!preparedWelcome});
+      if(!preparedWelcome)assert.equal(menu.enginePresent,false,'legacy byte-only menu imported the real game before Play');
       const requested=[...requestedAssets].filter(isEngineResource),documentResources=proof.resources.filter(row=>isEngineResource(row.url)).map(row=>row.url);
       assert(['original-character-illustrations','offline-game-renderer-portraits'].includes(photoManifest?.kind),'static portraits have no supported shipped provenance');
       for(const photo of verifyMenuPortraits(await page.evaluate(readMenuPortraits))){
@@ -417,7 +477,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
         const response=await page.request.get(photo.currentSrc);assert(response.ok());const bytes=await response.body();
         assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);assert.equal(bytes.length,variant.bytes);
       }
-      (report.startup??=[]).push({character,touch,deviceScaleFactor,...menu,gl:proof.gl,menuBytes,requestResources:[...requestedResources],documentResourceRows:proof.resources,engineRequests:requested,documentEngineResources:documentResources,legacyAssetBaseline:false,eagerAssetBaseline:false,deferredEngine:true});
+      (report.startup??=[]).push({character,touch,deviceScaleFactor,...await page.evaluate(readMenuState),gl:proof.gl,menuBytes,firstWelcome,preparedWelcome,requestResources:[...requestedResources],documentResourceRows:proof.resources,engineRequests:requested,documentEngineResources:documentResources,legacyAssetBaseline:false,eagerAssetBaseline:false,deferredEngine:!preparedWelcome,preparedWelcomeContract:preparedWelcome?.warmup?.contract||null});
     }
     async function waitSceneReady(){
       if(isSceneMenuBaseline(report.bundleSHA256))return;

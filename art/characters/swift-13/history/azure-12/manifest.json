@@ -1,0 +1,77 @@
+{
+  "commit": "6f9f9af9575b7fbf71047b117e54d07ab10b9e47",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 73369,
+      "sha256": "37ec9bc05e45786788d41209a298d5f4f19ca3bea7b191ef3484a343b2e981b8",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/public/licenses/child-cast.json",
+      "bytes": 73339,
+      "sha256": "db76ffc7d0ab2e8cab3399a3838cc24f6ec2d2567c6e8ca7dfae4a4cdddbbb1f",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/public/licenses/sport-textiles.json",
+      "bytes": 17398,
+      "sha256": "c62ad27af8b2fd9b38f38e29c1fc36a0dc3b7da7187393f40d47df14e4bb4b65",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/public/licenses/character-models.json",
+      "bytes": 10265,
+      "sha256": "10e011a7c3dc1d1e5cefe6ffc7bd26a21e508a5cea55d720b67682609cac054d",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/public/licenses/character-portraits.json",
+      "bytes": 65897,
+      "sha256": "19b6cc919056cdccd2ff0980e22d7ee30bff14d30327e14e3f1fec3d7f22649a",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/src/assets/portraits/provenance.json",
+      "bytes": 65897,
+      "sha256": "19b6cc919056cdccd2ff0980e22d7ee30bff14d30327e14e3f1fec3d7f22649a",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/src/assets/portraits/runtime.json",
+      "bytes": 1003,
+      "sha256": "ff3d75d4b1a6aaded24fa8f00d22257f6ed91bfd709c9a6201122111c37b42a8",
+      "served": false
+    },
+    "game3d/src/character-render-profile.json": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/src/character-render-profile.json",
+      "bytes": 201,
+      "sha256": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+      "served": false
+    },
+    "game3d/src/festival-character-style.js": {
+      "file": "art/characters/swift-13/history/azure-12/game3d/src/festival-character-style.js",
+      "bytes": 11937,
+      "sha256": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f",
+      "served": false
+    },
+    "docs/AZURE-12-CHARACTER-CONSISTENCY-2026-12-01.md": {
+      "file": "art/characters/swift-13/history/azure-12/docs/AZURE-12-CHARACTER-CONSISTENCY-2026-12-01.md",
+      "bytes": 2319,
+      "sha256": "9a79e5bb14f9ba77c076c721441cfa2d64fccc87eb9d698bf71c9e0a06dff5f7",
+      "served": false
+    },
+    "art/characters/azure-12/current-render-manifest.json": {
+      "file": "art/characters/swift-13/history/azure-12/art/characters/azure-12/current-render-manifest.json",
+      "bytes": 70372,
+      "sha256": "bae79426cf98b2850fd6394dfc1f8c66f28ca3b9d9a616a5713779088a6937c2",
+      "served": false
+    },
+    "tools/record_azure12_provenance.py": {
+      "file": "art/characters/swift-13/history/azure-12/tools/record_azure12_provenance.py",
+      "bytes": 24789,
+      "sha256": "62de9d7e87af7cec9e81de1044bd7a3b6b120b9c841e10f9f902073fc97b23eb",
+      "served": false
+    }
+  }
+}

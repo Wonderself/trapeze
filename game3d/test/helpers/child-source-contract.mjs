@@ -2,6 +2,7 @@
 // camera/ray/normal/reserve fixtures remain immutable historical stress inputs.
 import fs from 'node:fs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 import {createForearmContours,typedSkinGeometryHash,typedSkinTriangleHash} from './forearm-contours.mjs';
+import {assertCurrentChildSourceLineage} from './current-child-source-lineage.mjs';
 const root=new URL('../../../',import.meta.url),hash=b=>createHash('sha256').update(b).digest('hex');
 function facts(mesh){const g=mesh.geometry,result={};for(const[name,attribute,type,width,writer]of[['positions',g.attributes.position,Float32Array,4,'writeFloatLE'],['uv',g.attributes.uv,Float32Array,4,'writeFloatLE'],['index',g.index,Uint32Array,4,'writeUInt32LE'],['skinIndex',g.attributes.skinIndex,Uint16Array,2,'writeUInt16LE'],['skinWeight',g.attributes.skinWeight,Float32Array,4,'writeFloatLE']]){const a=new type(attribute.array),b=Buffer.alloc(a.length*width);for(let i=0;i<a.length;i++)b[writer](a[i],i*width);result[name]={elements:a.length,type:type.name,sha256:hash(b)};}return result;}
 function actorFacts(hero,fixture){
@@ -11,7 +12,7 @@ function actorFacts(hero,fixture){
  assert.equal(hash(fs.readFileSync(new URL(fixture.algorithm.helper,root))),fixture.algorithm.sha256,'Source contour algorithm changed and needs independent review');
  const actor=fixture.actors[hero.userData.char];assert(actor);
  assert.equal(hash(fs.readFileSync(new URL(actor.canonicalBlend,root))),actor.sourceBlendSHA256,'Actual saved child source must match its bind witness');
- assert.equal(hero.userData.wardrobe.authoredSource.blendSHA256,actor.sourceBlendSHA256);
+ assertCurrentChildSourceLineage(hero,actor);
  assert.equal(actor.freshSourceReceipt.sourceUnchanged,true);assert.equal(actor.freshSourceReceipt.sourceSHA256,actor.sourceBlendSHA256);
  return actor;
 }

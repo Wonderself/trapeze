@@ -37,8 +37,17 @@ function validateManifest(manifest) {
         kinds.some(kind=>!pack.textureAssets.includes(`./textures/characters/${character}-${kind}.webp?v=${BUILD_ID}`))||pack.textureAssets.some(asset=>!pack.assets.includes(asset)))throw Error('Invalid character pack '+id);
     }else if(id.startsWith('environment:')){
       const environment=id.slice(12),requirements=pack.requirements;
+      const cartoon=requirements?.surfaceProfile==='swift13-cartoon-albedo-v1';
+      if(requirements?.surfaceProfile&&!cartoon)throw Error('Unknown environment surface profile '+id);
       if(pack.kind!=='environment'||pack.environment!==environment||!requirements||!pack.assets.includes(requirements.sky)||!pack.assets.includes(requirements.lighting)||
-        !Array.isArray(requirements.surfaces)||requirements.surfaces.length!==(environment==='marina'?9:3)||new Set(requirements.surfaces).size!==requirements.surfaces.length||requirements.surfaces.some(asset=>!pack.assets.includes(asset))||requirements.preview&&!pack.assets.includes(requirements.preview)||requirements.proceduralGeometry!==true)throw Error('Invalid environment pack '+id);
+        !Array.isArray(requirements.surfaces)||requirements.surfaces.length!==(cartoon?(environment==='marina'?3:1):(environment==='marina'?9:3))||new Set(requirements.surfaces).size!==requirements.surfaces.length||requirements.surfaces.some(asset=>!pack.assets.includes(asset))||requirements.preview&&!pack.assets.includes(requirements.preview)||requirements.proceduralGeometry!==true)throw Error('Invalid environment pack '+id);
+      if(cartoon){
+        const surfaces=requirements.surfaces;
+        const correct=environment==='marina'?['stone','stucco','timber'].every(surface=>surfaces.includes(`./textures/coast/${surface}-albedo.webp`)):
+          new RegExp(`^\\./textures/geology/${environment}-albedo-[a-f0-9]+\\.webp$`).test(surfaces[0]);
+        if(!correct||pack.materialProfile!==requirements.surfaceProfile||requirements.surfaceMaterialType!=='MeshStandardMaterial'||JSON.stringify(requirements.surfaceKinds)!=='["albedo"]'||
+          manifest.assets.some(asset=>/^\.\/textures\/(?:coast|geology)\/[^/]+-(?:normal|arm|orm)(?:-[a-f0-9]+)?\.webp(?:\?|$)/.test(asset)))throw Error('Invalid cartoon surface dependencies '+id);
+      }
     }
   }
   if(owners.size!==manifest.assets.length||manifest.assets.some(asset=>!owners.has(asset))||manifest.packs.welcome.assets.length!==manifest.welcome.length||manifest.welcome.some(asset=>!manifest.packs.welcome.assets.includes(asset)))throw Error('Offline pack coverage mismatch');

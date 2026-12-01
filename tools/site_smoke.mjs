@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {readMenuPortraits,verifyMenuPortraits,createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,verifyNativeMenuIdle,createRoutineSuite,SHOWS,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,SAFE_OPEN_REMAINING,FLOW_OPEN_REMAINING,validatePhysical,measuredTurns,distance} from './routine_browser.mjs';
 
 const site=path.resolve(process.argv[2]||'_site'),screenshotIndex=process.argv.indexOf('--screenshots');
 const screenshots=screenshotIndex>=0?path.resolve(process.argv[screenshotIndex+1]):null;
@@ -151,7 +151,7 @@ try{
    assert(meta.title&&meta.lang==='en'&&meta.manifest&&!meta.old&&meta.overflow<=1);assert.equal(new Set(meta.ids).size,meta.ids.length);assert.deepEqual(meta.external,[],'startup fonts/assets required an external service');
    const portraits=verifyMenuPortraits(await page.evaluate(readMenuPortraits));
    assert.equal(await page.locator('canvas[data-portrait]').count(),0,'static selection recreated portrait canvases');
-   assert.equal((await game.menuState()).enginePresent,false,'initial menu eagerly imported the engine');
+   await verifyNativeMenuIdle(page);
    const photoBytes=await Promise.all(portraits.map(async photo=>{const response=await page.request.get(photo.currentSrc);assert(response.ok());return{character:photo.character,artHash:photo.artHash,bytes:(await response.body()).length};}));
    assert(photoBytes.every(photo=>photo.bytes>1000),'portrait file is empty or a placeholder');
    if(quickMenu){

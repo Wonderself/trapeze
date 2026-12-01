@@ -82,8 +82,14 @@ test('timeouts are bounded and do not silently create recurring background traff
 test('dispose removes optional scheduling and cancels all owned work',async()=>{
  const h=harness({hold:()=>true});h.api.update(selection());h.api.ready();await h.idleStep();h.api.dispose();await tick();assert.equal(h.inflight,0);assert.equal(h.idle.size,0);assert.equal(h.timers.size,0);const count=h.requests.length;h.doc.dispatchEvent(new Event('visibilitychange'));await h.drain();assert.equal(h.requests.length,count);
 });
-test('bootstrap preserves visible welcome before idle bytes and real gesture before engine evaluation',async()=>{
- const bootstrap=await readFile(new URL('../src/bootstrap.js',import.meta.url),'utf8'),module=await readFile(new URL('../src/menu-prefetch.js',import.meta.url),'utf8');assert.match(bootstrap,/Promise\.allSettled\(\[initCharacterSelect\(\),document\.fonts/);assert.match(bootstrap,/waitForWelcomePaint\(\{welcomeReady\}\)/);assert.match(bootstrap,/if\(!paint\)return/);assert.match(bootstrap,/onGesture:intent=>\{prefetch\?\.handoff\(intent\)/);assert.match(bootstrap,/loadScene:[\s\S]*import\('\.\/main\.js'\)/);assert(!/\bimport\s*\(|new\s+(?:THREE\.)?(?:WebGLRenderer|AudioContext|ImageBitmap)|createImageBitmap\s*\(/.test(module));
+test('bootstrap paints the welcome then automatically prepares the selected game without waiting for optional worker work',async()=>{
+ const bootstrap=await readFile(new URL('../src/bootstrap.js',import.meta.url),'utf8'),module=await readFile(new URL('../src/menu-prefetch.js',import.meta.url),'utf8'),warm=await readFile(new URL('../src/menu-warmup.js',import.meta.url),'utf8');
+ assert.match(bootstrap,/Promise\.allSettled\(\[initCharacterSelect\(\),document\.fonts/);
+ assert.match(bootstrap,/waitForWelcomeRenderOpportunity\(\{welcomeReady\}\)/);assert.match(bootstrap,/window\.__menuWarmup=warmup/);
+ assert(bootstrap.indexOf('warmup.ready(proof)')<bootstrap.indexOf('void registerWelcomeServiceWorker().catch',bootstrap.indexOf('warmup.ready(proof)')));
+ assert(!/await registerWelcomeServiceWorker/.test(bootstrap));assert.match(bootstrap,/onGesture:intent=>\{warmup\?\.handoff\(intent\)/);assert.match(bootstrap,/loadScene:[\s\S]*import\('\.\/main\.js'\)/);
+ assert(!/\bimport\s*\(|new\s+(?:THREE\.)?(?:WebGLRenderer|AudioContext|ImageBitmap)|createImageBitmap\s*\(/.test(module));
+ assert.match(warm,/visible-welcome-preload-v1/);assert.match(warm,/controller\.preload\(\)/);assert(!/new\s+(?:THREE\.)?(?:WebGLRenderer|AudioContext)/.test(warm));
 });
 
 function paintEntry(actor,time,overrides={}){

@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {captureCharacterTextureCount} from './character_asset_contract.mjs';
-import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,readActiveEnvironment,verifyActiveEnvironment,waitForNativePlay,savePortraitEvidence,waitForMenuShell,readMenuState,isSceneMenuBaseline} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,readRuntimeCharacter,verifyRuntimeCharacter,readActiveEnvironment,verifyActiveEnvironment,waitForNativePlay,savePortraitEvidence,waitForMenuShell,waitForPreparedWelcome,verifyNativeMenuIdle,readMenuState,isSceneMenuBaseline} from './routine_browser.mjs';
 const source=path.resolve(process.argv[2]||'_site');
 const output=path.resolve(process.argv[3]||'game3d/test/out/motion-review');
 const action=process.argv[4]||'ordinary',showcase=action==='showcase',encounter=['encounter','chain'].includes(action),fall=action==='fall',dive=action==='dive',miss=['miss','no-open'].includes(action);
@@ -110,8 +110,8 @@ try{
  if(!eagerAssets){verifyMenuPortraits(await page.evaluate(readMenuPortraits));if(assets.heroPresent)throw new Error('Photo menu eagerly constructed an actor');}
 
  }else{
-  const menu=await waitForMenuShell(page);if(menu.enginePresent)throw new Error('Welcome capture imported the engine before Play');
-  assets={menu,portraits:verifyMenuPortraits(await page.evaluate(readMenuPortraits)),enginePresent:false};
+  await waitForMenuShell(page);const preparedWelcome=await waitForPreparedWelcome(page,{tick:'__captureClock.tick(1/60)'});await verifyNativeMenuIdle(page);
+  const menu=await page.evaluate(readMenuState);assets={menu,portraits:verifyMenuPortraits(await page.evaluate(readMenuPortraits)),enginePresent:menu.enginePresent,preparedWelcome};
  }
  await page.evaluate(()=>document.fonts.ready);
  const flowControl=await page.locator('#autoOpenBtn').count();

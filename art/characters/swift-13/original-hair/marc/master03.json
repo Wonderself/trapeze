@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "kind": "swift13-hair-only-editable-source-03",
+  "actor": "marc",
+  "source": "/workspace/trapeze/art/characters/cartoon-10/original-head/marc/master.blend",
+  "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+  "authoringInput": "art/characters/swift-13/original-hair/prototype-hair03.json",
+  "authoringInputSHA256": "11198748175a45286c48bb40d7305fbc69f9819a23d4791dfec074440727a4ae",
+  "importerSHA256": "005236be2b7d3387e42876506e235c5d20e1ec40fc7c03a49a7034e7f0b8e0ce",
+  "activeHairObject": "bright.cartoon-hair",
+  "hairVertices": 841,
+  "hairTriangles": 1440,
+  "retainedNonHairMeshFingerprints": {
+    "bright.bottom": "7533c818b5c7f73c56e6f2779f7468231350a679440ff80141033ab9fe5067e4",
+    "bright.cartoon-head": "d15dc563f39b6895c0db5976d1049f3e79e539aff2ac84e6435c9ad7c563798a",
+    "bright.chest": "28755b49666f12598e1d5d11766e3f51ed7231b4d9fb88372be256f6a43e237a",
+    "bright.hair": "6ae6f6e89c84da59ed476d900246328257bcc317410703cfcf7f603f8937b0fd",
+    "bright.handNegative": "61671d006e8ad19652a90ae849049b3610d08d2108554b71f99adcbdfbe12ba1",
+    "bright.handPositive": "0e0b018631c79d078e528a05f7bb7b3e868ebe13855d2f5474b9f7a986f9b9f6",
+    "bright.head": "8d99611360b5d12d8120789e9d26d29d50a72b136335a827bdc55ef1876c3c86",
+    "bright.top": "496af670b6d01a2e740443f9db456ea4ade2c9826a3253e235182f95f1c98ba1"
+  },
+  "nonHairMeshFingerprintsUnchanged": true,
+  "normalFields": [
+    "bright_normal_Basis",
+    "bright_normal_Wind"
+  ],
+  "atlas": "retained packed original opaque512 image; no new runtime image",
+  "masterSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3"
+}

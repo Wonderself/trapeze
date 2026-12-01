@@ -12,7 +12,7 @@ assert(args.includes('--gpu-exclusive'),'Root exclusive GPU ownership required')
 const repo=path.resolve(opt('--repo')||path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')),site=path.resolve(args[0]||'_site'),out=path.resolve(args[1]||'');
 assert(args[1]&&!args[1].startsWith('--'),'Fresh external output required');
 await access(out).then(()=>{throw Error('Preserve prior evidence: use a fresh output directory');},e=>{if(e.code!=='ENOENT')throw e;});
-const {createRoutineSuite,TAP_HOLD,validatePhysical,distance}=await import(pathToFileURL(path.join(repo,'tools/routine_browser.mjs')));
+const {createRoutineSuite,verifyNativeMenuIdle,TAP_HOLD,validatePhysical,distance}=await import(pathToFileURL(path.join(repo,'tools/routine_browser.mjs')));
 const suite=await createRoutineSuite(site,out,'festival-worlds-native');
 suite.report.scope={kind:'Actual UI, rendered scene and native receiving grips',forbidden:'No state/COM/receiver setters, injected figures, fake events or synthetic celebration triggers',clock:'Controlled60Hz real app RAF, not hardware FPS',character:'marc',source:'Current compiled artifact and current portrait guards'};
 let game,run;const inputEpochs=[];
@@ -127,7 +127,7 @@ try{
   assert(leap.festival.animals.demonstrations>=1);assert.equal(leap.festival.animals.cue,'ring');assert(leap.festival.animals.dolphin.pose&&leap.actualAnimals.dolphin.position[1]>-7.35,'dolphin did not visibly leave the actual sea');
   assert.equal((await game.read()).score,atRing.score,'guide demonstration awarded points');assert.equal((await game.read()).releaseCount,atRing.releaseCount,'guide demonstration launched the athlete');
   r.dolphin=await shot('regatta-dolphin-real-ring-demonstration');
-  await game.menu();inputEpochs.push(await game.page.evaluate(()=>__routineInputs));await game.reload();const cold=await game.menuState();assert.equal(cold.enginePresent,false,'reload eagerly created a game');
+  await game.menu();inputEpochs.push(await game.page.evaluate(()=>__routineInputs));await game.reload();const cold=await game.menuState();await verifyNativeMenuIdle(game.page);
   await game.click('#settingsBtn');assert.equal(await game.page.locator('#comboRecipe').inputValue(),'orbit');assert.equal(await game.page.locator('#animalGuidesBtn').getAttribute('aria-pressed'),'true');assert.equal(await game.page.locator('#celebrationsBtn').getAttribute('aria-pressed'),'true');await game.click('#settingsClose');r.reloadedMenu=cold;
  });
  inputEpochs.push(await game.page.evaluate(()=>__routineInputs));suite.report.nativeInputEpochs=inputEpochs;

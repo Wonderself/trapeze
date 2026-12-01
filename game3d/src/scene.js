@@ -1,6 +1,7 @@
 import {environmentRadianceGLSL,applyHalfFloatEnvironmentResponse} from './environment-radiance.js';
 import {installPosedNormalObserver} from './posed-garment-normals.js';
 import * as THREE from 'three';
+import {waitForGPUFrame} from './renderer-compile.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -405,8 +406,26 @@ export function createStage(container) {
     beforeRender?.(options);
     if(lowfx)renderer.render(scene,camera);else composer.render();
   }
+  const firstFramePreparation={frames:0,completed:false,elapsedMs:0,programs:0,geometries:0,calls:0,shadowMap:null};
+  async function prepareFirstFrame(options={}){
+    const {isCurrent=()=>true,...renderOptions}=options;
+    if(!isCurrent())return false;
+    const started=performance.now();firstFramePreparation.completed=false;
+    performance.mark('trapeze-preload-stage-render-start');
+    render({...renderOptions,opticalReason:'welcome-preload'});
+    firstFramePreparation.frames++;
+    const complete=await waitForGPUFrame(renderer,{isCurrent});
+    firstFramePreparation.elapsedMs=performance.now()-started;
+    firstFramePreparation.programs=renderer.info.programs.length;
+    firstFramePreparation.geometries=renderer.info.memory.geometries;
+    firstFramePreparation.calls=renderer.info.render.calls;
+    firstFramePreparation.shadowMap=key.shadow.map?.uuid||null;
+    firstFramePreparation.completed=complete;
+    performance.mark('trapeze-preload-stage-render-end');
+    return complete;
+  }
   function dispose(){beforeRender=null;disposed=true;removeEventListener('resize',resize);scene.environment=null;sky.uniforms.uPanorama.value=null;coastalSky.texture=null;resources.dispose();sky.dispose();for(const pass of composer.passes)pass.dispose?.();composer.dispose();key.shadow.map?.dispose();renderer.dispose();renderer.domElement.remove();}
-  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,get ready(){return resources.ready();},
+  return {renderer,scene,camera,composer,key,ambient,rim,fill,render,prepareFirstFrame,firstFramePreparation:()=>({...firstFramePreparation}),get ready(){return resources.ready();},
     calls:()=>sceneCalls,callsTotal:()=>renderer.info.render.calls,
     updateAtmosphere,setBeforeRender,setDistrict,prepareEnvironment,setEnvironment,environmentState,cancelPreparation:resources.cancel,coastalSky,postprocessing,setQualityPreset,quality,palette,dispose};
 }

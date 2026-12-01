@@ -7,7 +7,7 @@ import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../game3d/src/character-render-profile.js';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
-import {readColdMenuProof,verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
+import {readColdMenuProof,verifyWelcomeStartup,verifyPreparedWelcome,hasVisibleWelcomePreload} from './menu_prefetch_contract.mjs';
 import {readActiveEnvironment,verifyActiveEnvironment,isEngineResource} from './routine_browser.mjs';
 
 const source=path.resolve(process.argv[2]||'_site');
@@ -41,12 +41,12 @@ async function setNativeOffline(context,session,offline){
 }
 async function welcomeReady(page,{assertEngine=true}={}){
  await page.waitForFunction(()=>document.documentElement.dataset.welcomeReady==='true'&&document.documentElement.dataset.portraits==='ready'&&document.fonts.status==='loaded'&&document.querySelector('#welcomeBackdrop img')?.complete&&document.querySelector('#welcomeBackdrop img')?.naturalWidth>100&&[...document.querySelectorAll('img[data-portrait]')].every(image=>image.complete&&image.naturalWidth>0),null,{timeout:60000});
- if(assertEngine)assert.equal(await page.evaluate(()=>!!window.__game),false,'welcome imported the engine before Play');
+ if(assertEngine){const proof=await page.evaluate(readColdMenuProof);if(hasVisibleWelcomePreload(proof))verifyPreparedWelcome(proof);else assert.equal(proof.enginePresent,false,'legacy welcome imported the engine before Play');}
 }
 // Evidence is collected before cold assertions and retained if any later gate fails.
 const offlineEvidence={schema:1,status:'NOT_RUN'},offlineEvidenceFile=path.join(path.resolve(process.env.DELIVER_DIR||'game3d/test/out/sw'),'offline-cold-boundary.json');
 let evidencePage=null,evidenceRequests=[];
-function readOfflineBoundary(){return{url:location.href,timeOrigin:performance.timeOrigin,online:navigator.onLine,initialNetwork:window.__swInitialNetwork,prefetch:window.__menuPrefetch?.snapshot?.()??null,engine:!!window.__game,actor:!!window.__game?.inspectFrame?.()?.hero,glAttempts:window.__swWelcomeGLAttempts,importMarks:performance.getEntriesByName('trapeze-scene-import-start').length,resources:performance.getEntriesByType('resource').map(row=>({url:row.name,type:row.initiatorType,startTime:row.startTime,responseEnd:row.responseEnd}))};}
+function readOfflineBoundary(){return{url:location.href,timeOrigin:performance.timeOrigin,online:navigator.onLine,initialNetwork:window.__swInitialNetwork,prefetch:window.__menuPrefetch?.snapshot?.()??null,warmup:window.__menuWarmup?.snapshot?.()??null,menu:window.__menuShell?.snapshot?.(),runtimeMode:window.__game?.state().mode,engine:!!window.__game,actor:!!window.__game?.inspectFrame?.()?.hero,glAttempts:window.__swWelcomeGLAttempts,importMarks:performance.getEntriesByName('trapeze-scene-import-start').length,resources:performance.getEntriesByType('resource').map(row=>({url:row.name,type:row.initiatorType,startTime:row.startTime,responseEnd:row.responseEnd}))};}
 async function saveOfflineEvidence(){await mkdir(path.dirname(offlineEvidenceFile),{recursive:true});await writeFile(offlineEvidenceFile,JSON.stringify(offlineEvidence,null,2)+'\n');}
 const temporary=await mkdtemp(path.join(os.tmpdir(),'trapeze-single-sw-'));
 await cp(source,temporary,{recursive:true});
@@ -72,10 +72,10 @@ try{
  const coldCache=await page.evaluate(async()=>{const names=await caches.keys(),name=names.find(value=>value.startsWith('trapeze-stars-'));return{name,urls:(await(await caches.open(name)).keys()).map(request=>request.url)};});
  const coldGameAssets=originalManifest.assets.filter(asset=>!originalManifest.welcome.includes(asset)).filter(asset=>coldCache.urls.includes(new URL(asset,server.origin).href));
  const coldProof=await page.evaluate(readColdMenuProof),coldRequestResources=[...requestedResources];
- const coldMenuBytes=verifyColdMenuPrefetch(coldProof,{manifest:originalManifest,requests:coldRequestResources,cacheURLs:coldCache.urls,cacheName:coldCache.name,menuPrefetchPlan});
- if(coldProof.prefetch===null)assert.deepEqual(coldGameAssets,[],'legacy cold welcome installed game data before Play');
+ const coldMenuBytes=verifyWelcomeStartup(coldProof,{manifest:originalManifest,requests:coldRequestResources,cacheURLs:coldCache.urls,cacheName:coldCache.name,menuPrefetchPlan});
+ if(!hasVisibleWelcomePreload(coldProof)&&coldProof.prefetch===null)assert.deepEqual(coldGameAssets,[],'legacy cold welcome installed game data before Play');
  const welcomeScripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(path=>path.endsWith('.js')));
- if(coldProof.prefetch===null)assert(welcomeScripts.every(script=>originalManifest.welcome.some(asset=>new URL(asset,server.origin).pathname===script)),'legacy cold welcome downloaded a dynamic engine module');
+ if(!hasVisibleWelcomePreload(coldProof)&&coldProof.prefetch===null)assert(welcomeScripts.every(script=>originalManifest.welcome.some(asset=>new URL(asset,server.origin).pathname===script)),'legacy cold welcome downloaded a dynamic engine module');
  const coldCDP=await context.newCDPSession(page);await coldCDP.send('Network.clearBrowserCache');
  // Switch the native browser offline first, then let the real client cancel/drain
  // optional online transfers. Only the following document belongs to this gate.
@@ -86,7 +86,8 @@ try{
  await page.reload({waitUntil:'load'});await welcomeReady(page,{assertEngine:false});
  offlineEvidence.newDocument=await page.evaluate(readOfflineBoundary);offlineEvidence.status='OFFLINE_NEW_DOCUMENT_OBSERVED';await saveOfflineEvidence();
  assert.equal(offlineEvidence.newDocument.online,false,'new offline document is online');assert.equal(offlineEvidence.newDocument.initialNetwork?.online,false,'first script in the offline document reported online');assert.equal(offlineEvidence.newDocument.prefetch?.requested??0,0,'offline document prefetched game bytes');assert(offlineEvidence.newDocument.timeOrigin>offlineEvidence.boundary.timeOrigin,'offline reload did not create a fresh document');
- assert.equal(offlineEvidence.newDocument.engine,false,'offline welcome imported the engine before Play');assert.equal(offlineEvidence.newDocument.actor,false,'offline welcome constructed an actor');assert.equal(offlineEvidence.newDocument.glAttempts,0,'offline welcome attempted WebGL');assert.equal(offlineEvidence.newDocument.importMarks,0,'offline welcome began the engine import');
+ if(offlineEvidence.newDocument.warmup?.contract==='visible-welcome-preload-v1')verifyPreparedWelcome(await page.evaluate(readColdMenuProof));
+ else{assert.equal(offlineEvidence.newDocument.engine,false,'legacy offline welcome imported the engine before Play');assert.equal(offlineEvidence.newDocument.actor,false,'legacy offline welcome constructed an actor');assert.equal(offlineEvidence.newDocument.glAttempts,0,'legacy offline welcome attempted WebGL');assert.equal(offlineEvidence.newDocument.importMarks,0,'legacy offline welcome began the engine import');}
  assert.equal(await page.locator('#playBtn').isEnabled(),true,'cold offline welcome lost its Play control');
  for(const asset of originalManifest.welcome){
   const expected=digest(await readFile(localFile(asset)));
@@ -102,15 +103,18 @@ try{
   await page.locator(`[data-show="${show}"]`).click();
   await page.waitForFunction(show=>document.documentElement.dataset.welcomeEnvironment===show&&document.documentElement.dataset.welcomePosterState==='unavailable',show,{timeout:15000});
   const actual=await page.locator('#welcomeBackdrop img').evaluate(image=>{const box=image.getBoundingClientRect(),style=getComputedStyle(image);return{src:image.currentSrc,width:image.naturalWidth,height:image.naturalHeight,complete:image.complete,visible:style.visibility==='visible'&&style.opacity!=='0'&&box.width>100&&box.height>100,engine:!!window.__game,glAttempts:__swWelcomeGLAttempts};});
-  assert.equal(actual.src,painted.src,'a failed offline selection replaced the last decoded poster');assert.equal(actual.width,painted.width);assert.equal(actual.height,painted.height);assert(actual.complete&&actual.visible,'the preserved still is not drawable/visible');assert.equal(actual.engine,false);assert.equal(actual.glAttempts,0,'changing the offline menu created a GL context');
+  assert.equal(actual.src,painted.src,'a failed offline selection replaced the last decoded poster');assert.equal(actual.width,painted.width);assert.equal(actual.height,painted.height);assert(actual.complete&&actual.visible,'the preserved still is not drawable/visible');
+  const menuProof=await page.evaluate(readColdMenuProof);if(hasVisibleWelcomePreload(menuProof))verifyPreparedWelcome(menuProof);else{assert.equal(actual.engine,false);assert.equal(actual.glAttempts,0,'legacy offline menu created a GL context');}
   await page.screenshot({path:path.join(posterOut,`cold-offline-${show}-preserved.png`)});coldOfflinePosters.push({show,...actual});
  }
  const posterRequests=requested.slice(beforePosterRequests).map(url=>new URL(url).pathname);
  assert.deepEqual(posterRequests.filter(url=>/\/assets\/welcome\/(?:airshow|regatta)-/.test(url)),['/assets/welcome/airshow-landscape.webp','/assets/welcome/regatta-landscape.webp'],'selection fetched an alternate/unused poster format');
  offlineEvidence.beforeAssertions=await page.evaluate(readOfflineBoundary);offlineEvidence.offlineRequestResources=requestedResources.slice(offlineRequestStart);offlineEvidence.status='OFFLINE_COLD_ASSERTIONS_PENDING';await saveOfflineEvidence();
- assert.deepEqual(requested.slice(offlineRequestStart).filter(isEngineResource),[],'offline welcome/show choice requested new 3D resources before Play');
+ const offlineWelcomeProof=await page.evaluate(readColdMenuProof);
+ if(hasVisibleWelcomePreload(offlineWelcomeProof))offlineEvidence.preparedWelcome=verifyWelcomeStartup(offlineWelcomeProof,{manifest:originalManifest,requests:requestedResources.slice(offlineRequestStart),choices:['marina','airshow','regatta'].map(showId=>({character:'marc',showId}))});
+ else assert.deepEqual(requested.slice(offlineRequestStart).filter(isEngineResource),[],'legacy offline welcome/show choice requested new 3D resources before Play');
  const eagerCharacters=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\/textures\/characters\/[^/]+\.webp/.test(new URL(entry.name).pathname)).map(entry=>entry.name));
- assert.deepEqual(eagerCharacters,[],'offline welcome fetched character bytes before Play');
+ if(!hasVisibleWelcomePreload(offlineWelcomeProof))assert.deepEqual(eagerCharacters,[],'legacy offline welcome fetched character bytes before Play');
  offlineEvidence.status='OFFLINE_COLD_GATES_PASSED';await saveOfflineEvidence();
  await setNativeOffline(context,coldCDP,false);
  await playCharacter(page,'marc');
@@ -287,6 +291,6 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',coldWelcomeOffline:true,coldOfflinePosters,coldMenuBytes,coldRequestResources,gameBytesCachedBeforePlay:coldGameAssets,engineEvaluatedBeforePlay:false,welcomeCachedAssets:originalManifest.welcome.length,fullGameRequiresVoluntaryPlay:true,cachedPackIds:offlineManifest.packOrder,firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,firstOfflineNeverVisitedEnvironments:offlineEnvironments,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',coldWelcomeOffline:true,coldOfflinePosters,coldMenuBytes,coldRequestResources,gameBytesCachedBeforePlay:coldGameAssets,engineEvaluatedBeforePlay:coldProof.enginePresent,welcomePreparationContract:coldProof.warmup?.contract||'legacy-byte-only',welcomeCachedAssets:originalManifest.welcome.length,fullGameRequiresVoluntaryPlay:true,cachedPackIds:offlineManifest.packOrder,firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,firstOfflineNeverVisitedEnvironments:offlineEnvironments,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }catch(error){offlineEvidence.status='FAIL';offlineEvidence.error=error.stack||String(error);offlineEvidence.last=evidencePage?await evidencePage.evaluate(readOfflineBoundary).catch(()=>null):null;offlineEvidence.requests=evidenceRequests;await saveOfflineEvidence().catch(()=>{});throw error;
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

@@ -10,7 +10,12 @@ function fixture(){const events=[],live=new Set(),scene={children:[],visible:tru
   const mat={map:cards['face-color'],gradientMap:micro},mesh={isMesh:true,visible:true,parent:root,children:[],material:mat,geometry:{dispose(){throw Error('GEOMETRY MUST NOT BE DISPOSED');}}};root.children.push(mesh);
   for(const p of parts.filter(p=>p!=='face-color'))root.children.push({isMesh:true,visible:true,parent:root,children:[],material:{map:cards[p],gradientMap:micro}});return root;};
  const attach=a=>{a.parent=scene;scene.children.push(a);};
- const renderer={initTexture(t){events.push(['upload',t.name]);live.add(t);},async compileAsync(a){events.push(['compile',a.userData.char]);}};
+ const properties=new WeakMap(),gl={LINK_STATUS:1,isContextLost:()=>false,getProgramParameter:p=>p.linked};
+ const renderer={getContext:()=>gl,properties:{get:m=>properties.get(m)},initTexture(t){events.push(['upload',t.name]);live.add(t);},compile(a){
+  events.push(['compile',a.userData.char]);const materials=new Set(a.children.map(child=>child.material));
+  for(const material of materials)if(!properties.has(material)){const program={linked:true,ready:true};properties.set(material,{currentProgram:{program,isReady:()=>program.ready,getUniforms:()=>({})}});}
+  return materials;
+ }};
  return{events,live,scene,texture,actor,micro,attach,renderer};
 }
 test('exact profile cards keep procedural gradient shared; deletes precede next uploads and CPU objects survive',async()=>{
@@ -51,11 +56,45 @@ test('cancelled partially uploaded actor never uploads after the newer serialize
  const f=fixture(),pause=gate(),entered=gate();let current='marc',yielded=false,clock=0;const res=createActorCardResidency({scene:f.scene,baseURI,invalidateGPUWarmth:()=>{}}),warm=createSerializedActorWarmup({scene:f.scene,renderer:f.renderer,camera:{},residency:res,now:()=>clock+=7}),module={prepareOpticalLOD:async()=>{}};
  const a=f.actor('marc'),b=f.actor('claire'),old=warm(a,module,async()=>{if(!yielded){yielded=true;entered.resolve();await pause.promise;}},{character:'marc',isCurrent:()=>current==='marc'});await entered.promise;current='claire';const next=warm(b,module,async()=>{},{character:'claire',isCurrent:()=>current==='claire'});pause.resolve();assert.equal(await old,false);assert.equal(await next,true);const firstB=f.events.findIndex(e=>e[0]==='upload'&&e[1].startsWith('claire-'));assert(firstB>=0);assert.equal(f.events.slice(firstB).some(e=>e[0]==='upload'&&e[1].startsWith('marc-')),false);assert.equal(f.events.filter(e=>e[0]==='delete'&&e[1].startsWith('marc-')).length,EXPECTED);
 });
-test('new uploads wait for stale compileAsync completion, then evict its unactivated actor',async()=>{
- const f=fixture(),entered=gate(),release=gate();let current='marc';f.renderer.compileAsync=async a=>{f.events.push(['compile',a.userData.char]);if(a.userData.char==='marc'){entered.resolve();await release.promise;f.events.push(['compile-finished','marc']);}};
+test('new uploads wait for stale submitted shaders to settle, then evict its unactivated actor',async()=>{
+ const f=fixture(),entered=gate(),release=gate();let current='marc';const compile=f.renderer.compile;f.renderer.compile=a=>{
+  const materials=compile(a);
+  if(a.userData.char==='marc'){
+   const programs=[...materials].map(m=>f.renderer.properties.get(m).currentProgram.program);for(const p of programs)p.ready=false;
+   entered.resolve();void release.promise.then(()=>{for(const p of programs)p.ready=true;f.events.push(['compile-finished','marc']);});
+  }
+  return materials;
+ };
  const res=createActorCardResidency({scene:f.scene,baseURI,invalidateGPUWarmth:()=>{}}),warm=createSerializedActorWarmup({scene:f.scene,renderer:f.renderer,camera:{},residency:res,now:()=>0}),module={prepareOpticalLOD:async()=>{}};
  const old=warm(f.actor('marc'),module,async()=>{},{character:'marc',isCurrent:()=>current==='marc'});await entered.promise;current='claire';const next=warm(f.actor('claire'),module,async()=>{},{character:'claire',isCurrent:()=>current==='claire'});await Promise.resolve();assert.equal(f.events.some(e=>e[0]==='upload'&&e[1].startsWith('claire-')),false);
  release.resolve();assert.equal(await old,false);assert.equal(await next,true);const done=f.events.findIndex(e=>e[0]==='compile-finished'),firstNew=f.events.findIndex(e=>e[0]==='upload'&&e[1].startsWith('claire-'));assert(done>=0&&done<firstNew);assert.equal(f.events.slice(firstNew).some(e=>e[0]==='upload'&&e[1].startsWith('marc-')),false);assert.equal(f.events.filter(e=>e[0]==='delete').length,EXPECTED);
+});
+test('a stale full-frame warm holds the serialized upload lease until its GPU callback settles',async()=>{
+ const f=fixture(),entered=gate(),release=gate();let current='marc';
+ const res=createActorCardResidency({scene:f.scene,baseURI,invalidateGPUWarmth:()=>{}}),warm=createSerializedActorWarmup({scene:f.scene,renderer:f.renderer,camera:{},residency:res,now:()=>0,
+  warmFrame:async(actor,module,{character,isCurrent})=>{
+   assert.equal(character,actor.userData.char);assert.equal(module.tag,'actual-module');
+   f.events.push(['frame-start',character]);
+   if(character==='marc'){entered.resolve();await release.promise;assert.equal(isCurrent(),false);}
+   f.events.push(['frame-finished',character]);return isCurrent();
+  }}),module={tag:'actual-module',prepareOpticalLOD:async()=>{}};
+ const a=f.actor('marc'),b=f.actor('claire'),old=warm(a,module,async()=>{},{character:'marc',isCurrent:()=>current==='marc'});
+ await entered.promise;assert(f.events.findIndex(e=>e[0]==='compile')<f.events.findIndex(e=>e[0]==='frame-start'));
+ current='claire';const next=warm(b,module,async()=>{},{character:'claire',isCurrent:()=>current==='claire'});
+ await Promise.resolve();assert.equal(f.events.some(e=>e[0]==='upload'&&e[1].startsWith('claire-')),false);
+ release.resolve();assert.equal(await old,false);assert.equal(await next,true);
+ const finished=f.events.findIndex(e=>e[0]==='frame-finished'&&e[1]==='marc'),firstNew=f.events.findIndex(e=>e[0]==='upload'&&e[1].startsWith('claire-'));
+ assert(finished>=0&&finished<firstNew);assert.equal(f.events.slice(firstNew).some(e=>e[0]==='upload'&&e[1].startsWith('marc-')),false);assert.equal(f.events.filter(e=>e[0]==='delete').length,EXPECTED);
+});
+test('a failed full-frame warm cannot cache a compiled actor and a retry executes the frame again',async()=>{
+ for(const mode of ['false','throw']){
+  const f=fixture(),res=createActorCardResidency({scene:f.scene,baseURI,invalidateGPUWarmth:()=>{}});let frames=0,actors=0;
+  const warm=createSerializedActorWarmup({scene:f.scene,renderer:f.renderer,camera:{},residency:res,now:()=>0,warmFrame:async()=>{frames++;if(frames===1){if(mode==='throw')throw Error('actual frame failed');return false;}return true;}});
+  const module={prepareCharacterSurfaces:async()=>({loaded:EXPECTED,expected:EXPECTED}),createHeroAsync:async c=>{actors++;return f.actor(c);},prepareOpticalLOD:async()=>{}};
+  const boot=createPlayerBoot({loadModule:async()=>module,prepareScene:async()=>({cacheKey:'marina'}),compileActor:warm,yieldControl:async()=>{},activate:()=>{}});
+  assert.equal(await boot.request(intent('marc')),null);assert.equal(boot.snapshot().phase,'error');assert.equal(frames,1);
+  assert.ok(await boot.request(intent('marc')));assert.equal(frames,2);assert.equal(actors,1);assert.equal(f.events.filter(e=>e[0]==='compile').length,2);
+ }
 });
 test('a stale boot compile never marks the retained actor compiled; cached return recompiles',async()=>{
  const entered=gate(),release=gate();let calls=0;const module={prepareCharacterSurfaces:async()=>({loaded:EXPECTED,expected:EXPECTED}),createHeroAsync:async()=>({})};

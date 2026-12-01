@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "cartoon-09-soft-lit-toon-01",
+  "mode": "toon",
+  "characterIds": [
+    "marc",
+    "claire"
+  ],
+  "textureKinds": [
+    "face-color",
+    "hair"
+  ],
+  "textureSize": 512
+}

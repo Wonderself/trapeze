@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "kind": "swift13-hair-only-editable-source",
+  "actor": "claire",
+  "source": "/workspace/trapeze/art/characters/cartoon-10/original-head/claire/master.blend",
+  "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+  "authoringInput": "art/characters/swift-13/original-hair/prototype-hair01.json",
+  "authoringInputSHA256": "a827c16208907594ccf58a480ac75adbb5e5bc8192131aa52d4173e419db9483",
+  "importerSHA256": "520bc790d46172252124d02c1133c514357547eb42f4a9d287b3042665c8e8b3",
+  "activeHairObject": "bright.cartoon-hair",
+  "hairVertices": 821,
+  "hairTriangles": 1540,
+  "retainedNonHairMeshFingerprints": {
+    "bright.bottom": "3931a73910fb47f9541c244b21cb55533d7f835de4e3ae0599d3ed7ec173fa39",
+    "bright.cartoon-head": "fd2b2bed5cc81002457633d52ac7e583d8153e7d4a138ea3640fe4aa98d54fa0",
+    "bright.chest": "0662e97bd7910e6e6f15656c75981221a42be470fe63f16dc07843eaf61fc38a",
+    "bright.hair": "fc296baa89671a84300d17359eae06da548edf343a9331674152647fb53f9365",
+    "bright.handNegative": "53f87dc426b8e73de0b196e56c2d41c0624dd48c7896beeee8d7b2f0e0db6b8a",
+    "bright.handPositive": "d5090bcce121e7acc99a1e06d8e724598a3a803a55b761d60876027cc717f4b6",
+    "bright.head": "693d1022b9692feea24620eb1cb9a84f512d3a15594cd0469148020ab77f8885",
+    "bright.top": "da389a013ec2115e4119c207806037c382d8190b6ba003e2c703e73b9aee2a76"
+  },
+  "nonHairMeshFingerprintsUnchanged": true,
+  "normalFields": [
+    "bright_normal_Basis",
+    "bright_normal_Wind"
+  ],
+  "atlas": "retained packed original opaque512 image; no new runtime image",
+  "masterSHA256": "0d5f31668c84860cbccbc30db4fa9aa211759f1bd2ac7aa3e853db554cb1298c"
+}

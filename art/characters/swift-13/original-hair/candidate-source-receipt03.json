@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "status": "FROZEN_03_ROOT_CPU_REFERENCE_ART_GO_NATIVE_ART_SEPARATE",
+  "publishedBaselineCommit": "6f9f9af9575b7fbf71047b117e54d07ab10b9e47",
+  "rootReferenceArt": "/workspace/trapeze-evidence/swift-13/hair-review-cpu/source-hair-contact03.png",
+  "newPack": {
+    "file": "art/characters/swift-13/original-hair/candidate03-original-head-v2.json",
+    "bytes": 1840073,
+    "gzipBytes": 573267,
+    "sha256": "feb0c65219b9b22077805c25f61a1bfb311bf88679320a51cc22043a97b3dee4"
+  },
+  "oldPack": {
+    "bytes": 2886254,
+    "gzipBytes": 893206,
+    "sha256": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3"
+  },
+  "actors": {
+    "marc": {
+      "master": {
+        "blend": "art/characters/swift-13/original-hair/marc/master03.blend",
+        "blendSHA256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "faceSourceAttributesAndMorphsUnchanged": true,
+      "oldHairVertices": 3172,
+      "hairVertices": 841,
+      "oldHairTriangles": 5408,
+      "hairTriangles": 1440,
+      "verticesSaved": 2331,
+      "trianglesSaved": 3968,
+      "closedGeometricBoundaryCount": 0,
+      "nonManifoldEdges": 0,
+      "bodyAndReferenceFingerprintProof": "art/characters/swift-13/original-hair/marc/master03.json"
+    },
+    "claire": {
+      "master": {
+        "blend": "art/characters/swift-13/original-hair/claire/master03.blend",
+        "blendSHA256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "faceSourceAttributesAndMorphsUnchanged": true,
+      "oldHairVertices": 6380,
+      "hairVertices": 1407,
+      "oldHairTriangles": 11568,
+      "hairTriangles": 2392,
+      "verticesSaved": 4973,
+      "trianglesSaved": 9176,
+      "closedGeometricBoundaryCount": 0,
+      "nonManifoldEdges": 0,
+      "bodyAndReferenceFingerprintProof": "art/characters/swift-13/original-hair/claire/master03.json"
+    }
+  }
+}

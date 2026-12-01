@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "kind": "recorded-independent-blender-character-exports-v1",
+  "scope": "Pinned saved-master Blender exports replayed against actual current HEAD/FULL consumers; no new Blender execution during replay",
+  "freshBlenderExecutedThisReplay": false,
+  "sources": {
+    "marc": {
+      "file": "art/characters/swift-13/original-hair/marc/master.blend",
+      "sha256": "0e636dfe2e949a8ffc8b3a83b2dbaf0aa30b118b1053d2f2e972efee81f8261e"
+    },
+    "claire": {
+      "file": "art/characters/swift-13/original-hair/claire/master.blend",
+      "sha256": "0d5f31668c84860cbccbc30db4fa9aa211759f1bd2ac7aa3e853db554cb1298c"
+    }
+  },
+  "tools": {
+    "tools/export_original_head.py": "93b1eed63e7082ae25ee8acfdd631f0118123b9b67c2528bd11b17e659c704ac",
+    "tools/verify_original_head.mjs": "b3ea4ee2b8ff0880e0da4b130c77d4b19c8ad0ed5af0a428cb49a64371091f3b",
+    "tools/bright_human_export.py": "0efbe4d2ba6f2b149af46facfa0c242f0721215022fddaa43bed20a84698aec4",
+    "tools/bright_human_full_export.py": "53f3a4f2e5abf52c1d3ce3a1a5637217bcba9331623ed7629ae8538fd534d68b",
+    "tools/bright_human_compile.mjs": "bad2b89820f2355166d19cebce5156465d9c1000e32ffc98c6fbb14dfe4e7c2d",
+    "tools/bright_human_full_compile.mjs": "a0c50b6dfbdb1b509add1993a462c0ab60c165ea8878fa0bfd10b71d647923b4",
+    "tools/bright_human_sculpt_codec.mjs": "6c134d53c1a381228487d81004162775d45f641757e41631db8e7a85eb4467c6",
+    "tools/bright_human_factory_bases.mjs": "88606b858bdf2a7c59954040c1d972951c8e59f5a1e2221dfd3db331032c5a4f",
+    "tools/bright_human_snapshot.mjs": "b21d39a7fa085243699336f62cd77baf3dbfb0c7d6c254728a0212835be6e66c",
+    "tools/bright_human_geometry_metrics.mjs": "9ef209455187a6e3fe6d4dfc0f1fd15da5d3ec25ac461534d7edc5faa4490112",
+    "tools/verify_historical_head_reference.mjs": "7e97e2afeeca8be5cc905677a717ed1e796cd48bcd6555c031c9df3452288ff8",
+    "tools/replay_qualified_character_source.mjs": "90ead4b658da803bc92b0251184e1aa1157755c4df73345dfc1ac0beb704a4ba",
+    "tools/bright_human_full_verify.mjs": "706fe77dfd01e2b8e0490f8303dd263067d161df30cc6e8d90d6c2489c84b35c",
+    "tools/record_qualified_character_exports.mjs": "fb3a26a9f147353515ba4f96d169df974913e3431fcfbff9601e43693f9dce2d",
+    "tools/qualify_original_character.mjs": "c169ac622d29180e0622ae800251cefaf2f43b0d85d7abb45094f73c631669a1"
+  },
+  "installed": {
+    "game3d/src/data/human-sport.json": "f96d29c6f36395d35ed3e5679a75727ca9e2459a9a6e178fbf19fb679f658f1a",
+    "game3d/src/data/human-sculpt.json": "a38ef90eeff03a5a8eded4c504f17da6d5df6f1a7e4ca5bbc83fcec815eeee35",
+    "game3d/src/data/original-cartoon-head.json": "c03969c84b7a82775f9fc5aa2fb4044c3639aabfcfa508d0208858dbc99a9faf",
+    "game3d/src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
+    "game3d/src/data/posed-garment-normal-groups.json": "67572ce8300529640a0c83efb08c99437c772ebe7a67aac061f0500067fdd10f",
+    "game3d/test/fixtures/child-forearm-bind.json": "23660edf130e817caeea2fa7ae185e8888fd958a510fa65908a3d5cf0e76580e",
+    "art/characters/swift-13/source-verification/manifest.json": "a2cb8d5efd29e8885692d8ff9892f0443fa7c41b0f243debbf05cc2129461ef1",
+    "art/characters/sculpt/marc/top-fit-map.json": "6d9a113cc099484b464117d5cb8533bb71d811683c32717950ab3128087d9a2b",
+    "art/characters/sculpt/marc/bottom-fit-map.json": "e91ffae79ffcf4c53dfe30d5059f1b61bd3e536e36cab77ca54ea52b8bdc1ef6",
+    "art/characters/sculpt/marc/lineage.json": "bf66e9c6c12c95ced0a39e8fcb333b1cf040b3217ddc9a78087e79c100450246",
+    "art/characters/sculpt/claire/top-fit-map.json": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760",
+    "art/characters/sculpt/claire/bottom-fit-map.json": "ad79d0aa8e3d4dd10754ca2b254ce29e7e1ef8f490b71d824269dbcdbfb8abbd",
+    "art/characters/sculpt/claire/lineage.json": "13123f974105cd60a171d5b54440535d3cfdcebf5ccc12d0ef6a3a19493d8e51"
+  },
+  "exports": [
+    {
+      "name": "authoring/full16.json",
+      "file": "art/characters/swift-13/source-verification/archive01/authoring/full16.json.gz",
+      "bytes": 40651,
+      "sha256": "4875aba62d9bf30fc11d7f0132bd4317b536c412c9b27052570968f19f6b3113",
+      "gzipSHA256": "2fcd46c289ed1e41c5f69f53e2745e9f5a89ba0f04c2f50234089f7759b862cb"
+    },
+    {
+      "name": "authoring/active-head.json",
+      "file": "art/characters/swift-13/source-verification/archive01/authoring/active-head.json.gz",
+      "bytes": 16116,
+      "sha256": "d8fb6ef6cf5ed9ef0be0cc5c31c2e664e817617a2dffb0dd0e78cc9611c41c87",
+      "gzipSHA256": "f12ac59fd7f73dda35370ccf6d9580c68f48df016f8237200c7a5b27dee0da5f"
+    },
+    {
+      "name": "authoring/qualified-character.json",
+      "file": "art/characters/swift-13/source-verification/archive01/authoring/qualified-character.json.gz",
+      "bytes": 7873,
+      "sha256": "7e025fde3ef3b38f54ffbfd3a62514e22304594a6362dbe56fb12593e5dd87ee",
+      "gzipSHA256": "d00de4a85092090aa185158befd8a7f23d072307ed4c0efb22d513d9298e1e58"
+    },
+    {
+      "name": "authoring/lids.json",
+      "file": "art/characters/swift-13/source-verification/archive01/authoring/lids.json.gz",
+      "bytes": 50503,
+      "sha256": "1f80ee252d3b794d256d5efa13968c8502a5e23e20a3f1f296297ea9033fe05e",
+      "gzipSHA256": "4ab6347de83eefc6e55c0c2c7982484578817360edb8bda2b69cae14dc31cfe8"
+    },
+    {
+      "name": "full/marc/fresh-pair.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/marc/fresh-pair.json.gz",
+      "bytes": 1776,
+      "sha256": "9753502234173ccf323b4a7fe119c53c7f7ed1ee253fe40f5e820db65cb8ce97",
+      "gzipSHA256": "f38d87402087826e0a40cb654db5faae13cde63dbd247e8abe36e6f5bbb6580b"
+    },
+    {
+      "name": "full/marc/human-sport.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/marc/human-sport.json.gz",
+      "bytes": 2048525,
+      "sha256": "37b5d7fa9112e02d7bc5f96e2449e4527d3be4ccdff72164b95accf8b6f1036b",
+      "gzipSHA256": "1e95665f8a35ddf7e98c09e79425414acadb3a2c246f34482c1a69e74c4d7354"
+    },
+    {
+      "name": "full/marc/head-sculpt.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/marc/head-sculpt.json.gz",
+      "bytes": 1057206,
+      "sha256": "3cda48514aa842aa4a146382684fff75fb90ddf03d3ea6b4529efa5c2f60daa3",
+      "gzipSHA256": "2f106358d87486af467cca31e52f689080dbee4df152b3096efa696d4307012a"
+    },
+    {
+      "name": "full/marc/raw-full.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/marc/raw-full.json.gz",
+      "bytes": 6429999,
+      "sha256": "0fc6d42ef63837e512e1a6f2081d47e01edac66bd4144939c5dd01bbabb2d48a",
+      "gzipSHA256": "2261c743b161801b92cbbc57f279724e25bfcf7bbb7dbe3351d7bdf4d46e050a"
+    },
+    {
+      "name": "head/marc.json",
+      "file": "art/characters/swift-13/source-verification/archive01/head/marc.json.gz",
+      "bytes": 3401155,
+      "sha256": "f5648f3db52352f36d203925d1dddd9b9dee5009a364c894417bc790438da637",
+      "gzipSHA256": "9cdb1dcb1f49f733a0ad1dddfb01c4e16dfbfe958c134a7077a6f6a76916f0c4"
+    },
+    {
+      "name": "full/claire/fresh-pair.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/claire/fresh-pair.json.gz",
+      "bytes": 1782,
+      "sha256": "951e76065e05453a0b0adb587561a18231c2b70e985f8193e0fae3ebeb1aacda",
+      "gzipSHA256": "c4f890c0040a988d70dd9389a84122b1fbad9654d4f9c2384702746032ec498a"
+    },
+    {
+      "name": "full/claire/human-sport.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/claire/human-sport.json.gz",
+      "bytes": 2090241,
+      "sha256": "8d6a78e7965217522aa962195c576c53de1695a0438dc7e6b3bd841c8ae5ad3b",
+      "gzipSHA256": "f128db3febd73d9f6012e87a18a0083aa1665cbea2129d4d1e0213529f0c8178"
+    },
+    {
+      "name": "full/claire/head-sculpt.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/claire/head-sculpt.json.gz",
+      "bytes": 1148232,
+      "sha256": "aee52be55dd64e1431f1a2dc60084d1f83e3b073cc594263c38a9f32dd14a14b",
+      "gzipSHA256": "fe59a74dcf6d2ffd6d6bb114d980c41e788f511f7c9b46816778df52f73dd758"
+    },
+    {
+      "name": "full/claire/raw-full.json",
+      "file": "art/characters/swift-13/source-verification/archive01/full/claire/raw-full.json.gz",
+      "bytes": 6529005,
+      "sha256": "055f7ebaf8d78b9167e7f009bd0cb85555658a3ef3f3965d6e6ed9bf7493e54b",
+      "gzipSHA256": "fbdb30c52ff977644ab1759065f2b6411e3ea183d0db10d8ca300a4c2e50dae2"
+    },
+    {
+      "name": "head/claire.json",
+      "file": "art/characters/swift-13/source-verification/archive01/head/claire.json.gz",
+      "bytes": 3448477,
+      "sha256": "b20446f3832b5697a00a51eaad2078c56212d18821e3a9937d437bbc5452055c",
+      "gzipSHA256": "e41b721534a6ad76a196c146414a5b4b25212e2deeddb4f7c22a82a94c052582"
+    }
+  ],
+  "sourceManifest": {
+    "file": "art/characters/swift-13/source-verification/manifest.json",
+    "sha256": "a2cb8d5efd29e8885692d8ff9892f0443fa7c41b0f243debbf05cc2129461ef1"
+  }
+}

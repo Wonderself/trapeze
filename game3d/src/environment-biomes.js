@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createCourse} from './course.js';
 import {SEA_Y,createKit,randomSeed,rockGeometry,islandGeometry,basaltColumnGeometry,hullGeometry,sailGeometry,leafGeometry} from './environment-geometry.js';
 import {createBiomeOcean} from './environment-water.js';
-import geology from './environment-geology.json' with {type:'json'};
+import {ENVIRONMENT_SURFACE_PROFILE_ID,activeEnvironmentSurfaceURLs,environmentSurfaceProfile} from './environment-surface-profile.js';
 import {interiorGlass} from './cinematic-materials.js';
 import {createEnvironmentLife} from './environment-life.js';
 import {createPalmLeafMaterial,createPalmFronds} from './coastal-palms.js';
@@ -13,63 +13,54 @@ export const normalizeEnvironmentId=id=>id==='boardwalk'?'airshow':ENVIRONMENT_I
 const COURSE=createCourse();
 const ROUTES={marina:[0,20],airshow:[24,52],regatta:[56,92]};
 const P={
- marina:{deep:'#206c86',shallow:'#64cfc6',waves:.72,stone:'#d9ccb1',wood:'#af8155',leaf:'#65a04f',metal:'#6cc1b1',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
- airshow:{deep:'#236f70',shallow:'#75cbb2',waves:.46,stone:'#d9d0af',wood:'#827052',leaf:'#62ad58',metal:'#7d998a',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
- regatta:{deep:'#205a84',shallow:'#45aebc',waves:1.15,stone:'#465d70',wood:'#8c7c65',leaf:'#789764',metal:'#a39d7b',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
+ marina:{deep:'#206c86',shallow:'#64cfc6',waves:.72,stone:'#e3d8bd',wood:'#c39764',leaf:'#72b754',metal:'#64cfbd',landmarks:['tide-pavilion','courtyard-hotel','lighthouse-jetty']},
+ airshow:{deep:'#236f70',shallow:'#75cbb2',waves:.46,stone:'#e4dcbb',wood:'#97815b',leaf:'#70c258',metal:'#86b6a5',landmarks:['stone-portal','hanging-cascade','eagles-belvedere']},
+ regatta:{deep:'#205a84',shallow:'#45aebc',waves:1.15,stone:'#526c82',wood:'#a38d6e',leaf:'#88b761',metal:'#b7b08c',landmarks:['sunken-organ-pipes','fan-sail-trimaran','caldera-crown']},
 };
 export function environmentRoute(id){const range=ROUTES[normalizeEnvironmentId(id)];return{startIndex:range[0],endIndex:range[1],startX:COURSE[range[0]].x,endX:COURSE[range[1]].x};}
 const viewX=(x,z)=>x+z*1.22;
 function makeMaterials(id,kit){
- const palette=P[id],pending=[],loaded=[],failed=[],assets=[];
- const standard=(name,color,extra={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.88,...extra});m.name=`${id}-${name}`;kit.materials.add(m);return m;};
- const rock=standard('geology',id==='airshow'?'#fff7e9':id==='regatta'?'#fff4e3':'#ffffff',{vertexColors:true,roughness:.94});rock.userData.vertexFallback=palette.stone;
- // Authored normal data only: grain is sub-centimetre relief; the actual cliff
- // shapes and strata are mesh vertices, rather than noisy displacements.
- const n=128,normal=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const i=(y*n+x)*4,a=Math.sin(x*.61+y*.27)*Math.sin(y*.42-x*.13),b=Math.cos(x*.38-y*.71);
-  normal[i]=128+a*8;normal[i+1]=128+b*7;normal[i+2]=254;normal[i+3]=255;
-  rough[i]=rough[i+1]=rough[i+2]=215+a*12;rough[i+3]=255;
- }
- const map=data=>{const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;kit.textures.add(t);return t;};
- rock.normalMap=map(normal);rock.normalScale=new THREE.Vector2(.25,.25);rock.roughnessMap=map(rough);
+ const palette=P[id],pending=[],loaded=[],failed=[],assets=[],cancellations=new Set();let cancelled=false;
+ const standard=(name,color,extra={})=>{
+  const material=new THREE.MeshStandardMaterial({color,roughness:.88,...extra});material.name=`${id}-${name}`;
+  material.userData.environmentSurfaceProfile=ENVIRONMENT_SURFACE_PROFILE_ID;
+  material.userData.surfaceMaps='albedo-only';kit.materials.add(material);return material;
+ };
+ const rock=standard('geology',id==='airshow'?'#fff9ef':id==='regatta'?'#f9f5ed':'#ffffff',{vertexColors:true,roughness:.94});rock.userData.vertexFallback=palette.stone;
+ // Cartoon readability comes from the actual cliff forms and broad pigment.
+ // No procedural grain normals, packed roughness/occlusion or scan relief maps.
  const m={rock,stone:standard('cut-stone',palette.stone),wood:standard('marine-timber',palette.wood),metal:standard('patinated-metal',palette.metal,{metalness:.65,roughness:.42}),
-  cream:standard('mineral-ivory',id==='marina'?'#fff0cf':'#ead9b5'),terracotta:standard('terracotta',id==='marina'?'#ef9a80':'#cd795f'),sage:standard('sage-stucco',id==='marina'?'#71c6ad':'#91b9a4'),
+  cream:standard('mineral-ivory',id==='marina'?'#fff5dc':'#f0e4c8'),terracotta:standard('terracotta',id==='marina'?'#ffad8a':'#e99672'),sage:standard('sage-stucco',id==='marina'?'#7cdebd':'#9ed1b5'),
   glass:standard('recessed-glazing','#3a5a60',{metalness:.58,roughness:.20,envMapIntensity:1.1}),
   leaf:standard('broadleaf',palette.leaf,{side:THREE.DoubleSide,roughness:.93,vertexColors:false}),
-  sail:standard('woven-sail','#f0e4c8',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#df795e':id==='marina'?'#ed826b':'#e5ede5',{roughness:.36,metalness:.12}),
-  soffit:standard('shaded-soffits',id==='marina'?'#9b8b78':'#726f62'),room:standard('room-curtains','#d1c6b0'),seam:standard('sail-seams','#9aa9aa',{roughness:1}),foam:standard('waterfall','#b4ced1',{roughness:.32,metalness:.1,side:THREE.DoubleSide}),poolFoam:standard('cascade-foam','#a4bebc',{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
+  sail:standard('woven-sail','#fff4dc',{side:THREE.DoubleSide,roughness:.89}),hull:standard('painted-hull',id==='regatta'?'#f49473':id==='marina'?'#ff9a7d':'#f3faf8',{roughness:.36,metalness:.12}),
+  soffit:standard('shaded-soffits',id==='marina'?'#ad9d88':'#898873'),room:standard('room-curtains','#e1d8bf'),seam:standard('sail-seams','#aab9b8',{roughness:1}),foam:standard('waterfall','#d1e5e3',{roughness:.32,metalness:.1,side:THREE.DoubleSide}),poolFoam:standard('cascade-foam','#bfd7cd',{transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide}),
   warm:standard('practical-lamps','#e4b67a',{emissive:'#d6a35f',emissiveIntensity:id==='regatta'?.85:.15,roughness:.7})};
  interiorGlass(m.glass,{warm:true});
  for(const key of['rock','cream','sage','terracotta','wood','stone'])m[key].userData.castShadow=true;
- // Existing vertex-colour storage carries the real shoreline contact band.
- // Cut stone joins this existing rock shader path; no new material or map.
  m.rock.userData.wetShoreline=true;m.stone.userData.wetShoreline=true;m.stone.vertexColors=true;
- // Only Marina requests photographed masonry. Other packs are fully authored
- // mesh/vertex-colour geology; they cannot accidentally fetch the old city.
- if(id==='marina'&&typeof document!=='undefined'){
+ if(typeof document!=='undefined'){
   const loader=new THREE.TextureLoader();
-  for(const [key,surface]of[['stone','stone'],['wood','timber'],['cream','stucco']]){
-   const load=(channel,color=false)=>{
-    const url=`./textures/coast/${surface}-${channel}.webp`;assets.push(url);
-    const t=loader.load(url,()=>{loaded.push(url);},undefined,()=>{failed.push(url);});
-    t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;kit.textures.add(t);
-    pending.push(new Promise(resolve=>{const check=()=>{if(loaded.includes(url))resolve(true);else if(failed.includes(url))resolve(false);else setTimeout(check,12);};check();}));return t;
-   };
-   const arm=load('arm');Object.assign(m[key],{map:load('albedo',true),normalMap:load('normal'),roughnessMap:arm,aoMap:arm,aoMapIntensity:.35,normalScale:new THREE.Vector2(.25,.25)});
+  const load=url=>{
+   assets.push(url);let finish;
+   const promise=new Promise(resolve=>{finish=resolve;});pending.push(promise);
+   let settled=false,timer=null;
+   const settle=ok=>{if(settled)return;settled=true;clearTimeout(timer);cancellations.delete(cancel);if(!cancelled)(ok?loaded:failed).push(url);finish(ok&&!cancelled);};
+   const cancel=()=>settle(false);timer=setTimeout(()=>settle(false),15000);cancellations.add(cancel);
+   const texture=loader.load(url,()=>settle(true),undefined,()=>settle(false));
+   texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=2;kit.textures.add(texture);return texture;
+  };
+  const urls=activeEnvironmentSurfaceURLs(id);
+  if(id==='marina'){
+   for(const [key,surface]of[['stone','stone'],['wood','timber'],['cream','stucco']])m[key].map=load(urls.find(url=>url.endsWith(`/${surface}-albedo.webp`)));
+   for(const target of[m.sage,m.terracotta]){target.map=m.cream.map;target.userData.physicalUV=2.5;}
+  }else{
+   rock.map=load(urls[0]);rock.userData.physicalUV=0;
+   rock.userData.albedoVertexLift=true;rock.userData.vertexFallback='#eeeeea';
   }
-  for(const target of[m.sage,m.terracotta]){for(const key of['map','normalMap','roughnessMap','aoMap'])target[key]=m.cream[key];target.normalScale=m.cream.normalScale.clone();target.aoMapIntensity=.35;target.userData.physicalUV=2.5;}
- }
- if(id!=='marina'&&typeof document!=='undefined'){
-  const loader=new THREE.TextureLoader(),g=geology[id];
-  const load=(url,color=false)=>{assets.push(url);const t=loader.load(url,()=>loaded.push(url),undefined,()=>failed.push(url));t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;kit.textures.add(t);pending.push(new Promise(resolve=>{const check=()=>{if(loaded.includes(url))resolve(true);else if(failed.includes(url))resolve(false);else setTimeout(check,12);};check();}));return t;};
-  rock.map=load(g.albedo,true);rock.normalMap=load(g.normal);const orm=load(g.orm);rock.roughnessMap=orm;rock.aoMap=orm;rock.aoMapIntensity=.55;rock.normalScale.set(g.normalScale,g.normalScale);rock.userData.physicalUV=0;
-  // Scan albedo already contains pigment variation. Keep authored vertex
-  // variation near white so it models strata without a second dark tint.
-  rock.userData.albedoVertexLift=true;rock.userData.vertexFallback='#eeeeea';
  }
  for(const key of['cream','stone','wood'])m[key].userData.physicalUV=key==='wood'?1.5:2.5;
- return{m,assets,loaded,failed,ready:Promise.all(pending).then(r=>r.every(Boolean))};
+ return{m,assets,loaded,failed,ready:Promise.all(pending).then(r=>r.every(Boolean)),cancel(){if(cancelled)return;cancelled=true;for(const cancel of [...cancellations])cancel();}};
 }
 function dock(kit,m,x,z,width=5,depth=8,height=SEA_Y+.55){
  kit.box(m.wood,x,height-.14,z,width,.28,depth);
@@ -473,10 +464,10 @@ function makeBirds(group,kit,id,route){
 export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=()=>{}}={}){
  const id=normalizeEnvironmentId(requestId),route=environmentRoute(id),palette=P[id],group=new THREE.Group();group.name=`environment-${id}`;group.userData.environmentId=id;
  const kit=createKit(group),anchors=[],animation={boats:[],palm:null,cascade:null,reflections:[]};
- let lifeController=null,festival=null;
+ let lifeController=null,festival=null,surfaceController=null;
  let disposed=false,focusX=route.startX,time=0,wind=0,progress=0,variant=programme?.variant||0;
- const dispose=()=>{if(disposed)return;disposed=true;lifeController?.dispose();festival?.dispose();kit.dispose();};onAllocate({group,dispose});
- const surfaces=makeMaterials(id,kit),m=surfaces.m;
+ const dispose=()=>{if(disposed)return;disposed=true;surfaceController?.cancel();lifeController?.dispose();festival?.dispose();kit.dispose();};onAllocate({group,dispose});
+ const surfaces=surfaceController=makeMaterials(id,kit),m=surfaces.m;
  yield `${id}-materials`;
  const water=createBiomeOcean(route.startX-180,route.endX+100,{id,deep:palette.deep,shallow:palette.shallow,waveScale:palette.waves});group.add(water.ocean);kit.materials.add(water.material);
  yield `${id}-ocean`;
@@ -528,7 +519,7 @@ export function* createBiomeSteps(requestId,{segs=[],programme=null,onAllocate=(
  const setProgramme=snapshot=>{programme=snapshot?{...snapshot}:null;variant=snapshot?.variant||0;progress=typeof snapshot?.progress==='number'?snapshot.progress:(snapshot?.progress?.current||0)/(snapshot?.progress?.total||1);};
  setProgramme(programme);
  const inspect=()=>({id,environmentId:id,disposed,time,progress,wind,variant,route:{...route},surfaceY:SEA_Y,groupName:group.name,
-  geometry:{...geometry},landmarks:anchors.map(a=>({...a})),assets:{expected:surfaces.assets.length,loaded:surfaces.loaded.length,failed:[...surfaces.failed],urls:[...surfaces.assets]},
+  geometry:{...geometry},surfaceProfile:environmentSurfaceProfile(id),landmarks:anchors.map(a=>({...a})),assets:{materialProfile:ENVIRONMENT_SURFACE_PROFILE_ID,expected:surfaces.assets.length,loaded:surfaces.loaded.length,failed:[...surfaces.failed],urls:[...surfaces.assets]},
   topology:id==='marina'?'horizontal-urban-quay':id==='airshow'?'vertical-karst-gorge':'disconnected-basalt-archipelago',life:lifeController.inspect(),festival:festival.inspect(),boats:animation.boats.length,birds:6});
  return{ id,group,water:water.ocean,ready,route,anchors,dispose,update,applyStage,setProgramme,
   setFocus:x=>{focusX=x;progress=THREE.MathUtils.clamp((x-route.startX)/(route.endX-route.startX),0,1);},

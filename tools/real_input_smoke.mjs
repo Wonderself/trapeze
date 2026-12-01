@@ -1,7 +1,7 @@
 // Real keyboard and CDP touchscreen inputs drive the full charge / figures /
 // OPEN loop. The shared fixed clock makes this input evidence, not phone FPS.
 import assert from 'node:assert/strict';
-import {readMenuPortraits,verifyMenuPortraits,createRoutineSuite,validatePhysical} from './routine_browser.mjs';
+import {readMenuPortraits,verifyMenuPortraits,verifyNativeMenuIdle,createRoutineSuite,validatePhysical} from './routine_browser.mjs';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3]||'game3d/test/out/real-input','real-input');
@@ -14,7 +14,7 @@ try{
   let assets=null;
   try{
    assets={portraits:verifyMenuPortraits(await h.page.evaluate(readMenuPortraits)),menu:await h.menuState()};
-   assert.equal((await h.menuState()).enginePresent,false,'input test must begin before the real engine is imported');
+   await verifyNativeMenuIdle(h.page);
    async function check(kind,fn){
     console.log(`CHECK ${input} ${kind}`);
     try{suite.report.runs.push({kind,input,character:'marc',status:'PASS',...await fn()});}

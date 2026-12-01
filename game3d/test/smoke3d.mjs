@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createRoutineSuite,SHOWS,SHOW_DAILY_KEY,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
+import {createRoutineSuite,verifyNativeMenuIdle,SHOWS,SHOW_DAILY_KEY,FIGURES,LEGACY_RECORDS,SAFE_OPEN_REMAINING,validatePhysical,distance} from '../../tools/routine_browser.mjs';
 const here=path.dirname(fileURLToPath(import.meta.url));
 // Match the deployable artifact exercised by the other acceptance suites.
 const dist=process.env.TRAPEZE_DIST||path.resolve(here,'../../_site');
@@ -64,7 +64,7 @@ try{
    // Reload real browser storage; no simulated save object or replacement of
    // localStorage. Loaded medals must be present on the next initial menu.
    const before=await game.read(),progress=before.progress;
-   await game.reload();assert.equal((await game.menuState()).enginePresent,false,'reload imported the engine before Play');assert.deepEqual(await game.legacy(),original);
+   await game.reload();await verifyNativeMenuIdle(game.page);assert.deepEqual(await game.legacy(),original);
    await game.start('marina');const after=await game.read();assert.deepEqual(after.progress.shows,progress.shows,'show progress did not survive reload and native Play');await game.menu();
    const ratings=await game.page.locator('#showChoices .show-rating').allTextContents();assert(ratings.some(text=>text.includes('★')),'loaded progress is absent from the initial menu');
    results.storage={reload:true,legacyUnchanged:true,ratings};assert.equal(game.errors.length,0,game.errors.join('\n'));
@@ -117,7 +117,7 @@ try{
   const saved=await dailyGame.page.evaluate(()=>({short:JSON.parse(localStorage.getItem('ts3d_show_daily_v3')),previous:localStorage.getItem('ts3d_show_daily_v1'),previousLong:localStorage.getItem('ts3d_show_daily_v2'),legacy:localStorage.getItem('ts3d_daily'),daily:__game.daily()}));
   assert.equal(saved.short.version,3);assert.equal(saved.short.d,started.seed);assert.equal(saved.short.scores['marina:0'],final.score);assert.equal(saved.daily.best,final.score);assert.equal(saved.legacy,legacyDaily);assert.equal(saved.previous,previousShort);assert.equal(saved.previousLong,previousLong);
   await dailyGame.menu();const label=await dailyGame.page.locator('#dailyBtn').getAttribute('aria-label');assert(label.includes('MARINA')&&label.includes(String(final.score.toLocaleString('en'))),'Daily menu did not reflect the selected show and newly saved best');
-  await dailyGame.reload();assert.equal((await dailyGame.menuState()).enginePresent,false,'Daily reload eagerly imported the engine');
+  await dailyGame.reload();await verifyNativeMenuIdle(dailyGame.page);
   assert((await dailyGame.menuState()).dailyLabel.includes(String(final.score.toLocaleString('en'))),'reloaded shell omitted the Daily best');
   await dailyGame.click('#settingsBtn');await dailyGame.click('#dailyBtn');
   assert.equal(await dailyGame.page.evaluate(()=>__game.daily().best),final.score,'Daily best was not reloaded');assert.equal(await dailyGame.page.evaluate(()=>localStorage.getItem('ts3d_daily')),legacyDaily);

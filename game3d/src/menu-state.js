@@ -16,15 +16,28 @@ export function readMenuScores(storage){
  return {high:count(Number(read(storage,'ts3d_high'))),combo:count(Number(read(storage,'ts3d_combo'))),board};
 }
 
-export function createMenuController({loadScene,onState=()=>{},onGesture=()=>{},onStarted=()=>{},beforeImport=async()=>{},initial={}}){
+export function createMenuController({loadScene,onState=()=>{},onGesture=()=>{},onStarted=()=>{},beforeImport=async()=>{},initial={},setTimer=setTimeout,clearTimer=clearTimeout,importTimeout=60000,prepareTimeout=90000}){
  let selection={character:'marc',showId:'marina',variant:0,settings:{mute:false,reduceFx:false,autoOpen:true},...initial};
  selection.settings={mute:false,reduceFx:false,autoOpen:true,...initial.settings};
  let phase='deferred',pending=false,error=null,sceneLoaded=false,importing=false,scenePromise=null,bridge=null;
- let generation=0,launchKey=null,episode=null,daily=false;
- const snapshot=()=>clone({...selection,phase,pending,error,sceneLoaded,daily});
+ let generation=0,launchKey=null,episode=null,daily=false,warmGeneration=0,warmTask=null,warmKey=null;
+ let warmup={version:1,phase:'idle',character:null,showId:null,variant:null,error:null};
+ const deadlines=new Set();
+ const snapshot=()=>clone({...selection,phase,pending,error,sceneLoaded,daily,warmup,warming:['importing','preparing'].includes(warmup.phase),preloaded:warmup.phase==='ready'});
  const publish=()=>onState(snapshot());
  function finish(value){episode?.resolve(value);episode=null;}
- function fail(reason){pending=false;phase='error';error=String(reason?.message||reason||'Unable to prepare game');launchKey=null;finish(false);publish();}
+ function bounded(task,timeout,message,kind='preparing'){
+  const entry={timer:null,cancel:null,kind};
+  const cancelled=new Promise(resolve=>{entry.cancel=()=>resolve(false);});
+  const deadline=new Promise((_,reject)=>{entry.timer=setTimer(()=>reject(new Error(message)),timeout);});
+  deadlines.add(entry);
+  return Promise.race([Promise.resolve(task),deadline,cancelled]).finally(()=>{clearTimer(entry.timer);deadlines.delete(entry);});
+ }
+ function cancelPreparationDeadlines(){for(const entry of deadlines)if(entry.kind==='preparing'){clearTimer(entry.timer);entry.cancel();deadlines.delete(entry);}}
+ const selectionKey=()=>JSON.stringify({character:selection.character,showId:selection.showId,variant:selection.variant});
+ function invalidateWarm(){warmGeneration++;if(!pending)cancelPreparationDeadlines();warmTask=null;warmKey=null;warmup={version:1,phase:'idle',character:null,showId:null,variant:null,error:null};}
+
+ function fail(reason){pending=false;phase='error';error=String(reason?.message||reason||'Unable to prepare game');launchKey=null;bridge?.cancelStart?.();finish(false);publish();}
  function intent(){return clone({...selection,daily});}
  function connect(runtime){
   if(!runtime||typeof runtime.start!=='function')throw new TypeError('Scene start bridge is required');
@@ -35,7 +48,7 @@ export function createMenuController({loadScene,onState=()=>{},onGesture=()=>{},
   if(scenePromise)return scenePromise;
   importing=true;phase='importing';publish();
   scenePromise=(async()=>{
-   await beforeImport();const module=await loadScene();
+   await beforeImport();const module=await bounded(loadScene(),importTimeout,'Game download took too long. Tap RETRY.','importing');
    if(!bridge)connect(module?.menuBridge||module?.default||module);
    sceneLoaded=true;importing=false;return bridge;
   })().catch(reason=>{scenePromise=null;importing=false;bridge=null;if(pending)fail(reason);return null;});
@@ -47,7 +60,7 @@ export function createMenuController({loadScene,onState=()=>{},onGesture=()=>{},
   launchKey=key;const token=++generation;phase='preparing';publish();
   try{
    bridge.applySettings?.(clone(selection.settings));
-   const result=await bridge.start(requested);
+   const result=await bounded(bridge.start(requested),prepareTimeout,'Game preparation took too long. Tap RETRY.');
    if(token!==generation||!pending)return;
    if(!result){fail(new Error('Unable to prepare game'));return;}
    pending=false;phase='playing';error=null;finish(true);publish();
@@ -56,26 +69,51 @@ export function createMenuController({loadScene,onState=()=>{},onGesture=()=>{},
    try{void Promise.resolve(onStarted(requested)).catch(()=>{});}catch{}
   }catch(reason){if(token===generation&&pending)fail(reason);}
  }
+ function preload(){
+  if(pending||phase==='playing')return Promise.resolve(false);
+  const key=selectionKey();if(warmKey===key&&warmup.phase==='ready')return Promise.resolve(true);
+  if(warmTask&&warmKey===key)return warmTask;
+  const token=++warmGeneration,requested=clone({...selection,daily:false});warmKey=key;error=null;
+  warmup={version:1,phase:sceneLoaded?'preparing':'importing',character:selection.character,showId:selection.showId,variant:selection.variant,error:null};publish();
+  const task=(async()=>{
+   const runtime=await ensureScene();
+   if(token!==warmGeneration||pending||phase==='playing')return false;
+   if(!runtime)throw new Error('Unable to download the game. Tap RETRY.');
+   if(typeof runtime.prepare!=='function')throw new Error('Game preloading is unavailable. Tap PLAY to retry.');
+   warmup={...warmup,phase:'preparing'};phase='ready';publish();
+   const result=await bounded(runtime.prepare(requested),prepareTimeout,'Game preparation took too long. Tap RETRY.');
+   if(token!==warmGeneration||pending||phase==='playing')return false;
+   if(!result)throw new Error('Unable to prepare the selected game. Tap RETRY.');
+   warmup={...warmup,phase:'ready',error:null};phase='ready';error=null;publish();return true;
+  })().catch(reason=>{
+   if(token===warmGeneration&&!pending&&phase!=='playing'){
+    warmup={...warmup,phase:'error',error:String(reason?.message||reason)};phase='error';error=warmup.error;bridge?.cancelStart?.();publish();
+   }
+   return false;
+  }).finally(()=>{if(token===warmGeneration)warmTask=null;});
+  warmTask=task;return task;
+ }
  function update(patch,{silent=false,protectPending=false}={}){
   const next={...selection,settings:{...selection.settings}};
   if(characters.has(patch.character)&&!(protectPending&&pending&&patch.character!==selection.character))next.character=patch.character;
   if(shows.has(patch.showId)&&!(protectPending&&pending&&patch.showId!==selection.showId))next.showId=patch.showId;
   if(Number.isFinite(patch.variant)&&!(protectPending&&pending&&patch.variant!==selection.variant))next.variant=Math.max(0,Math.floor(patch.variant))%3;
   if(patch.settings)for(const key of Object.keys(keys))if(typeof patch.settings[key]==='boolean')next.settings[key]=patch.settings[key];
-  const changed=JSON.stringify(next)!==JSON.stringify(selection);selection=next;
+  const previousKey=selectionKey(),changed=JSON.stringify(next)!==JSON.stringify(selection);selection=next;
+  if(selectionKey()!==previousKey){invalidateWarm();if(!pending)bridge?.cancelStart?.();}
   if(changed){publish();if(!silent){bridge?.applySettings?.(clone(selection.settings));if(pending)void invokeLatest();}}
   return snapshot();
  }
  function requestStart(wantsDaily=false){
   if(phase==='playing'&&!pending)return Promise.resolve(true);
-  daily=!!wantsDaily;onGesture(intent());
+  daily=!!wantsDaily;warmGeneration++;warmTask=null;warmup={...warmup,phase:'handed-off'};onGesture(intent());
   if(!episode){let resolve;const promise=new Promise(done=>{resolve=done;});episode={promise,resolve};}
   const result=episode.promise;pending=true;error=null;publish();
   void ensureScene().then(runtime=>{if(runtime&&pending)void invokeLatest();});return result;
  }
- function cancel(){generation++;pending=false;launchKey=null;error=null;phase=sceneLoaded?'ready':'deferred';bridge?.cancelStart?.();finish(false);publish();}
+ function cancel(){generation++;pending=false;invalidateWarm();launchKey=null;error=null;phase=sceneLoaded?'ready':'deferred';bridge?.cancelStart?.();finish(false);publish();}
  function returnToMenu(){if(importing){publish();return;}cancel();}
- return {snapshot,connect,update,requestStart,cancel,returnToMenu,isImporting:()=>importing,
+ return {snapshot,connect,update,requestStart,preload,cancel,returnToMenu,isImporting:()=>importing,
   whenReady:()=>episode?.promise||Promise.resolve(phase==='playing'),
   nextShow:()=>bridge?.nextShow?.(),syncSelection:patch=>update(patch,{silent:true,protectPending:true})};
 }

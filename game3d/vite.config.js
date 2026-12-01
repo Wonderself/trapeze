@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -7,8 +7,9 @@ import {createOfflinePackRegistry} from './build/offline-packs.js';
 import {splitCharacterDataPlugin,getCharacterGeometryAssets} from './build/split-character-data.mjs';
 import {requiredCharacterTextureFiles} from './src/character-render-profile.js';
 import {characterIdentities} from '../tools/character_identity.mjs';
+import {isInactiveEnvironmentSurfaceAsset,INACTIVE_ENVIRONMENT_SURFACE_FILES} from './src/environment-surface-profile.js';
 const activeCharacterTextures=new Set(requiredCharacterTextureFiles().map(file=>'public/textures/characters/'+file));
-export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.')) && (!/^public\/textures\/characters\/[^/]+\.webp$/.test(file)||activeCharacterTextures.has(file));
+export const isPublicRuntimeAsset = file => file !== 'public/sw.js' && !file.slice('public/'.length).split('/').some(part => part.startsWith('.')) && !isInactiveEnvironmentSurfaceAsset(file) && (!/^public\/textures\/characters\/[^/]+\.webp$/.test(file)||activeCharacterTextures.has(file));
 const root = path.dirname(fileURLToPath(import.meta.url));
 function walk(relativeDir) {
   return readdirSync(path.join(root, relativeDir), {withFileTypes:true}).flatMap(entry => {
@@ -30,6 +31,17 @@ export default defineConfig({
   plugins:[splitCharacterDataPlugin(),{
     name:'trapeze-offline-assets',
     transformIndexHtml(){return[{tag:'meta',attrs:{name:'trapeze-build',content:buildId},injectTo:'head'}];},
+    // Vite copies publicDir independently of generateBundle. Remove only this
+    // explicit historical-map allowlist from the fresh generated output, so
+    // retired relief data cannot bloat public delivery or the complete cache.
+    // Original source files and their provenance remain untouched in Git.
+    writeBundle(options) {
+      const output=path.resolve(root,options.dir||'dist');
+      for(const file of INACTIVE_ENVIRONMENT_SURFACE_FILES){
+        if(!/^textures\/(?:coast|geology)\/[A-Za-z0-9_-]+\.webp$/.test(file))throw Error('Invalid inactive environment map path');
+        rmSync(path.join(output,file),{force:true});
+      }
+    },
     generateBundle(_options,bundle) {
       const publicAssets = walk('public').filter(isPublicRuntimeAsset).map(file => './' + file.slice(7))
         .map(file => /^\.\/textures\/characters\/[^/]+\.webp$/.test(file) ? file + '?v=' + encodeURIComponent(buildId) : file);

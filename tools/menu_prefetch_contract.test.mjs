@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {verifyColdMenuPrefetch} from './menu_prefetch_contract.mjs';
+import {verifyColdMenuPrefetch,verifyWelcomeStartup,verifyPreparedWelcome,verifyWelcomeImportOrder,VISIBLE_WELCOME_PRELOAD_CONTRACT} from './menu_prefetch_contract.mjs';
 const {menuPrefetchPlan}=await import(pathToFileURL(path.resolve(process.env.TRAPEZE_SOURCE_ROOT||process.cwd(),'game3d/src/menu-prefetch.js')).href);
 const BUILD='012345abcdef',BASE='https://example.test/trapeze/';
 function fixture(character='marc'){
@@ -24,3 +24,53 @@ test('full offline readiness and foreign cache resources cannot be inferred',()=
 test('the exact registry requires the API and explicit fetch type',()=>{const f=fixture(),row={url:BASE+'precache-assets.json',type:'fetch'};verifyColdMenuPrefetch(f.proof,{...f.options,requests:[row]});for(const type of ['script',undefined])assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{...row,type}]}),/explicit fetch/);f.proof.prefetch=null;assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[row]}),/outside exact/);});
 test('cache namespace is exact and legacy cache registry storage remains legitimate',()=>{const f=fixture();assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,cacheName:'trapeze-stars-old'}),/another release/);f.proof.prefetch=null;verifyColdMenuPrefetch(f.proof,{...f.options,cacheName:'trapeze-stars-'+BUILD,cacheURLs:[BASE+'precache-assets.json']});});
 test('a changed current selection does not retroactively authorize another character',()=>{const f=fixture('claire'),url=BASE+'textures/characters/marc-hair.webp?v='+BUILD;assert.throws(()=>verifyColdMenuPrefetch(f.proof,{...f.options,requests:[{url,type:'fetch'}]}),/outside exact/);});
+
+function preparedFixture(){
+ const f=fixture(),p=f.proof;
+ for(const id of ['marina','airshow','regatta']){const assets=[`./textures/environments/${id}.webp`];f.manifest.packs['environment:'+id]={kind:'environment',environment:id,assets};f.manifest.assets.push(...assets);}
+ f.manifest.assets.push(...f.manifest.welcome);
+ Object.assign(p,{warmup:{contract:VISIBLE_WELCOME_PRELOAD_CONTRACT,phase:'ready'},menu:{...p.menu,pending:false,phase:'ready',warmup:{version:1,phase:'ready',...p.choice}},menuVisible:true,appVisible:false,enginePresent:true,canvasCount:1,gl:{attempts:1,contexts:1},importMarks:1,readyMarks:1,runtime:{state:{mode:'menu',score:0,releaseCount:0,lives:3},boot:{phase:'preloaded',pendingPlay:false,preparedCharacter:'marc',preparedActorUUID:'12345678-1234-1234-1234-123456789abc',preparedIdentityHash:'a'.repeat(64),preparedCount:1,firstFramePreparation:{frames:1,completed:true,elapsedMs:24.5,programs:85,geometries:95,calls:122,shadowMap:null},characterAssets:{loaded:2,expected:2,failed:[]}},loop:{scheduled:false},environment:{id:'marina',assets:'ready',world:{activePacks:1},stage:{status:'ready'}}}});
+ return f;
+}
+test('explicit prepared-welcome contract proves real selected readiness before PLAY',()=>{
+ const f=preparedFixture();const url=BASE+'assets/main-code.js';f.proof.resources=[{url,type:'script'}];
+ const result=verifyWelcomeStartup(f.proof,{...f.options,ready:true,requests:[{url,type:'script'}]});assert.equal(result.stage,'selected-game-ready');
+ assert.throws(()=>verifyColdMenuPrefetch(f.proof,f.options),/evaluated the engine/,'historical zero-execution guard remains strict');
+});
+test('prepared welcome rejects auto-play, duplicates, wrong actor/world and invented readiness',()=>{
+ for(const edit of [p=>p.menu.pending=true,p=>p.menu.phase='playing',p=>p.menuVisible=false,p=>p.appVisible=true,p=>p.canvasCount=2,p=>p.gl.contexts=2,p=>p.readyMarks=2,p=>p.runtime.state.mode='playing',p=>p.runtime.state.score=1,p=>p.runtime.state.releaseCount=1,p=>p.runtime.boot.phase='ready',p=>p.runtime.boot.preparedCharacter='claire',p=>p.runtime.boot.pendingPlay=true,p=>p.runtime.boot.characterAssets.loaded=0,p=>p.runtime.boot.characterAssets.failed=['hair'],p=>p.runtime.environment.id='regatta',p=>p.runtime.environment.world.activePacks=2,p=>p.runtime.loop.scheduled=true]){
+  const f=preparedFixture();edit(f.proof);assert.throws(()=>verifyPreparedWelcome(f.proof,{ready:true}));
+ }
+});
+test('compile-only or unfinished GPU preparation cannot claim a ready welcome',()=>{
+ for(const edit of [
+  p=>delete p.runtime.boot.firstFramePreparation,
+  p=>p.runtime.boot.firstFramePreparation.completed=false,
+  ...['frames','programs','geometries','calls'].flatMap(counter=>[p=>p.runtime.boot.firstFramePreparation[counter]=0,p=>p.runtime.boot.firstFramePreparation[counter]='1',p=>p.runtime.boot.firstFramePreparation[counter]=.5]),
+  p=>p.runtime.boot.firstFramePreparation.elapsedMs=NaN,
+ ]){const f=preparedFixture();edit(f.proof);assert.throws(()=>verifyPreparedWelcome(f.proof,{ready:true}));}
+ const f=preparedFixture(),result=verifyPreparedWelcome(f.proof,{ready:true});assert.deepEqual(result.firstFramePreparation,f.proof.runtime.boot.firstFramePreparation);
+});
+test('automatic warm resources require actual native selection history and exact current registry',()=>{
+ const f=preparedFixture(),claire={url:BASE+'textures/characters/claire-hair.webp?v='+BUILD,type:'image'};
+ assert.throws(()=>verifyWelcomeStartup(f.proof,{...f.options,requests:[claire]}),/outside exact/);
+ verifyWelcomeStartup(f.proof,{...f.options,requests:[claire],choices:[f.proof.choice,{character:'claire',showId:'airshow'}]});
+ for(const url of [BASE+'textures/characters/marc-hair.webp?v=stale',BASE+'textures/environments/regatta.webp','https://foreign.test/assets/main-code.js'])assert.throws(()=>verifyWelcomeStartup(f.proof,{...f.options,requests:[{url,type:'script'}]}),/outside exact/);
+ const wrong=preparedFixture();wrong.proof.buildId='fedcba654321';assert.throws(()=>verifyWelcomeStartup(wrong.proof,wrong.options));
+});
+test('missing explicit contract cannot silently bypass old zero-engine proof',()=>{
+ const f=preparedFixture();f.proof.warmup.contract='unknown';assert.throws(()=>verifyWelcomeStartup(f.proof,f.options),/evaluated the engine/);
+});
+
+function importTimingFixture(){return{timing:{paint:[{name:'first-contentful-paint',startTime:3112}],elementPaint:[{poster:true,renderTime:3112,width:390,height:844}]},importAt:3132.3,resources:[{url:BASE+'assets/main-current.js',startTime:3133.4},{url:BASE+'assets/player-current.js',startTime:3134}],firstGLAttemptAt:3293.4,warmup:{firstStartedAt:969,welcomePaint:{observedAt:847.4}}};}
+test('preload request may precede observed paint while actual import, game resource and GL work remain after it',()=>{
+ const f=importTimingFixture(),result=verifyWelcomeImportOrder(f);assert(result.requestIntentAt<result.nativeWelcomeImagePaintAt);assert(result.actualImportAt>result.nativeWelcomeImagePaintAt);assert(result.mainResourceStartAt>result.nativeWelcomeImagePaintAt);
+});
+test('real import/resource/GL work before native paint is still rejected independently of scheduling intent',()=>{
+ for(const edit of [
+  f=>f.importAt=3111,f=>f.resources[0].startTime=3111,f=>f.firstGLAttemptAt=3111,
+  f=>f.resources.push({url:BASE+'assets/player-eager.js',startTime:3100}),
+  f=>f.timing.paint=[],f=>f.timing.elementPaint=[],f=>f.resources=[],
+  f=>f.warmup.firstStartedAt=846,f=>f.importAt=NaN,
+ ]){const f=importTimingFixture();edit(f);assert.throws(()=>verifyWelcomeImportOrder(f));}
+});

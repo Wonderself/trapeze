@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
+import {readActiveEnvironment,verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
 import {expectedCharacterMaterialType} from './character_asset_contract.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
 import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
@@ -38,6 +38,61 @@ test('a WebP without RGBM metadata cannot bypass the decoder/range/hash gate',()
 test('matching zero ranges cannot disable RGBM decoding while claiming readiness',()=>{
  const {proof,options}=witness();options.atmospheres.environments.airshow.files.sky.encoding.range=0;proof.sky.rgbmRange=0;proof.skyDecodeRange=0;proof.waterSkyReferences[0].rgbmRange=0;
  assert.throws(()=>verifyActiveEnvironment(proof,options),/multiplier range/);
+});
+function cartoonWitness(id='marina'){
+ const w=witness(id),p=w.proof,pack=p.state.world.pack,registry=w.options.precache.packs['environment:'+id],profile='swift13-cartoon-albedo-v1';
+ const surfaces=pack.assets.urls.filter(url=>url.endsWith('-albedo.webp'));
+ pack.assets={...pack.assets,urls:surfaces,expected:surfaces.length,loaded:surfaces.length,materialProfile:profile};
+ pack.surfaceProfile={id:profile,materialType:'MeshStandardMaterial',activeTextureKinds:['albedo'],normalMaps:false,roughnessMaps:false,aoMaps:false,proceduralReliefMaps:false,vertexColors:true};
+ registry.materialProfile=profile;registry.requirements.surfaces=surfaces;registry.requirements.surfaceProfile=profile;registry.requirements.surfaceKinds=['albedo'];registry.requirements.surfaceMaterialType='MeshStandardMaterial';
+ w.options.precache.assets=w.options.precache.assets.filter(url=>!/-normal\.webp$|-arm\.webp$|-orm\.webp$/.test(url));
+ p.actual.textures=p.actual.textures.filter(row=>row.url.endsWith('-albedo.webp'));
+ p.actual.surfaceMaterials=p.actual.textures.map(map=>({type:'MeshStandardMaterial',profile,vertexColors:true,map,normalMap:false,roughnessMap:false,aoMap:false,bumpMap:false}));
+ return w;
+}
+test('current cartoon profile proves actual albedo-only 3/1/1 materials while preserving HDR/geometry readiness',()=>{
+ for(const id of ids){const w=cartoonWitness(id);w.proof.actual.surfaceMaterials.push({type:'MeshStandardMaterial',profile:null,vertexColors:false,map:null,normalMap:false,roughnessMap:false,aoMap:false,bumpMap:false},{type:'MeshStandardMaterial',profile:null,vertexColors:true,map:{url:null,dataTexture:true,dataLength:512},normalMap:false,roughnessMap:false,aoMap:false,bumpMap:false});assert.equal(verifyActiveEnvironment(w.proof,w.options),w.proof);}
+});
+test('cartoon profile rejects missing declarations, invisible material labels, packed maps and false vertex-colour use',()=>{
+ for(const edit of [
+  w=>delete w.proof.state.world.pack.surfaceProfile,
+  w=>w.options.precache.packs['environment:marina'].requirements.surfaceProfile='old',
+  w=>w.proof.state.world.pack.assets.materialProfile='old',
+  w=>w.proof.state.world.pack.surfaceProfile.normalMaps=true,
+  w=>w.proof.state.world.pack.surfaceProfile.proceduralReliefMaps=true,
+  w=>w.proof.actual.surfaceMaterials=[],
+  w=>w.proof.actual.surfaceMaterials[0].profile='unapplied-label',
+  w=>w.proof.actual.surfaceMaterials.forEach(m=>m.vertexColors=false),
+  ...['normalMap','roughnessMap','aoMap','bumpMap'].map(slot=>w=>w.proof.actual.surfaceMaterials[0][slot]=true),
+ ]){const w=cartoonWitness();edit(w);assert.throws(()=>verifyActiveEnvironment(w.proof,w.options));}
+});
+function nativePalmCanvasWitness(){
+ const w=cartoonWitness('marina');
+ w.proof.actual.surfaceMaterials.push({type:'MeshStandardMaterial',profile:null,vertexColors:false,palmFrond:true,palmTimeValue:0,palmProgramCacheKey:'coast-palm-frond-v2',map:{url:null,dataTexture:false,dataLength:0,canvasTexture:true,canvasElement:true,width:512,height:1024},normalMap:false,roughnessMap:false,aoMap:false,bumpMap:false});
+ return w;
+}
+test('actual historical palm canvas shader is valid local albedo in the cartoon profile',()=>{
+ const w=nativePalmCanvasWitness();assert.equal(verifyActiveEnvironment(w.proof,w.options),w.proof);
+});
+test('native reader derives palm canvas ownership from the actual image instance and shader fields',()=>{
+ class NativeCanvas{constructor(){this.width=512;this.height=1024;}}
+ const image=new NativeCanvas(),map={isTexture:true,isCanvasTexture:true,image,userData:{}},material={isMeshStandardMaterial:true,type:'MeshStandardMaterial',userData:{palmTime:{value:0}},map,customProgramCacheKey:()=> 'coast-palm-frond-v2'};
+ const mesh={isMesh:true,geometry:{index:{count:3},attributes:{position:{count:3}}},material},root={children:[],traverse:fn=>fn(mesh)},scene={getObjectByName:()=>null,userData:{}};root.parent=scene;
+ const context={HTMLCanvasElement:NativeCanvas,window:{},document:{documentElement:{dataset:{}}},__game:{inspectFrame:()=>({scene,environment:root}),environment:()=>({}),showProgramme:()=>({snapshot:{}})}};
+ const observe=()=>JSON.parse(JSON.stringify(vm.runInNewContext(`(${readActiveEnvironment.toString()})()`,context))).actual.surfaceMaterials[0];
+ const actual=observe();assert.equal(actual.palmFrond,true);assert.equal(actual.palmTimeValue,0);assert.equal(actual.palmProgramCacheKey,'coast-palm-frond-v2');assert.equal(actual.map.canvasTexture,true);assert.equal(actual.map.canvasElement,true);assert.deepEqual([actual.map.width,actual.map.height],[512,1024]);assert.equal(actual.map.url,null);
+ const valid=nativePalmCanvasWitness();valid.proof.actual.surfaceMaterials[valid.proof.actual.surfaceMaterials.length-1]=actual;verifyActiveEnvironment(valid.proof,valid.options);
+ map.image={width:512,height:1024};assert.equal(observe().map.canvasElement,false,'metadata-sized plain image cannot claim native canvas ownership');
+ material.userData.palmTime.value=NaN;assert.equal(observe().palmFrond,false,'declared palm cache key cannot replace the actual finite animation uniform');
+});
+test('palm flag alone, orphan canvas, downloaded texture, wrong dimensions and relief slots cannot claim the native canvas path',()=>{
+ for(const edit of [
+  m=>delete m.palmTimeValue,m=>m.palmTimeValue=NaN,m=>m.palmProgramCacheKey='fake-palm',m=>m.palmFrond=false,
+  m=>m.map.canvasTexture=false,m=>m.map.canvasElement=false,m=>m.map.dataTexture=true,
+  m=>m.map.width=256,m=>m.map.height=512,m=>m.map.width=0,
+  m=>m.map.url=baseURL+'textures/coast/foreign-albedo.webp',
+  ...['normalMap','roughnessMap','aoMap','bumpMap'].map(slot=>m=>m[slot]=true),
+ ]){const w=nativePalmCanvasWitness();edit(w.proof.actual.surfaceMaterials.at(-1));assert.throws(()=>verifyActiveEnvironment(w.proof,w.options));}
 });
 test('bitmap QA observes options actually passed to the real decoder and keeps its returned bitmap',async()=>{
  const bitmap={},blob={size:4,type:'image/webp'},calls=[],window={createImageBitmap:function(...args){calls.push(args);return Promise.resolve(bitmap);}},context=vm.createContext({window});

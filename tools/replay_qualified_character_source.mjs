@@ -11,18 +11,33 @@ import {fileURLToPath} from 'node:url';
 
 const defaultRoot=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+export function recordedSourceManifestFile(pack){
+ const current=pack?.sourceExports?.recordedReplayManifest;
+ if(current===undefined)return'art/characters/cartoon-10/source-verification/recorded-exports.json';
+ assert.equal(typeof current,'string','Explicit recorded source manifest path');
+ assert(/^art\/characters\/[a-z0-9][a-z0-9-]*\/source-verification\/recorded-exports\.json$/.test(current),'Portable versioned recorded source manifest path');
+ return current;
+}
 export function replayQualifiedCharacterSource(args,{repositoryRoot=defaultRoot}={}){
  const root=path.resolve(repositoryRoot);
  const relativeFile=value=>{
  assert.equal(typeof value,'string');
- assert(value&&!path.isAbsolute(value)&&!value.split(/[\\/]/).includes('..'),'Portable source record path');
+ assert(value&&!path.isAbsolute(value)&&!/[\\:#?%]/.test(value)&&!value.split('/').includes('..'),'Portable source record path');
  return path.join(root,value);
  };
- const manifestFile='art/characters/cartoon-10/source-verification/recorded-exports.json';
+ const originalFile=path.join(root,'game3d/src/data/original-cartoon-head.json');
+ const activePack=fs.existsSync(originalFile)?JSON.parse(fs.readFileSync(originalFile,'utf8')):null;
+ const manifestFile=recordedSourceManifestFile(activePack);
  const manifestBytes=fs.readFileSync(relativeFile(manifestFile)),manifest=JSON.parse(manifestBytes);
  assert.equal(manifest.kind,'recorded-independent-blender-character-exports-v1');
  assert.equal(manifest.freshBlenderExecutedThisReplay,false);
  assert.deepEqual(Object.keys(manifest.sources).sort(),['claire','marc']);
+ const sourceManifestFile=manifest.sourceManifest?.file||'art/characters/sculpt/manifest.json';
+ if(manifest.sourceManifest){
+  assert(/^art\/characters\/[a-z0-9][a-z0-9-]*\/source-verification\/manifest\.json$/.test(sourceManifestFile),'Portable versioned saved-master manifest path');
+  assert.equal(hash(fs.readFileSync(relativeFile(sourceManifestFile))),manifest.sourceManifest.sha256,'Current saved-master manifest changed');
+  assert.equal(manifest.installed[sourceManifestFile],manifest.sourceManifest.sha256,'Saved-master manifest must belong to the installed source closure');
+ }
  for(const row of Object.values(manifest.sources))assert.equal(hash(fs.readFileSync(relativeFile(row.file))),row.sha256,'Actual saved master must match its independent export');
  for(const [file,expected]of Object.entries({...manifest.tools,...manifest.installed}))assert.equal(hash(fs.readFileSync(relativeFile(file))),expected,'Recorded source dependency changed: '+file);
  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'trapeze-recorded-source-'));
@@ -64,7 +79,7 @@ export function replayQualifiedCharacterSource(args,{repositoryRoot=defaultRoot}
   const explicit=args.filter(value=>!value.startsWith('--active-head-proof=')&&!value.startsWith('--fresh-full-pair=')&&!value.startsWith('--source-manifest='));
   for(const flag of ['--require-source-files','--require-casting','--require-render-rig=21'])if(!explicit.includes(flag))explicit.push(flag);
   run(['tools/bright_human_full_verify.mjs',...explicit,
-   '--source-manifest=art/characters/sculpt/manifest.json','--active-head-proof='+headProof,
+   '--source-manifest='+sourceManifestFile,'--active-head-proof='+headProof,
    '--fresh-full-pair=marc='+records.get('full/marc/fresh-pair.json'),
    '--fresh-full-pair=claire='+records.get('full/claire/fresh-pair.json'),
    '--recorded-source-replay='+manifestFile,'--recorded-source-manifest-sha256='+hash(manifestBytes)]);

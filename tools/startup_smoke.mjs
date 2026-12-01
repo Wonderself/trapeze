@@ -1,14 +1,14 @@
-// Native wall-clock evidence: static welcome remains usable while optional
-// idle byte prefetch runs; engine evaluation/GL still require real PLAY.
+// Native wall-clock evidence: static welcome paints first, then the actual
+// selected game warms automatically. Only trusted PLAY begins gameplay.
 import assert from 'node:assert/strict';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
-import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
+import {readColdMenuProof,verifyWelcomeStartup,verifyPreparedWelcome,verifyWelcomeImportOrder} from './menu_prefetch_contract.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
-import {LEGACY_RECORDS,readMenuState,readMenuPortraits,verifyMenuPortraits,waitForMenuShell,waitForNativePlay,isEngineResource,readActiveEnvironment,verifyActiveEnvironment} from './routine_browser.mjs';
+import {LEGACY_RECORDS,readMenuState,readMenuPortraits,verifyMenuPortraits,waitForMenuShell,waitForPreparedWelcome,waitForNativePlay,isEngineResource,readActiveEnvironment,verifyActiveEnvironment} from './routine_browser.mjs';
 const root=path.resolve(process.argv[2]||'_site'),out=path.resolve(process.argv[3]||'game3d/test/out/startup');
 await mkdir(out,{recursive:true});
 const precache=JSON.parse(await readFile(path.join(root,'precache-assets.json'),'utf8'));assert.equal(precache.version,2);
@@ -19,13 +19,13 @@ const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});retur
 const mainGate=deferred(),actorGate=deferred(),hdrGate=deferred();
 const report={status:'FAIL',definition:'Native wall-clock Chromium/SwiftShader shell/engine lifecycle and input races. These timings are not physical-phone FPS or VRAM measurements.',runs:[]};
 const engineModule=url=>/\/assets\/main-[^/]+\.js$/.test(new URL(url).pathname);
-async function instrument(context,{saveData=true}={}){
- await context.addInitScript(({saveData})=>{const connection=Object.assign(new EventTarget(),{saveData,effectiveType:'4g',downlink:10,rtt:30});Object.defineProperty(navigator,'connection',{configurable:true,value:connection});window.__startupNetworkFixture={saveData,effectiveType:'4g',downlink:10,rtt:30};},{saveData});
+async function instrument(context,{saveData=true,effectiveType='4g'}={}){
+ await context.addInitScript(({saveData,effectiveType})=>{const connection=Object.assign(new EventTarget(),{saveData,effectiveType,downlink:effectiveType==='3g'?1:10,rtt:effectiveType==='3g'?550:30});Object.defineProperty(navigator,'connection',{configurable:true,value:connection});window.__startupNetworkFixture={saveData,effectiveType,downlink:connection.downlink,rtt:connection.rtt};},{saveData,effectiveType});
  await context.addInitScript(observeImageBitmapDecodes);
  await context.addInitScript(legacy=>{
   for(const[key,value]of Object.entries(legacy))localStorage.setItem(key,value);
   const get=HTMLCanvasElement.prototype.getContext,contexts=new WeakSet(),raf=requestAnimationFrame,cancel=cancelAnimationFrame,pending=new Set();
-  window.__startupGL={attempts:0,count:0,kinds:[]};window.__startupRAF={requested:0,executed:0,pending:0};
+  window.__startupGL={attempts:0,count:0,kinds:[],firstAttemptAt:null};window.__startupRAF={requested:0,executed:0,pending:0};
   requestAnimationFrame=callback=>{__startupRAF.requested++;let id;id=raf(time=>{pending.delete(id);__startupRAF.pending=pending.size;__startupRAF.executed++;callback(time);});pending.add(id);__startupRAF.pending=pending.size;return id;};
   cancelAnimationFrame=id=>{pending.delete(id);__startupRAF.pending=pending.size;return cancel(id);};
   window.__startupTiming={paint:[],largestContentfulPaint:[],elementPaint:[],longTasks:[],intents:[]};
@@ -38,43 +38,45 @@ async function instrument(context,{saveData=true}={}){
    }
   }).observe({type,buffered:true});
   addEventListener('click',event=>{const id=event.target.closest?.('button')?.id;if(['playBtn','dailyBtn'].includes(id))__startupTiming.intents.push({at:performance.now(),id,trusted:event.isTrusted});},true);
-  HTMLCanvasElement.prototype.getContext=function(kind,...args){const gl=/^(webgl2?|experimental-webgl)$/.test(kind);if(gl)__startupGL.attempts++;const result=get.call(this,kind,...args);if(gl&&result&&!contexts.has(result)){contexts.add(result);__startupGL.count++;__startupGL.kinds.push(kind);}return result;};
+  HTMLCanvasElement.prototype.getContext=function(kind,...args){const gl=/^(webgl2?|experimental-webgl)$/.test(kind);if(gl){__startupGL.attempts++;__startupGL.firstAttemptAt??=performance.now();}const result=get.call(this,kind,...args);if(gl&&result&&!contexts.has(result)){contexts.add(result);__startupGL.count++;__startupGL.kinds.push(kind);}return result;};
  },LEGACY_RECORDS);
 }
-async function inspect(page){return page.evaluate(()=>({menu:window.__menuShell?.snapshot?.(),prefetch:window.__menuPrefetch?.snapshot?.(),networkPolicyFixture:window.__startupNetworkFixture,enginePresent:!!window.__game,state:window.__game?.state(),boot:window.__game?.boot?.(),loop:window.__game?.loop?.(),construction:window.__game?.construction?.(),gl:__startupGL,raf:__startupRAF,sceneBoot:document.documentElement.dataset.sceneBoot,menuActive:document.documentElement.dataset.menuActive,
+async function inspect(page){return page.evaluate(()=>({menu:window.__menuShell?.snapshot?.(),prefetch:window.__menuPrefetch?.snapshot?.(),warmup:window.__menuWarmup?.snapshot?.(),networkPolicyFixture:window.__startupNetworkFixture,enginePresent:!!window.__game,state:window.__game?.state(),boot:window.__game?.boot?.(),loop:window.__game?.loop?.(),construction:window.__game?.construction?.(),gl:__startupGL,raf:__startupRAF,sceneBoot:document.documentElement.dataset.sceneBoot,menuActive:document.documentElement.dataset.menuActive,
  poster:{src:document.querySelector('#welcomeBackdrop img')?.currentSrc,complete:document.querySelector('#welcomeBackdrop img')?.complete,width:document.querySelector('#welcomeBackdrop img')?.naturalWidth},
  birds:[...document.querySelectorAll('.welcome-bird')].map(b=>({transform:getComputedStyle(b).transform,wings:getComputedStyle(b.querySelector('svg')).transform})),
  infiniteAnimations:document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getTiming().iterations===Infinity).map(a=>({name:a.animationName,bird:!!a.effect.target.closest?.('.welcome-bird')}))}));}
 async function recordInitialJS(page){
- const resources=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname.endsWith('.js')&&e.initiatorType==='script').map(e=>({path:new URL(e.name).pathname,initiatorType:e.initiatorType,startTime:e.startTime,responseEnd:e.responseEnd,transferSize:e.transferSize,encodedBodySize:e.encodedBodySize})));
+ const resources=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname.endsWith('.js')&&e.initiatorType==='script'&&e.startTime<(performance.getEntriesByName('trapeze-scene-import-start')[0]?.startTime??Infinity)).map(e=>({path:new URL(e.name).pathname,initiatorType:e.initiatorType,startTime:e.startTime,responseEnd:e.responseEnd,transferSize:e.transferSize,encodedBodySize:e.encodedBodySize})));
  const files=[];for(const file of[...new Set(resources.map(e=>e.path))]){const bytes=await readFile(path.join(root,file.replace(/^\//,'')));assert(!/THREE\.WebGLRenderer|THREE\.WebGLProgram/.test(bytes.toString('utf8')),'welcome JavaScript contains the Three renderer implementation');files.push({path:file,bytes:bytes.length,gzipBytes:gzipSync(bytes).length,sha256:createHash('sha256').update(bytes).digest('hex')});}
- return{definition:'Welcome JavaScript requested as script; optional fetch-only game bytes are reported separately. Local gzip totals are not HTTP transfer bytes.',resources,files,totalBytes:files.reduce((sum,f)=>sum+f.bytes,0),totalGzipBytes:files.reduce((sum,f)=>sum+f.gzipBytes,0)};
+ return{definition:'Welcome JavaScript requested before the first automatic engine import; background game requests are reported separately. Local gzip totals are not HTTP transfer bytes.',resources,files,totalBytes:files.reduce((sum,f)=>sum+f.bytes,0),totalGzipBytes:files.reduce((sum,f)=>sum+f.gzipBytes,0)};
 }
 let context,activePage;
 try{
- // User-authorized normal-network idle prefetch, without evaluating main or
- // creating GL. Do not route these requests: routing disables HTTP caching.
+ // The normal arrival prepares the actual selected game, without a gesture.
+ // Do not route these requests: native HTTP/SW caching remains available.
  context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'allow'});await instrument(context,{saveData:false});
- const preloadPage=await context.newPage();activePage=preloadPage;const preloadErrors=[],preloadRequests=[];report.active={scenario:'normal-network idle byte prefetch',errors:preloadErrors,requests:preloadRequests};
+ const preloadPage=await context.newPage();activePage=preloadPage;const preloadErrors=[],preloadRequests=[];report.active={scenario:'automatic selected game preparation before PLAY',errors:preloadErrors,requests:preloadRequests};
  preloadPage.on('pageerror',error=>preloadErrors.push(error.message));preloadPage.on('request',request=>preloadRequests.push({url:request.url(),type:request.resourceType()}));preloadPage.on('console',message=>{if(message.type()==='error'||/Shader Error|THREE\.WebGLProgram|GL_INVALID_OPERATION/i.test(message.text()))preloadErrors.push(message.text());});preloadPage.on('response',response=>{if(response.status()>=400)preloadErrors.push(`HTTP${response.status()} ${response.url()}`);});
  await preloadPage.goto(server.origin+'/',{waitUntil:'domcontentloaded',timeout:60000});await waitForMenuShell(preloadPage);
- // Explicit Element Timing witnesses an actual painted welcome image; the
- // image need not become the largest-contentful-paint candidate.
- await preloadPage.waitForFunction(()=>__startupTiming.paint.some(p=>p.name==='first-contentful-paint')&&__startupTiming.elementPaint.some(p=>(p.poster||p.portrait)&&p.renderTime>0&&p.width>0&&p.height>0),null,{timeout:45000});
+ await preloadPage.waitForFunction(()=>__startupTiming.paint.some(p=>p.name==='first-contentful-paint')&&__startupTiming.elementPaint.some(p=>(p.poster||p.portrait)&&p.renderTime>0&&p.width>0&&p.height>0),null,{timeout:15000});
  const welcomeBeforeChoice=await preloadPage.evaluate(()=>structuredClone(__startupTiming));report.active.welcomeBeforeChoice=welcomeBeforeChoice;
  await preloadPage.locator('.pick[data-char="claire"]').tap();await preloadPage.locator('#showChoices [data-show="regatta"]').tap();
- await preloadPage.waitForFunction(()=>__menuPrefetch?.snapshot().phase==='cached-bytes'&&__menuShell.snapshot().character==='claire',null,{timeout:120000});
- const beforePlay=await inspect(preloadPage);report.active.beforePlay=beforePlay;assert.equal(beforePlay.enginePresent,false);assert.equal(beforePlay.gl.attempts,0);assert.equal(beforePlay.gl.count,0);assert.equal(await preloadPage.locator('canvas').count(),0);assert.equal(beforePlay.menu.pending,false);
- const expectedURLs=menuPrefetchPlan(precache,{character:'claire',showId:'regatta'},precache.buildId,server.origin+'/').map(row=>row.url);
- const cacheEvidence=await preloadPage.evaluate(async({buildId,urls})=>{const cache=await caches.open('trapeze-stars-'+buildId);return{present:await Promise.all(urls.map(async url=>({url,present:!!await cache.match(url)}))),fullReady:!!await cache.match(new URL('./__offline_game_ready__?v='+buildId,location.href).href),controller:navigator.serviceWorker.controller?.scriptURL};},{buildId:precache.buildId,urls:expectedURLs});
- assert(cacheEvidence.present.every(row=>row.present),'selected/common prefetch bytes missing from exact release cache');assert.equal(cacheEvidence.fullReady,false,'menu prefetch manufactured full offline readiness');assert.equal(new URL(cacheEvidence.controller).searchParams.get('v'),precache.buildId);
- const beforeTiming=await preloadPage.evaluate(()=>({timing:__startupTiming,engineImportMarks:performance.getEntriesByName('trapeze-scene-import-start').length,resources:performance.getEntriesByType('resource').map(r=>({url:r.name,type:r.initiatorType,startTime:r.startTime,responseEnd:r.responseEnd,transferSize:r.transferSize,encodedBodySize:r.encodedBodySize}))}));report.active.beforeTiming=beforeTiming;report.active.cacheEvidence=cacheEvidence;assert.equal(beforeTiming.engineImportMarks,0,'engine import began during byte prefetch');
- assert(beforeTiming.timing.paint.some(p=>p.name==='first-contentful-paint'&&p.startTime<=beforePlay.prefetch.firstStartedAt));assert(beforeTiming.timing.elementPaint.some(p=>(p.portrait||p.poster)&&p.renderTime>0&&p.width>0&&p.height>0&&p.renderTime<=beforePlay.prefetch.firstStartedAt),'idle game bytes started before a welcome image painted');assert(preloadRequests.some(row=>row.type==='fetch'&&engineModule(row.url)),'no real main byte prefetch occurred');
- await preloadPage.locator('#playBtn').tap();await waitForNativePlay(preloadPage,{tick:'',character:'claire'});const afterPlay=await inspect(preloadPage);assert.equal(afterPlay.gl.count,1);assert.equal(afterPlay.state.score,0);assert.equal(afterPlay.state.lives,3);assert.equal(afterPlay.state.releaseCount,0);
- const importEvidence=await preloadPage.evaluate(()=>({intent:__startupTiming.intents[0],mark:performance.getEntriesByName('trapeze-scene-import-start')[0]?.startTime}));assert(importEvidence.intent?.trusted&&importEvidence.mark>=importEvidence.intent.at,'engine evaluated before the real native PLAY intention');assert.deepEqual(preloadErrors,[]);
- report.runs.push({kind:'normal-network idle bytes; no engine/GL until trusted PLAY',status:'PASS',welcomeBeforeChoice,beforePlay,afterPlay,cacheEvidence,beforeTiming,importEvidence,requests:preloadRequests,errors:preloadErrors,hardwarePerformance:'NOT_MEASURED'});await context.close();context=null;
- // SaveData explicitly keeps the constrained-network no-game-download case.
- context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});await instrument(context);
+ const preparedProof=await waitForPreparedWelcome(preloadPage,{tick:''});
+ const preparation=verifyWelcomeStartup(preparedProof,{manifest:precache,requests:preloadRequests,choices:[{character:'marc',showId:'marina'},{character:'claire',showId:'marina'},{character:'claire',showId:'regatta'}],ready:true});
+ const beforePlay=await inspect(preloadPage);report.active.beforePlay=beforePlay;
+ const beforeTiming=await preloadPage.evaluate(()=>({timing:__startupTiming,engineImportMarks:performance.getEntriesByName('trapeze-scene-import-start').length,importAt:performance.getEntriesByName('trapeze-scene-import-start')[0]?.startTime,resources:performance.getEntriesByType('resource').map(r=>({url:r.name,type:r.initiatorType,startTime:r.startTime,responseEnd:r.responseEnd,transferSize:r.transferSize,encodedBodySize:r.encodedBodySize}))}));
+ assert.equal(beforeTiming.timing.intents.length,0,'background preparation required a PLAY gesture');assert.equal(beforeTiming.engineImportMarks,1);
+ report.active.beforeTiming=beforeTiming;
+ const importOrdering=verifyWelcomeImportOrder({timing:beforeTiming.timing,importAt:beforeTiming.importAt,resources:beforeTiming.resources,firstGLAttemptAt:beforePlay.gl.firstAttemptAt,warmup:beforePlay.warmup});report.active.importOrdering=importOrdering;
+ const preparedUUID=beforePlay.boot.preparedActorUUID;assert(typeof preparedUUID==='string'&&preparedUUID.length>20,'actual prepared actor UUID missing');
+ await preloadPage.waitForTimeout(150);const stillPrepared=await inspect(preloadPage);assert.deepEqual(stillPrepared.loop,beforePlay.loop,'warm menu kept ticking the game');assert.equal(stillPrepared.state.score,0);assert.equal(stillPrepared.state.releaseCount,0);
+ await preloadPage.locator('#playBtn').tap();await waitForNativePlay(preloadPage,{tick:'',character:'claire'});const afterPlay=await inspect(preloadPage);
+ assert.equal(await preloadPage.evaluate(()=>__game.inspectFrame().hero.uuid),preparedUUID,'PLAY rebuilt the already prepared actor');assert.equal(afterPlay.gl.count,1);assert.equal(afterPlay.state.score,0);assert.equal(afterPlay.state.lives,3);assert.equal(afterPlay.state.releaseCount,0);
+ const importEvidence=await preloadPage.evaluate(()=>({intent:__startupTiming.intents[0],mark:performance.getEntriesByName('trapeze-scene-import-start')[0]?.startTime}));assert(importEvidence.intent?.trusted&&importEvidence.mark<importEvidence.intent.at,'the game was not prepared before the real native PLAY');assert.deepEqual(preloadErrors,[]);
+ report.runs.push({kind:'paint first, automatic selected game preparation, stopped clock and actual actor reuse by trusted PLAY',status:'PASS',welcomeBeforeChoice,beforePlay,afterPlay,preparation,preparedUUID,beforeTiming,importOrdering,importEvidence,requests:preloadRequests,errors:preloadErrors,hardwarePerformance:'NOT_MEASURED'});await context.close();context=null;
+ // The new default also warms on SaveData/3G. Hold its real module response
+ // so the static menu and rapid latest-intent input remain observable.
+ context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});await instrument(context,{saveData:true,effectiveType:'3g'});
  const errors=[],requests=[];report.active={scenario:'cold shell and latest intent',errors,requests};await context.route('**/*',async route=>{
   const url=route.request().url(),pathname=new URL(url).pathname;requests.push({url,pathname,at:Date.now()});
   if(engineModule(url))await mainGate.promise;
@@ -87,8 +89,8 @@ try{
  const began=Date.now();await page.goto(server.origin+'/?capture',{waitUntil:'domcontentloaded',timeout:60000});await waitForMenuShell(page);
  await page.waitForFunction(()=>{const img=document.querySelector('#welcomeBackdrop img');return img?.complete&&img.naturalWidth>100;},null,{timeout:10000});
  await page.waitForFunction(()=>__startupTiming.paint.some(p=>p.name==='first-contentful-paint')&&__startupTiming.elementPaint.some(p=>(p.poster||p.portrait)&&p.renderTime>0&&p.width>0&&p.height>0),null,{timeout:15000});
- const portraitsReadyWallMs=Date.now()-began;const first=await inspect(page),initialJS=await recordInitialJS(page);assert.equal(first.enginePresent,false);assert.equal(first.gl.attempts,0);assert.equal(first.gl.count,0);assert.deepEqual(requests.filter(r=>isEngineResource(r.url)),[],'welcome requested 3D code/assets');
- const welcomePaths=new Set(['/',...precache.welcome.map(url=>new URL(url,server.origin+'/').pathname)]);assert.deepEqual(requests.filter(r=>!welcomePaths.has(r.pathname)),[],'cold menu requested a resource outside the welcome manifest');
+ const portraitsReadyWallMs=Date.now()-began;const first=await inspect(page),initialJS=await recordInitialJS(page);assert.equal(first.enginePresent,false);assert.equal(first.gl.attempts,0);assert.equal(first.gl.count,0);await page.waitForFunction(()=>performance.getEntriesByName('trapeze-scene-import-start').length===1,null,{timeout:10000});
+ const welcomePaths=new Set(['/',...precache.welcome.map(url=>new URL(url,server.origin+'/').pathname)]);assert(requests.filter(r=>!welcomePaths.has(r.pathname)).every(r=>engineModule(r.url)),'blocked warm menu requested resources beyond its one automatic main import');
  const photos=verifyMenuPortraits(await page.evaluate(readMenuPortraits));assert.equal(await page.locator('canvas').count(),0,'welcome created a renderer canvas');
  await page.screenshot({path:path.join(out,'cold-menu.png')});const beforeBirds=await inspect(page);await page.waitForTimeout(450);const afterBirds=await inspect(page);
  assert.notDeepEqual(beforeBirds.birds,afterBirds.birds,'CSS birds did not move');assert(afterBirds.infiniteAnimations.length>0&&afterBirds.infiniteAnimations.every(a=>a.bird),'something other than birds keeps animating on the welcome screen');
@@ -100,7 +102,7 @@ try{
  const muted=await page.locator('#muteBtn').getAttribute('aria-pressed');await page.locator('#muteBtn').tap();assert.notEqual(await page.locator('#muteBtn').getAttribute('aria-pressed'),muted);await page.locator('#muteBtn').tap();
  await page.locator('#recordsDetails summary').tap();const archive=await page.locator('.previous-record').evaluateAll(rows=>rows.map(r=>`${r.dataset.version}:${r.dataset.show}`).sort());
  assert.deepEqual(archive,[1,2].flatMap(v=>['marina','airshow','regatta'].map(id=>`${v}:${id}`)).sort());await page.locator('#settingsClose').tap();
- assert.equal((await inspect(page)).enginePresent,false);assert.deepEqual(requests.filter(r=>isEngineResource(r.url)),[],'a menu setting/score/selection loaded the engine');
+ assert.equal((await inspect(page)).enginePresent,false);assert.equal(requests.filter(r=>engineModule(r.url)).length,1,'interactive menu duplicated the automatic main import');
  const beforeIntent=await inspect(page);await page.locator('.pick[data-char="marc"]').tap();await page.locator('#showChoices [data-show="marina"]').tap();await page.locator('#playBtn').tap();
  await page.waitForFunction(()=>__menuShell.snapshot().pending,null,{timeout:10000});
  await page.locator('.pick[data-char="claire"]').tap();await page.locator('#showChoices [data-show="airshow"]').tap();
@@ -122,14 +124,15 @@ try{
  const dailyReady=await waitForNativePlay(page,{tick:'',character:'marc'});assert(await page.evaluate(()=>__game.daily().active));assert.equal(await page.evaluate(()=>__game.showProgramme().snapshot.id),'marina');assert.equal(requests.filter(r=>engineModule(r.url)).length,1,'warm Daily reimported the engine');
  const timing=await page.evaluate(()=>({...__startupTiming,marks:performance.getEntriesByType('mark').map(e=>({name:e.name,startTime:e.startTime})),resources:performance.getEntriesByType('resource').map(e=>({url:e.name,startTime:e.startTime,responseEnd:e.responseEnd}))}));
  const firstIntent=timing.intents[0],fcp=timing.paint.find(p=>p.name==='first-contentful-paint'),photoPaint=timing.elementPaint.find(p=>(p.poster||p.portrait)&&p.renderTime>0&&p.width>0&&p.height>0),firstMain=timing.resources.find(r=>/\/assets\/main-[^/]+\.js$/.test(new URL(r.url).pathname));
- assert(firstIntent?.trusted&&fcp&&photoPaint&&fcp.startTime<firstIntent.at&&photoPaint.renderTime<firstIntent.at,'welcome photos were not painted before the first real Play intent');assert(firstMain&&firstMain.startTime>=firstIntent.at,'main was prefetched before Play');
- assert.deepEqual(errors,[]);report.runs.push({kind:'cold interactive shell, deferred engine, latest intent, warm Daily and stopped return loop',status:'PASS',portraitsReadyWallMs,photos,initialJavaScript:initialJS,first,beforeBirds,afterBirds,archive,beforeIntent,heldMain,heldActor,ready,playing,environment,stopped,stoppedAfter,dailyReady,timing,errors,requests});
+ assert(firstIntent?.trusted&&fcp&&photoPaint&&fcp.startTime<firstIntent.at&&photoPaint.renderTime<firstIntent.at,'welcome photos were not painted before the first real Play intent');assert(firstMain&&firstMain.startTime<firstIntent.at,'SaveData/3G arrival did not start the automatic main import');
+ assert.deepEqual(errors,[]);report.runs.push({kind:'SaveData/3G automatic loading behind interactive shell, latest PLAY intent, warm Daily and stopped return loop',status:'PASS',portraitsReadyWallMs,photos,initialJavaScript:initialJS,first,beforeBirds,afterBirds,archive,beforeIntent,heldMain,heldActor,ready,playing,environment,stopped,stoppedAfter,dailyReady,timing,errors,requests});
  await context.close();context=null;
  // A real failed import is visible/retryable. No invented bootstrap object.
  context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});await instrument(context);let failedMain=false;const retryRequests=[],retryErrors=[],expectedNetworkErrors=[];
  await context.route('**/*',async route=>{const url=route.request().url();retryRequests.push(url);if(engineModule(url)&&!failedMain){failedMain=true;await route.fulfill({status:503,contentType:'application/javascript',body:'/* deliberate test-only import failure */'});return;}await route.continue();});
  const retryPage=await context.newPage();activePage=retryPage;report.active={scenario:'failed import retry',errors:retryErrors,requests:retryRequests,expectedNetworkErrors};retryPage.on('pageerror',e=>retryErrors.push(e.message));retryPage.on('console',m=>{if(m.type()==='error'){if(/503|Failed to fetch dynamically imported module/.test(m.text()))expectedNetworkErrors.push(m.text());else retryErrors.push(m.text());}});
- await retryPage.goto(server.origin+'/?lowfx',{waitUntil:'domcontentloaded',timeout:60000});await waitForMenuShell(retryPage);await retryPage.locator('#playBtn').tap();
+ await retryPage.goto(server.origin+'/?lowfx',{waitUntil:'domcontentloaded',timeout:60000});await waitForMenuShell(retryPage);
+ await retryPage.waitForFunction(()=>__menuShell.snapshot().warmup?.phase==='error',null,{timeout:15000});
  await retryPage.waitForFunction(()=>document.documentElement.dataset.sceneBoot==='error'&&!!__menuShell.snapshot().error,null,{timeout:15000});const failed=await inspect(retryPage);assert.equal(failed.enginePresent,false);assert.equal(failed.gl.count,0);assert(/RETRY/i.test(await retryPage.locator('#playBtn').innerText()));assert(await retryPage.locator('#sceneStatus').isVisible());
  await retryPage.screenshot({path:path.join(out,'failed-import-retry.png')});await retryPage.locator('#playBtn').tap();const recovered=await waitForNativePlay(retryPage,{tick:'',character:'marc'});assert.equal((await inspect(retryPage)).gl.count,1);assert(failedMain&&retryRequests.filter(engineModule).length>=2,'retry did not make a real second import request');assert.deepEqual(retryErrors,[]);
  report.runs.push({kind:'real failed main import and native retry',status:'PASS',failed,recovered,requests:retryRequests,expectedNetworkErrors,errors:retryErrors});await context.close();context=null;report.status='PASS';

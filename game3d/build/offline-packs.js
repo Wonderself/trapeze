@@ -1,5 +1,6 @@
 const unique=values=>[...new Set(values)].sort();
 import {CHARACTER_TEXTURE_KINDS,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
+import {ENVIRONMENT_SURFACE_PROFILE_ID,activeEnvironmentSurfaceURLs,isInactiveEnvironmentSurfaceAsset} from '../src/environment-surface-profile.js';
 export const OFFLINE_PACK_ORDER=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
 
 // A byte-cache registry, not a promise that a texture has been decoded or is
@@ -8,6 +9,7 @@ export function createOfflinePackRegistry({assets,welcome,environmentAssets,envi
  const all=new Set(assets),claimed=new Set(),packs={};
  const activeTextures=new Set(requiredCharacterTextureFiles().map(file=>'./textures/characters/'+file));
  for(const asset of assets)if(/^\.\/textures\/characters\/[^/?]+\.webp(?:\?|$)/.test(asset)&&!activeTextures.has(asset.split('?')[0]))throw Error('Inactive character texture leaked into offline/shared pack: '+asset);
+ for(const asset of assets)if(isInactiveEnvironmentSurfaceAsset(asset))throw Error('Inactive environment relief map leaked into current public/shared pack: '+asset);
  if(!characterGeometryAssets||Object.keys(characterGeometryAssets).length!==2)throw Error('Exact selected character geometry assets required');
  const add=(id,definition)=>{
   const rows=unique(definition.assets);
@@ -24,16 +26,12 @@ export function createOfflinePackRegistry({assets,welcome,environmentAssets,envi
   if(!Array.isArray(geometryAssets)||geometryAssets.length!==1||!new RegExp(`^\\./assets/character-${character}-[A-Za-z0-9_-]+\\.js$`).test(geometryAssets[0]))throw Error(`One exact emitted geometry chunk required for ${character}`);
   add(`character:${character}`,{kind:'character',character,dependsOn:['shared'],expectedTextures:CHARACTER_TEXTURE_KINDS.length,textureAssets:textures,geometryAssets:[...geometryAssets],assets:[...textures,...geometryAssets]});
  }
- const coast=assets.filter(asset=>/^\.\/textures\/coast\/(?:stucco|timber|stone)-(?:albedo|normal|arm)\.webp$/.test(asset));
- if(coast.length!==9)throw Error('Marina requires its exact nine authored coastal material maps');
  for(const environment of ['marina','airshow','regatta']){
   const atmosphere=environmentAssets[environment];if(!atmosphere)throw Error(`Missing ${environment} atmosphere manifest`);
-  const surfaces=environment==='marina'?coast:['albedo','normal','orm'].map(kind=>{
-   const url=environmentGeology?.[environment]?.[kind];if(!url)throw Error(`Missing ${environment} ${kind} geological map`);return url;
-  });
+  const surfaces=activeEnvironmentSurfaceURLs(environment,environmentGeology);
   const previews=environment==='marina'?[]:assets.filter(asset=>new RegExp(`^\\./assets/welcome/${environment}-(?:portrait|landscape)\\.webp$`).test(asset));
-  add(`environment:${environment}`,{kind:'environment',environment,dependsOn:['shared'],
-   requirements:{sky:atmosphere.sky,lighting:atmosphere.lighting,preview:atmosphere.preview,surfaces,proceduralGeometry:true},
+  add(`environment:${environment}`,{kind:'environment',environment,materialProfile:ENVIRONMENT_SURFACE_PROFILE_ID,dependsOn:['shared'],
+   requirements:{sky:atmosphere.sky,lighting:atmosphere.lighting,preview:atmosphere.preview,surfaces,surfaceProfile:ENVIRONMENT_SURFACE_PROFILE_ID,surfaceKinds:['albedo'],surfaceMaterialType:'MeshStandardMaterial',proceduralGeometry:true},
    assets:[atmosphere.sky,atmosphere.lighting,...(atmosphere.preview?[atmosphere.preview]:[]),...surfaces,...previews]});
  }
  add('shared',{kind:'shared',dependsOn:['welcome'],assets:assets.filter(asset=>!claimed.has(asset))});

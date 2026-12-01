@@ -11,6 +11,8 @@ import {buildPublicManifest,parsePublicManifest,sha256,PUBLIC_ROUTES,PUBLIC_MANI
 import {checkPublicSite} from './public_smoke.mjs';
 import viteConfig,{isPublicRuntimeAsset} from '../game3d/vite.config.js';
 import {createOfflinePackRegistry} from '../game3d/build/offline-packs.js';
+import {INACTIVE_ENVIRONMENT_SURFACE_FILES} from '../game3d/src/environment-surface-profile.js';
+import environmentGeology from '../game3d/src/environment-geology.json' with {type:'json'};
 test('offline manifest includes every emitted lazy chunk, responsive photo and decoder once',()=>{
  const emitted=['assets/index-hash.js','assets/main-hash.js','assets/player-hash.js','assets/shared-hash.js','assets/menu-shared.js','assets/marc-320-hash.webp','assets/marc-640-hash.webp','assets/claire-320-hash.webp','assets/claire-640-hash.webp','assets/decoder-hash.wasm','assets/character-marc-hash.js','assets/character-claire-hash.js'];
  let result;viteConfig.plugins.find(plugin=>plugin.name==='trapeze-offline-assets').generateBundle.call({emitFile(asset){result=JSON.parse(asset.source)}},{},Object.fromEntries(emitted.map(fileName=>[fileName,{fileName,type:fileName.endsWith('.js')?'chunk':'asset',facadeModuleId:fileName==='assets/index-hash.js'?fileURLToPath(new URL('../game3d/index.html',import.meta.url)):fileName.startsWith('assets/character-')?'\0'+fileName.replace('assets/','').replace('-hash',''):undefined,isEntry:fileName==='assets/index-hash.js'||fileName.startsWith('assets/character-'),imports:fileName==='assets/index-hash.js'?['assets/menu-shared.js']:[],dynamicImports:fileName==='assets/index-hash.js'?['assets/main-hash.js']:[]}])));
@@ -117,11 +119,21 @@ test('three shipped atmospheres replace the historical sky only with exact licen
 test('welcome installs without an engine; voluntary warmup is atomic and preserves installed records/caches',async()=>{
  const origin='https://example.test/trapeze/',id='new-build',requests=[],stores=new Map(),listeners={};let offline=false,failed='./assets/player-new.js';
  const atmosphere=Object.fromEntries(['marina','airshow','regatta'].map(name=>[name,{sky:`./textures/environments/${name}-sky.webp`,lighting:`./textures/environments/${name}-ibl.hdr`}]));
- const geology=Object.fromEntries(['airshow','regatta'].map(name=>[name,Object.fromEntries(['albedo','normal','orm'].map(kind=>[kind,`./textures/geology/${name}-${kind}.webp`]))]));
- const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js',...['marc','claire'].flatMap(character=>CHARACTER_TEXTURE_KINDS.map(kind=>`./textures/characters/${character}-${kind}.webp?v=${id}`)),...['stone','stucco','timber'].flatMap(material=>['albedo','normal','arm'].map(kind=>`./textures/coast/${material}-${kind}.webp`)),...Object.values(atmosphere).flatMap(value=>[value.sky,value.lighting])],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
+ const geology=Object.fromEntries(['airshow','regatta'].map(name=>[name,{albedo:environmentGeology[name].albedo}]));
+ const manifest={version:2,buildId:id,assets:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp','./assets/main-new.js','./assets/player-new.js',...['marc','claire'].flatMap(character=>CHARACTER_TEXTURE_KINDS.map(kind=>`./textures/characters/${character}-${kind}.webp?v=${id}`)),...['stone','stucco','timber'].map(material=>`./textures/coast/${material}-albedo.webp`),...Object.values(atmosphere).flatMap(value=>[value.sky,value.lighting])],welcome:['./index.html','./assets/welcome.js','./assets/marc-320-photo.webp','./assets/welcome/coast-landscape.webp']};
  manifest.assets.push(...Object.values(geology).flatMap(value=>Object.values(value)));
  const characterGeometryAssets=Object.fromEntries(['marc','claire'].map(character=>[character,[`./assets/character-${character}-fixture.js`]]));manifest.assets.push(...Object.values(characterGeometryAssets).flat());
- Object.assign(manifest,createOfflinePackRegistry({assets:manifest.assets,welcome:manifest.welcome,environmentAssets:atmosphere,environmentGeology:geology,characterGeometryAssets}));
+ const registryOptions={assets:manifest.assets,welcome:manifest.welcome,environmentAssets:atmosphere,environmentGeology:geology,characterGeometryAssets};
+ // This exercises the current albedo-only registry. Historical complete PBR
+ // environment-manifest witnesses above keep their independent 9/3 contract;
+ // their retired relief files must not leak into the current shared pack.
+ assert.equal(INACTIVE_ENVIRONMENT_SURFACE_FILES.length,10);
+ for(const retired of INACTIVE_ENVIRONMENT_SURFACE_FILES)assert.throws(()=>createOfflinePackRegistry({...registryOptions,assets:[...manifest.assets,'./'+retired]}),/Inactive environment relief map/);
+ Object.assign(manifest,createOfflinePackRegistry(registryOptions));
+ for(const name of ['marina','airshow','regatta']){
+  const pack=manifest.packs['environment:'+name];assert.equal(pack.materialProfile,'swift13-cartoon-albedo-v1');assert.equal(pack.requirements.surfaceProfile,'swift13-cartoon-albedo-v1');assert.deepEqual(pack.requirements.surfaceKinds,['albedo']);assert.equal(pack.requirements.surfaceMaterialType,'MeshStandardMaterial');
+  assert.deepEqual([...pack.requirements.surfaces].sort(),name==='marina'?['stone','stucco','timber'].map(surface=>`./textures/coast/${surface}-albedo.webp`).sort():[geology[name].albedo]);
+ }
  const key=input=>new URL(typeof input==='string'?input:input.url,origin).href;
  const caches={
   async open(name){if(!stores.has(name))stores.set(name,new Map());const rows=stores.get(name);return{async match(input){return rows.get(key(input))?.clone();},async put(input,response){rows.set(key(input),response.clone());}};},

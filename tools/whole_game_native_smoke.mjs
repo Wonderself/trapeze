@@ -4,7 +4,7 @@ import {access,readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createRoutineSuite,FIGURES,TAP_HOLD,CHARGED_HOLD,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
+import {createRoutineSuite,verifyNativeMenuIdle,FIGURES,TAP_HOLD,CHARGED_HOLD,validatePhysical,measuredBodyAxes,compactTrace,distance} from './routine_browser.mjs';
 
 const args=process.argv.slice(2),option=name=>args.find(arg=>arg.startsWith(name+'='))?.slice(name.length+1);
 const cases=(option('--cases')||'gauge,links,cancel,short').split(','),characters=(option('--characters')||'marc,claire').split(',');
@@ -156,7 +156,7 @@ async function proveGauge(){
 try{
  for(const character of characters){
   game=await suite.open(character,true,{fullfx:true,viewport:{width:390,height:844},deviceScaleFactor:2});
-  const cold=suite.report.startup.at(-1);assert(cold.deferredEngine&&cold.enginePresent===false&&cold.gl.attempts===0&&cold.gl.contexts===0,'cold illustrated menu created an engine or WebGL context');
+  const cold=suite.report.startup.at(-1);await verifyNativeMenuIdle(game.page);
   await screenshot('cold-illustrated-menu');
   for(const name of cases){if(name==='gauge')await proveGauge();else if(name==='links')await proveQueued();else if(name==='cancel')await proveOpenPriority();else await proveShortArc();}
   const inputs=await game.page.evaluate(()=>__routineInputs),touches=inputs.filter(input=>input.type==='pointerdown');

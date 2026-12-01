@@ -5,6 +5,7 @@ import * as THREE from '../node_modules/three/build/three.module.js';
 import {createWorld,createWorldAsync} from '../src/world.js';
 import {createCourse} from '../src/course.js';
 import {collectEnvironmentResources} from '../../tools/environment_audit.mjs';
+import {ENVIRONMENT_SURFACE_PROFILE_ID} from '../src/environment-surface-profile.js';
 
 const bytes=a=>createHash('sha256').update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest('hex');
 function snapshot(root){
@@ -28,7 +29,8 @@ for(const id of ['marina','airshow','regatta'])test(`cooperative ${id} preserves
 test('deferred controller constructs no default coast, and cancellation prevents a stale pack attaching',async()=>{
  const scene=new THREE.Scene(),world=await createWorldAsync(scene,segs,{environmentId:null,deferEnvironment:true});
  assert.equal(world.group.children.length,0);assert.equal(world.water,null);assert.equal(world.inspectEnvironment().activeId,null);
- // Cancel after real materials/textures exist, not at the initial empty yield.
+ // Cancel after real materials exist, not at the initial empty yield. The
+ // current albedo-only CPU path deliberately creates no unused grain maps.
  let resume,signal,hostYields=0;const allocated=new Promise(resolve=>{signal=resolve;});
  const dispatched=[],dispatch=THREE.EventDispatcher.prototype.dispatchEvent;
  THREE.EventDispatcher.prototype.dispatchEvent=function(event){if(event.type==='dispose')dispatched.push(this);return dispatch.call(this,event);};
@@ -38,7 +40,9 @@ test('deferred controller constructs no default coast, and cancellation prevents
   world.cancelPreparation();const latest=world.prepareEnvironment('boardwalk',{yieldControl:()=>Promise.resolve()});resume();
   assert.equal(await first,false);assert.equal(await latest,true);
  }finally{THREE.EventDispatcher.prototype.dispatchEvent=dispatch;}
- assert(dispatched.some(value=>value.isMaterial),'partial build retained all allocated materials');assert(dispatched.some(value=>value.isTexture),'partial build retained its authored normal textures');
+ assert(dispatched.some(value=>value.isMaterial),'partial build retained all allocated materials');
+ assert(dispatched.filter(value=>value.isMaterial).every(value=>value.userData.environmentSurfaceProfile===ENVIRONMENT_SURFACE_PROFILE_ID),'partial disposal did not observe the actual current materials');
+ assert.equal(dispatched.filter(value=>value.isTexture).length,0,'albedo-only Node construction allocated unused procedural relief textures');
  assert.equal(world.inspectEnvironment().activeId,'airshow');assert.equal(world.group.children.length,1);assert(!world.group.getObjectByName('environment-marina'));
  const before=bars.map(v=>[v.x,v.py,v.w]);world.update(1,{hero:{x:bars[48].x,y:3,z:0},wind:4});world.applyMood({setEnvironment:(id,{progress,wind})=>{assert.equal(id,'airshow');assert(progress>0&&progress<1);assert.equal(wind,4);}},bars[48].x);assert.deepEqual(bars.map(v=>[v.x,v.py,v.w]),before);
  world.dispose();assert.equal(scene.children.length,0);

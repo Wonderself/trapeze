@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {projectPortraitRuntime,PORTRAIT_SCENE_SOURCES} from './portrait_runtime_projection.mjs';
+import {projectPortraitRuntime,FESTIVAL_PORTRAIT_SCENE_SOURCES as PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCES as SWIFT_PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCE_PROFILE} from './portrait_runtime_projection.mjs';
 const digest=c=>c.repeat(64);
 function illustration(){return{version:2,kind:'original-character-illustrations',license:{kind:'original-generated-artwork',termsURL:'https://openai.com/policies/terms-of-use/'},history:[{file:'art/history.json',sha256:digest('c')}],portraits:Object.fromEntries(['marc','claire'].map((c,i)=>[c,{source:'original-character-illustration',character:c,artHash:digest(i?'b':'a'),generation:{provider:'OpenAI imagegen',prompt:'Exact original generation prompt',createdAt:'2026-11-30T12:00:00Z'},sourceImage:{file:`art/${c}.png`,sha256:digest('d'),bytes:100},casting:{character:c,ageIntent:'10-12',hair:'blond',outfit:'athletic shirt'},variants:[320,640].map(width=>({file:`${c}-${width}.webp`,width,height:width*5/4,bytes:100,sha256:digest('e')}))}]))};}
 test('illustration projection is small and keeps art identity separate from all runtime model inputs',()=>{
@@ -56,4 +56,20 @@ test('native still projection rejects stale/fake renderer provenance and cannot 
   p=>{const h=p.portraits.marc.capture.sourceHashes;h['game3d/src/obsolete-scene.js']=h[PORTRAIT_SCENE_SOURCES[0]];delete h[PORTRAIT_SCENE_SOURCES[0]];},
   p=>delete p.portraits.marc.capture.scene,p=>p.portraits.marc.capture.scene='studio',p=>p.portraits.marc.capture.sourceBundleSHA256='bad',p=>p.portraits.marc.capture.camera.position[0]=Infinity,p=>p.portraits.marc.sourceImage.width=320,
  ]){const full=nativeStill();mutate(full);assert.throws(()=>projectPortraitRuntime(full),TypeError);}
+});
+
+test('Swift13 stills require the explicit fourteen-source environment profile while historical thirteen/nine records stay exact',()=>{
+ const current=()=>{const full=nativeStill();for(const record of Object.values(full.portraits)){
+  record.sourceImage.file=`art/characters/swift-13/menu/captures/${record.character}.png`;
+  record.capture.sceneSourceProfile=PORTRAIT_SCENE_SOURCE_PROFILE;
+  record.capture.sourceHashes=Object.fromEntries(SWIFT_PORTRAIT_SCENE_SOURCES.map(file=>[file,digest('c')]));
+ }return full;};
+ assert.equal(SWIFT_PORTRAIT_SCENE_SOURCES.length,14);assert.equal(projectPortraitRuntime(current()).kind,'offline-game-renderer-portraits');
+ for(const mutate of[
+  p=>delete p.portraits.marc.capture.sceneSourceProfile,
+  p=>p.portraits.marc.capture.sceneSourceProfile='unverified-world',
+  p=>delete p.portraits.marc.capture.sourceHashes['game3d/src/environment-surface-profile.js'],
+  p=>p.portraits.marc.capture.sourceHashes['game3d/src/environment-surface-profile.js']='stale',
+ ]){const full=current();mutate(full);assert.throws(()=>projectPortraitRuntime(full),TypeError);}
+ assert.equal(projectPortraitRuntime(nativeStill()).kind,'offline-game-renderer-portraits');
 });

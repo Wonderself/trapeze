@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createStage } from './scene.js';
 import { PHYSICS_DT, REAL_GRAVITY, BODY_REST_LENGTH, BODY_REACH_MAX, stepFreeBar, freeBarPoint, stepSuspension, suspensionPoint, reachEnvelope, captureSuspension, applyReleaseReaction, bodyInertia, stepAttached, gripAlignmentAllowed, createSalto, sampleSalto, MIN_GRIP_TIME, JUMP_LOAD_TIME, launchProfile, sampleWaterEntry, diveClearsPlatform, figureInertia } from './flight.js';
 import {createPlayerBoot} from './player-boot.js';
+import {compileRenderer} from './renderer-compile.js';
 import {createActorCardResidency,createSerializedActorWarmup} from './actor-card-residency.js';
 import {createActorGeometryResidency} from './actor-geometry-residency.js';
 import {characterIdentityHash} from './character-identity.js';
@@ -542,7 +543,8 @@ async function prepareSceneForIntent(intent,{isCurrent,report}){
     if(!isCurrent())return null;
     stage.setEnvironment(id,{progress:0,wind:0});
     world.applyMood(stage,barDefs[show.startIndex].x);
-    await stage.renderer.compileAsync(scene,camera);
+    const compiled=await compileRenderer(stage.renderer,scene,camera,null,{isCurrent});
+    if(!compiled)return null;
     if(!isCurrent())return null;
     performance.mark('trapeze-environment-ready');
     d.gameAssets='ready';
@@ -560,7 +562,7 @@ stage.setBeforeRender(({forceHighOptics=false,opticalReason='gameplay'}={})=>{if
 const playableHeroes=new Map();
 const actorCardResidency=createActorCardResidency({scene,baseURI:document.baseURI,invalidateGPUWarmth:character=>playerBoot.invalidateGPUWarmth(character)});
 const actorGeometryResidency=createActorGeometryResidency({scene,invalidateGPUWarmth:character=>playerBoot.invalidateGPUWarmth(character)});
-const warmActorGPU=createSerializedActorWarmup({scene,renderer:stage.renderer,camera,residency:actorCardResidency,secondaryResidency:actorGeometryResidency});
+const warmActorGPU=createSerializedActorWarmup({scene,renderer:stage.renderer,camera,residency:actorCardResidency,secondaryResidency:actorGeometryResidency,warmFrame:prepareWelcomeFrame});
 const playerBoot=createPlayerBoot({
   loadModule:()=>import('./player.js'),
   prepareScene:prepareSceneForIntent,
@@ -569,7 +571,7 @@ const playerBoot=createPlayerBoot({
   onState:state=>{
     const d=document.documentElement.dataset;
     d.actorState=state.phase;d.actorCharacter=state.selectedCharacter||'';
-    d.characterTextures=state.phase==='ready'?'ready':state.phase==='error'?'fallback':state.pendingPlay?'loading':'idle';
+    d.characterTextures=['ready','preloaded'].includes(state.phase)?'ready':state.phase==='error'?'fallback':state.pendingPlay||state.preloading?'loading':'idle';
     d.characterTextureCount=String(state.characterAssets?.loaded||0);
     for(const id of ['playBtn','dailyBtn']){
       const button=document.getElementById(id);button?.setAttribute('aria-busy',String(state.pendingPlay));
@@ -587,7 +589,40 @@ const playerBoot=createPlayerBoot({
     beginGame(intent.daily);
   },
 });
-async function warmPlayer(actor,module,yieldControl,intent){return warmActorGPU(actor,module,yieldControl,intent);}
+async function warmPlayer(actor,module,yieldControl,intent){
+  actor.userData.identityHash=characterIdentityHash(intent.character);
+  return warmActorGPU(actor,module,yieldControl,intent);
+}
+// Upload real visible geometry, shadow variants and composer passes while the
+// static welcome still covers the one game canvas. No simulation is stepped.
+async function prepareWelcomeFrame(actor,module,{isCurrent}){
+  if(!isCurrent())return false;
+  if(G.mode!=='menu')return true;
+  const show=PROGRAMME.definitions().find(item=>item.id===G.selectedShow)||PROGRAMME.definitions()[0];
+  const start=show.startIndex,x=bars[start].x;
+  const saved={parent:actor.parent,visible:actor.visible,position:actor.position.clone(),quaternion:actor.quaternion.clone(),cameraPosition:camera.position.clone(),cameraQuaternion:camera.quaternion.clone(),fov:camera.fov};
+  const visibility=[];
+  const visible=(object,value)=>{if(!object)return;visibility.push([object,object.visible]);object.visible=value;};
+  try{
+    scene.add(actor);actor.visible=true;actor.position.set(x,1.4,0);actor.rotation.set(0,Math.PI/2,0);
+    module.poseHero(actor,0,'idle',0,{phase:'idle',holding:false});actor.updateMatrixWorld(true);
+    camera.fov=PLAY_FOV;camera.position.set(x+10,3.3,8);camera.lookAt(x,2.6,0);camera.updateProjectionMatrix();
+    module.updateOpticalLOD?.(actor,camera,stage.renderer.domElement.height,{forceHigh:false,reason:'welcome-preload'});
+    for(let i=0;i<bars.length;i++){
+      const b=bars[i],shown=i>=start-1&&i<=start+3;
+      visible(b.g,shown);visible(b.support,shown);for(const anchor of b.anchors)visible(anchor,shown);
+    }
+    for(const s of stars)visible(s.m,!s.got&&Math.abs(s.m.position.x-x)<31);
+    for(const r of rings)visible(r.m,r.enabled&&!r.got&&Math.abs(r.m.position.x-x)<31);
+    visible(menuGroup,false);visible(netGroup,false);visible(trail,false);visible(windPts,false);
+    return await stage.prepareFirstFrame({isCurrent});
+  }finally{
+    for(const [object,value]of visibility)object.visible=value;
+    actor.position.copy(saved.position);actor.quaternion.copy(saved.quaternion);actor.visible=saved.visible;
+    if(saved.parent)saved.parent.add(actor);else actor.removeFromParent();
+    camera.position.copy(saved.cameraPosition);camera.quaternion.copy(saved.cameraQuaternion);camera.fov=saved.fov;camera.updateProjectionMatrix();
+  }
+}
 
 const AIR=createRoutineController(),PROGRAMME=createShowProgramme();
 let festivalOptions=getFestivalOptions();
@@ -1808,7 +1843,7 @@ function measuredBodyWorldAngle(){if(!hero)return null;hero.updateMatrixWorld(tr
 window.__game = {
   festival:()=>({options:{...festivalOptions},combo:comboDirector.snapshot(),celebration:festivalFireworks.inspect(),animals:animalHelpers.debug()}),
   launchTiming:(predictSeconds=0)=>({...launchTiming(predictSeconds),lastReleaseTiming:G.lastJumpTiming,lastReleaseAt:G.lastJumpTimingAt}),
-  boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char}),
+  boot:()=>({...playerBoot.snapshot(),selectedCharacter:G.char,firstFramePreparation:stage.firstFramePreparation()}),
   whenReady:()=>playerBoot.whenReady(),
   renderPipeline:()=>stage.postprocessing(),
   environment:()=>({id:document.documentElement.dataset.environment||null,stage:stage.environmentState?.(),world:world.inspectEnvironment?.(),assets:document.documentElement.dataset.gameAssets}),
@@ -1968,6 +2003,12 @@ function applyMenuSettings(settings={}){
 }
 enterMenu();
 menuShell.connect({
+  prepare:async intent=>{
+    selectChar(intent.character);selectShow(intent.showId,intent.variant);applyMenuSettings(intent.settings);
+    const result=await playerBoot.preload({character:intent.character,show:intent.showId,variant:intent.variant,daily:false});
+    if(!result&&playerBoot.snapshot().phase==='error')throw new Error(playerBoot.snapshot().error||'Unable to preload player');
+    return !!result;
+  },
   start:async intent=>{
     selectChar(intent.character);selectShow(intent.showId,intent.variant);applyMenuSettings(intent.settings);
     const result=await startGame(intent.daily);

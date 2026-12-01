@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createMenuController,readMenuSettings,saveMenuSetting,readMenuScores} from '../src/menu-state.js';
 import {createShowProgramme} from '../src/show-programme.js';
 import {createWelcomeGamepad} from '../src/menu-shell.js';
+import {createMenuWarmup,waitForWelcomeRenderOpportunity,MENU_WARMUP_CONTRACT} from '../src/menu-warmup.js';
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 
@@ -74,7 +75,7 @@ test('settings write only their own keys and the menu can read v3 with both unto
 });
 
 test('the welcome import graph has no eager engine, renderer or actor dependency',async()=>{
- const root=new URL('../src/',import.meta.url),names=['bootstrap.js','ui.js','menu-shell.js','menu-state.js','menu-prefetch.js','character-select.js','show-ui.js','show-programme.js','audio.js','flight-sensation.js','service-worker-client.js'];
+ const root=new URL('../src/',import.meta.url),names=['bootstrap.js','ui.js','menu-shell.js','menu-state.js','menu-prefetch.js','menu-warmup.js','character-select.js','show-ui.js','show-programme.js','audio.js','flight-sensation.js','service-worker-client.js'];
  for(const name of names){
   const source=await readFile(new URL(name,root),'utf8');
   assert(!/^import\s.*from\s*['"](?:three|.*(?:main|player|scene|world)\.js)/m.test(source),`${name} imports the 3D graph eagerly`);
@@ -99,4 +100,113 @@ test('welcome gamepad has no cold timer, uses button edges and stops for play, h
  menu=true;gamepad.refresh();tick();assert.equal(plays.length,1,'HOME primes the still-held A before polling again');
  hidden=true;gamepad.refresh();assert.equal(scheduled.size,0);hidden=false;gamepad.refresh();assert.equal(scheduled.size,1);
  pads=[];tick();assert.equal(scheduled.size,0,'unplugging must leave no timer');
+});
+
+test('explicit welcome preload imports once and prepares the selected scene without starting a run',async()=>{
+ const events=[],controller=createMenuController({loadScene:async()=>{events.push('import');return{prepare:async intent=>{events.push(['prepare',intent.character,intent.showId]);return true;},start:async intent=>{events.push(['start',intent.character,intent.showId]);return true;}};}});
+ controller.update({character:'claire',showId:'regatta'});assert.equal(await controller.preload(),true);
+ assert.deepEqual(events,['import',['prepare','claire','regatta']]);assert.equal(controller.snapshot().pending,false);assert.equal(controller.snapshot().phase,'ready');assert.equal(controller.snapshot().warmup.phase,'ready');assert.equal(controller.snapshot().preloaded,true);
+ assert.equal(await controller.requestStart(),true);assert.deepEqual(events,['import',['prepare','claire','regatta'],['start','claire','regatta']]);
+});
+
+test('a failed background preload stays retryable and never blocks a real PLAY',async()=>{
+ let prepare=0,start=0;
+ const controller=createMenuController({loadScene:async()=>({prepare:async()=>{prepare++;throw Error('temporary sky decode');},start:async()=>{start++;return true;}})});
+ assert.equal(await controller.preload(),false);assert.equal(controller.snapshot().phase,'error');assert.match(controller.snapshot().error,/sky/);assert.equal(start,0);
+ assert.equal(await controller.requestStart(),true);assert.equal(start,1);assert.equal(prepare,1);assert.equal(controller.snapshot().phase,'playing');
+});
+
+test('PLAY does not wait behind an unfinished background prepare wrapper',async()=>{
+ const waiting=deferred();let starts=0;
+ const controller=createMenuController({loadScene:async()=>({prepare:()=>waiting.promise,start:async()=>{starts++;return true;}})});
+ const background=controller.preload();await tick();assert.equal(controller.snapshot().warming,true);
+ assert.equal(await controller.requestStart(),true);assert.equal(starts,1);waiting.resolve(false);assert.equal(await background,false);assert.equal(controller.snapshot().phase,'playing');assert.equal(controller.snapshot().error,null);
+});
+
+test('stuck engine import and start preparation end in a visible retryable error',async()=>{
+ for(const stage of['import','prepare']){
+  const timers=new Map();let id=0,cancelled=0;
+  const controller=createMenuController({loadScene:async()=>stage==='import'?new Promise(()=>{}):{start:()=>new Promise(()=>{}),cancelStart:()=>cancelled++},importTimeout:500,prepareTimeout:700,setTimer:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimer:key=>timers.delete(key)});
+  const pending=controller.requestStart();await tick();const target=[...timers.values()].find(timer=>timer.delay===(stage==='import'?500:700));assert(target);target.fn();assert.equal(await pending,false);assert.equal(controller.snapshot().pending,false);assert.equal(controller.snapshot().phase,'error');assert.match(controller.snapshot().error,/too long/);if(stage==='prepare')assert.equal(cancelled,1);
+ }
+});
+
+function warmHarness(){
+ const doc=new EventTarget();doc.hidden=false;doc.defaultView=new EventTarget();
+ const timers=new Map(),calls=[];let id=0;
+ let state={character:'marc',showId:'marina',variant:0,phase:'deferred',pending:false,preloaded:false,warmup:{version:1,phase:'idle'}};
+ const controller={snapshot:()=>structuredClone(state),preload:async()=>{calls.push([state.character,state.showId]);state={...state,preloaded:true,phase:'ready',warmup:{version:1,phase:'ready',character:state.character,showId:state.showId,variant:state.variant}};return true;},cancelStart:()=>{calls.push('cancel');state={...state,preloaded:false,phase:'ready',warmup:{version:1,phase:'idle'}};}};
+ const manager=createMenuWarmup({controller,document:doc,navigator:{connection:{saveData:true,effectiveType:'3g'}},setTimer:(fn,delay)=>{assert.equal(delay,120);timers.set(++id,fn);return id;},clearTimer:key=>timers.delete(key),now:()=>725});
+ const update=patch=>{state={...state,...patch};manager.update(controller.snapshot());};
+ const flush=async()=>{for(const[k,fn]of [...timers]){timers.delete(k);fn();}await tick();};
+ return{doc,timers,calls,manager,controller,update,flush};
+}
+
+test('visible welcome automatically preloads on SaveData/3G only after its render opportunity',async()=>{
+ const h=warmHarness();h.manager.update(h.controller.snapshot());await h.flush();assert.equal(h.calls.length,0);
+ h.manager.ready({kind:'render-opportunity',observedPaint:false,observedAt:600});assert.equal(h.calls.length,0);assert.equal(h.timers.size,1);await h.flush();
+ assert.deepEqual(h.calls,[['marc','marina']]);assert.equal(h.manager.snapshot().contract,MENU_WARMUP_CONTRACT);assert.equal(h.manager.snapshot().phase,'ready');assert.equal(h.manager.snapshot().firstStartedAt,725);assert.equal(h.controller.snapshot().pending,false);
+ h.manager.update(h.controller.snapshot());await h.flush();assert.equal(h.calls.length,1,'status updates cannot restart the same warm');h.manager.dispose();
+});
+
+test('rapid choices warm the latest selection, hidden pages suspend and resume once',async()=>{
+ const h=warmHarness();h.manager.ready({kind:'render-opportunity'});h.update({character:'claire',showId:'airshow'});h.update({character:'marc'});h.update({character:'claire',showId:'regatta'});await h.flush();assert.deepEqual(h.calls,[['claire','regatta']]);
+ h.doc.hidden=true;h.doc.dispatchEvent(new Event('visibilitychange'));assert.equal(h.manager.snapshot().phase,'suspended');assert.equal(h.timers.size,0);h.doc.hidden=false;h.doc.dispatchEvent(new Event('visibilitychange'));await h.flush();assert.deepEqual(h.calls,[['claire','regatta'],'cancel',['claire','regatta']]);
+ h.update({pending:true});h.doc.hidden=true;h.doc.dispatchEvent(new Event('visibilitychange'));assert.equal(h.calls.filter(c=>c==='cancel').length,1,'a real pending PLAY must not be cancelled by menu visibility');h.manager.dispose();assert.equal(h.timers.size,0);
+});
+
+test('PLAY suppresses menu warm and HOME can reuse a cached selected preparation',async()=>{
+ const h=warmHarness();h.manager.ready({kind:'render-opportunity'});h.update({pending:true});await h.flush();assert.equal(h.calls.length,0);
+ h.update({pending:false,phase:'playing'});h.update({phase:'ready'});await h.flush();assert.deepEqual(h.calls,[['marc','marina']]);h.manager.dispose();
+});
+
+test('a real PLAY failure remains visible instead of creating a background retry loop',async()=>{
+ const h=warmHarness();h.manager.ready({kind:'render-opportunity'});h.update({pending:true});h.update({pending:false,phase:'error',error:'HTTP503'});await h.flush();assert.equal(h.calls.length,0);h.manager.dispose();
+});
+
+test('welcome opportunity has a two-second readiness budget and still waits for a visible frame',async()=>{
+ const doc=new EventTarget();doc.hidden=true;const frames=new Map(),timers=new Map();let id=0;
+ const opportunity=waitForWelcomeRenderOpportunity({welcomeReady:new Promise(()=>{}),document:doc,requestFrame:fn=>{frames.set(++id,fn);return id;},cancelFrame:key=>frames.delete(key),setTimer:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimer:key=>timers.delete(key),now:()=>2400});
+ const budget=[...timers.entries()].find(([,value])=>value.delay===2000);timers.delete(budget[0]);budget[1].fn();assert.equal(frames.size,0);
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(frames.size,1);const frame=frames.entries().next().value;frames.delete(frame[0]);frame[1]();const after=[...timers.entries()].find(([,value])=>value.delay===200);timers.delete(after[0]);after[1].fn();
+ assert.deepEqual(await opportunity,{kind:'render-opportunity',observedPaint:false,reason:'welcome-readiness-budget',delayAfterFrameMs:200,observedAt:2400});assert.equal(frames.size,0);assert.equal(timers.size,0);
+});
+
+function nativeWarmPaintHarness({welcomeReady=Promise.resolve(),buffered=[]}={}){
+ const doc=new EventTarget();doc.hidden=false;const observers=[],frames=new Map(),timers=new Map();let id=0;
+ class Observer{static supportedEntryTypes=['paint','element'];constructor(callback){this.callback=callback;this.disconnected=false;observers.push(this);}observe({type,buffered}){assert.equal(buffered,true);this.type=type;}disconnect(){this.disconnected=true;}}
+ const promise=waitForWelcomeRenderOpportunity({welcomeReady,document:doc,performance:{getEntriesByType:type=>buffered.filter(entry=>entry.entryType===type)},PerformanceObserver:Observer,requestFrame:fn=>{frames.set(++id,fn);return id;},cancelFrame:key=>frames.delete(key),setTimer:(fn,delay)=>{timers.set(++id,{fn,delay});return id;},clearTimer:key=>timers.delete(key),now:()=>6300});
+ const emit=(type,...entries)=>{for(const observer of observers.filter(value=>value.type===type&&!value.disconnected))observer.callback({getEntries:()=>entries});};
+ const timer=delay=>{const entry=[...timers.entries()].find(([,value])=>value.delay===delay);assert(entry,`missing ${delay}ms timer`);timers.delete(entry[0]);entry[1].fn();};
+ return{promise,doc,observers,frames,timers,emit,timer};
+}
+const warmPaintImage=(overrides={})=>{const url='https://example.test/marc.webp',identifier='welcome-portrait-marc';return{entryType:'element',startTime:120,renderTime:120,url,identifier,intersectionRect:{width:115,height:104},element:{tagName:'IMG',currentSrc:url,dataset:{portrait:'marc'},getAttribute:name=>name==='elementtiming'?identifier:null,closest:()=>null},...overrides};};
+
+test('supported native paint APIs require actual visible image pixels before releasing default preload',async()=>{
+ const h=nativeWarmPaintHarness({welcomeReady:new Promise(()=>{})});let resolved=false;h.promise.then(()=>resolved=true);await tick();assert.equal(h.frames.size,0,'decoded welcome cannot queue fallback while native paint is pending');
+ h.emit('paint',{entryType:'paint',name:'first-contentful-paint',startTime:70});await tick();assert.equal(resolved,false,'text-only FCP is insufficient');
+ h.timer(2000);assert.equal(h.frames.size,0,'the readiness budget cannot bypass available image-paint evidence');
+ h.emit('element',warmPaintImage());const proof=await h.promise;assert.equal(proof.kind,'observed-welcome-paint');assert.equal(proof.observedPaint,true);assert.equal(proof.firstContentfulPaintAt,70);assert.equal(proof.welcomeImagePaintAt,120);assert.equal(proof.imageIdentifier,'welcome-portrait-marc');assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);assert(h.observers.every(observer=>observer.disconnected));
+});
+
+test('native preload gate rejects decoded/load-time/foreign/non-visible image substitutes',async()=>{
+ const h=nativeWarmPaintHarness();let resolved=false;h.promise.then(()=>resolved=true);await tick();h.emit('paint',{entryType:'paint',name:'first-contentful-paint',startTime:20});
+ for(const overrides of[{renderTime:0,loadTime:120},{renderTime:NaN},{renderTime:Infinity},{url:'https://foreign.test/marc.webp'},{identifier:'unrelated'},{intersectionRect:{width:0,height:104}},{element:{...warmPaintImage().element,tagName:'DIV'}},{element:{...warmPaintImage().element,getAttribute:()=>null}}]){
+  h.emit('element',warmPaintImage(overrides));await tick();assert.equal(resolved,false);
+ }
+ h.emit('element',warmPaintImage());assert.equal((await h.promise).observedPaint,true);
+});
+
+test('buffered native paint can precede decode completion but never releases preload before readiness',async()=>{
+ const decoding=deferred(),h=nativeWarmPaintHarness({welcomeReady:decoding.promise,buffered:[{entryType:'paint',name:'first-contentful-paint',startTime:20},warmPaintImage()]});let resolved=false;h.promise.then(()=>resolved=true);await tick();assert.equal(resolved,false);decoding.resolve();assert.equal((await h.promise).kind,'observed-welcome-paint');assert.equal(h.timers.size,0);
+});
+
+test('missing native image paint has a five-second bound and an honest visible fallback',async()=>{
+ const h=nativeWarmPaintHarness();await tick();assert.equal(h.frames.size,0);h.timer(5000);assert.equal(h.frames.size,1);
+ h.doc.hidden=true;h.doc.dispatchEvent(new Event('visibilitychange'));assert.equal(h.frames.size,0);h.doc.hidden=false;h.doc.dispatchEvent(new Event('visibilitychange'));assert.equal(h.frames.size,1);
+ const frame=h.frames.entries().next().value;h.frames.delete(frame[0]);frame[1]();h.timer(200);const proof=await h.promise;assert.equal(proof.kind,'render-opportunity');assert.equal(proof.observedPaint,false);assert.equal(proof.reason,'native-paint-timeout');assert.equal(h.timers.size,0);assert(h.observers.every(observer=>observer.disconnected));
+});
+
+test('a delayed real native image supersedes a scheduled timeout fallback without a false paint claim',async()=>{
+ const h=nativeWarmPaintHarness();await tick();h.timer(5000);assert.equal(h.frames.size,1);h.emit('paint',{entryType:'paint',name:'first-contentful-paint',startTime:15});h.emit('element',warmPaintImage({renderTime:5200,startTime:5200}));const proof=await h.promise;assert.equal(proof.kind,'observed-welcome-paint');assert.equal(proof.observedPaint,true);assert.equal(proof.welcomeImagePaintAt,5200);assert.equal(h.frames.size,0);assert.equal(h.timers.size,0);
 });

@@ -1,0 +1,11 @@
+# Swift13 — chargement et coiffures cartoon
+
+Les nouveaux maîtres sauvegardés ne remplacent que `bright.cartoon-hair`. Les exports indépendants actifs, FULL et référence historique proviennent du même maître actuel par acteur ; le replay courant revérifie strictement les16poses, paumes, COM, inerties, coutures et sources. Il ne prétend pas exécuter Blender en CI. Les tableaux non-source des corps et les références, la face et ses quatre morphs, le pigment RGB8/R8 et les tenues bleu/blanc restent exactement ceux d’Azure12 `6f9f9af9575b7fbf71047b117e54d07ab10b9e47`.
+
+Cheveux réellement consommés : Marc 841 sommets/1440 triangles ; Claire 1407 sommets/2392 triangles. Deux volumes opaques géométriquement fermés, chacun avec une cible Wind ; les tableaux source et SHA sont dans `art/characters/swift-13/current-render-manifest.json`. Les anciens maîtres et reçus restent historiques. Les quatre cartes512 inchangées font5942octets.
+
+Le profil technique `cartoon-09-soft-lit-toon-01` conserve ses matériaux Toon réels, la rampe partagée1024octets CPU et R8 conservé mais inactif dans Toon. Natif : **CURRENT_NATIVE_SWIFT13_BUFFERS_HAIR_AND_TOON_BINDINGS_OBSERVED**. Both actual current heroes, exact serialized source-bound face/garment/hair buffers and compiled genuine Toon/shared-gradient observations. No GPU attribute-byte readback, phone FPS or human playtest claim.
+
+Portraits : **CURRENT_NATIVE_MODEL_AND_PIXELS_VERIFIED**. Les images statiques viennent du même héros/renderer réel et épinglent le profil de scène Swift13 à quatorze fichiers. Leur capture reste distincte du build qui intègre les nouveaux pixels. Le préchargement visible au menu prépare désormais le vrai moteur et le héros sélectionné avant le geste PLAY ; ces états, temps natifs et reprises se vérifient séparément, sans déduire un démarrage d’un cache d’octets seul.
+
+Les surfaces du monde et leur résolution réelle appartiennent à `environment-surface-profile.js` et aux preuves de readiness natives ; les données ci-dessus ne revendiquent aucun nouveau matériau PBR, téléphone physique, FPS, mémoire GPU, beauté ou plaisir. Les métadonnées Azure12 sont archivées octet pour octet sous `art/characters/swift-13/history/azure-12/`.

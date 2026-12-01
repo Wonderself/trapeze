@@ -1,5 +1,6 @@
 // GPU storage only: retain CPU images, Sources, actors, materials and geometry.
 import {CHARACTER_IDS as ACTORS,CHARACTER_TEXTURE_KINDS as PARTS,CHARACTER_TEXTURES_PER_ACTOR} from './character-render-profile.js';
+import {compileRenderer} from './renderer-compile.js';
 const object=value=>value!==null&&typeof value==='object';
 function nodes(root,visit,skip=null){if(!root||root===skip)return;visit(root);for(const child of root.children||[])nodes(child,visit,skip);}
 export function actorMaterialTextures(root,{skip=null}={}){
@@ -43,7 +44,7 @@ export function createActorCardResidency({scene,invalidateGPUWarmth,baseURI=glob
  }return reports;}
  return{register,markResident,evictInactive,inspect:()=>[...actors].map(([character,r])=>({character,resident:r.resident}))};
 }
-export function createSerializedActorWarmup({scene,renderer,camera,residency,secondaryResidency=null,now=()=>performance.now()}){
+export function createSerializedActorWarmup({scene,renderer,camera,residency,secondaryResidency=null,warmFrame=async()=>{},now=()=>performance.now()}){
  let tail=Promise.resolve();const stores=secondaryResidency?[residency,secondaryResidency]:[residency];
  return function warm(actor,module,yieldControl,{character=actor?.userData?.char,isCurrent=()=>true}={}){
   // Register immediately, not only after activation. Cancelled and unattached
@@ -54,9 +55,16 @@ export function createSerializedActorWarmup({scene,renderer,camera,residency,sec
    await module.prepareOpticalLOD(actor,{yieldControl});if(!isCurrent())return false;
    const textures=actorWarmTextures(actor);let slice=now();for(const store of stores)store.markResident(character);
    for(const texture of textures){if(!isCurrent())return false;renderer.initTexture(texture);if(now()-slice>6){await yieldControl();if(!isCurrent())return false;slice=now();}}
-   if(!isCurrent())return false;await renderer.compileAsync(actor,camera,scene);return isCurrent();
+   if(!isCurrent())return false;
+   if(await compileRenderer(renderer,actor,camera,scene,{isCurrent})===false)return false;
+   // Full-frame uploads, shadow programs and postprocessing targets are also
+   // part of warming. The callback must await its submitted GPU work before
+   // this serialized lease can be released to the next actor.
+   if(!isCurrent())return false;
+   if(await warmFrame(actor,module,{character,isCurrent})===false)return false;
+   return isCurrent();
   });
-  // Even stale compileAsync must finish before a newer actor can upload. No
+  // Even stale submitted shaders settle before a newer actor can upload. No
   // stale continuation can run after the newer serialized warm begins.
   tail=job.then(()=>undefined,()=>undefined);return job;
  };
