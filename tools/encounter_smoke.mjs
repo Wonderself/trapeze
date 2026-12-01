@@ -2,7 +2,7 @@
 // Show completion/Gold and figure identities have separate acceptance runners.
 import assert from 'node:assert/strict';
 import {checkRing} from './ring_geometry_qa.mjs';
-import {createRoutineSuite,SHOWS,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,validatePhysical,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,openRingGaugeAim,validatePhysical,distance} from './routine_browser.mjs';
 const suite=await createRoutineSuite(process.argv[2],process.argv[3],'encounters');
 let game;
 
@@ -24,8 +24,9 @@ async function mountedEnvironment(showId){
 async function lineFlight(index){
   const before=await game.read(),boost=before.encounter?.current?.type==='monkey';
   const precision=before.show.id==='regatta'&&before.show.route.ringLaunches.includes(before.active),hold=precision?TAP_HOLD:boost?CHARGED_HOLD:TAP_HOLD;
-  const launch=await game.launch(hold,{requireMonkeyContact:boost}),trace=[...launch.trace,launch.flight];
-  const row={index,bar:before.active,show:before.show.id,variant:before.show.variant,hold,policy:precision?'tap and compact flip through advanced ring':boost?'charged flip on high monkey arc':'tap open line',launch:launch.flight};
+  const gaugeAim=hold<CHARGED_HOLD?openRingGaugeAim(before):'first';
+  const launch=await game.launch(hold,{requireMonkeyContact:boost,gaugeAim}),trace=[...launch.trace,launch.flight];
+  const row={index,bar:before.active,show:before.show.id,variant:before.show.variant,hold,gaugeAim:launch.gaugeAim,actualHold:launch.actualHold,releaseTiming:launch.releaseTiming,policy:precision?'tap and compact flip through advanced ring':boost?'charged flip on high monkey arc':'tap open line',launch:launch.flight};
   if(boost){
     const e=launch.flight.encounter,c=e.monkeyAtLaunch;
     assert(c?.visible&&c.duration>=.16,'boost had no sustained visible monkey contact');

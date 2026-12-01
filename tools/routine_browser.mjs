@@ -20,6 +20,12 @@ export const SHOWS=[{id:'marina',start:0,end:20,transfers:20},{id:'airshow',star
 export const SHOW_PROGRESS_KEY='ts3d_show_progress_v3',SHOW_DAILY_KEY='ts3d_show_daily_v3';
 export const TAP_HOLD=.02,CHARGED_HOLD=.28;
 // QA input policy uses only the visible gauge cursor/windows, never trajectory.
+// Explicit low/open-ring routes share this choice across acceptance runners.
+// Ordinary and raw launches keep their existing default timing policy.
+export function openRingGaugeAim(sample){
+ const show=sample?.show;
+ return show?.id==='marina'&&show.route?.ringLaunches?.includes(sample.active)?'early-green':'first';
+}
 export function matchesPublicLaunchGauge(timing,grade='perfect',gaugeAim='first'){
  if(!timing)return false;
  const matches=grade==='good'?timing.suitable:grade==='perfect'?timing.suitable&&timing.grade==='perfect':timing.grade===grade;

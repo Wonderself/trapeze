@@ -1,7 +1,7 @@
 // Finished shows and expressive native play. This intentionally replaces the
 // former JUMP/WAIT/GRAB contract; a simple open flight needs no aerial QTE.
 import assert from 'node:assert/strict';
-import {createRoutineSuite,SHOWS,SHOW_PROGRESS_KEY,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,verifyShowProgramme,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
+import {createRoutineSuite,SHOWS,SHOW_PROGRESS_KEY,FIGURES,LEGACY_RECORDS,TAP_HOLD,CHARGED_HOLD,openRingGaugeAim,verifyShowProgramme,validatePhysical,measuredTurns,measuredBodyAxes,distance} from './routine_browser.mjs';
 
 const focusedShow=process.argv.find(arg=>arg.startsWith('--show='))?.slice(7)||null;
 assert(!focusedShow||SHOWS.some(show=>show.id===focusedShow),'unknown focused show');
@@ -29,7 +29,7 @@ async function transfer(game,index,{expressive=false}={}){
   const hold=ringDeparture||easyChain?TAP_HOLD:chooseFigure&&(boosted||index%3===1)?CHARGED_HOLD:TAP_HOLD;
   // The optional Marina ring objective needs a lower open-body arc. Aim in
   // the leading visible green segment; ordinary and raw releases are unchanged.
-  const gaugeAim=expressive&&ringDeparture&&before.show.id==='marina'?'early-green':'first';
+  const gaugeAim=expressive?openRingGaugeAim(before):'first';
   const launch=await game.launch(hold,{gaugeAim}),samples=[...launch.trace,launch.flight];
   const record={index,from:launch.before.active,hold,gaugeAim:launch.gaugeAim,actualHold:launch.actualHold,releaseTiming:launch.releaseTiming,policy:compactRing?'Flow compact flip through advanced ring':ringDeparture?'Flow open arc for introductory ring':chooseFigure?'Flow aerial routine without OPEN input':'simple open Flow flight',release:launch.released,launch:launch.flight,figures:[]};
   assert.equal(launch.flight.routine.figure.type,null,'an ordinary release started an unrequested figure');
