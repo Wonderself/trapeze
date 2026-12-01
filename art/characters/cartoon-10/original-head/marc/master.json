@@ -1,0 +1,27 @@
+{
+  "schema": "original-cartoon-head-v1",
+  "status": "EDITABLE_SOURCE_IMPORTED",
+  "actor": "marc",
+  "input": "/workspace/trapeze/art/characters/sculpt/marc/source.blend",
+  "inputSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+  "prototype": "art/characters/cartoon-10/original-head/prototype-final.json",
+  "prototypeSHA256": "d333de6e2b4be506e83d3b54d1ea92a5168f868426032478c845120c35812cc6",
+  "objects": [
+    "bright.cartoon-head",
+    "bright.cartoon-hair"
+  ],
+  "coordinateSystem": "blender-z-up/runtime-x-y-z=blender-x-z-negative-y",
+  "displayMatrices": "Copied unchanged corresponding legacy bright.head/bright.hair bind matrices; original local coordinates remain authoritative",
+  "legacyMeshFingerprintsUnchanged": {
+    "bright.bottom": "ca277ca2328a84eeaaa46ea9b73c072ce94b9e030bd4dbda7d5344d19faace39",
+    "bright.chest": "c31e5d7d3b9b1669910b3104f3e605e2a3a05cd1f6f621e43ee06cbba85781b1",
+    "bright.hair": "b9b319a901f6cd4b10a3c7065f23fd50f190c12ca75f38233394d8aa8a36a2a8",
+    "bright.handNegative": "944cefc239ce219da8bdfa799bcd5cb3d88a0fff02e9e67775690ae7d4714f05",
+    "bright.handPositive": "0abc300a96b5105c6d8f80dfcebf94caa77ecd7f70c26420342838301ec47951",
+    "bright.head": "c5ebe9747f307f4f2e8e718af4efc26e5ff708555caa6d63fa73c1124d075c34",
+    "bright.top": "53b3e3998f2012255f9f83cb7e69434b3edecd6acf5728fabbd726ce3b0687b6"
+  },
+  "normalPolicy": "authored-corner-normal-fields-v1",
+  "independentExportReceiptPolicy": "External receipt binds the master SHA after this saved source is independently exported",
+  "outputSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777"
+}

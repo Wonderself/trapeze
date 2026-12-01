@@ -1,0 +1,60 @@
+{
+  "marc": {
+    "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+    "gitPath": "art/characters/sculpt/marc/source.blend",
+    "bytes": 4903922,
+    "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+    "role": "PUBLISHED_C09_SAVED_SOURCE_HISTORY_ONLY_NOT_CURRENT_MASTER"
+  },
+  "claire": {
+    "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+    "gitPath": "art/characters/sculpt/claire/source.blend",
+    "bytes": 5494847,
+    "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+    "role": "PUBLISHED_C09_SAVED_SOURCE_HISTORY_ONLY_NOT_CURRENT_MASTER"
+  },
+  "publishedDerivedAndMaps": {
+    "game3d/src/data/human-sport.json": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/src/data/human-sport.json",
+      "bytes": 4138256,
+      "sha256": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    },
+    "game3d/src/data/human-sculpt.json": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/src/data/human-sculpt.json",
+      "bytes": 2205245,
+      "sha256": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    },
+    "game3d/public/textures/characters/marc-face-color.webp": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/public/textures/characters/marc-face-color.webp",
+      "bytes": 2280,
+      "sha256": "41bfbe2b645945db151d2270273210b950e27eb487c604d310412c26ae16d34e",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    },
+    "game3d/public/textures/characters/marc-hair.webp": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/public/textures/characters/marc-hair.webp",
+      "bytes": 113748,
+      "sha256": "3ecf0298fdcc0e132e597c82f55e6cb0c71272eb5cb0217c74c6aa52e31dc0a2",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    },
+    "game3d/public/textures/characters/claire-face-color.webp": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/public/textures/characters/claire-face-color.webp",
+      "bytes": 1440,
+      "sha256": "230ce42f625b8b5829c27eaed7edd69e38793eda87147e1fd4a614f605f2f2b7",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    },
+    "game3d/public/textures/characters/claire-hair.webp": {
+      "gitCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+      "gitPath": "game3d/public/textures/characters/claire-hair.webp",
+      "bytes": 18296,
+      "sha256": "df3ae4b6631e4a7c9979b237ba9a2305d65eac838498c51970b7ed0c8f70b4d3",
+      "role": "IMMUTABLE_PUBLISHED_C09_HISTORY_NOT_CURRENT_SOURCE_OR_ALPHA_LINEAGE"
+    }
+  }
+}

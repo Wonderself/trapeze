@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "kind": "recorded-independent-blender-character-exports-v1",
+  "scope": "Pinned saved-master Blender exports replayed against actual current HEAD/FULL consumers; no new Blender execution during replay",
+  "freshBlenderExecutedThisReplay": false,
+  "sources": {
+    "marc": {
+      "file": "art/characters/sculpt/marc/source.blend",
+      "sha256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777"
+    },
+    "claire": {
+      "file": "art/characters/sculpt/claire/source.blend",
+      "sha256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f"
+    }
+  },
+  "tools": {
+    "tools/export_original_head.py": "93b1eed63e7082ae25ee8acfdd631f0118123b9b67c2528bd11b17e659c704ac",
+    "tools/verify_original_head.mjs": "b3ea4ee2b8ff0880e0da4b130c77d4b19c8ad0ed5af0a428cb49a64371091f3b",
+    "tools/bright_human_export.py": "0efbe4d2ba6f2b149af46facfa0c242f0721215022fddaa43bed20a84698aec4",
+    "tools/bright_human_full_export.py": "53f3a4f2e5abf52c1d3ce3a1a5637217bcba9331623ed7629ae8538fd534d68b",
+    "tools/bright_human_compile.mjs": "bad2b89820f2355166d19cebce5156465d9c1000e32ffc98c6fbb14dfe4e7c2d",
+    "tools/bright_human_full_compile.mjs": "a0c50b6dfbdb1b509add1993a462c0ab60c165ea8878fa0bfd10b71d647923b4",
+    "tools/bright_human_sculpt_codec.mjs": "6c134d53c1a381228487d81004162775d45f641757e41631db8e7a85eb4467c6",
+    "tools/bright_human_factory_bases.mjs": "88606b858bdf2a7c59954040c1d972951c8e59f5a1e2221dfd3db331032c5a4f",
+    "tools/bright_human_snapshot.mjs": "b21d39a7fa085243699336f62cd77baf3dbfb0c7d6c254728a0212835be6e66c",
+    "tools/bright_human_geometry_metrics.mjs": "9ef209455187a6e3fe6d4dfc0f1fd15da5d3ec25ac461534d7edc5faa4490112",
+    "tools/verify_historical_head_reference.mjs": "7e97e2afeeca8be5cc905677a717ed1e796cd48bcd6555c031c9df3452288ff8"
+  },
+  "installed": {
+    "game3d/src/data/human-sport.json": "b6dcce53fea21d78dbe88e0cfa5a9d14d5ec212973a5c5fe660fa7b23d9a8507",
+    "game3d/src/data/human-sculpt.json": "a769b962621dfd9d2972b76cf4794e50a27fdebb628304a27352f7be41f6a73f",
+    "game3d/src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
+    "game3d/src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
+    "game3d/src/data/posed-garment-normal-groups.json": "67572ce8300529640a0c83efb08c99437c772ebe7a67aac061f0500067fdd10f",
+    "game3d/test/fixtures/child-forearm-bind.json": "23660edf130e817caeea2fa7ae185e8888fd958a510fa65908a3d5cf0e76580e",
+    "art/characters/sculpt/manifest.json": "52fc334771e65d975662c8fcb0acd2d8dabd890b05006b9f22bb257a4d665ac2",
+    "art/characters/sculpt/marc/top-fit-map.json": "6d9a113cc099484b464117d5cb8533bb71d811683c32717950ab3128087d9a2b",
+    "art/characters/sculpt/marc/bottom-fit-map.json": "e91ffae79ffcf4c53dfe30d5059f1b61bd3e536e36cab77ca54ea52b8bdc1ef6",
+    "art/characters/sculpt/marc/lineage.json": "bf66e9c6c12c95ced0a39e8fcb333b1cf040b3217ddc9a78087e79c100450246",
+    "art/characters/sculpt/claire/top-fit-map.json": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760",
+    "art/characters/sculpt/claire/bottom-fit-map.json": "ad79d0aa8e3d4dd10754ca2b254ce29e7e1ef8f490b71d824269dbcdbfb8abbd",
+    "art/characters/sculpt/claire/lineage.json": "13123f974105cd60a171d5b54440535d3cfdcebf5ccc12d0ef6a3a19493d8e51"
+  },
+  "exports": [
+    {
+      "name": "authoring/full16.json",
+      "file": "art/characters/cartoon-10/source-verification/authoring/full16.json.gz",
+      "bytes": 40906,
+      "sha256": "cc6d14bdca223b45fa6d403bacd66687bdbc8a51cb69a68fe5310a36f52ba263",
+      "gzipSHA256": "6982b60bab279572df626ecc1fafe56266ada6e7496020689a91d8da2a603188"
+    },
+    {
+      "name": "authoring/active-head.json",
+      "file": "art/characters/cartoon-10/source-verification/authoring/active-head.json.gz",
+      "bytes": 16124,
+      "sha256": "6b99f19c38d52792162dfe1edae9606bf674cdff057011f2a55644d1be7c188a",
+      "gzipSHA256": "ebf414bc57dd1cc46a210e12c6fa98410bc155d9066f3b2c8494a1a3953e45dc"
+    },
+    {
+      "name": "full/marc/fresh-pair.json",
+      "file": "art/characters/cartoon-10/source-verification/full/marc/fresh-pair.json.gz",
+      "bytes": 1728,
+      "sha256": "3fcca9644fe98eae07a26aeb514ca85531362dd33cc6e6a4172253f4c31e7f53",
+      "gzipSHA256": "a736ccca7e05681cd56903210f3c06d3b4d18e2d2f3e4597ce158519cc64160e"
+    },
+    {
+      "name": "full/marc/human-sport.json",
+      "file": "art/characters/cartoon-10/source-verification/full/marc/human-sport.json.gz",
+      "bytes": 2048509,
+      "sha256": "1b825aca7d15549efa5f08d3ac67abf1a03913c0e5a0741ceb590ec2da55d8ea",
+      "gzipSHA256": "fdaefa857adabb4bdad58bdb6c7fcf9107c2a1d3cb32d1452c575efef1e6052c"
+    },
+    {
+      "name": "full/marc/head-sculpt.json",
+      "file": "art/characters/cartoon-10/source-verification/full/marc/head-sculpt.json.gz",
+      "bytes": 1057190,
+      "sha256": "58687bbc6de0a28ffe623eb1bbf770b97fc4365067b980eacfc9e2a41b448d38",
+      "gzipSHA256": "0d86383dca17b7081b9123c7f930c0c947442d781d65c8aab0dbed764bdc0efd"
+    },
+    {
+      "name": "full/marc/raw-full.json",
+      "file": "art/characters/cartoon-10/source-verification/full/marc/raw-full.json.gz",
+      "bytes": 6429983,
+      "sha256": "33236e0dac0b7012b5ebb58fa2457761ba752591591b5dc1cace464c93d666c0",
+      "gzipSHA256": "ad11d4511060bd08019f69deed485261b8496532332e9ff7af8cdb856e1d5377"
+    },
+    {
+      "name": "head/marc.json",
+      "file": "art/characters/cartoon-10/source-verification/head/marc.json.gz",
+      "bytes": 4106600,
+      "sha256": "c96214e3428500fe7b8dd576e91437845a3d1f4ff131e03a68d918be5387d468",
+      "gzipSHA256": "444569fe1725ae0a9986d78bb6117640b3ef73fe468fef1c5f2510fb444c8b4d"
+    },
+    {
+      "name": "full/claire/fresh-pair.json",
+      "file": "art/characters/cartoon-10/source-verification/full/claire/fresh-pair.json.gz",
+      "bytes": 1734,
+      "sha256": "30c225611666438e38ddeccf3806933cd1f049f090e64bb2c070c53a4ffc69ec",
+      "gzipSHA256": "e3398e10209048dbca3256ab03ee7b831bc0f0b9357d3b68915067c745355387"
+    },
+    {
+      "name": "full/claire/human-sport.json",
+      "file": "art/characters/cartoon-10/source-verification/full/claire/human-sport.json.gz",
+      "bytes": 2090225,
+      "sha256": "2b8eacae17b8a1d6d6d171481133ef49583c8520e2c27f26f725d464d494654d",
+      "gzipSHA256": "fccb76f595749e5d3c3f2ef456b9199d558286d37ad53fa31c5f70017b5c77b3"
+    },
+    {
+      "name": "full/claire/head-sculpt.json",
+      "file": "art/characters/cartoon-10/source-verification/full/claire/head-sculpt.json.gz",
+      "bytes": 1148216,
+      "sha256": "12c0af2691b73ccc13e202338332f632c5ae3397188a3692fb18953f2e1068b7",
+      "gzipSHA256": "c795863f2b18dfebccc5bae6debf95bcffc70ae875bd584c4f7a1943d9e8c842"
+    },
+    {
+      "name": "full/claire/raw-full.json",
+      "file": "art/characters/cartoon-10/source-verification/full/claire/raw-full.json.gz",
+      "bytes": 6528989,
+      "sha256": "b3e456e30fb71855406ed2811a1ffd908b0e8d6adc92d2d76978418cbae62d78",
+      "gzipSHA256": "4705fd7ff196d36f039fb270ca2a99ce5cf7b7498702d569fb4912ec86b53ae3"
+    },
+    {
+      "name": "head/claire.json",
+      "file": "art/characters/cartoon-10/source-verification/head/claire.json.gz",
+      "bytes": 5088024,
+      "sha256": "03bfbb66d502519d881223c75941ca6799df1ffde6f37fad8a558a8fd5d4a2e1",
+      "gzipSHA256": "793cedc52f541b8f68285222159b0fc47add4eedc7bdc5c53bab2ec75ca629d4"
+    },
+    {
+      "name": "authoring/qualified-character.json",
+      "file": "art/characters/cartoon-10/source-verification/authoring/qualified-character.json.gz",
+      "bytes": 8136,
+      "sha256": "70f17cf013b637e035b88df695e4a35b07f3bbf80398ded09e9841cacbcd435d",
+      "gzipSHA256": "e46e95ae4790b3d4b59ac3313084d43657e257256672b04e9f4007f5b1d849ed"
+    },
+    {
+      "name": "authoring/lids.json",
+      "file": "art/characters/cartoon-10/source-verification/authoring/lids.json.gz",
+      "bytes": 50471,
+      "sha256": "4efe4e1411c71f1005d23cdbee0c95faf1892c5e2a7dfeb0e384130767e3d2a3",
+      "gzipSHA256": "6d32939f619cf7be69c94568d9ff1c5a333b5f4cb64db5cd4792f6093ae7f663"
+    }
+  ]
+}

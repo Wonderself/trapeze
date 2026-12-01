@@ -38,7 +38,8 @@ export function applyFacePigmentation(geometry,character){
  }
  geometry.setAttribute('color',new BufferAttribute(colour,3,true));
  geometry.setAttribute('skinRoughness',new BufferAttribute(roughness,1,true));
- const sourceSHA256=geometry.userData.sculpt?.sourceSHA256||null;
+ const authored=geometry.userData.authoredHead;
+ const sourceSHA256=authored?.kind==='authored-cartoon-head-v1'&&authored.geometryMode==='authored-final'?authored.sourceSHA256||null:geometry.userData.sculpt?.sourceSHA256||null;
  geometry.userData.facePigmentation={policy:FACE_PIGMENTATION_POLICY,character,vertexCount:p.count,byteLength:colour.byteLength,normalized:true,storage:'Uint8 RGB, linear-albedo multipliers',run:'Once after final sculpt; constant across morphs and gameplay',sourceSHA256};
  geometry.userData.skinSurfaceResponse={policy:FACE_SURFACE_POLICY,character,attribute:'skinRoughness',vertexCount:p.count,byteLength:roughness.byteLength,normalized:true,storage:'Uint8 R, PBR roughness',baseRoughness:P.baseRoughness,run:'Once after final sculpt; constant across morphs and gameplay',sourceSHA256};
  return geometry;

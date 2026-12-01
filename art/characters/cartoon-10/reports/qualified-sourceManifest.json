@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "kind": "authoritative-editable-sculpt-sources",
+  "historicalV1SeedRuntimeRevision": "f640ba38be3a0233a2a1e3e0592c4acc408aa376",
+  "sourceGenerator": "tools/bright_human_source.py (one-shot only)",
+  "exportCommand": "tools/bright_human_full_pipeline.mjs",
+  "conservedExportCommand": "tools/bright_human_pipeline.mjs",
+  "authoritativeGeometry": "saved source meshes and shape keys; no evaluated authoring modifier stack",
+  "physicalProxy": "unchanged 15 links",
+  "files": [
+    {
+      "character": "marc",
+      "file": "art/characters/sculpt/marc/source.blend",
+      "bytes": 5650888,
+      "sha256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+      "status": "Cartoon10 original topology ARTGO03; canonical source qualified independently; final release verification pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/marc/top-fit-map.json",
+          "sha256": "6d9a113cc099484b464117d5cb8533bb71d811683c32717950ab3128087d9a2b"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/marc/bottom-fit-map.json",
+          "sha256": "e91ffae79ffcf4c53dfe30d5059f1b61bd3e536e36cab77ca54ea52b8bdc1ef6"
+        }
+      }
+    },
+    {
+      "character": "claire",
+      "file": "art/characters/sculpt/claire/source.blend",
+      "bytes": 6525906,
+      "sha256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+      "status": "Cartoon10 original topology ARTGO03; canonical source qualified independently; final release verification pending",
+      "renderRigVersion": 21,
+      "authoringSidecars": {
+        "top-fit-map.json": {
+          "file": "art/characters/sculpt/claire/top-fit-map.json",
+          "sha256": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760"
+        },
+        "bottom-fit-map.json": {
+          "file": "art/characters/sculpt/claire/bottom-fit-map.json",
+          "sha256": "ad79d0aa8e3d4dd10754ca2b254ce29e7e1ef8f490b71d824269dbcdbfb8abbd"
+        }
+      }
+    }
+  ]
+}

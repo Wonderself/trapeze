@@ -1,0 +1,1698 @@
+{
+  "schema": 1,
+  "kind": "actual-four-target-lid-occlusion",
+  "consumer": "actual runtime constructor and installed source pair",
+  "status": "PASS",
+  "toolSHA256": "4c4eb90d844789d2bd7ce8ec41040b89283b4f668d1dbcd413b2d745a2875193",
+  "sourceFiles": {
+    "game3d/src/data/human-sport.json": "b6dcce53fea21d78dbe88e0cfa5a9d14d5ec212973a5c5fe660fa7b23d9a8507",
+    "game3d/src/data/human-sculpt.json": "a769b962621dfd9d2972b76cf4794e50a27fdebb628304a27352f7be41f6a73f",
+    "game3d/src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+    "game3d/src/face-geometry.js": "b8deeec0b3eefdf0879831addaba464915985d3eef409c1cdac64b0e566d64ae",
+    "game3d/src/player.js": "2970ed70a0c37a505864f57fd6c12f4737c89c9948c110f6a63d2ae1941d985f",
+    "game3d/src/character-articulation.js": "9cbfcf2eae2a542cc79c0056fbbcbf17045cb36f9712c1ffdb7ec7d50b971b30",
+    "game3d/src/original-head-geometry.js": "31651c667506bcc2f2a179cf39f751df97910b4e3a77284c48b72d597699bae0",
+    "game3d/src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
+    "game3d/src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3"
+  },
+  "characters": {
+    "marc": {
+      "status": "PASS",
+      "headGeometrySHA256": "314c2e9ba9926da09468b3fab10d06b3c5f336530ac39af7806bca32cb3f437c",
+      "source": {
+        "blend": "art/characters/sculpt/marc/source.blend",
+        "blendSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "headProfile": "authored-cartoon-head-v1",
+      "sourceStatus": "SAVED_EDITABLE_MASTER",
+      "headCameraLocal": [
+        0.17032258064516131,
+        0.01822580645161291,
+        2.504077316335307
+      ],
+      "headVertices": 4893,
+      "cases": [
+        {
+          "kind": "control",
+          "weights": [
+            0,
+            0.12,
+            0,
+            0
+          ],
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 4194,
+              "examples": [
+                {
+                  "disk": [
+                    -0.044,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.1279183541516492,
+                    0.16817499772245315,
+                    0.2373434335486455
+                  ],
+                  "globeDistance": 2.2911819898306525,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.12787987332155665,
+                    0.1691535691623809,
+                    0.2377102271456324
+                  ],
+                  "globeDistance": 2.290878363438515,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.001
+                  ],
+                  "globePoint": [
+                    -0.1278531924118827,
+                    0.1701389382618277,
+                    0.23797165478775462
+                  ],
+                  "globeDistance": 2.290681396561386,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.002
+                  ],
+                  "globePoint": [
+                    -0.12792210008987293,
+                    0.17117409040163528,
+                    0.23749067721718076
+                  ],
+                  "globeDistance": 2.2912350511850157,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.006
+                  ],
+                  "globePoint": [
+                    -0.12651460302147666,
+                    0.16296091344590907,
+                    0.24037466482157743
+                  ],
+                  "globeDistance": 2.2876648048335406,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.005
+                  ],
+                  "globePoint": [
+                    -0.12641820874183324,
+                    0.1639064545756591,
+                    0.2412421144647534
+                  ],
+                  "globeDistance": 2.286853973945081,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    -0.12639009991876027,
+                    0.1648865008476585,
+                    0.2415750799738965
+                  ],
+                  "globeDistance": 2.2865835089995166,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    -0.12635910526755378,
+                    0.16586612897227515,
+                    0.24191745410552246
+                  ],
+                  "globeDistance": 2.28630377025309,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 4225,
+              "examples": [
+                {
+                  "disk": [
+                    -0.042,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    0.04359175161366319,
+                    0.16489056003758928,
+                    0.24151623309099746
+                  ],
+                  "globeDistance": 2.2708487198365086,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    0.04359872902854964,
+                    0.16587530479343054,
+                    0.24178069225258625
+                  ],
+                  "globeDistance": 2.2706486571605953,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    0.04360718682188336,
+                    0.16685981120971843,
+                    0.2420499731284882
+                  ],
+                  "globeDistance": 2.2704441327232696,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    0.04361274022018072,
+                    0.16784912209892627,
+                    0.24224642583278522
+                  ],
+                  "globeDistance": 2.2703130835805996,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0
+                  ],
+                  "globePoint": [
+                    0.043617311918346,
+                    0.16884094032295166,
+                    0.2424047359628969
+                  ],
+                  "globeDistance": 2.270220695104908,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.001
+                  ],
+                  "globePoint": [
+                    0.043623164418575194,
+                    0.16983251893169238,
+                    0.242565405936761
+                  ],
+                  "globeDistance": 2.2701263088682215,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.002
+                  ],
+                  "globePoint": [
+                    0.04361455616844814,
+                    0.17084274077730155,
+                    0.24244734229429055
+                  ],
+                  "globeDistance": 2.2703120912311885,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.003
+                  ],
+                  "globePoint": [
+                    0.04360406045867224,
+                    0.17185667293131113,
+                    0.24227461025309438
+                  ],
+                  "globeDistance": 2.270553128146174,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "control",
+          "weights": [
+            0.5,
+            0.12,
+            0,
+            0
+          ],
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 3720,
+              "examples": [
+                {
+                  "disk": [
+                    -0.044,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.1279183541516492,
+                    0.16817499772245315,
+                    0.2373434335486455
+                  ],
+                  "globeDistance": 2.2911819898306525,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.12787987332155665,
+                    0.1691535691623809,
+                    0.2377102271456324
+                  ],
+                  "globeDistance": 2.290878363438515,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.001
+                  ],
+                  "globePoint": [
+                    -0.1278531924118827,
+                    0.1701389382618277,
+                    0.23797165478775462
+                  ],
+                  "globeDistance": 2.290681396561386,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    -0.12639009991876027,
+                    0.1648865008476585,
+                    0.2415750799738965
+                  ],
+                  "globeDistance": 2.2865835089995166,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    -0.12635910526755378,
+                    0.16586612897227515,
+                    0.24191745410552246
+                  ],
+                  "globeDistance": 2.28630377025309,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    -0.12633536589078143,
+                    0.16685023644136365,
+                    0.24219269164390056
+                  ],
+                  "globeDistance": 2.2860921271567523,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.12632377338431094,
+                    0.16784123635250314,
+                    0.24236401108576988
+                  ],
+                  "globeDistance": 2.2859857635965697,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.12631027210457402,
+                    0.16883200791510733,
+                    0.24253886711809347
+                  ],
+                  "globeDistance": 2.2858760759362062,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 3838,
+              "examples": [
+                {
+                  "disk": [
+                    -0.042,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    0.04359872902854964,
+                    0.16587530479343054,
+                    0.24178069225258625
+                  ],
+                  "globeDistance": 2.2706486571605953,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    0.04360718682188336,
+                    0.16685981120971843,
+                    0.2420499731284882
+                  ],
+                  "globeDistance": 2.2704441327232696,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    0.04361274022018072,
+                    0.16784912209892627,
+                    0.24224642583278522
+                  ],
+                  "globeDistance": 2.2703130835805996,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0
+                  ],
+                  "globePoint": [
+                    0.043617311918346,
+                    0.16884094032295166,
+                    0.2424047359628969
+                  ],
+                  "globeDistance": 2.270220695104908,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.001
+                  ],
+                  "globePoint": [
+                    0.043623164418575194,
+                    0.16983251893169238,
+                    0.242565405936761
+                  ],
+                  "globeDistance": 2.2701263088682215,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.002
+                  ],
+                  "globePoint": [
+                    0.04361455616844814,
+                    0.17084274077730155,
+                    0.24244734229429055
+                  ],
+                  "globeDistance": 2.2703120912311885,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.003
+                  ],
+                  "globePoint": [
+                    0.04360406045867224,
+                    0.17185667293131113,
+                    0.24227461025309438
+                  ],
+                  "globeDistance": 2.270553128146174,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.041,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    0.04467362986188911,
+                    0.16474071370823223,
+                    0.24376186744772932
+                  ],
+                  "globeDistance": 2.2685414268558564,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            0,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            0,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            1,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            1,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            0,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            0,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            1,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            1,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406967,
+                0.17000000178813934,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.17000000178814023,
+                0.22499999403953547
+              ],
+              "radius": 0.04500000000000001,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        }
+      ]
+    },
+    "claire": {
+      "status": "PASS",
+      "headGeometrySHA256": "7a734f04e6ec580462b54cac4aed0dd6784a0b8fc0f447817d32d63b9acdedd7",
+      "source": {
+        "blend": "art/characters/sculpt/claire/source.blend",
+        "blendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "headProfile": "authored-cartoon-head-v1",
+      "sourceStatus": "SAVED_EDITABLE_MASTER",
+      "headCameraLocal": [
+        0.1703225806451613,
+        0.018225806451612897,
+        2.5040773163353065
+      ],
+      "headVertices": 4911,
+      "cases": [
+        {
+          "kind": "control",
+          "weights": [
+            0,
+            0.12,
+            0,
+            0
+          ],
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 4194,
+              "examples": [
+                {
+                  "disk": [
+                    -0.044,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.12791835415164918,
+                    0.1681749977224525,
+                    0.2373434335486455
+                  ],
+                  "globeDistance": 2.2911819898306525,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.1278798733215568,
+                    0.16915356916238022,
+                    0.23771022714563195
+                  ],
+                  "globeDistance": 2.290878363438515,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.001
+                  ],
+                  "globePoint": [
+                    -0.12785319241188273,
+                    0.17013893826182705,
+                    0.23797165478775462
+                  ],
+                  "globeDistance": 2.2906813965613857,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.002
+                  ],
+                  "globePoint": [
+                    -0.12792210008987295,
+                    0.17117409040163462,
+                    0.2374906772171812
+                  ],
+                  "globeDistance": 2.291235051185015,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.006
+                  ],
+                  "globePoint": [
+                    -0.12651460302147696,
+                    0.1629609134459086,
+                    0.24037466482157566
+                  ],
+                  "globeDistance": 2.287664804833542,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.005
+                  ],
+                  "globePoint": [
+                    -0.12641820874183327,
+                    0.16390645457565847,
+                    0.24124211446475297
+                  ],
+                  "globeDistance": 2.286853973945081,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    -0.12639009991876046,
+                    0.16488650084765788,
+                    0.2415750799738956
+                  ],
+                  "globeDistance": 2.286583508999517,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    -0.12635910526755398,
+                    0.16586612897227457,
+                    0.24191745410552157
+                  ],
+                  "globeDistance": 2.28630377025309,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 4225,
+              "examples": [
+                {
+                  "disk": [
+                    -0.042,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    0.04359175161366313,
+                    0.164890560037588,
+                    0.24151623309099657
+                  ],
+                  "globeDistance": 2.2708487198365086,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    0.04359872902854961,
+                    0.16587530479342932,
+                    0.2417806922525858
+                  ],
+                  "globeDistance": 2.2706486571605953,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    0.04360718682188333,
+                    0.16685981120971713,
+                    0.24204997312848775
+                  ],
+                  "globeDistance": 2.2704441327232696,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    0.04361274022018072,
+                    0.167849122098925,
+                    0.24224642583278477
+                  ],
+                  "globeDistance": 2.2703130835805996,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0
+                  ],
+                  "globePoint": [
+                    0.04361731191834595,
+                    0.1688409403229504,
+                    0.24240473596289602
+                  ],
+                  "globeDistance": 2.2702206951049084,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.001
+                  ],
+                  "globePoint": [
+                    0.043623164418575194,
+                    0.16983251893169107,
+                    0.24256540593676057
+                  ],
+                  "globeDistance": 2.2701263088682215,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.002
+                  ],
+                  "globePoint": [
+                    0.04361455616844817,
+                    0.1708427407773002,
+                    0.24244734229429055
+                  ],
+                  "globeDistance": 2.2703120912311876,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.003
+                  ],
+                  "globePoint": [
+                    0.04360406045867224,
+                    0.1718566729313098,
+                    0.24227461025309482
+                  ],
+                  "globeDistance": 2.2705531281461733,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "control",
+          "weights": [
+            0.5,
+            0.12,
+            0,
+            0
+          ],
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 3720,
+              "examples": [
+                {
+                  "disk": [
+                    -0.044,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.12791835415164918,
+                    0.1681749977224525,
+                    0.2373434335486455
+                  ],
+                  "globeDistance": 2.2911819898306525,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.1278798733215568,
+                    0.16915356916238022,
+                    0.23771022714563195
+                  ],
+                  "globeDistance": 2.290878363438515,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.044,
+                    0.001
+                  ],
+                  "globePoint": [
+                    -0.12785319241188273,
+                    0.17013893826182705,
+                    0.23797165478775462
+                  ],
+                  "globeDistance": 2.2906813965613857,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    -0.12639009991876046,
+                    0.16488650084765788,
+                    0.2415750799738956
+                  ],
+                  "globeDistance": 2.286583508999517,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    -0.12635910526755398,
+                    0.16586612897227457,
+                    0.24191745410552157
+                  ],
+                  "globeDistance": 2.28630377025309,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    -0.1263353658907815,
+                    0.1668502364413631,
+                    0.24219269164389967
+                  ],
+                  "globeDistance": 2.2860921271567527,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    -0.12632377338431114,
+                    0.16784123635250256,
+                    0.242364011085769
+                  ],
+                  "globeDistance": 2.2859857635965706,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.043000000000000003,
+                    0
+                  ],
+                  "globePoint": [
+                    -0.12631027210457405,
+                    0.1688320079151067,
+                    0.24253886711809303
+                  ],
+                  "globeDistance": 2.2858760759362062,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 3838,
+              "examples": [
+                {
+                  "disk": [
+                    -0.042,
+                    -0.003
+                  ],
+                  "globePoint": [
+                    0.04359872902854961,
+                    0.16587530479342932,
+                    0.2417806922525858
+                  ],
+                  "globeDistance": 2.2706486571605953,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.002
+                  ],
+                  "globePoint": [
+                    0.04360718682188333,
+                    0.16685981120971713,
+                    0.24204997312848775
+                  ],
+                  "globeDistance": 2.2704441327232696,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    -0.001
+                  ],
+                  "globePoint": [
+                    0.04361274022018072,
+                    0.167849122098925,
+                    0.24224642583278477
+                  ],
+                  "globeDistance": 2.2703130835805996,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0
+                  ],
+                  "globePoint": [
+                    0.04361731191834595,
+                    0.1688409403229504,
+                    0.24240473596289602
+                  ],
+                  "globeDistance": 2.2702206951049084,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.001
+                  ],
+                  "globePoint": [
+                    0.043623164418575194,
+                    0.16983251893169107,
+                    0.24256540593676057
+                  ],
+                  "globeDistance": 2.2701263088682215,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.002
+                  ],
+                  "globePoint": [
+                    0.04361455616844817,
+                    0.1708427407773002,
+                    0.24244734229429055
+                  ],
+                  "globeDistance": 2.2703120912311876,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.042,
+                    0.003
+                  ],
+                  "globePoint": [
+                    0.04360406045867224,
+                    0.1718566729313098,
+                    0.24227461025309482
+                  ],
+                  "globeDistance": 2.2705531281461733,
+                  "skinFace": null,
+                  "skinDistance": null
+                },
+                {
+                  "disk": [
+                    -0.041,
+                    -0.004
+                  ],
+                  "globePoint": [
+                    0.044673629861889025,
+                    0.16474071370823093,
+                    0.24376186744772887
+                  ],
+                  "globeDistance": 2.268541426855856,
+                  "skinFace": null,
+                  "skinDistance": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            0,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            0,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            1,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.12,
+            1,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            0,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            0,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            1,
+            0
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        },
+        {
+          "kind": "full-closure",
+          "weights": [
+            1,
+            0.3,
+            1,
+            1
+          ],
+          "status": "PASS",
+          "eyes": [
+            {
+              "index": 0,
+              "center": [
+                -0.08500000089406969,
+                0.17000000178813868,
+                0.22499999403953555
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            },
+            {
+              "index": 1,
+              "center": [
+                0.08500000089406967,
+                0.1700000017881389,
+                0.22499999403953558
+              ],
+              "radius": 0.04500000000000002,
+              "samples": 6109,
+              "globeVisible": 0,
+              "examples": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "method": [
+    "Actual source face position output evaluated through Three Mesh.getVertexPosition for each weight combination",
+    "Actual native sclera meshes, their geometry, centers and head-relative transforms retained",
+    "Static CPU proxy is an exact per-case copy of the actual deformed vertices, never a new interpolation formula",
+    "Same head-relative authoring-camera origin as cinema_probe --faces; 1mm grid over 98% of actual globe radius",
+    "Front-sided triangle occlusion with 0.1mm head-local depth comparison tolerance"
+  ],
+  "limits": [
+    "Finite CPU rays do not prove every view or every intermediate frame",
+    "This is geometry qualification, not a native rendering, frame-rate measurement or artistic acceptance",
+    "The file hashes identify diagnostic inputs; the publication manifest remains a separate contract"
+  ],
+  "morphNames": [
+    "Blink",
+    "Expression",
+    "Effort",
+    "Relief"
+  ]
+}

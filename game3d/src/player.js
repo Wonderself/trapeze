@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {opticalDetailProfile,OPTICAL_IRIS_RADIUS} from './optic-detail.js';
+import {opticalDetailProfile,OPTICAL_IRIS_RADIUS,OPTICAL_PUPIL_RADIUS} from './optic-detail.js';
 import {registerOpticalLOD} from './optic-lod.js';
 export {prepareOpticalLOD,updateOpticalLOD,suspendOpticalLOD,disposeOpticalLOD,inspectOpticalLOD} from './optic-lod.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -11,6 +11,7 @@ import { poseCharacterDetails } from './character-articulation.js';
 import {poseLimbSurface,poseRaglanSleeve,poseWaistSurfaces} from './body-surfaces.js';
 import {createNativeWardrobeSteps,updateNativeWardrobe,characterFootwear} from './native-wardrobe.js';
 import {applyCharacterSculpt} from './character-sculpt.js';
+import {isAuthoredHeadGeometry,isAuthoredCartoonHeadProfile,createAuthoredHairGeometry} from './original-head-geometry.js';
 import { makeCharacterMaterial, makeFaceMaterial, makeBodySkinMaterial, makeEyeMaterial, makeNativeHairMaterial, characterSkinTone, characterBrowTone } from './character-surfaces.js';
 
 // Both acrobats grip the same horizontal bar, even though Claire is taller.
@@ -49,7 +50,7 @@ function mergeDetails(group, protectedObjects = new Set()) {
   }
 }
 
-function* assembleHero(char,{opticalDetail='high'}={}) {
+function* assembleHero(char,{opticalDetail='high',headProfile}={}) {
   const optics=opticalDetailProfile(opticalDetail);
   const claire = char === 'claire';
   const g = new THREE.Group();
@@ -82,13 +83,16 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
     const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
     return mesh(parent, new THREE.TubeGeometry(path, segments, radius, 6, false), material, 0, 0, 0);
   };
-  // Unified face with a real jaw, orbital recesses, brow planes, nose and lips.
-  // Child casting and render-only optics are authored in the same saved source.
+  // The declared face source owns its silhouette, eye apertures and landmarks.
+  // Authored-final originals and the explicit native reference use one assembly.
   const HEAD_Y = 1.23, HEAD_SCALE = 0.62;
-  const faceGeometry = yield* createFaceGeometrySteps({ female: claire });
+  const faceGeometry = yield* createFaceGeometrySteps({ female: claire,headProfile });
   const landmarks = faceGeometry.userData.landmarks;
   const eyeScale = faceGeometry.userData.renderOptics?.eyeScale ?? 1;
-  const face = mesh(headArt, faceGeometry, faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
+  const authoredHead=isAuthoredHeadGeometry(faceGeometry);
+  const faceLip=authoredHead?makeFaceMaterial(char):null;
+  if(faceLip){faceLip.color.multiply(new THREE.Color().setRGB(.62,.28,.25));faceLip.name=`Original cartoon rose lip ${char}`;faceLip.userData.surfaceKind='face-lip';}
+  const face = mesh(headArt, faceGeometry, authoredHead?[faceSkin,faceLip]:faceSkin, 0, HEAD_Y, 0); face.scale.setScalar(HEAD_SCALE);g.userData.face=face;
   yield 'head';
   const eyeWhite = makeEyeMaterial('sclera',char);
   const iris = makeEyeMaterial('iris',char);
@@ -104,7 +108,7 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
     const eyeball=mesh(eyeGroup,new THREE.SphereGeometry(.025,optics.scleraSegments,optics.scleraRows),eyeWhite,0,0,0);eyeball.castShadow=false;
     const gaze=new THREE.Group();eyeGroup.add(gaze);
     const irisMesh=mesh(gaze,createIrisGeometry(OPTICAL_IRIS_RADIUS,.025,{rows:optics.irisRows,segments:optics.irisSegments}),iris,0,0,0);irisMesh.castShadow=false;
-    const pupil=mesh(gaze,new THREE.CircleGeometry(.0043,optics.pupilSegments),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
+    const pupil=mesh(gaze,new THREE.CircleGeometry(OPTICAL_PUPIL_RADIUS,optics.pupilSegments),makeEyeMaterial('pupil',char),0,0,.02525);pupil.castShadow=false;
     const cornealGeometry=new THREE.SphereGeometry(.0254,optics.corneaSegments,optics.corneaRows,0,Math.PI*2,0,.62);cornealGeometry.rotateX(Math.PI/2);
     const corneal=mesh(gaze,cornealGeometry,cornea,0,0,0);corneal.castShadow=false;corneal.renderOrder=2;
     eyes.push(gaze);
@@ -114,12 +118,14 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
   }
   g.userData.eyes=eyes;registerOpticalLOD(g,opticalDetail);
   const portraitTarget = new THREE.Object3D(); portraitTarget.position.set(0, HEAD_Y - .035, .045); headArt.add(portraitTarget); g.userData.portraitTarget = portraitTarget;
-  // No sphere nose, painted smile or cheek stickers: all facial relief belongs
-  // to the continuous face surface, with subdued lip/crease vertex colour.
-  // Fitted CC0 hair cards use the same head-space as the native anatomy.
-  // Their pigment, gaps and fine fibre edges replace the former solid helmet.
-  const nativeHair=mesh(headArt,applyCharacterSculpt(createNativeHairGeometry(char),char,'hair'),makeNativeHairMaterial(char),0,HEAD_Y,0);
+  // The original source supplies the rounded face and grouped rose mouth mesh.
+  // Skin and lip groups retain the same bounded RGB8 face pigment.
+  // Declared original geometry uses opaque authored volume locks in head space.
+  // The explicit legacy path still consumes its fitted CC0 cards and sculpt.
+  const hairGeometry=authoredHead?createAuthoredHairGeometry(char):applyCharacterSculpt(createNativeHairGeometry(char),char,'hair');
+  const nativeHair=mesh(headArt,hairGeometry,makeNativeHairMaterial(char),0,HEAD_Y,0);
   nativeHair.scale.setScalar(HEAD_SCALE);g.userData.nativeHair=nativeHair;
+  if(authoredHead)g.userData.activeOriginalHead={face:faceGeometry.userData.authoredHead,hair:hairGeometry.userData.authoredHead};
   yield 'hair';
 
   // The exact two-bone skeleton drives continuous skin/cloth surfaces.
@@ -191,22 +197,25 @@ function* assembleHero(char,{opticalDetail='high'}={}) {
 // Both entry points consume the exact same assembly. The async path yields
 // real completed work between small model/material chunks, never just wraps
 // the full constructor in a promise or one idle callback.
-const HERO_STAGE_COUNT=31;
-export function createHero(char,{opticalDetail='high'}={}){
-  const steps=assembleHero(char,{opticalDetail});let step;
+// headProfile is an explicit CPU authoring/reference option. Actual game callers
+// use the declared active head; the menu exposes no profile override.
+const HERO_STAGE_COUNTS=Object.freeze({authored:20,legacy:31});
+export function createHero(char,{opticalDetail='high',headProfile}={}){
+  const steps=assembleHero(char,{opticalDetail,headProfile});let step;
   do{step=steps.next();}while(!step.done);
   return step.value;
 }
 const yieldToEventLoop=()=>new Promise(resolve=>setTimeout(resolve,0));
-export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProgress=()=>{},opticalDetail='high'}={}){
-  const steps=assembleHero(char,{opticalDetail});let completed=0;
-  onProgress({stage:'prepare',completed,total:HERO_STAGE_COUNT,progress:0});
+export async function createHeroAsync(char,{yieldControl=yieldToEventLoop,onProgress=()=>{},opticalDetail='high',headProfile}={}){
+  const steps=assembleHero(char,{opticalDetail,headProfile});let completed=0;
+  const total=isAuthoredCartoonHeadProfile(headProfile)?HERO_STAGE_COUNTS.authored:HERO_STAGE_COUNTS.legacy;
+  onProgress({stage:'prepare',completed,total,progress:0});
   await yieldControl();
   for(;;){
     const step=steps.next();
     if(step.done)return step.value;
     completed++;
-    onProgress({stage:step.value,completed,total:HERO_STAGE_COUNT,progress:completed/HERO_STAGE_COUNT});
+    onProgress({stage:step.value,completed,total,progress:completed/total});
     await yieldControl();
   }
 }

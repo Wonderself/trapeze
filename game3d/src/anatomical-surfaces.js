@@ -4,7 +4,7 @@ import {makeStandardMaterial} from './character-standard-material.js';
 import {makeSoftToonMaterial} from './character-soft-toon-material.js';
 import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
 
-// Native UV albedo and native hair alpha remain the only downloaded surfaces.
+// Original512 albedo and opaque original hair pigment are the downloaded surfaces.
 // Main surfaces use genuine, softly stepped Toon diffuse under real direct/hemi lights.
 // Only the optical eye materials borrow the scene IBL; no new downloaded atlas.
 const faces=new Map(),nativeHairs=new Map(),eyeMaps=new Map();let strandMap;
@@ -51,7 +51,7 @@ export async function prepareCharacterSurfaces(selectedChars,{retryFailed=false}
 export function makeFaceMaterial(character,color=characterSkinTone(character),overrides={}){
  const record=surfaceRecord(character,'face-color'),reference=new THREE.Color(characterSkinTone(record.key)),tint=new THREE.Color(color);
  tint.setRGB(tint.r/reference.r,tint.g/reference.g,tint.b/reference.b);
- tint.multiply(new THREE.Color().setRGB(1,.985,.96));
+ // Atlas itself owns the clear peach pigment; no additional yellow multiplier.
  const material=makeSoftToonMaterial({color:tint,map:record.map,vertexColors:true},overrides);
  material.userData.regionalRoughness={generated:true,consumed:false,reason:'MeshToonMaterial has no roughness BRDF; retained source attribute is inactive'};
  material.name=`Soft cartoon skin ${record.key}`;material.userData={...material.userData,surfaceKind:'face',character:record.key,packing:'albedo-only',textureMode:CHARACTER_RENDER_MODE};
@@ -108,12 +108,12 @@ export function makeHairStrandMaterial(color,overrides={}){
 }
 export function makeNativeHairMaterial(character,overrides={}){
  const record=surfaceRecord(character,'hair');
- // Multiplicative honey pigment preserves the native fibre/root contrasts.
- // Matte Toon diffuse retains fibres and alpha without a white specular cap.
- const pigment=new THREE.Color().setRGB(...(record.key==='claire'?[.97,.90,.83]:[.94,.86,.79]));
+ // Original broad honey pigment is authored into the opaque512 RGB atlas.
+ // White material preserves the palette; every authored hair alpha byte is255.
+ const pigment=new THREE.Color(0xffffff);
  const material=makeSoftToonMaterial({color:pigment,map:record.map,alphaTest:.33,side:THREE.DoubleSide,
   transparent:false,alphaToCoverage:true,depthWrite:true,roughness:.64,envMapIntensity:.50},overrides);
- material.name=`Native soft cartoon hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
+ material.name=`Native painted cartoon hair ${record.key}`;material.userData={...material.userData,surfaceKind:'native-hair',character:record.key};
  record.users.add(material);return material;
 }
 function nominalBytes(record){const dims=record.map.userData.sourceDimensions;return record.ready&&dims?dims[0]*dims[1]*4*4/3:4;}

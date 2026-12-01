@@ -51,7 +51,12 @@ test('LOD changes neither source body and posed normals nor physical frames and 
 
 test('actual perspective close views, invalid/near cameras and explicit photo HIGH override distant automatic detail',()=>{
  for(const character of ['marc','claire']){
-  const h=createHero(character),high=opticalMeshes(h).map(o=>o.geometry),group=h.userData.eyes[0].parent,focus=group.getWorldPosition(new THREE.Vector3()),camera=new THREE.PerspectiveCamera(45,390/844,.01,1000);camera.position.copy(focus).add(new THREE.Vector3(0,0,25));camera.lookAt(focus);camera.updateMatrixWorld(true);updateOpticalLOD(h,camera,HEIGHT);assert.equal(inspectOpticalLOD(h).level,'low');
+  const h=createHero(character),high=opticalMeshes(h).map(o=>o.geometry),group=h.userData.eyes[0].parent,focus=group.getWorldPosition(new THREE.Vector3()),camera=new THREE.PerspectiveCamera(45,390/844,.01,1000);
+  // Distant means a sub-three-pixel actual globe, including authored eyeScale.
+  // A fixed25-unit camera was only distant enough for the former smaller eyes.
+  h.updateMatrixWorld(true);const scale=Math.max(...h.userData.eyes.map(g=>g.parent.matrixWorld.getMaxScaleOnAxis()));
+  const distantDepth=HEIGHT*Math.abs(camera.projectionMatrix.elements[5])*.025*scale/2;
+  camera.position.copy(focus).add(new THREE.Vector3(0,0,Math.max(25,distantDepth*1.1)));camera.lookAt(focus);camera.updateMatrixWorld(true);updateOpticalLOD(h,camera,HEIGHT);assert(inspectOpticalLOD(h).effectiveGlobeDiameterPx<3,'actual authored globes are distant before requesting LOW');assert.equal(inspectOpticalLOD(h).level,'low');
   const before=invariant(h);updateOpticalLOD(h,camera,HEIGHT,{forceHigh:true,reason:'photo-capture'});assert.equal(inspectOpticalLOD(h).level,'high');assert.equal(inspectOpticalLOD(h).forcedHigh,true);assert.equal(inspectOpticalLOD(h).policyContext,'photo-capture');assert.deepEqual(opticalMeshes(h).map(o=>o.geometry),high);assert.deepEqual(invariant(h),before);
   updateOpticalLOD(h,camera,HEIGHT);assert.equal(inspectOpticalLOD(h).level,'low','normal camera policy resumes after forced inspection');camera.near=.1;camera.position.copy(focus).add(new THREE.Vector3(0,0,.105));camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);updateOpticalLOD(h,camera,HEIGHT);assert.equal(inspectOpticalLOD(h).level,'high');assert.equal(inspectOpticalLOD(h).projectionReason,'near-plane-high');updateOpticalLOD(h,diameterCamera(h,2),0);assert.equal(inspectOpticalLOD(h).level,'high');assert.equal(inspectOpticalLOD(h).projectionReason,'invalid-viewport-high');disposeOpticalLOD(h);
  }

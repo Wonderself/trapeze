@@ -32,10 +32,10 @@ const geometry=g=>{
   result.indexSHA256=sha(result.index);result.uvSHA256=sha(result.uv);
   return result;
 };
-const snapshot={schema:1,kind:'bright-human-assembled-render-baseline',coordinateSystem:'runtime local Y-up; Blender (x,-z,y)',
+const snapshot={schema:1,headReferenceMode:'explicit-legacy-native-head-v1',activeOriginalHeadIsNotReference:true,kind:'bright-human-assembled-render-baseline',coordinateSystem:'runtime local Y-up; Blender (x,-z,y)',
   characters:{},sourceFiles:{}};
 for(const character of ['marc','claire']){
-  const hero=createHero(character),wardrobe=hero.userData.wardrobe,parts={};
+  const hero=createHero(character,{headProfile:'legacy-native-head-v1'}),wardrobe=hero.userData.wardrobe,parts={};
   for(const [part,mesh]of [['head',hero.userData.face],['hair',hero.userData.nativeHair],
     ['handNegative',hero.userData.skeleton.handMeshes[0]],['handPositive',hero.userData.skeleton.handMeshes[1]],
     ...wardrobe.parts.map(mesh=>[mesh.name.replace('Native ','') ,mesh])]){

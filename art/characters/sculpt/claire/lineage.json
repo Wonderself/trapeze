@@ -3,12 +3,12 @@
   "status": "PASS_SOURCE_MAP_OWNERSHIP_UNCHANGED_NEW_POSITION_CONTRACT_REQUIRED",
   "character": "claire",
   "mapSourceBlend": {
-    "file": "/workspace/trapeze/art/characters/cartoon-09/history/source08/claire/source.blend",
-    "sha256": "8e6b7f4dbe10d825b522c5936baa48191e93059a9e1a6c565ee2a54560262194"
+    "file": "/workspace/trapeze-evidence/cartoon-09/face-finish04/claire/source.blend",
+    "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
   },
   "childBlend": {
     "file": "/workspace/trapeze/art/characters/sculpt/claire/source.blend",
-    "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+    "sha256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f"
   },
   "bindAndPhysicalMatricesExact": true,
   "checks": {
@@ -30,7 +30,7 @@
       "objectMatrix": "2163c9d76567ed72097e8c4d524c30a2163c6be4ef7565c48b3eb350242b07ae",
       "masterVertices": 2307,
       "trianglesCount": 4260,
-      "movedMasterVertices": 288
+      "movedMasterVertices": 0
     },
     "bottom": {
       "triangles": "50574a2854c37612907f904880422636a082eb830c90a97982af109010964e3b",
@@ -45,14 +45,14 @@
   },
   "outputs": {
     "top": {
-      "file": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/bottom-lineage-claire/claire-top-fit-map.json",
-      "sha256": "6c31a10b9c4f952c65613286949e1bbb4d7666ec683a1109a3b57d9a91858eff",
-      "sourceBlendSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/maps-claire/claire-top-fit-map.json",
+      "sha256": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760",
+      "sourceBlendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f"
     },
     "bottom": {
-      "file": "/workspace/trapeze-evidence/cartoon-09/characters/canonical-finish04/bottom-lineage-claire/claire-bottom-fit-map.json",
-      "sha256": "6b6384b22133a44170dc5914b333627e672705b84f9f7e92645aea982bab4c2e",
-      "sourceBlendSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a"
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/maps-claire/claire-bottom-fit-map.json",
+      "sha256": "ad79d0aa8e3d4dd10754ca2b254ce29e7e1ef8f490b71d824269dbcdbfb8abbd",
+      "sourceBlendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f"
     }
   },
   "toolSHA256": "7c523b33bc825f1d18ce42ceb6cc02ba5d7416ddfa02b864e605cc32dd863132",

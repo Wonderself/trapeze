@@ -41,7 +41,7 @@
       "sha256": "d922fdc0435cc221e35aeebdb216a17618338b671bc4936623d770f009ca1662"
     }
   },
-  "sourcePackSHA256": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
+  "sourcePackSHA256": "b6dcce53fea21d78dbe88e0cfa5a9d14d5ec212973a5c5fe660fa7b23d9a8507",
   "algorithm": {
     "helper": "game3d/test/helpers/forearm-contours.mjs",
     "sha256": "b84d7f7430e08b2cfa070e39caee8213cc1ba583349d88fa6bb2289beacfb168",
@@ -50,7 +50,7 @@
   "actors": {
     "marc": {
       "canonicalBlend": "art/characters/sculpt/marc/source.blend",
-      "sourceBlendSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "sourceBlendSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
       "bodyGeometrySHA256": "3403837f189b05c6537af1e466f57fc183f90cba2c854fdd6b7fe9a49b8e447d",
       "attributes": {
         "positions": {
@@ -111,9 +111,9 @@
             }
           },
           "sourceOwnership": {
-            "sourceMapSHA256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09",
-            "originalMapSHA256": "43ec4660130afe2cbc15616477e898432a7159cc2467c17526413c63a355432f",
-            "sourceBlendSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+            "sourceMapSHA256": "6d9a113cc099484b464117d5cb8533bb71d811683c32717950ab3128087d9a2b",
+            "originalMapSHA256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09",
+            "sourceBlendSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
             "exteriorSourceBodyFaces": [
               22,
               23,
@@ -4646,11 +4646,11 @@
       "freshSourceReceipt": {
         "kind": "same-source-full-human-export-pair",
         "sourceUnchanged": true,
-        "sourceSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
-        "receiptSHA256": "acfa8a087ed213ed9fe7c46dd19e229559f08db15154281d147b542e17aeeb95",
-        "rawFullSHA256": "521b677f2c89d62c109a8e00311343310c9fcf753e0382d80c3aa31dad40eb5f",
-        "fullSHA256": "e4a56826400edac43c399f1b4489f2382f6f91cab460323b2d9016ac64f71075",
-        "headSHA256": "209bc20524418f48bbd69a407940638194cfc1e24fd98e9ab5b5872a1c545dbb"
+        "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+        "receiptSHA256": "3fcca9644fe98eae07a26aeb514ca85531362dd33cc6e6a4172253f4c31e7f53",
+        "rawFullSHA256": "33236e0dac0b7012b5ebb58fa2457761ba752591591b5dc1cace464c93d666c0",
+        "fullSHA256": "1b825aca7d15549efa5f08d3ac67abf1a03913c0e5a0741ceb590ec2da55d8ea",
+        "headSHA256": "58687bbc6de0a28ffe623eb1bbf770b97fc4365067b980eacfc9e2a41b448d38"
       },
       "historicalCapture": {
         "sourceBlendSHA256": "4a18d3cba11b7c74714fc481c4560d518edbdbe185e21133fd6c47377240261d",
@@ -4668,7 +4668,7 @@
     },
     "claire": {
       "canonicalBlend": "art/characters/sculpt/claire/source.blend",
-      "sourceBlendSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "sourceBlendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
       "bodyGeometrySHA256": "912f7d843234985828a899d0e6bce8f3d8e3c791bbb958ab3af05fe93204e952",
       "attributes": {
         "positions": {
@@ -4729,9 +4729,9 @@
             }
           },
           "sourceOwnership": {
-            "sourceMapSHA256": "983b8908390ae6ce8f0bc54ba998ea1d910e376268641d6ded9b510f501644aa",
-            "originalMapSHA256": "3e3104436aff4172f2d75dc267e7706b5c2311c25cbcc12ea9fb7829140f96b6",
-            "sourceBlendSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+            "sourceMapSHA256": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760",
+            "originalMapSHA256": "983b8908390ae6ce8f0bc54ba998ea1d910e376268641d6ded9b510f501644aa",
+            "sourceBlendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
             "exteriorSourceBodyFaces": [
               72,
               73,
@@ -9091,11 +9091,11 @@
       "freshSourceReceipt": {
         "kind": "same-source-full-human-export-pair",
         "sourceUnchanged": true,
-        "sourceSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
-        "receiptSHA256": "a74828c2cd47db34f90426a0f5e16cbb3c1222908c341382593a473126f3118e",
-        "rawFullSHA256": "568e7ff36a95f51ce2480b483d6d868819a8ce5d50e8f935a1d2c1c842e01b1f",
-        "fullSHA256": "e0aef9df23b288ab682cf578f8685bcdde4ff58455f9fb7ef7bd4df3328d9683",
-        "headSHA256": "76716a22b4e9ba5e928261eb1707a73d50fc301c250981383ff3a80eeb6d40f0"
+        "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+        "receiptSHA256": "30c225611666438e38ddeccf3806933cd1f049f090e64bb2c070c53a4ffc69ec",
+        "rawFullSHA256": "b3e456e30fb71855406ed2811a1ffd908b0e8d6adc92d2d76978418cbae62d78",
+        "fullSHA256": "2b8eacae17b8a1d6d6d171481133ef49583c8520e2c27f26f725d464d494654d",
+        "headSHA256": "12c0af2691b73ccc13e202338332f632c5ae3397188a3692fb18953f2e1068b7"
       },
       "historicalCapture": {
         "sourceBlendSHA256": "a5db727645a5685efed643a474a48ae854765d722d099fff7ead8e27a750b0db",

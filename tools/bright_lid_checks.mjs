@@ -25,7 +25,9 @@ function staticProxy(actual,toHeadLocal=new THREE.Matrix4()){
   assert(points.every(Number.isFinite),'Actual combined morph positions must stay finite');
   g.setAttribute('position',new THREE.BufferAttribute(points,3));g.morphAttributes={};g.morphTargetsRelative=false;
   g.computeBoundingSphere();
-  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:actual.material.side}));mesh.updateMatrixWorld(true);return mesh;
+  const materials=Array.isArray(actual.material)?actual.material:[actual.material];
+  assert(materials.length&&materials.every(material=>material.side===materials[0].side),'Occlusion proxy preserves the actual common face material sidedness');
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:materials[0].side}));mesh.updateMatrixWorld(true);return mesh;
 }
 
 function measure(hero,weights,camera){
@@ -70,7 +72,8 @@ const report={schema:1,kind:'actual-four-target-lid-occlusion',consumer:baseline
     'The file hashes identify diagnostic inputs; the publication manifest remains a separate contract'],
   morphNames:['Blink','Expression','Effort','Relief']};
 for(const file of ['game3d/src/data/human-sport.json','game3d/src/data/human-sculpt.json','game3d/src/data/human-heads.json',
-  'game3d/src/face-geometry.js','game3d/src/player.js','game3d/src/character-articulation.js'])report.sourceFiles[file]=sha(fs.readFileSync(path.join(root,file)));
+  'game3d/src/face-geometry.js','game3d/src/player.js','game3d/src/character-articulation.js',
+  ...(['game3d/src/original-head-geometry.js','game3d/src/data/active-head-profile.json','game3d/src/data/original-cartoon-head.json'].filter(file=>fs.existsSync(path.join(root,file))))])report.sourceFiles[file]=sha(fs.readFileSync(path.join(root,file)));
 
 const previousFull=globalThis.__TRAPEZE_FULL_HUMAN_DISABLED__,previousSculpt=globalThis.__TRAPEZE_SCULPT_DISABLED__;
 const releaseLegacy=baseline?installLegacyWardrobeForAuthoring():null;
@@ -83,7 +86,7 @@ for(const key of character==='all'?['marc','claire']:[character]){
   assert.equal(geometry.morphTargetsRelative,false,'Exercise the real absolute targets and their actual combined base influence');
   const worldScale=face.getWorldScale(V()),height=.66*hero.userData.skeleton.size/worldScale.x;
   const camera=V(.16*height,-.035+.05*height,height/(2*Math.tan(Math.PI/15)));
-  const result={status:'PASS',headGeometrySHA256:hashGeometry(geometry),source:hero.userData.wardrobe.authoredSource||null,
+  const result={status:'PASS',headGeometrySHA256:hashGeometry(geometry),source:geometry.userData.authoredHead?.source||hero.userData.wardrobe.authoredSource||null,headProfile:geometry.userData.authoredHead?.kind||'legacy-native-head-v1',sourceStatus:geometry.userData.authoredHead?.sourceStatus||'legacy-paired-source',
     headCameraLocal:camera.toArray(),headVertices:geometry.attributes.position.count,cases:[]};
   for(const blink of[0,.5])result.cases.push({kind:'control',weights:[blink,.12,0,0],eyes:measure(hero,[blink,.12,0,0],camera)});
   for(const expression of[.12,.30])for(const effort of[0,1])for(const relief of[0,1]){

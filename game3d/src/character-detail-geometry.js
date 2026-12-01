@@ -37,21 +37,21 @@ export function createNativeHairGeometry(character) {
 }
 
 export function createEyebrowGeometry(landmark, side, female = false, head) {
-  const cacheKey=`cartoon09:${female}:${side}:${landmark.join(',')}`;
+  const cacheKey=`cartoon10:${female}:${side}:${landmark.join(',')}:${head?.userData.authoredHead?.sourceSHA256||head?.userData.sculpt?.sourceSHA256||'base'}`;
   if(head&&eyebrowCache.has(cacheKey))return eyebrowCache.get(cacheKey).clone();
   const [cx,cy,cz]=landmark,sample=head?createFrontSurfaceSampler(head):null;
   const surface=(x,y)=>sample?sample(x,y,cz):cz;
   // A continuous, rounded tapered brow reads clearly at phone size. The small
   // convex cross-section receives the same real light as the rest of the face.
-  const segments=28,rows=4,width=.068+clamp(Math.abs(cx)-.060,0,.030)*.6;
-  const thickness=female?.0039:.0046,positions=[],uv=[],indices=[];
+  const segments=28,rows=4,width=.072+clamp(Math.abs(cx)-.060,0,.030)*.4;
+  const thickness=female?.0068:.0082,positions=[],uv=[],indices=[];
   for(let i=0;i<=segments;i++){
     const t=i/segments,outer=side<0?1-t:t,x=cx+(t-.5)*width;
-    const arch=cy+.0085*Math.sin(Math.PI*t)-.0030*outer-.001;
+    const arch=cy+.0115*Math.sin(Math.PI*t)-.0024*outer+.0005;
     const taper=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.48)*(1-.27*outer);
     for(let j=0;j<=rows;j++){
       const cross=j/rows*2-1,y=arch+cross*thickness*taper;
-      const z=surface(x,y)+.00035+.00085*(1-cross*cross)*taper;
+      const z=surface(x,y)+.00040+.0014*(1-cross*cross)*taper;
       positions.push(x,y,z);uv.push(t,j/rows);
       if(i&&j){const a=i*(rows+1)+j;indices.push(a-rows-2,a-1,a-rows-1,a-rows-1,a-1,a);}
     }
@@ -60,7 +60,7 @@ export function createEyebrowGeometry(landmark, side, female = false, head) {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();
-  geometry.userData.design='cartoon09-continuous-rounded-brow';
+  geometry.userData.design='cartoon10-bold-rounded-brow';
   if(head&&eyebrowCache.size<4)eyebrowCache.set(cacheKey,geometry.clone());
   return geometry;
 }

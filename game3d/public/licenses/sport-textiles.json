@@ -9,8 +9,8 @@
     "material": "Solid MeshToonMaterial",
     "pigmentSource": {
       "file": "game3d/src/character-render-profile.js",
-      "bytes": 3325,
-      "sha256": "a9974c47ae851aed3f7fc9f9dadd42aa95904cb632514369b0b80d2271fcd404"
+      "bytes": 3357,
+      "sha256": "8a6b58860dbd216acf31c21fe245a437f3cda6ae208f92df9b6a1916e806bf21"
     },
     "posedNormals": "Retained live source-aware posedNormal hook",
     "gradient": "One shared256x1RGBA8linear Toon response,1024bytes",
@@ -71,8 +71,8 @@
     "sha256": "f99f17f92d5193d87c5e64f6dd9fe2c558b75ae48cd0c359c91bc58897db9302"
   },
   "reviewScope": {
-    "kind": "CARTOON09_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
-    "note": "Editable current sources/factories/four512 maps coupled by hash. Root artistic acceptance, actual game sequences, CI and public/offline proof are separate. No published Sun07 Standard or diagnostic Source09 approval transfers to a newly selected final geometry."
+    "kind": "CARTOON10_PROVENANCE_AND_BOUNDED_NATIVE_OBSERVATION",
+    "note": "Original active head/hair, editable full masters, exact body references, factories and four new original512maps coupled by hash. Root art approval, game sequences and public/offline proof remain separate; no C09 acceptance transfers."
   },
   "note": "No textile image is attached, fetched or counted ready. Prior historical art/fit/gameplay receipts retain their original scope.",
   "historicalWholeGame06": {
@@ -85,6 +85,12 @@
     "file": "art/characters/cartoon-09/history/sun-07/game3d/public/licenses/sport-textiles.json",
     "bytes": 2944,
     "sha256": "5ec4caaa2d155ff4bf7076a71d358d784a3120f93524afeeb1954fc7c48dc1d7",
+    "served": false
+  },
+  "historicalPublishedCartoon09": {
+    "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/sport-textiles.json",
+    "bytes": 3381,
+    "sha256": "4c77247c377a2e3d846d5b28aff721993746a296011cd8c245de8dd9ac21792c",
     "served": false
   }
 }

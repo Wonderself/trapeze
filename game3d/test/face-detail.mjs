@@ -4,21 +4,31 @@ import * as THREE from 'three';
 import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE} from '../src/character-render-profile.js';
 import heads from '../src/data/human-heads.json' with {type:'json'};
 import hair from '../src/data/human-hair.json' with {type:'json'};
-import {createFaceGeometry} from '../src/face-geometry.js';
+import {createFaceGeometry,createLegacyFaceGeometry} from '../src/face-geometry.js';
+import {ACTIVE_HEAD_PROFILE} from '../src/original-head-geometry.js';
+import originalHeads from '../src/data/original-cartoon-head.json' with {type:'json'};
 import {createNativeHairGeometry} from '../src/character-detail-geometry.js';
 import {applyCharacterSculpt} from '../src/character-sculpt.js';
 import {createHero,poseHero} from '../src/player.js';
 import sculpture from '../src/data/human-sculpt.json' with {type:'json'};
 
+// Independent source expectation for the explicitly versioned sparse encoding.
+function activeSourcePart(source){
+ if(originalHeads.schema==='original-cartoon-head-v1')return source;
+ assert.equal(originalHeads.schema,'original-cartoon-head-v2');assert.equal(originalHeads.geometryEncoding,'sparse-absolute-float32-v1');
+ const expand=(basis,overrides)=>{const values=new Float32Array(basis);let previous=-1;assert.equal(overrides.length%4,0);for(let offset=0;offset<overrides.length;offset+=4){const id=overrides[offset];assert(Number.isInteger(id)&&id>previous&&id<values.length/3);previous=id;for(let axis=0;axis<3;axis++)values[id*3+axis]=overrides[offset+axis+1];}return values;};
+ return{...source,morphs:source.morphs.map(morph=>({...morph,positions:expand(source.positions,morph.positionOverrides),normals:expand(source.normals,morph.normalOverrides)}))};
+}
+
 function nativeFace(female){
  const previous=globalThis.__TRAPEZE_SCULPT_DISABLED__;
  globalThis.__TRAPEZE_SCULPT_DISABLED__=true;
- try{return createFaceGeometry({female});}
+ try{return createLegacyFaceGeometry({female});}
  finally{if(previous===undefined)delete globalThis.__TRAPEZE_SCULPT_DISABLED__;else globalThis.__TRAPEZE_SCULPT_DISABLED__=previous;}
 }
 
-for(const character of['marc','claire'])test(`${character}: native topology retains its anatomy and the source sculpt preserves UVs and coherent morph normals`,()=>{
- const base=nativeFace(character==='claire'),geometry=createFaceGeometry({female:character==='claire'}),position=base.attributes.position;
+for(const character of['marc','claire'])test(`${character}: historical native reference retains its anatomy and source sculpt UVs and coherent morph normals`,()=>{
+ const base=nativeFace(character==='claire'),geometry=createLegacyFaceGeometry({female:character==='claire'}),position=base.attributes.position;
  assert.deepEqual(geometry.index.array,base.index.array,'the authored sculpt cannot silently replace native topology');
  assert.deepEqual(geometry.attributes.uv.array,base.attributes.uv.array,'the authored sculpt keeps every native UV split');
  const key=(x,y,z)=>[x,y,z].map(v=>Math.round(v*1e6)).join(',');
@@ -52,7 +62,7 @@ for(const character of['marc','claire'])test(`${character}: native topology reta
  for(const normal of geometry.morphAttributes.normal)for(const duplicates of groups.values())for(const i of duplicates){const j=duplicates[0];assert(Math.hypot(normal.getX(i)-normal.getX(j),normal.getY(i)-normal.getY(j),normal.getZ(i)-normal.getZ(j))<1e-5,'blink/expression reopened a UV seam in the normals');}
  geometry.dispose();base.dispose();
 });
-test('hair shading retains native fitted geometry and UVs for both hairstyles',()=>{
+test('historical hair reference retains native fitted geometry and UVs for both hairstyles',()=>{
  for(const character of['marc','claire']){
   const geometry=createNativeHairGeometry(character),source=hair[character];
   for(const [name,values]of[['position',source.positions],['uv',source.uv]]){assert.equal(geometry.attributes[name].array.length,values.length);for(let i=0;i<values.length;i++)assert(Math.abs(geometry.attributes[name].array[i]-values[i])<1e-6);}
@@ -60,7 +70,8 @@ test('hair shading retains native fitted geometry and UVs for both hairstyles',(
  }
 });
 test('Claire hairstyle keeps both eyes, nose and mouth clear from frontal portrait angles',()=>{
- const geometry=applyCharacterSculpt(createNativeHairGeometry('claire'),'claire','hair'),material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),mesh=new THREE.Mesh(geometry,material);
+ const authored=ACTIVE_HEAD_PROFILE.kind==='authored-cartoon-head-v1',hero=authored?createHero('claire'):null;
+ const geometry=authored?hero.userData.nativeHair.geometry:applyCharacterSculpt(createNativeHairGeometry('claire'),'claire','hair'),material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),mesh=new THREE.Mesh(geometry,material);
  mesh.updateMatrixWorld(true);const face=createFaceGeometry({female:true}),landmarks=face.userData.landmarks;
  for(const x of[-.25,0,.25])for(const key of['leftEyeCenter','rightEyeCenter','noseTip','mouth']){
   const origin=new THREE.Vector3(x,.105,2.64),target=new THREE.Vector3(...landmarks[key]);if(key.includes('Eye'))target.z+=.025;
@@ -68,6 +79,21 @@ test('Claire hairstyle keeps both eyes, nose and mouth clear from frontal portra
   assert.equal(ray.intersectObject(mesh,false).length,0,`hair geometry covers ${key} from portrait angle ${x}`);
  }
  geometry.dispose();material.dispose();face.dispose();
+});
+
+for(const character of ['marc','claire'])test(`${character}: active authored topology consumes its complete source independently of the historical native factory`,()=>{
+ if(ACTIVE_HEAD_PROFILE.kind!=='authored-cartoon-head-v1')return;
+ const hero=createHero(character),actor=originalHeads.actors[character],parts={face:hero.userData.face,hair:hero.userData.nativeHair};
+ for(const part of ['face','hair']){
+  const geometry=parts[part].geometry,source=activeSourcePart(actor[part]);
+  assert.equal(geometry.userData.authoredHead.kind,'authored-cartoon-head-v1');assert.equal(geometry.userData.authoredHead.geometryMode,'authored-final');
+  for(const [attribute,key]of [['position','positions'],['normal','normals'],['uv','uvs']])assert.deepEqual(geometry.attributes[attribute].array,new Float32Array(source[key]));
+  assert.deepEqual(Array.from(geometry.index.array),source.indices);assert.deepEqual(geometry.groups,source.groups);assert.equal(geometry.morphTargetsRelative,false);
+  for(let key=0;key<source.morphs.length;key++){
+   assert.deepEqual(geometry.morphAttributes.position[key].array,new Float32Array(source.morphs[key].positions));assert.deepEqual(geometry.morphAttributes.normal[key].array,new Float32Array(source.morphs[key].normals));
+  }
+  assert.equal(geometry.morphAttributes.position.length,part==='face'?4:1);assert.equal(geometry.morphAttributes.normal.length,part==='face'?4:1);
+ }
 });
 
 for(const character of['marc','claire'])test(`${character}: final-source RGB8 and generated R8 stay source-bound and stable through actual acting morphs`,()=>{

@@ -3,8 +3,9 @@
 const freeze=object=>Object.freeze(object);
 // Includes the pupil disk's original depth/radius and Float32 construction slack.
 // One authored radius shared by initial HIGH, all LOD caches and analytic bounds.
-export const OPTICAL_IRIS_RADIUS=.0138;
-export const OPTICAL_ENVELOPE_RADIUS=Math.max(.025,.0254,.025+.00012,Math.hypot(.02525,.0043))+1e-8;
+export const OPTICAL_IRIS_RADIUS=.0165;
+export const OPTICAL_PUPIL_RADIUS=.0070;
+export const OPTICAL_ENVELOPE_RADIUS=Math.max(.025,.0254,.025+.00012,Math.hypot(.02525,OPTICAL_PUPIL_RADIUS))+1e-8;
 export const OPTICAL_DETAIL=freeze({
   high:freeze({scleraSegments:32,scleraRows:22,irisSegments:48,irisRows:8,pupilSegments:32,corneaSegments:24,corneaRows:12}),
   medium:freeze({scleraSegments:24,scleraRows:16,irisSegments:24,irisRows:4,pupilSegments:24,corneaSegments:16,corneaRows:8}),
@@ -42,7 +43,7 @@ function analyticRelativeBounds(profile){
   const irisCell=Math.hypot(theta-last,irisRatio*Math.PI*2/profile.irisSegments);
   const corneaCell=Math.hypot(.62/profile.corneaRows,Math.sin(.62)*Math.PI*2/profile.corneaSegments);
   const cap=(cell,step,segments,rim)=>Math.max(1-Math.cos(cell),1-Math.cos(step/2)*Math.cos(Math.PI/segments)+rim*(1-Math.cos(Math.PI/segments)));
-  return{sclera:1-Math.cos(sphereCell),iris:cap(irisCell,theta-last,profile.irisSegments,irisRatio),pupil:(.0043/.025)*(1-Math.cos(Math.PI/profile.pupilSegments)),cornea:(.0254/.025)*cap(corneaCell,.62/profile.corneaRows,profile.corneaSegments,Math.sin(.62))};
+  return{sclera:1-Math.cos(sphereCell),iris:cap(irisCell,theta-last,profile.irisSegments,irisRatio),pupil:(OPTICAL_PUPIL_RADIUS/.025)*(1-Math.cos(Math.PI/profile.pupilSegments)),cornea:(.0254/.025)*cap(corneaCell,.62/profile.corneaRows,profile.corneaSegments,Math.sin(.62))};
 }
 // Chord/sphere cell bounds plus the HIGH approximation bound compare two
 // tessellations of the same analytic surfaces, rather than claiming identical

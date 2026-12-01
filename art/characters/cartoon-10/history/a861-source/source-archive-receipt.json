@@ -1,0 +1,62 @@
+{
+  "status": "PASS_C09_A861_EXACT_ARCHIVE",
+  "dataAndMaps": {
+    "art/characters/sculpt/manifest.json": {
+      "sha256": "16aae7b92f1bd5c2b0e2071912a7c0f62077ac8edda56edc50cb61af107b5fc1",
+      "a861GitExact": true
+    },
+    "game3d/src/data/human-sport.json": {
+      "sha256": "6de9760dc7f1b48c213d0b67e51aec04a2c3ef9bc5a42c75a975e1216f284ae5",
+      "a861GitExact": true
+    },
+    "game3d/src/data/human-sculpt.json": {
+      "sha256": "6821945fcfafab0a285319c955473c1bc21707271336df05a8680386a94cc3f5",
+      "a861GitExact": true
+    },
+    "game3d/src/data/posed-garment-normal-groups.json": {
+      "sha256": "76667ba249c715f6e167d206d504880779d76cb56d24016f2cfcabfba946f553",
+      "a861GitExact": true
+    },
+    "game3d/test/fixtures/child-forearm-bind.json": {
+      "sha256": "a6c0965fcdccd7db7b5bd11cdd1a7f71b5ab3c4a47582a2b66e3d9cd16d086f9",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/marc/top-fit-map.json": {
+      "sha256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/marc/bottom-fit-map.json": {
+      "sha256": "272f1b2fc1156300764afcf325e03041fc14248abb18d398c2ecd5cf2854fa1d",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/marc/lineage.json": {
+      "sha256": "bb8b18a963c27e77a724215838feb7ef58d9778c623ad4394ed9a24e52f31e4b",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/claire/top-fit-map.json": {
+      "sha256": "983b8908390ae6ce8f0bc54ba998ea1d910e376268641d6ded9b510f501644aa",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/claire/bottom-fit-map.json": {
+      "sha256": "6b6384b22133a44170dc5914b333627e672705b84f9f7e92645aea982bab4c2e",
+      "a861GitExact": true
+    },
+    "art/characters/sculpt/claire/lineage.json": {
+      "sha256": "c8e95310b86b0b5b71b1ac754f9bcd10aa68dcf2fb1dc09fd225f99e2c3283ef",
+      "a861GitExact": true
+    }
+  },
+  "masters": {
+    "marc": {
+      "existingArchive": "/workspace/trapeze-evidence/cartoon-09/face-finish04/marc/source.blend",
+      "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "a861CommittedSourceExact": true
+    },
+    "claire": {
+      "existingArchive": "/workspace/trapeze-evidence/cartoon-09/face-finish04/claire/source.blend",
+      "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "a861CommittedSourceExact": true
+    }
+  },
+  "masterReproduction": "git show a8612c8:art/characters/sculpt/{actor}/source.blend yields the exact preserved source; no duplicate Blend copy required"
+}

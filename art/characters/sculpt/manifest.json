@@ -11,46 +11,38 @@
     {
       "character": "marc",
       "file": "art/characters/sculpt/marc/source.blend",
-      "bytes": 4903922,
-      "sha256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
-      "status": "Cartoon09 provisional canonical source; CPU qualification and native beauty review recorded separately",
+      "bytes": 5650888,
+      "sha256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+      "status": "Cartoon10 original topology ARTGO03; canonical source qualified independently; final release verification pending",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
           "file": "art/characters/sculpt/marc/top-fit-map.json",
-          "sha256": "b8653ddf42ca56d35a81b0c416bd1e4ad7d46be0d17c172bb4bf4d3166a21a09"
+          "sha256": "6d9a113cc099484b464117d5cb8533bb71d811683c32717950ab3128087d9a2b"
         },
         "bottom-fit-map.json": {
           "file": "art/characters/sculpt/marc/bottom-fit-map.json",
-          "sha256": "272f1b2fc1156300764afcf325e03041fc14248abb18d398c2ecd5cf2854fa1d"
+          "sha256": "e91ffae79ffcf4c53dfe30d5059f1b61bd3e536e36cab77ca54ea52b8bdc1ef6"
         }
       }
     },
     {
       "character": "claire",
       "file": "art/characters/sculpt/claire/source.blend",
-      "bytes": 5494847,
-      "sha256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
-      "status": "Cartoon09 provisional canonical source; CPU qualification and native beauty review recorded separately",
+      "bytes": 6525906,
+      "sha256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+      "status": "Cartoon10 original topology ARTGO03; canonical source qualified independently; final release verification pending",
       "renderRigVersion": 21,
       "authoringSidecars": {
         "top-fit-map.json": {
           "file": "art/characters/sculpt/claire/top-fit-map.json",
-          "sha256": "983b8908390ae6ce8f0bc54ba998ea1d910e376268641d6ded9b510f501644aa"
+          "sha256": "b50eac5fcd0c3ced18d0bb05c50645ebccb4dced5ece90b2eb3c7fa2f4254760"
         },
         "bottom-fit-map.json": {
           "file": "art/characters/sculpt/claire/bottom-fit-map.json",
-          "sha256": "6b6384b22133a44170dc5914b333627e672705b84f9f7e92645aea982bab4c2e"
+          "sha256": "ad79d0aa8e3d4dd10754ca2b254ce29e7e1ef8f490b71d824269dbcdbfb8abbd"
         }
       }
     }
-  ],
-  "activeAuthoring": {
-    "casting": "Cartoon09 finish04",
-    "recipe": "art/characters/cartoon-09/authoring/reproduce_cartoon09_04.py",
-    "recipeSHA256": "9d49b7170f717b3a238131d2e1701613a737736e0443394325326866bd58b1a9",
-    "source08Archive": "art/characters/cartoon-09/history/source08",
-    "geometry": "Source-authored head/hair/landmarks and coherent eyeScale1.15, fairing, neck90 once, actual collar refit once; no runtime warp",
-    "artAcceptance": "Recorded separately by Root native review"
-  }
+  ]
 }

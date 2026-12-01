@@ -42,7 +42,10 @@ export function verifyRuntimeFacePigmentation(runtime,character){
  assert.equal(pigment.byteLength,pigment.attributeByteLength,'pigment metadata byte length differs from attribute');
  assert(pigment.attributeByteLength<=48*1024,'face pigmentation exceeds48KiB per actor');
  assert(/^[a-f0-9]{64}$/.test(pigment.sourceSHA256||''),'pigmentation has no exact source SHA256');
- assert.equal(pigment.sourceSHA256,pigment.sculptSourceSHA256,'pigmentation differs from actual sculpt source');
+ if(pigment.geometrySource){
+  assert.equal(pigment.geometrySource.kind,'authored-cartoon-head-v1');assert.equal(pigment.geometrySource.geometryMode,'authored-final');assert.equal(pigment.geometrySource.sourceStatus,'SAVED_EDITABLE_MASTER');
+  assert.equal(pigment.sourceSHA256,pigment.geometrySource.sourceSHA256,'pigmentation differs from actual authored geometry source');assert.equal(pigment.sculptSourceSHA256,null,'authored-final source must not claim legacy sculpt consumption');
+ }else assert.equal(pigment.sourceSHA256,pigment.sculptSourceSHA256,'pigmentation differs from actual sculpt source');
  const bytes=pigment.colorBytes;
  assert(Array.isArray(bytes)&&bytes.length===count*3,'missing actual RGB8 bytes');
  assert(bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255),'invalid RGB8 channel');
@@ -74,7 +77,12 @@ export function verifyRuntimeFaceSurface(runtime,character){
  const count=surface.positionCount;assert(Number.isSafeInteger(count)&&count>0);assert.equal(count,pigment.positionCount);
  for(const key of ['vertexCount','attributeCount','attributeByteLength','byteLength'])assert.equal(surface[key],count,`R8 ${key} differs from actual position count`);
  assert(count<=5120,'regional roughness exceeds5KiB per actor');
- assert(/^[a-f0-9]{64}$/.test(surface.sourceSHA256||''));assert.equal(surface.sourceSHA256,surface.sculptSourceSHA256);assert.equal(surface.sourceSHA256,pigment.sourceSHA256);
+ assert(/^[a-f0-9]{64}$/.test(surface.sourceSHA256||''));
+ assert.deepEqual(surface.geometrySource||null,pigment.geometrySource||null,'RGB8 and retained R8 observe the same actual source kind');
+ if(surface.geometrySource){
+  assert.deepEqual(surface.geometrySource,pigment.geometrySource,'retained R8 belongs to the actual current face source');assert.equal(surface.sourceSHA256,surface.geometrySource.sourceSHA256);assert.equal(surface.sculptSourceSHA256,null);
+ }else assert.equal(surface.sourceSHA256,surface.sculptSourceSHA256);
+ assert.equal(surface.sourceSHA256,pigment.sourceSHA256);
  const bytes=surface.roughnessBytes;assert(Array.isArray(bytes)&&bytes.length===count,'missing actual R8 bytes');
  assert(bytes.every(value=>Number.isInteger(value)&&value>=138&&value<=209),'R8 outside the accepted .54–.82 response');
  assert.deepEqual(surface.protectedVertexIds,pigment.protectedVertexIds,'roughness protection differs from the actual neck/back geometry');

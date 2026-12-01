@@ -8,6 +8,7 @@ import {captureSculptFactoryBases} from './bright_human_factory_bases.mjs';
 import {factorSculptDeltasV2} from './bright_human_sculpt_codec.mjs';
 import * as THREE from '../game3d/node_modules/three/build/three.module.js';
 import {createPointMatcher} from '../game3d/src/skin-seam.js';
+import {validateAuthoredEyeScale} from '../game3d/src/render-optics-contract.js';
 
 const args=process.argv.slice(2),input=args[0];
 const option=key=>args.find(value=>value.startsWith(key+'='))?.slice(key.length+1);
@@ -82,7 +83,7 @@ for(const [part,edited]of Object.entries(raw.parts)){
     indexSHA256:reference.indexSHA256,uvSHA256:reference.uvSHA256,morphTargetsRelative:reference.morphTargetsRelative,
     positionDelta:delta,normalDelta:[],morphPositionDelta:[],morphNormalDelta:[]};
   if(part==='head'&&edited.renderOptics){
-    const eyeScale=edited.renderOptics.eyeScale;assert(Number.isFinite(eyeScale)&&eyeScale>=1&&eyeScale<=1.25,'Bounded authored render-only optics');
+    const eyeScale=validateAuthoredEyeScale(edited.renderOptics.eyeScale);
     patch.renderOptics={eyeScale};
   }
   const groups=new Map();for(let index=0;index<reference.vertexCount;index++){

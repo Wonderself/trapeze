@@ -25,11 +25,11 @@ export const CHARACTER_RENDER_PROFILE=Object.freeze({
  colourSpace:'sRGB albedo; no normal/roughness data maps',normalMaps:false,roughnessMaps:false,clothMaps:false,gradient:{shared:true,width:256,height:1,filter:'LinearFilter',colourSpace:'NoColorSpace',policy:'soft-diffuse-shelves-c09-v1'},
  eyeCatchlights:'Live restrained specular response; no painted iris catchlights',
  opticalGeometry:'Authored source eyeScale; factory never resizes or rebinds eyes',
- skinNormals:'Native skinned normals; no perturbation',skinResponse:'Regional R8 retained as inactive authoring data; not consumed by Toon. Body and face share the same diffuse ramp',facePigment:'Original warm low-frequency RGB8 vertex pigment; neck/back exactly neutral',garmentNormals:'Existing posedNormal attribute hook retained',
+ skinNormals:'Native skinned normals; no perturbation',skinResponse:'Regional R8 retained as inactive authoring data; not consumed by Toon. Body and face share the same diffuse ramp',facePigment:'Original warm low-frequency RGB8 vertex pigment over clear peach512 albedo; neck/back RGB8 exactly neutral',garmentNormals:'Existing posedNormal attribute hook retained',
 });
 export const CHARACTER_COLOURS=Object.freeze({
- marc:Object.freeze({skin:0xebc6ae,hair:0xc8b989,brow:0x976b30,top:0x13cad2,bottom:0x27538c}),
- claire:Object.freeze({skin:0xf1cfb8,hair:0xd3c496,brow:0x976b30,top:0xb35cf4,bottom:0x495fd4}),
+ marc:Object.freeze({skin:0xf1b9a8,hair:0xe3aa46,brow:0x8f5727,top:0x13cad2,bottom:0x27538c}),
+ claire:Object.freeze({skin:0xf7c2b2,hair:0xeab553,brow:0x8f5727,top:0xb35cf4,bottom:0x495fd4}),
 });
 // Existing wardrobe pigment API; the declared current mode is genuinely Toon.
 export const TOON_CHARACTER_COLOURS=CHARACTER_COLOURS;

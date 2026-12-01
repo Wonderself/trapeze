@@ -1,0 +1,60 @@
+{
+  "schema": "original-cartoon-head-source-receipt-v1",
+  "status": "SAVED_EDITABLE_SOURCE",
+  "geometryMode": "authored-cartoon-head-v1",
+  "neutralStyleComparedToRootApproved03": "EXACT positions, indices, UVs and material groups for both face and hair",
+  "approved03InputSHA256": "a20ec97751b2b287e7329e7826e0216c684758e6f5337e3bcc410223b8e01549",
+  "finalAuthoringInputSHA256": "d333de6e2b4be506e83d3b54d1ea92a5168f868426032478c845120c35812cc6",
+  "authoringRecipeSHA256": "6cdb31f42e75830f38d5de4f1009e844f4e7a5f94a5f582d4b1172e3c29de81e",
+  "sourceImporterSHA256": "04b735347e3bdcecd0885a35a2db36976afa782e9daf839b1f72f700f5b8bec7",
+  "cervicalReferenceSHA256": "90f87517620e9b82c1c5bb886af7862254a5512fd8ab0fd1e9d6d6f895f5b772",
+  "sourceStatusAuthority": "This records saved authoring masters. Separate independent Blender exports and tools/verify_original_head.mjs qualify actual runtime consumption.",
+  "actors": {
+    "marc": {
+      "master": "art/characters/cartoon-10/original-head/marc/master.blend",
+      "masterSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+      "faceVertices": 4893,
+      "faceTriangles": 8694,
+      "hairVertices": 3172,
+      "hairTriangles": 5408,
+      "sourceHeadObject": "bright.cartoon-head",
+      "sourceHairObject": "bright.cartoon-hair",
+      "sourceNormalDomain": "CORNER; editable bright_normal_Basis and each actual shape name",
+      "legacyBuffersFingerprintEquality": "PASS at source import, all existing native mesh positions/index/UV/weights/keys unchanged",
+      "legacySourceSHA256": "006ad207ef290305e75e8def76aab6f2b603512e5f588f365585f2a24f16e9ec",
+      "hairAtlasWEBPSHA256": "755e8bebc0147cd48a0efd7fa6a0298188d20931a7fbf8dbd8b0640f1c5cbc7e",
+      "packedHairAtlasDecodedPNGSHA256": "05bdb07f1663bec2a698e0fe740a9c07136f0ee3984b67de4f27fdd6f9ceb086"
+    },
+    "claire": {
+      "master": "art/characters/cartoon-10/original-head/claire/master.blend",
+      "masterSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+      "faceVertices": 4911,
+      "faceTriangles": 8728,
+      "hairVertices": 6380,
+      "hairTriangles": 11568,
+      "sourceHeadObject": "bright.cartoon-head",
+      "sourceHairObject": "bright.cartoon-hair",
+      "sourceNormalDomain": "CORNER; editable bright_normal_Basis and each actual shape name",
+      "legacyBuffersFingerprintEquality": "PASS at source import, all existing native mesh positions/index/UV/weights/keys unchanged",
+      "legacySourceSHA256": "8fb345249d0a8cc3e6f9d8aacc42ccf0ada01f869b4f96ff0f71d482a007020a",
+      "hairAtlasWEBPSHA256": "59001474b8de3d16b4f6a06245e5b504d4eeb67829ee820617a79c04974846ba",
+      "packedHairAtlasDecodedPNGSHA256": "b9d2956a852d9057985b69404e764853fc846d3e01d90c5b1a132a68b0f0358f"
+    }
+  },
+  "independentFreshGeometryExports": {
+    "marc": {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/marc-fresh-final.json",
+      "sha256": "2efc5ba78fc9f9c5124fadb184456ed4fa4c11fbd0d69dced2f245d2a796664e",
+      "sourceStatus": "SAVED_EDITABLE_MASTER",
+      "sourceMasterSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+      "geometryEquality": "PASS reported by independent actual-runtime verifier; full paired-body qualification remains in final external pipeline receipts"
+    },
+    "claire": {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/claire-fresh-final.json",
+      "sha256": "caed4723cd7ea100a87669bc3ea7bec519c65db0e33a0e3f37d5d68170df4833",
+      "sourceStatus": "SAVED_EDITABLE_MASTER",
+      "sourceMasterSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+      "geometryEquality": "PASS reported by independent actual-runtime verifier; full paired-body qualification remains in final external pipeline receipts"
+    }
+  }
+}

@@ -2,6 +2,28 @@
 
 ## Direction actuelle
 
+La passe active **Cartoon10** part de `a8612c8`. Les personnages Cartoon09 ont
+été rejetés par l’utilisateur : leur apparence de poupée adulte ne répond pas
+à la demande. Repenser les proportions, le regard et son espacement, le bas du
+visage, le sourire et les grandes mèches dans une direction cartoon affirmée.
+Le plafond1.25 des globes était une ancienne limite artistique ; le contrat
+partagé permet désormais2.00, avec une cible source autour de1.80 et de vrais
+tests des paupières. La physique, les mains, les coutures, les sources exactes
+et les portraits du même modèle restent vérifiés. Le profil technique de
+matière Toon09 peut être conservé : le style10 ne prétend pas changer sa BRDF.
+Les anciennes fibres photoréalistes ne sont plus une préférence artistique.
+La publication exige de nouvelles vues natives réellement plus cartoon.
+
+La direction retenue est désormais une **tête originale construite pour le
+cartoon**, avec sa propre topologie, ses paupières et sa coiffure en volumes.
+Le mode actif est déclaré `authored-cartoon-head-v1`. Les objets Blender
+`bright.cartoon-head` et `bright.cartoon-hair` doivent être exportés de nouveau
+et comparés aux attributs réellement consommés. L’ancienne HEAD reste une
+référence de liaison du corps ; elle ne peut pas servir de faux témoin de la
+tête active. Les tests de la topologie native restent des tests de référence
+séparés. Toutes les contraintes de physique, mains, corps, coutures cervicales,
+sources éditables et paupières réellement fermées restent strictes.
+
 La passe active **Cartoon09** part de `ac9b6a9`. La demande récente veut
 explicitement **des personnages beaucoup plus cartoon, moins réalistes et
 plus beaux**. Elle remplace la priorité de naturalisme de la passe précédente.

@@ -1,4 +1,5 @@
 import sculpture from './data/human-sculpt.json' with {type:'json'};
+import {validateAuthoredEyeScale} from './render-optics-contract.js';
 
 // Offline Blender exports alter render vertices only. Bone transforms, socket
 // positions, weights and all physical link data remain owned by the game rig.
@@ -7,7 +8,10 @@ import sculpture from './data/human-sculpt.json' with {type:'json'};
 export function applyCharacterSculpt(geometry,character,part){
   if(globalThis.__TRAPEZE_SCULPT_DISABLED__===true)return geometry;
   const patch=sculpture.characters?.[character]?.[part];
-  if(!patch)return geometry;
+  if(!patch){
+    if(sculpture.browserOmittedParts?.includes(part))throw Error(`Retired ${part} sculpt is CPU authoring only`);
+    return geometry;
+  }
   if(sculpture.schema!==1&&!(sculpture.schema===2&&sculpture.morphDeltaEncoding==='common-addend-plus-residual-one-f32-v1'))throw Error('Unsupported sculpt encoding');
   if(geometry.attributes.position.count!==patch.vertexCount)throw Error(`Sculpt topology mismatch: ${character}/${part}`);
   const add=(attribute,delta)=>{
@@ -63,7 +67,7 @@ export function applyCharacterSculpt(geometry,character,part){
     else add(geometry.morphAttributes.normal?.[change.index],change.delta);
   }
   if(patch.renderOptics){
-    const eyeScale=patch.renderOptics.eyeScale;if(!Number.isFinite(eyeScale)||eyeScale<1||eyeScale>1.25)throw Error('Invalid authored render optics');
+    const eyeScale=validateAuthoredEyeScale(patch.renderOptics.eyeScale);
     geometry.userData.renderOptics={eyeScale};
   }
   if(patch.landmarks)geometry.userData.landmarks={...geometry.userData.landmarks,...structuredClone(patch.landmarks)};

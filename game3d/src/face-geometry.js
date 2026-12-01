@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import humanHeads from './data/human-heads.json' with { type: 'json' };
 import {applyCharacterSculpt} from './character-sculpt.js';
 import {applyFacePigmentation} from './face-pigmentation.js';
+import {isAuthoredCartoonHeadProfile,createAuthoredFaceGeometry} from './original-head-geometry.js';
 
 // Anatomical hm08 + young male/female shapes, CC0. Pinned upstream provenance
 // lives in docs/HUMAN-ASSETS.md. No avatar service or external runtime request.
-export function* createFaceGeometrySteps({ female = false, cut = -.235, tailorNeck = false } = {}) {
+export function* createLegacyFaceGeometrySteps({ female = false, cut = -.235, tailorNeck = false } = {}) {
   const source = humanHeads.heads[female ? 'claire' : 'marc'];
   const sourceP=[...source.positions], sourceUV=humanHeads.uv,neckRadius=source.neckRadius||[.080,.064];
   // The rigid head stops in the cervical region. The lower neck/trapezius
@@ -145,6 +146,21 @@ export function* createFaceGeometrySteps({ female = false, cut = -.235, tailorNe
   geometry.morphTargetsRelative=false;
   originalGeometry.dispose();geometry.userData.provenance='MakeHuman CC0 hm08 anatomical topology';
   return applyFacePigmentation(applyCharacterSculpt(geometry,female?'claire':'marc','head'),female?'claire':'marc');
+}
+
+// The active original topology is already authored-final. The immutable native
+// constructor remains explicit for CPU reference/export and its sculpt witness.
+export function* createFaceGeometrySteps(options={}){
+  if(isAuthoredCartoonHeadProfile(options.headProfile)){
+    const geometry=createAuthoredFaceGeometry(options.female?'claire':'marc');
+    yield 'head-authored-original';return geometry;
+  }
+  return yield* createLegacyFaceGeometrySteps(options);
+}
+export function createLegacyFaceGeometry(options){
+  const steps=createLegacyFaceGeometrySteps(options);let step;
+  do{step=steps.next();}while(!step.done);
+  return step.value;
 }
 
 export function createFaceGeometry(options){

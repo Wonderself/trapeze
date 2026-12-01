@@ -7,6 +7,10 @@ import hands from '../src/data/human-hands.json' with{type:'json'};
 import authoredHumans from '../src/data/human-sport.json' with{type:'json'};
 import {readLegacyWardrobeSource} from '../../tools/legacy_wardrobe_source.mjs';
 import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
+import {createNativeHairGeometry} from '../src/character-detail-geometry.js';
+import {applyCharacterSculpt} from '../src/character-sculpt.js';
+import {ACTIVE_HEAD_PROFILE} from '../src/original-head-geometry.js';
+import originalHeads from '../src/data/original-cartoon-head.json' with{type:'json'};
 const historicalWardrobe=readLegacyWardrobeSource();
 
 // FULL21 uses its own saved source and current pose inputs. The historical
@@ -93,10 +97,27 @@ test('historical legacy: a sewn native collar stand owns the actual old collar g
   }
 });
 
-test('the refined native braid remains fine and behind the back instead of forming floating shoulder loops',()=>{
-  const h=createHero('claire'),p=h.userData.nativeHair.geometry.attributes.position;let tail=0;
+test('historical native reference: the refined braid remains fine and behind the back instead of forming floating shoulder loops',()=>{
+  const geometry=applyCharacterSculpt(createNativeHairGeometry('claire'),'claire','hair'),p=geometry.attributes.position;let tail=0;
   for(let i=0;i<p.count;i++)if(p.getY(i)<-.43){tail++;assert(Math.abs(p.getX(i))<.10,'the tail is a slim braid, not lateral floating tubes');assert(p.getZ(i)<-.15,'the native tail remains behind the person');}
   assert(tail>1000,'the actual long native braid is present');
+  geometry.dispose();
+});
+
+test('active original wavy hair consumes its exact authored surface, material groups and absolute Wind shape',()=>{
+  if(ACTIVE_HEAD_PROFILE.kind!=='authored-cartoon-head-v1')return;
+  const hero=createHero('claire'),g=hero.userData.nativeHair.geometry,source=originalHeads.actors.claire.hair;
+  assert.equal(g.userData.authoredHead.kind,'authored-cartoon-head-v1');assert.equal(g.userData.authoredHead.geometryMode,'authored-final');assert.equal(g.userData.authoredHead.sourceSHA256,originalHeads.sources.claire.blendSHA256);
+  for(const [name,key]of [['position','positions'],['normal','normals'],['uv','uvs']])assert.deepEqual(g.attributes[name].array,new Float32Array(source[key]));
+  assert.deepEqual(Array.from(g.index.array),source.indices);assert.deepEqual(g.groups,source.groups);assert.equal(g.morphTargetsRelative,false);assert.equal(source.morphs.length,1);assert.equal(source.morphs[0].name,'Wind');
+  for(const [key,override,kind]of [['positions','positionOverrides','position'],['normals','normalOverrides','normal']]){
+    let expected=source.morphs[0][key];
+    if(originalHeads.schema==='original-cartoon-head-v2'){
+      assert.equal(originalHeads.geometryEncoding,'sparse-absolute-float32-v1');expected=new Float32Array(source[key]);const values=source.morphs[0][override];assert.equal(values.length%4,0);let previous=-1;
+      for(let offset=0;offset<values.length;offset+=4){const id=values[offset];assert(Number.isInteger(id)&&id>previous&&id<expected.length/3);previous=id;for(let axis=0;axis<3;axis++)expected[id*3+axis]=values[offset+axis+1];}
+    }else assert.equal(originalHeads.schema,'original-cartoon-head-v1');
+    assert.equal(g.morphAttributes[kind].length,1);assert.deepEqual(g.morphAttributes[kind][0].array,new Float32Array(expected));
+  }
 });
 
 test('historical legacy: the exact native P5 free-flight pose keeps skin behind both real sleeve cuffs without changing its proxy',async()=>{

@@ -1,0 +1,510 @@
+{
+  "schema": 1,
+  "kind": "actual-authored-cartoon-head-consumption",
+  "status": "PASS",
+  "sourceStatus": "SAVED_EDITABLE_MASTER",
+  "consumer": "actual createHero authored-final geometry, never historical sculpt deltas",
+  "toolSHA256": "b3ea4ee2b8ff0880e0da4b130c77d4b19c8ad0ed5af0a428cb49a64371091f3b",
+  "packSHA256": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
+  "characters": {
+    "marc": {
+      "source": {
+        "blend": "art/characters/sculpt/marc/source.blend",
+        "blendSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "parts": {
+        "face": {
+          "vertices": 4893,
+          "triangles": 8694,
+          "morphs": [
+            "Blink",
+            "Expression",
+            "Effort",
+            "Relief"
+          ],
+          "groups": [
+            {
+              "start": 0,
+              "count": 24894,
+              "materialIndex": 0
+            },
+            {
+              "start": 24894,
+              "count": 1188,
+              "materialIndex": 1
+            }
+          ],
+          "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+          "exactSourceAttributes": true,
+          "normalPolicy": "editable-native-normal-fields-v1",
+          "normalSource": {
+            "authoritative": "actual editable native FLOAT_VECTOR fields; no normals synthesized by the exporter",
+            "fields": [
+              {
+                "name": "bright_normal_Basis",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Blink",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Expression",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Effort",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Relief",
+                "domain": "CORNER"
+              }
+            ],
+            "displayedBasisCornerMaximumDifference": 0.0020485401498770116,
+            "displayedCornerEncoding": "Blender custom split-normal display encoding; unrounded author normal fields exported explicitly"
+          }
+        },
+        "hair": {
+          "vertices": 3172,
+          "triangles": 5408,
+          "morphs": [
+            "Wind"
+          ],
+          "groups": [
+            {
+              "start": 0,
+              "count": 16224,
+              "materialIndex": 0
+            }
+          ],
+          "sourceSHA256": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+          "exactSourceAttributes": true,
+          "normalPolicy": "editable-native-normal-fields-v1",
+          "normalSource": {
+            "authoritative": "actual editable native FLOAT_VECTOR fields; no normals synthesized by the exporter",
+            "fields": [
+              {
+                "name": "bright_normal_Basis",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Wind",
+                "domain": "CORNER"
+              }
+            ],
+            "displayedBasisCornerMaximumDifference": 0.0005539058928185346,
+            "displayedCornerEncoding": "Blender custom split-normal display encoding; unrounded author normal fields exported explicitly"
+          }
+        }
+      },
+      "uvSeams": {
+        "spatialDuplicatePairs": 434,
+        "maximumNormalError": 0,
+        "positionTolerance": 1e-7,
+        "normalTolerance": 0.00001
+      },
+      "stationaryNormals": [
+        {
+          "index": 0,
+          "stationaryOneRingVertices": 4397,
+          "actingVertices": 496,
+          "actingNormalDifferences": 300,
+          "protectedVertices": 94,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 1,
+          "stationaryOneRingVertices": 3686,
+          "actingVertices": 1207,
+          "actingNormalDifferences": 920,
+          "protectedVertices": 94,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 2,
+          "stationaryOneRingVertices": 3699,
+          "actingVertices": 1194,
+          "actingNormalDifferences": 904,
+          "protectedVertices": 94,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 3,
+          "stationaryOneRingVertices": 3672,
+          "actingVertices": 1221,
+          "actingNormalDifferences": 937,
+          "protectedVertices": 94,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        }
+      ],
+      "headSeam": {
+        "policy": "actual-cervical-cut-ring-v1",
+        "cut": -0.23499999940395355,
+        "matchedBoundaryVertices": 94,
+        "geometricBoundaryEdges": 94,
+        "maximumDistance": 6.916772490024918e-7,
+        "maximumNormalError": 4.8975299606026014e-8,
+        "positionTolerance": 0.000002,
+        "normalTolerance": 2e-7,
+        "noncervicalBoundaryVertices": 96,
+        "wholeFaceTopology": {
+          "geometricVertices": 4449,
+          "nonManifoldEdges": 0,
+          "boundaries": [
+            {
+              "vertices": 48,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                -0.08499999972991645,
+                0.1700000005463759,
+                0.2532583400607109
+              ],
+              "bounds": [
+                [
+                  -0.12700000405311584,
+                  -0.0430000014603138
+                ],
+                [
+                  0.1379999965429306,
+                  0.20200000703334808
+                ],
+                [
+                  0.24574682116508484,
+                  0.2598232626914978
+                ]
+              ]
+            },
+            {
+              "vertices": 48,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                0.08499999972991645,
+                0.1700000005463759,
+                0.2532583400607109
+              ],
+              "bounds": [
+                [
+                  0.0430000014603138,
+                  0.12700000405311584
+                ],
+                [
+                  0.1379999965429306,
+                  0.20200000703334808
+                ],
+                [
+                  0.24574682116508484,
+                  0.2598232626914978
+                ]
+              ]
+            },
+            {
+              "vertices": 94,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                0,
+                -0.23499999940395355,
+                -0.05118539508313258
+              ],
+              "bounds": [
+                [
+                  -0.139860138297081,
+                  0.139860138297081
+                ],
+                [
+                  -0.23499999940395355,
+                  -0.23499999940395355
+                ],
+                [
+                  -0.16587169468402863,
+                  0.04765462502837181
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "claire": {
+      "source": {
+        "blend": "art/characters/sculpt/claire/source.blend",
+        "blendSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+        "blender": "4.3.2",
+        "geometryExportMode": "authored-cartoon-head-v1"
+      },
+      "parts": {
+        "face": {
+          "vertices": 4911,
+          "triangles": 8728,
+          "morphs": [
+            "Blink",
+            "Expression",
+            "Effort",
+            "Relief"
+          ],
+          "groups": [
+            {
+              "start": 0,
+              "count": 24996,
+              "materialIndex": 0
+            },
+            {
+              "start": 24996,
+              "count": 1188,
+              "materialIndex": 1
+            }
+          ],
+          "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+          "exactSourceAttributes": true,
+          "normalPolicy": "editable-native-normal-fields-v1",
+          "normalSource": {
+            "authoritative": "actual editable native FLOAT_VECTOR fields; no normals synthesized by the exporter",
+            "fields": [
+              {
+                "name": "bright_normal_Basis",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Blink",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Expression",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Effort",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Relief",
+                "domain": "CORNER"
+              }
+            ],
+            "displayedBasisCornerMaximumDifference": 0.0020485401498770116,
+            "displayedCornerEncoding": "Blender custom split-normal display encoding; unrounded author normal fields exported explicitly"
+          }
+        },
+        "hair": {
+          "vertices": 6380,
+          "triangles": 11568,
+          "morphs": [
+            "Wind"
+          ],
+          "groups": [
+            {
+              "start": 0,
+              "count": 34704,
+              "materialIndex": 0
+            }
+          ],
+          "sourceSHA256": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f",
+          "exactSourceAttributes": true,
+          "normalPolicy": "editable-native-normal-fields-v1",
+          "normalSource": {
+            "authoritative": "actual editable native FLOAT_VECTOR fields; no normals synthesized by the exporter",
+            "fields": [
+              {
+                "name": "bright_normal_Basis",
+                "domain": "CORNER"
+              },
+              {
+                "name": "bright_normal_Wind",
+                "domain": "CORNER"
+              }
+            ],
+            "displayedBasisCornerMaximumDifference": 0.0007501333194009758,
+            "displayedCornerEncoding": "Blender custom split-normal display encoding; unrounded author normal fields exported explicitly"
+          }
+        }
+      },
+      "uvSeams": {
+        "spatialDuplicatePairs": 434,
+        "maximumNormalError": 0,
+        "positionTolerance": 1e-7,
+        "normalTolerance": 0.00001
+      },
+      "stationaryNormals": [
+        {
+          "index": 0,
+          "stationaryOneRingVertices": 4415,
+          "actingVertices": 496,
+          "actingNormalDifferences": 300,
+          "protectedVertices": 96,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 1,
+          "stationaryOneRingVertices": 3704,
+          "actingVertices": 1207,
+          "actingNormalDifferences": 920,
+          "protectedVertices": 96,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 2,
+          "stationaryOneRingVertices": 3717,
+          "actingVertices": 1194,
+          "actingNormalDifferences": 904,
+          "protectedVertices": 96,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        },
+        {
+          "index": 3,
+          "stationaryOneRingVertices": 3690,
+          "actingVertices": 1221,
+          "actingNormalDifferences": 937,
+          "protectedVertices": 96,
+          "stationaryNormalJumps": 0,
+          "cervicalNormalJumps": 0
+        }
+      ],
+      "headSeam": {
+        "policy": "actual-cervical-cut-ring-v1",
+        "cut": -0.23499999940395355,
+        "matchedBoundaryVertices": 96,
+        "geometricBoundaryEdges": 96,
+        "maximumDistance": 6.636476177979465e-7,
+        "maximumNormalError": 3.621797259048153e-8,
+        "positionTolerance": 0.000002,
+        "normalTolerance": 2e-7,
+        "noncervicalBoundaryVertices": 96,
+        "wholeFaceTopology": {
+          "geometricVertices": 4467,
+          "nonManifoldEdges": 0,
+          "boundaries": [
+            {
+              "vertices": 48,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                -0.08499999972991645,
+                0.1700000005463759,
+                0.2532583400607109
+              ],
+              "bounds": [
+                [
+                  -0.12700000405311584,
+                  -0.0430000014603138
+                ],
+                [
+                  0.1379999965429306,
+                  0.20200000703334808
+                ],
+                [
+                  0.24574682116508484,
+                  0.2598232626914978
+                ]
+              ]
+            },
+            {
+              "vertices": 48,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                0.08499999972991645,
+                0.1700000005463759,
+                0.2532583400607109
+              ],
+              "bounds": [
+                [
+                  0.0430000014603138,
+                  0.12700000405311584
+                ],
+                [
+                  0.1379999965429306,
+                  0.20200000703334808
+                ],
+                [
+                  0.24574682116508484,
+                  0.2598232626914978
+                ]
+              ]
+            },
+            {
+              "vertices": 96,
+              "degreeRange": [
+                2,
+                2
+              ],
+              "center": [
+                0,
+                -0.23499999940395355,
+                -0.041216856550211865
+              ],
+              "bounds": [
+                [
+                  -0.11050888895988464,
+                  0.11050888895988464
+                ],
+                [
+                  -0.23499999940395355,
+                  -0.23499999940395355
+                ],
+                [
+                  -0.13151858747005463,
+                  0.036648087203502655
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "sourceVerification": {
+    "status": "PASS",
+    "freshBlenderExportCount": 2,
+    "exporterSHA256": "93b1eed63e7082ae25ee8acfdd631f0118123b9b67c2528bd11b17e659c704ac",
+    "freshExports": [
+      {
+        "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/marc-fresh.json",
+        "sha256": "c96214e3428500fe7b8dd576e91437845a3d1f4ff131e03a68d918be5387d468"
+      },
+      {
+        "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/claire-fresh.json",
+        "sha256": "03bfbb66d502519d881223c75941ca6799df1ffde6f37fad8a558a8fd5d4a2e1"
+      }
+    ],
+    "savedMasterHashesChecked": true,
+    "pairedFullAndHistoricalReferenceChecked": true,
+    "replayMode": "authoring-export-verification",
+    "freshBlenderExecutedThisRun": false,
+    "sourceQualifier": "Independent authoring-time Blender exports verified against the current saved masters; this verifier reads their outputs",
+    "pairedVerificationScope": "Real-master SHA256 and portable path equality; independent body geometry and historical-reference consumption remain mandatory separate FULL/historical gates",
+    "geometryOracle": "independent fresh Blender native attributes; codec decoder is not the geometry oracle",
+    "installedSourceSchema": "original-cartoon-head-v2"
+  },
+  "checks": [
+    "all source Float32 positions/normals/UV/index/material groups",
+    "four absolute face morphs and actual interpolation",
+    "fresh independent Blender source equality",
+    "stationary one-ring and protected cervical normals",
+    "actual neck boundary points/edges and coupled normals"
+  ],
+  "limits": [
+    "CPU geometry proof; native visual acceptance and actual globe lid tests are separate required checks"
+  ]
+}

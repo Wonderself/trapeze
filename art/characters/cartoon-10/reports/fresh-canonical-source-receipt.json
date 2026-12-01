@@ -1,0 +1,90 @@
+{
+  "status": "PASS_CANONICAL_ORIGINAL_HEAD_SOURCE_FULL16_CLOSED_LIDS_BODY_BIND24",
+  "sources": {
+    "marc": "644939452e133f476f10fdda6f762ad44e8c4a04f739932123af269c17a2b777",
+    "claire": "1337b6d59717ba455bc27419178e0f86b02180ee7f77467a859b0e3dcc56630f"
+  },
+  "derived": {
+    "game3d/src/data/human-sport.json": "b6dcce53fea21d78dbe88e0cfa5a9d14d5ec212973a5c5fe660fa7b23d9a8507",
+    "game3d/src/data/human-sculpt.json": "a769b962621dfd9d2972b76cf4794e50a27fdebb628304a27352f7be41f6a73f",
+    "game3d/src/data/posed-garment-normal-groups.json": "67572ce8300529640a0c83efb08c99437c772ebe7a67aac061f0500067fdd10f",
+    "game3d/test/fixtures/child-forearm-bind.json": "23660edf130e817caeea2fa7ae185e8888fd958a510fa65908a3d5cf0e76580e",
+    "game3d/src/data/original-cartoon-head.json": "ff0ccee03c85c05e90bca4e8bef572ab4c64246a08aaf1abb7304c2200482fa3",
+    "game3d/src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942"
+  },
+  "bodyBind24ContoursExact": true,
+  "schema": 1,
+  "headMode": "authored-cartoon-head-v1",
+  "activeGeometryRole": "bright.cartoon-head and bright.cartoon-hair; retained native head/hair are historical body-seam references only",
+  "actualFull16Report": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/full16-final02.json",
+    "sha256": "cc6d14bdca223b45fa6d403bacd66687bdbc8a51cb69a68fe5310a36f52ba263"
+  },
+  "activeOriginalHeadProof": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/actual-head-source02.json",
+    "sha256": "6b99f19c38d52792162dfe1edae9606bf674cdff057011f2a55644d1be7c188a",
+    "status": "PASS"
+  },
+  "qualificationReport": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/qualified-character.json",
+    "sha256": "70f17cf013b637e035b88df695e4a35b07f3bbf80398ded09e9841cacbcd435d"
+  },
+  "actualLidReport": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/actual-lids.json",
+    "sha256": "4efe4e1411c71f1005d23cdbee0c95faf1892c5e2a7dfeb0e384130767e3d2a3"
+  },
+  "bodyBind24ExactProof": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/body-bind-exact.json",
+    "sha256": "ac2ab08b55ea7061fa714430afe5f90336e3ed9f1c2a41bd18cf04fc7abfcda2"
+  },
+  "portableCIReplay": {
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/portable-source-replay02.json",
+    "sha256": "e9104ea94a9435121a4841b7229dab676e562a59376e9bfe978b2b40cea271c8",
+    "status": "PASS",
+    "recordedExports": {
+      "file": "/workspace/trapeze/art/characters/cartoon-10/source-verification/recorded-exports.json",
+      "sha256": "aaa31f68458ccf7558420e0aac889f3dab6cec9b02b29b0ab98278e294f2a2bf"
+    },
+    "freshBlenderExecutedInCIReplay": false
+  },
+  "freshFullPairs": {
+    "marc": {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/export-marc/fresh-pair.json",
+      "sha256": "3fcca9644fe98eae07a26aeb514ca85531362dd33cc6e6a4172253f4c31e7f53"
+    },
+    "claire": {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-final/export-claire/fresh-pair.json",
+      "sha256": "30c225611666438e38ddeccf3806933cd1f049f090e64bb2c070c53a4ffc69ec"
+    }
+  },
+  "freshActiveHeadExports": [
+    {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/marc-fresh.json",
+      "sha256": "c96214e3428500fe7b8dd576e91437845a3d1f4ff131e03a68d918be5387d468"
+    },
+    {
+      "file": "/workspace/trapeze-evidence/cartoon-10/original-contracts/canonical-final/claire-fresh.json",
+      "sha256": "03bfbb66d502519d881223c75941ca6799df1ffde6f37fad8a558a8fd5d4a2e1"
+    }
+  ],
+  "physicalFocusedTests": {
+    "status": "PASS",
+    "tests": 6,
+    "file": "/workspace/trapeze-evidence/cartoon-10/original-full/canonical-six-physical01.log",
+    "noToleranceOrPhysicalFixtureValueChanges": true
+  },
+  "authoringSource": {
+    "recipe": "art/characters/cartoon-10/original-head/author-original.mjs",
+    "importer": "art/characters/cartoon-10/original-head/import-original.py",
+    "editableNormals": "native CORNER bright_normal_Basis/Blink/Expression/Effort/Relief and hair Wind",
+    "masters": {
+      "marc": "art/characters/sculpt/marc/source.blend",
+      "claire": "art/characters/sculpt/claire/source.blend"
+    }
+  },
+  "archive": "art/characters/cartoon-10/history/a861-source/source-archive-receipt.json",
+  "limits": [
+    "Native artistic approval belongs to Root actual views; numerical/source proofs do not grade beauty.",
+    "CI replays pinned independently exported authoring data and rechecks actual consumers; it does not execute Blender."
+  ]
+}

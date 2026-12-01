@@ -1,0 +1,71 @@
+{
+  "baseCommit": "a8612c8e956c6f407c01a753491ddf22ad15a230",
+  "files": {
+    "game3d/public/textures/characters/atlas-provenance.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/textures/characters/atlas-provenance.json",
+      "bytes": 75239,
+      "sha256": "97dbd4aa5bd955053d3e603ce3da7d9e20bf2f9d060da031c17480978d8c4d36",
+      "served": false
+    },
+    "game3d/public/licenses/child-cast.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/child-cast.json",
+      "bytes": 75228,
+      "sha256": "816e94a1198a02fffe85e479c7dc88cae141f3695d2759ff7378f397850f8a76",
+      "served": false
+    },
+    "game3d/public/licenses/sport-textiles.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/sport-textiles.json",
+      "bytes": 3381,
+      "sha256": "4c77247c377a2e3d846d5b28aff721993746a296011cd8c245de8dd9ac21792c",
+      "served": false
+    },
+    "game3d/public/licenses/character-models.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/character-models.json",
+      "bytes": 8939,
+      "sha256": "73b9150baf8dc81d42f2f758e3166d4092a99c598edd61ed464261924e8645f2",
+      "served": false
+    },
+    "game3d/public/licenses/character-portraits.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/public/licenses/character-portraits.json",
+      "bytes": 57648,
+      "sha256": "079db50150444701eb5f06977ecacd3a9ad25a00cb400bb88e9a563378715fa1",
+      "served": false
+    },
+    "game3d/src/assets/portraits/provenance.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/src/assets/portraits/provenance.json",
+      "bytes": 57648,
+      "sha256": "079db50150444701eb5f06977ecacd3a9ad25a00cb400bb88e9a563378715fa1",
+      "served": false
+    },
+    "game3d/src/assets/portraits/runtime.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/src/assets/portraits/runtime.json",
+      "bytes": 1003,
+      "sha256": "9b22f37ce53edc483a4351789dbb2fe98a7be2923998bf172aaeb13bc80e6a2f",
+      "served": false
+    },
+    "game3d/src/character-render-profile.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/game3d/src/character-render-profile.json",
+      "bytes": 201,
+      "sha256": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+      "served": false
+    },
+    "docs/CARTOON-09-CHARACTERS-2026-11-30.md": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/docs/CARTOON-09-CHARACTERS-2026-11-30.md",
+      "bytes": 3426,
+      "sha256": "9cd9d96c23b8c71935c2869c77d86fc137e524745b42f95d81329cfbcaaa6b8c",
+      "served": false
+    },
+    "art/characters/cartoon-09/current-render-manifest.json": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/art/characters/cartoon-09/current-render-manifest.json",
+      "bytes": 74632,
+      "sha256": "1b920baa45b3e146a57e4ff1fadcc92096bfabe1d58d9993095d8eae9263757a",
+      "served": false
+    },
+    "tools/record_cartoon09_character_provenance.py": {
+      "file": "art/characters/cartoon-10/history/cartoon-09/tools/record_cartoon09_character_provenance.py",
+      "bytes": 31011,
+      "sha256": "6e91d80ee46cd229293acb754381bd282d33229d8875ba4dfa7844ed74aac316",
+      "served": false
+    }
+  }
+}
