@@ -27,8 +27,11 @@ async function transfer(game,index,{expressive=false}={}){
   // never an internal interception planner or a catch-ready oracle.
   const easyChain=expressive&&before.show.id==='airshow'&&[0,6].includes(index);
   const hold=ringDeparture||easyChain?TAP_HOLD:chooseFigure&&(boosted||index%3===1)?CHARGED_HOLD:TAP_HOLD;
-  const launch=await game.launch(hold),samples=[...launch.trace,launch.flight];
-  const record={index,from:launch.before.active,hold,policy:compactRing?'Flow compact flip through advanced ring':ringDeparture?'Flow open arc for introductory ring':chooseFigure?'Flow aerial routine without OPEN input':'simple open Flow flight',release:launch.released,launch:launch.flight,figures:[]};
+  // The optional Marina ring objective needs a lower open-body arc. Aim in
+  // the leading visible green segment; ordinary and raw releases are unchanged.
+  const gaugeAim=expressive&&ringDeparture&&before.show.id==='marina'?'early-green':'first';
+  const launch=await game.launch(hold,{gaugeAim}),samples=[...launch.trace,launch.flight];
+  const record={index,from:launch.before.active,hold,gaugeAim:launch.gaugeAim,actualHold:launch.actualHold,releaseTiming:launch.releaseTiming,policy:compactRing?'Flow compact flip through advanced ring':ringDeparture?'Flow open arc for introductory ring':chooseFigure?'Flow aerial routine without OPEN input':'simple open Flow flight',release:launch.released,launch:launch.flight,figures:[]};
   assert.equal(launch.flight.routine.figure.type,null,'an ordinary release started an unrequested figure');
   if(chooseFigure){
     samples.push(...await game.advance(240,'age',.08));

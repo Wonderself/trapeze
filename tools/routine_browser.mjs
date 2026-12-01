@@ -19,6 +19,17 @@ import {expectedCharacterTextureCount,verifyRuntimeCharacterAssets,verifyCharact
 export const SHOWS=[{id:'marina',start:0,end:20,transfers:20},{id:'airshow',start:24,end:52,transfers:28},{id:'regatta',start:56,end:92,transfers:36}];
 export const SHOW_PROGRESS_KEY='ts3d_show_progress_v3',SHOW_DAILY_KEY='ts3d_show_daily_v3';
 export const TAP_HOLD=.02,CHARGED_HOLD=.28;
+// QA input policy uses only the visible gauge cursor/windows, never trajectory.
+export function matchesPublicLaunchGauge(timing,grade='perfect',gaugeAim='first'){
+ if(!timing)return false;
+ const matches=grade==='good'?timing.suitable:grade==='perfect'?timing.suitable&&timing.grade==='perfect':timing.grade===grade;
+ if(!matches||gaugeAim==='first')return matches;
+ if(gaugeAim!=='early-green')throw Error('Unknown public gauge aim');
+ const center=(timing.good[0]+timing.perfect[0])/2;
+ return timing.direction>0&&timing.cursor>=center-.01&&timing.cursor<=center+.01;
+}
+
+
 // The immutable, previously published 1869208 baseline predates the aggregate
 // scene-ready flags. Missing flags must not silently pass on a new build.
 const LEGACY_ASSET_BUNDLES=new Set(['ff83e632474fee8aac76a69d174a51186856d5964c9b94378fe3358f39832cea']);
@@ -465,19 +476,20 @@ export async function createRoutineSuite(siteArg,outArg,name){
       const readiness=await waitForPlay();(report.actorReadiness??=[]).push(readiness.runtime);
       const sample=await read();assert.equal(sample.show.id,show,'native selected show ignored');assert.equal(sample.state,'swing');assert.equal(sample.show.status,'running');verifyShowProgramme(sample.show);return sample;
     }
-    const waitTiming=(grade='perfect',maxFrames=60*12,{requireMonkeyContact=false}={})=>page.evaluate(({grade,maxFrames,requireMonkeyContact})=>{
+    const waitTiming=(grade='perfect',maxFrames=60*12,{requireMonkeyContact=false,gaugeAim='first'}={})=>page.evaluate(({grade,maxFrames,requireMonkeyContact,gaugeAim,matchSource})=>{
+      const matchesPublicLaunchGauge=Function('return ('+matchSource+')')();
       const trace=[];
       for(let i=0;i<maxFrames;i++){
         const sample=__routineRead(),timing=sample.timing;if(!timing)throw new Error('The actual launch gauge API is unavailable');
         if(sample.mode!=='playing'||sample.state!=='swing')throw new Error('Waiting for launch timing left the attached bar');
-        const matches=grade==='good'?timing.suitable:grade==='perfect'?timing.suitable&&timing.grade==='perfect':timing.grade===grade;
+        const matches=matchesPublicLaunchGauge(timing,grade,gaugeAim);
         const encounter=sample.encounter,monkey=encounter?.monkey;
         const contactReady=!requireMonkeyContact||encounter?.current?.type==='monkey'&&monkey?.visible&&monkey.contactGap<=.035&&encounter.physicalContactTime>=.16;
         if(matches&&contactReady)return trace;
         __routineTick();trace.push(__routineRead());
       }
       throw new Error(`No public ${grade} launch window within ${maxFrames/60}s`);
-    },{grade,maxFrames,requireMonkeyContact});
+    },{grade,maxFrames,requireMonkeyContact,gaugeAim,matchSource:matchesPublicLaunchGauge.toString()});
     async function launchRaw(hold=TAP_HOLD){
       const before=await read();assert.equal(before.state,'swing');await down();
       const held=await advance(Math.max(1,Math.round(hold*60))),beforeRelease=await read();await up();const released=await read();
@@ -486,18 +498,18 @@ export async function createRoutineSuite(siteArg,outArg,name){
       assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing?.grade,'release consumed a different timing verdict');
       return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,policy:'raw immediate release; no gauge assistance',trace:[...held,...waiting]};
     }
-    async function launch(hold=TAP_HOLD,{requireMonkeyContact=false}={}){
+    async function launch(hold=TAP_HOLD,{requireMonkeyContact=false,gaugeAim='first'}={}){
       const before=await read();assert.equal(before.state,'swing');
       // A tap waits BEFORE pressing, retaining its genuinely small charge.
       // A charged departure may hold at full power until the public green cue.
-      const preWait=hold<CHARGED_HOLD?await waitTiming('perfect',60*12,{requireMonkeyContact}):[];await down();
+      const preWait=hold<CHARGED_HOLD?await waitTiming(gaugeAim==='early-green'?'good':'perfect',60*12,{requireMonkeyContact,gaugeAim}):[];await down();
       const held=await advance(Math.max(1,Math.round(hold*60))),gaugeWait=hold>=CHARGED_HOLD?await waitTiming('perfect',60*12,{requireMonkeyContact}):[],beforeRelease=await read();
       assert(beforeRelease.timing?.suitable,'skilled release is outside the public green predicate');
       await up();const released=await read(),waiting=[],flight=released;
       assert.equal(flight.state,'fly','green release did not take off');assert.equal(flight.releaseCount,before.releaseCount+1);
       assert.equal(flight.routine.lastReleaseTiming?.grade,beforeRelease.timing.grade,'release consumed a different timing verdict');assert(flight.routine.lastReleaseTiming.suitable,'the public green cue did not describe the consumed release');
       if(requireMonkeyContact)assert(flight.routine.lastReleaseTiming.monkeyAssisted,'the requested real-contact boost did not occur');
-      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,actualHold:beforeRelease.routine.holdAge,gaugeWaitSeconds:(preWait.length+gaugeWait.length)/60,requireMonkeyContact,policy:'skilled release using the public gauge, plus real visible contact only when a monkey boost is explicitly requested',trace:[...preWait,...held,...gaugeWait,...waiting]};
+      return{before,held,beforeRelease,released,flight,releaseTiming:beforeRelease.timing,requestedHold:hold,gaugeAim,actualHold:beforeRelease.routine.holdAge,gaugeWaitSeconds:(preWait.length+gaugeWait.length)/60,requireMonkeyContact,policy:'skilled release using the public gauge, plus real visible contact only when a monkey boost is explicitly requested',trace:[...preWait,...held,...gaugeWait,...waiting]};
     }
     const figure=type=>{assert(FIGURES[type],`unknown figure ${type}`);return press(FIGURES[type].selector,FIGURES[type].key);};
     const openBody=()=>press('#tapBtn','Space');
