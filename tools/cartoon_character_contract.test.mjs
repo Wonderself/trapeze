@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import * as Toon from './character_asset_contract.mjs';
+import {historicalCharacterAssetContract} from './character_asset_contract.mjs';
+const Toon=historicalCharacterAssetContract('cartoon-09-soft-lit-toon-01');
 import test from 'node:test';
 import vm from 'node:vm';
 import{readRuntimeCharacter}from './routine_browser.mjs';

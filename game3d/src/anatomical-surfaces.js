@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {characterTextureUrl} from './asset-url.js';
 import {makeStandardMaterial} from './character-standard-material.js';
 import {makeSoftToonMaterial} from './character-soft-toon-material.js';
-import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_SIZE,CHARACTER_COLOURS,selectedCharacterIds,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './legacy-character-render-profile.js';
 
 // Original512 albedo and opaque original hair pigment are the downloaded surfaces.
 // Main surfaces use genuine, softly stepped Toon diffuse under real direct/hemi lights.

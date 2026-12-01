@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {TOON_CHARACTER_COLOURS} from './character-render-profile.js';
+import {TOON_CHARACTER_COLOURS} from './legacy-character-render-profile.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {wardrobeBind as wardrobe,resolveWardrobeSource} from './native-wardrobe-source.js';
 import authoredHumans from './data/human-sport.json' with {type:'json'};

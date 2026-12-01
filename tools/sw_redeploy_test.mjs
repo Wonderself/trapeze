@@ -5,14 +5,15 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {launchChromium,startStaticServer} from './browser_helpers.mjs';
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
-import {expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../game3d/src/character-render-profile.js';
+import {expectedCharacterTextureCount,requiredCharacterTextureFiles,IS_PIXEL_CHARACTER_PROFILE} from '../game3d/src/character-render-profile.js';
 import {menuPrefetchPlan} from '../game3d/src/menu-prefetch.js';
 import {readColdMenuProof,verifyWelcomeStartup,verifyPreparedWelcome,hasVisibleWelcomePreload} from './menu_prefetch_contract.mjs';
-import {readActiveEnvironment,verifyActiveEnvironment,isEngineResource} from './routine_browser.mjs';
+import {readActiveEnvironment,verifyActiveEnvironment,isEngineResource,observeRuntimePixelCharacter,verifyRuntimeCharacter} from './routine_browser.mjs';
 
 const source=path.resolve(process.argv[2]||'_site');
 const localFile=asset=>path.join(source,new URL(asset,'https://asset.test/').pathname.slice(1));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const pixelCharacterProofs=[];
 async function playCharacter(page,character,environment='marina'){
  await page.locator(`[data-show="${environment}"]`).click();await page.locator(`.pick[data-char="${character}"]`).click();await page.locator('#playBtn').click();
  await page.waitForFunction(()=>!!window.__game,null,{timeout:60000});
@@ -26,7 +27,14 @@ async function playCharacter(page,character,environment='marina'){
    const src=map?.image?.currentSrc||map?.image?.src;if(src&&new URL(src,location.href).pathname.startsWith('/textures/characters/'))urls.add(src);
   }});return[...urls];
  });
- assert.equal(maps.length,expectedCharacterTextureCount(character),`${character} must attach only its active real character textures`);return maps;
+ assert.equal(maps.length,expectedCharacterTextureCount(character),`${character} must attach only its active real character textures`);
+ if(IS_PIXEL_CHARACTER_PROFILE){
+  const runtime=await observeRuntimePixelCharacter(page);verifyRuntimeCharacter(runtime,character);
+  assert.equal(boot.characterAssets.profile,'pixel14-voxel-v1');assert.equal(boot.characterAssets.geometryReady,true);
+  assert.equal(boot.characterAssets.recipeSHA256,runtime.pixelCharacter.recipeSHA256);
+  pixelCharacterProofs.push({character,environment,runtime});
+ }
+ return maps;
 }
 async function drawableEnvironment(page,manifest,id){
  await page.waitForFunction(id=>{const e=window.__game?.environment();return e?.id===id&&e.assets==='ready'&&e.stage.id===id&&e.stage.status==='ready'&&e.world.activeId===id&&window.__game.loop().renders>0;},id,{timeout:60000});
@@ -130,11 +138,17 @@ try{
  assert(oldId,'initial single-game cache was not created');
  // A previous installed worker can still hold unversioned atlases with old UVs.
  // Poison those old keys only, leaving the server and versioned images intact.
+ if(IS_PIXEL_CHARACTER_PROFILE){
+  const recipe=originalManifest.packs['character:marc'].geometryAssets[0];
+  assert.equal(originalManifest.packs['character:marc'].renderProfile,'pixel14-voxel-v1');
+  await page.evaluate(async({id,recipe})=>{const cache=await caches.open(`trapeze-stars-${id}`);await cache.put(new URL(recipe,location.href),new Response('OLD_PIXEL_RECIPE',{headers:{'content-type':'text/javascript'}}));if(await(await fetch(recipe)).text()!=='OLD_PIXEL_RECIPE')throw Error('stale pixel recipe fixture is not active');},{id:oldId,recipe});
+ }else{
  await page.evaluate(async id=>{
   const cache=await caches.open(`trapeze-stars-${id}`);
   for(const character of ['marc','claire'])await cache.put(new URL(`./textures/characters/${character}-face-color.webp`,location.href),new Response('OLD_ATLAS',{headers:{'content-type':'image/webp'}}));
   if(await(await fetch('./textures/characters/marc-face-color.webp')).text()!=='OLD_ATLAS')throw Error('stale atlas fixture is not active');
  },oldId);
+ }
  const html=await readFile(path.join(temporary,'index.html'),'utf8');
  const oldAsset=html.match(/src="\.\/assets\/([^"\s/]+\.js)"/)?.[1];
  assert(oldAsset,'root game has no hashed JS bundle');
@@ -160,9 +174,12 @@ try{
    ?new Promise((resolve,reject)=>pending.push(()=>register(url,options).then(resolve,reject))):register(url,options);
   window.__releaseRedeployWorker=()=>{sessionStorage.setItem('__redeployWorkerReleased','1');for(const start of pending)start();};
  },nextId);
- const firstTextures=new Map(),responseReads=[];let captureUpgradeTextures=true;
+ const firstTextures=new Map(),firstRecipes=new Map(),responseReads=[];let captureUpgradeTextures=true;
+ const recipePaths=new Set(['marc','claire'].flatMap(character=>offlineManifest.packs['character:'+character].geometryAssets).map(asset=>new URL(asset,server.origin).pathname));
  page.on('response',response=>{
-  const url=new URL(response.url());if(!captureUpgradeTextures||!/^\/textures\/characters\/[^/]+\.webp$/.test(url.pathname)||url.searchParams.get('v')!==nextId)return;
+  const url=new URL(response.url());
+  if(IS_PIXEL_CHARACTER_PROFILE&&captureUpgradeTextures&&recipePaths.has(url.pathname))responseReads.push(response.body().then(bytes=>firstRecipes.set(url.pathname,{hash:digest(bytes),ok:response.ok()})));
+  if(!captureUpgradeTextures||!/^\/textures\/characters\/[^/]+\.webp$/.test(url.pathname)||url.searchParams.get('v')!==nextId)return;
   responseReads.push(response.body().then(bytes=>firstTextures.set(url.pathname,{version:url.searchParams.get('v'),hash:digest(bytes),ok:response.ok()})));
  });
  const originals=await Promise.all([...renamed].map(async([from,to])=>({from,to,js:await readFile(path.join(temporary,from),'utf8')})));
@@ -180,6 +197,12 @@ try{
   assert(received?.ok&&received.version===nextId&&received.hash===digest(await readFile(localFile(asset))),`first upgraded game used an old/fallback atlas: ${pathname}`);
  }
  assert.equal(firstTextures.size,expectedCharacterTextureCount('marc'),'the first upgraded Marc run must not eagerly fetch Claire');
+ if(IS_PIXEL_CHARACTER_PROFILE){
+  const asset=offlineManifest.packs['character:marc'].geometryAssets[0],pathname=new URL(asset,server.origin).pathname,received=firstRecipes.get(pathname);
+  assert(received?.ok&&received.hash===digest(await readFile(path.join(temporary,pathname.slice(1)))),'first upgraded pixel actor used an old/fallback recipe chunk');
+  assert.equal(firstRecipes.size,1,'first upgraded Marc loaded an unselected pixel recipe');
+ }
+
  assert(firstMarcMaps.every(url=>new URL(url).searchParams.get('v')===nextId),'the upgraded Marc material still used an old atlas version');
  captureUpgradeTextures=false;
  await page.evaluate(()=>window.__releaseRedeployWorker());
@@ -257,6 +280,10 @@ try{
  const finalCaches=await page.evaluate(()=>caches.keys());
  assert(finalCaches.includes('unrelated-app-cache'),'migration deleted an unrelated cache');
  assert.deepEqual(finalCaches.filter(name=>name.startsWith('trapeze')&&name!=='unrelated-app-cache'),[`trapeze-stars-${nextId}`]);
+ if(IS_PIXEL_CHARACTER_PROFILE){
+  await mkdir(path.dirname(offlineEvidenceFile),{recursive:true});
+  await writeFile(path.join(path.dirname(offlineEvidenceFile),'pixel-recipe-native-proof.json'),JSON.stringify({profile:'pixel14-voxel-v1',firstUpgradeRecipeChunks:firstRecipes.size,poisonedOldRecipeBypassed:true,recordsPreserved:true,actors:pixelCharacterProofs},null,2)+'\n');
+ }
  await context.close();
  // Install an actual old scoped worker first, then replace its bytes and update.
  // This exercises the upgrade path rather than merely visiting a redirect.
@@ -291,6 +318,6 @@ self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(P
   await legacy.close();
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({onlineAndOffline:'PASS',coldWelcomeOffline:true,coldOfflinePosters,coldMenuBytes,coldRequestResources,gameBytesCachedBeforePlay:coldGameAssets,engineEvaluatedBeforePlay:coldProof.enginePresent,welcomePreparationContract:coldProof.warmup?.contract||'legacy-byte-only',welcomeCachedAssets:originalManifest.welcome.length,fullGameRequiresVoluntaryPlay:true,cachedPackIds:offlineManifest.packOrder,firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,firstOfflineNeverVisitedEnvironments:offlineEnvironments,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
+ console.log(JSON.stringify({onlineAndOffline:'PASS',coldWelcomeOffline:true,coldOfflinePosters,coldMenuBytes,coldRequestResources,gameBytesCachedBeforePlay:coldGameAssets,engineEvaluatedBeforePlay:coldProof.enginePresent,welcomePreparationContract:coldProof.warmup?.contract||'legacy-byte-only',welcomeCachedAssets:originalManifest.welcome.length,fullGameRequiresVoluntaryPlay:true,cachedPackIds:offlineManifest.packOrder,firstUpgradeVersionedTextures:firstTextures.size,firstOfflineClaireTextures:claireMaps.length,firstOfflineNeverVisitedEnvironments:offlineEnvironments,offlineEmittedAssets:installedAssets.length,staleAtlasBypassed:true,staleAtlasProtocol:IS_PIXEL_CHARACTER_PROFILE?'inactive-atlases-never-requested':'poisoned-atlas-versioned-upgrade',stalePixelRecipeBypassed:IS_PIXEL_CHARACTER_PROFILE,firstUpgradeRecipeChunks:firstRecipes.size,offlineFoleySamples:audioPaths.length,offlineCrowdAssets:crowdPaths.length,renamedBundle:[oldAsset,newAsset],legacyInstallMigration:['2d','3d'],savedRecords:'preserved',finalCaches}));
 }catch(error){offlineEvidence.status='FAIL';offlineEvidence.error=error.stack||String(error);offlineEvidence.last=evidencePage?await evidencePage.evaluate(readOfflineBoundary).catch(()=>null):null;offlineEvidence.requests=evidenceRequests;await saveOfflineEvidence().catch(()=>{});throw error;
 }finally{await browser.close();await server.close();await rm(temporary,{recursive:true,force:true});}

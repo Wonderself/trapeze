@@ -41,7 +41,7 @@ export function verifyWelcomeImportOrder({timing,importAt,resources,firstGLAttem
  const pathname=row=>new URL(row.url,'https://qa.invalid/').pathname;
  const mains=resources.filter(row=>/\/assets\/main-[^/]+\.js$/.test(pathname(row)));
  assert(mains.length>0,'actual dynamic main resource was not observed');
- const gameRows=resources.filter(row=>/\/assets\/(?:main|player|scene|three|environment)(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast|environments|geology)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr$/.test(pathname(row)));
+ const gameRows=resources.filter(row=>/\/assets\/(?:main|(?:pixel-)?player|scene|three|environment|character-(?:marc|claire))(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast|environments|geology)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr$/.test(pathname(row)));
  for(const row of [...mains,...gameRows])assert(Number.isFinite(row.startTime)&&row.startTime>=paintAt,'an actual game resource began before the native welcome paint');
  assert(Number.isFinite(warmup?.welcomePaint?.observedAt)&&Number.isFinite(warmup?.firstStartedAt)&&warmup.firstStartedAt>=warmup.welcomePaint.observedAt,'preload request preceded its declared visible render opportunity');
  return{requestIntentAt:warmup.firstStartedAt,renderOpportunityAt:warmup.welcomePaint.observedAt,nativeFirstContentfulPaintAt:fcp.startTime,nativeWelcomeImagePaintAt:image.renderTime,actualImportAt:importAt,mainResourceStartAt:Math.min(...mains.map(row=>row.startTime)),earliestGameResourceAt:Math.min(...gameRows.map(row=>row.startTime)),firstGLAttemptAt,meaning:'Native paint precedes actual engine import, game resource requests and GL; scheduling the preload intention is recorded separately.'};
@@ -72,7 +72,13 @@ export function verifyPreparedWelcome(proof,{ready=false,fresh=true}={}){
   assert(typeof boot.preparedActorUUID==='string'&&boot.preparedActorUUID.length>20,'actual prepared actor UUID is missing');
   assert(/^[a-f0-9]{64}$/.test(boot.preparedIdentityHash||''),'actual prepared actor source identity is missing');
   assert(Number.isInteger(boot.preparedCount)&&boot.preparedCount>=1&&boot.preparedCount<=2,'preparation built an unbounded actor pool');
-  assert(boot.characterAssets?.loaded>0);assert.equal(boot.characterAssets.loaded,boot.characterAssets.expected);assert.deepEqual(boot.characterAssets.failed,[]);
+  const assets=boot.characterAssets,pixel=assets?.profile==='pixel14-voxel-v1';
+  if(pixel){
+   assert.equal(assets.mode,'pixel');assert.equal(assets.loaded,0);assert.equal(assets.expected,0);assert.deepEqual(assets.files,[]);
+   assert.equal(assets.geometryReady,true,'zero-atlas Pixel14 must have its actual recipe geometry ready');
+   assert(/^[a-f0-9]{64}$/.test(assets.recipeSHA256||''),'zero-atlas Pixel14 lacks its current recipe source hash');
+  }else assert(assets?.loaded>0,'non-Pixel character assets cannot claim readiness with zero maps');
+  assert.equal(assets.loaded,assets.expected);assert.deepEqual(assets.failed,[]);
   const firstFrame=boot.firstFramePreparation;
   assert.equal(firstFrame?.completed,true,'compile-only preparation did not complete the actual hidden game frame');
   for(const counter of ['frames','programs','geometries','calls'])assert(Number.isInteger(firstFrame[counter])&&firstFrame[counter]>0,`hidden first frame lacks actual positive ${counter}`);
@@ -87,6 +93,12 @@ export function verifyWelcomeStartup(proof,options={}){
  if(!hasVisibleWelcomePreload(proof))return verifyColdMenuPrefetch(proof,options);
  const {manifest,requests=[],cacheURLs=[],cacheName,choices=[proof.choice]}=options;
  const result=verifyPreparedWelcome(proof,options);assert.equal(manifest?.version,2);assert.equal(proof.buildId,manifest.buildId);
+ if(proof.runtime?.boot?.characterAssets?.profile==='pixel14-voxel-v1'){
+  const pack=manifest.packs?.['character:'+proof.choice.character];
+  assert.equal(pack?.renderProfile,'pixel14-voxel-v1','zero-atlas readiness requires its explicit selected Pixel14 registry pack');
+  assert.equal(pack.expectedTextures,0);assert.deepEqual(pack.textureAssets,[]);
+  assert(Array.isArray(pack.geometryAssets)&&pack.geometryAssets.length===1,'Pixel14 requires its actual selected recipe chunk');
+ }
  if(cacheName!==undefined)assert.equal(cacheName,'trapeze-stars-'+manifest.buildId);
  const base=new URL(proof.baseURL),allowed=new Set([new URL(proof.documentURL).href,new URL('./precache-assets.json',base).href]);
  const add=route=>{assert(typeof route==='string'&&manifest.assets.includes(route),'preparation pack escaped exact registry');const url=new URL(route,base);assert.equal(url.origin,base.origin);assert(url.pathname.startsWith(new URL('.',base).pathname));allowed.add(url.href);};

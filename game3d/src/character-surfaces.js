@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {configurePosedNormalMaterial} from './posed-garment-normals.js';
 import {makeSoftToonMaterial,characterSoftToonState} from './character-soft-toon-material.js';
-import {CHARACTER_RENDER_MODE,TOON_CHARACTER_COLOURS,selectedCharacterIds,expectedCharacterTextureCount,requiredCharacterTextureFiles} from './character-render-profile.js';
+import {CHARACTER_RENDER_MODE,TOON_CHARACTER_COLOURS,selectedCharacterIds,expectedCharacterTextureCount,requiredCharacterTextureFiles} from './legacy-character-render-profile.js';
 import {anatomicalSurfaceStats,prepareCharacterSurfaces as prepareHeadSurfaces} from './anatomical-surfaces.js';
 export {makeFaceMaterial,makeBodySkinMaterial,makeEyeMaterial,makeHairStrandMaterial,makeNativeHairMaterial,characterSkinTone,characterBrowTone,characterHairTone} from './anatomical-surfaces.js';
-export {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_RENDER_PROFILE,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './character-render-profile.js';
+export {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_RENDER_PROFILE,requiredCharacterTextureFiles,expectedCharacterTextureCount} from './legacy-character-render-profile.js';
 
 const kinds=new Set(['skin','fabric','hair','leather','metal']);
 const materials=new Set();

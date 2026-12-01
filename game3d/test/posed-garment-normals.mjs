@@ -1,9 +1,10 @@
+// Historical authored-render reference; active Pixel14 is verified separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as T from '../node_modules/three/build/three.module.js';
 import {createHero,poseHero,getCOM,getInertiaAboutAxis} from '../src/player.js';
-import {CHARACTER_RENDER_PROFILE} from '../src/character-render-profile.js';
+import {CHARACTER_RENDER_PROFILE} from '../src/legacy-character-render-profile.js';
 import {PoseNormalCache,preparePosedNormals,markPosedNormalsDirty,installPosedNormalObserver,configurePosedNormalMaterial} from '../src/posed-garment-normals.js';
 import nativeContours from './fixtures/native-forearm-contours.json' with {type:'json'};
 

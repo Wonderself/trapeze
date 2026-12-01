@@ -2,10 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {readActiveEnvironment,verifyActiveEnvironment,verifyRuntimeCharacter} from './routine_browser.mjs';
-import {expectedCharacterMaterialType} from './character_asset_contract.mjs';
+import {readActiveEnvironment,verifyActiveEnvironment,verifyRuntimeCharacter as verifyActiveRuntimeCharacter} from './routine_browser.mjs';
+import {historicalCharacterAssetContract} from './character_asset_contract.mjs';
+const historicalAssets=historicalCharacterAssetContract('cartoon-09-soft-lit-toon-01');
+const {expectedCharacterMaterialType}=historicalAssets;
+const verifyRuntimeCharacter=(runtime,character)=>verifyActiveRuntimeCharacter(runtime,character,{assetVerifier:historicalAssets.verifyRuntimeCharacterAssets});
 import {observeImageBitmapDecodes} from './bitmap_decode_probe.mjs';
-import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/character-render-profile.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE} from '../game3d/src/legacy-character-render-profile.js';
 import {characterGradient} from '../game3d/src/character-soft-toon-material.js';
 const baseURL='https://example.test/trapeze/',ids=['marina','airshow','regatta'],hash='a'.repeat(64);
 const facePigmentationWitness=(character='marc')=>{const count=400,colorBytes=Array(count*3).fill(255);for(let i=150;i<300;i++){colorBytes[i*3+1]=250;colorBytes[i*3+2]=252;}return{policy:'wholegame06-warm-neutral-neck-rgb8-v1',character,vertexCount:count,byteLength:count*3,normalized:true,sourceSHA256:'a'.repeat(64),arrayType:'Uint8Array',itemSize:3,attributeNormalized:true,attributeCount:count,attributeByteLength:count*3,positionCount:count,sculptSourceSHA256:'a'.repeat(64),colorBytes,protectedVertexIds:Array.from({length:150},(_,i)=>i),changedVertices:150};};

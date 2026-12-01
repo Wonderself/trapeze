@@ -80,7 +80,7 @@ try{
  const errors=[],requests=[];report.active={scenario:'cold shell and latest intent',errors,requests};await context.route('**/*',async route=>{
   const url=route.request().url(),pathname=new URL(url).pathname;requests.push({url,pathname,at:Date.now()});
   if(engineModule(url))await mainGate.promise;
-  else if(/\/assets\/player-[^/]+\.js$|\/textures\/characters\/[^/]+\.webp$/.test(pathname))await actorGate.promise;
+  else if(/\/assets\/(?:pixel-)?player-[^/]+\.js$|\/assets\/character-(?:marc|claire)-[^/]+\.js$|\/textures\/characters\/[^/]+\.webp$/.test(pathname))await actorGate.promise;
   else if(hdrPaths.has(pathname))await hdrGate.promise;
   await route.continue();
  });

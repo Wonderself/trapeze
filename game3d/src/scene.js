@@ -1,5 +1,4 @@
 import {environmentRadianceGLSL,applyHalfFloatEnvironmentResponse} from './environment-radiance.js';
-import {installPosedNormalObserver} from './posed-garment-normals.js';
 import * as THREE from 'three';
 import {waitForGPUFrame} from './renderer-compile.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -22,9 +21,9 @@ export function stageQualityProfile(preset, touchScreen=false) {
   // Touch devices favour a crisp silhouette over extra shaded pixels. Keep
   // desktop detail and the explicit HIGH bloom choice, with stable budgets
   // rather than oscillating resolution while the player times a release.
-  return {preset,maxDpr:preset==='high'?(touchScreen?1.75:2):preset==='balanced'?(touchScreen?1.35:1.5):1,
+  return {preset,maxDpr:preset==='high'?(touchScreen?1.75:2):preset==='balanced'?(touchScreen?1.2:1.5):1,
     pixelBudget:touchScreen?2800000:4000000,bloom:preset==='high',
-    shadowSize:preset==='low'?512:preset==='balanced'?(touchScreen?768:1024):touchScreen?1024:2048};
+    shadowSize:preset==='low'?512:preset==='balanced'?(touchScreen?512:1024):touchScreen?1024:2048};
 }
 
 function cloudNoise() {
@@ -285,7 +284,6 @@ export function createStage(container) {
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
   const scene=new THREE.Scene();
-  installPosedNormalObserver(scene);
   scene.background=new THREE.Color(INITIAL.horizon);
   scene.fog=new THREE.FogExp2(INITIAL.fog,INITIAL.fogDensity);
   // Construction has no default biome download. Main prepares the selected

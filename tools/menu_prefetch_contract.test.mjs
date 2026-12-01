@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyColdMenuPrefetch,verifyWelcomeStartup,verifyPreparedWelcome,verifyWelcomeImportOrder,VISIBLE_WELCOME_PRELOAD_CONTRACT} from './menu_prefetch_contract.mjs';
-const {menuPrefetchPlan}=await import(pathToFileURL(path.resolve(process.env.TRAPEZE_SOURCE_ROOT||process.cwd(),'game3d/src/menu-prefetch.js')).href);
+const {menuPrefetchPlan:activeMenuPrefetchPlan}=await import(pathToFileURL(path.resolve(process.env.TRAPEZE_SOURCE_ROOT||process.cwd(),'game3d/src/menu-prefetch.js')).href);
+const menuPrefetchPlan=(...args)=>activeMenuPrefetchPlan(...args,{historicalProfile:'cartoon-09-soft-lit-toon-01'});
 const BUILD='012345abcdef',BASE='https://example.test/trapeze/';
 function fixture(character='marc'){
  const shared={kind:'shared',assets:['./assets/main-code.js','./assets/player-data.js','./licenses/fixed.json']},packs={shared};
@@ -62,6 +63,31 @@ test('missing explicit contract cannot silently bypass old zero-engine proof',()
  const f=preparedFixture();f.proof.warmup.contract='unknown';assert.throws(()=>verifyWelcomeStartup(f.proof,f.options),/evaluated the engine/);
 });
 
+function pixelPreparedFixture(){
+ const f=preparedFixture(),pack=f.manifest.packs['character:marc'];
+ const oldMaps=pack.textureAssets;
+ Object.assign(pack,{renderProfile:'pixel14-voxel-v1',expectedTextures:0,textureAssets:[],assets:[...pack.geometryAssets]});
+ f.manifest.assets=f.manifest.assets.filter(url=>!oldMaps.includes(url));
+ f.proof.runtime.boot.characterAssets={mode:'pixel',profile:'pixel14-voxel-v1',loaded:0,expected:0,failed:[],files:[],geometryReady:true,recipeSHA256:'b'.repeat(64)};
+ return f;
+}
+test('zero-atlas Pixel14 preparation needs its explicit recipe source, registry pack and completed real frame',()=>{
+ const f=pixelPreparedFixture();assert.equal(verifyWelcomeStartup(f.proof,{...f.options,ready:true}).stage,'selected-game-ready');
+ for(const edit of [
+  x=>delete x.proof.runtime.boot.characterAssets.profile,
+  x=>x.proof.runtime.boot.characterAssets.profile='unknown-pixel',
+  x=>x.proof.runtime.boot.characterAssets.mode='toon',
+  x=>x.proof.runtime.boot.characterAssets.geometryReady=false,
+  x=>x.proof.runtime.boot.characterAssets.recipeSHA256='label-only',
+  x=>x.proof.runtime.boot.characterAssets.loaded=1,
+  x=>x.proof.runtime.boot.characterAssets.files=['retired-face.webp'],
+  x=>delete x.manifest.packs['character:marc'].renderProfile,
+  x=>x.manifest.packs['character:marc'].textureAssets.push('./old-face.webp'),
+  x=>x.manifest.packs['character:marc'].geometryAssets=[],
+  x=>x.proof.runtime.boot.firstFramePreparation.completed=false,
+ ]){const x=pixelPreparedFixture();edit(x);assert.throws(()=>verifyWelcomeStartup(x.proof,{...x.options,ready:true}));}
+});
+
 function importTimingFixture(){return{timing:{paint:[{name:'first-contentful-paint',startTime:3112}],elementPaint:[{poster:true,renderTime:3112,width:390,height:844}]},importAt:3132.3,resources:[{url:BASE+'assets/main-current.js',startTime:3133.4},{url:BASE+'assets/player-current.js',startTime:3134}],firstGLAttemptAt:3293.4,warmup:{firstStartedAt:969,welcomePaint:{observedAt:847.4}}};}
 test('preload request may precede observed paint while actual import, game resource and GL work remain after it',()=>{
  const f=importTimingFixture(),result=verifyWelcomeImportOrder(f);assert(result.requestIntentAt<result.nativeWelcomeImagePaintAt);assert(result.actualImportAt>result.nativeWelcomeImagePaintAt);assert(result.mainResourceStartAt>result.nativeWelcomeImagePaintAt);
@@ -70,6 +96,8 @@ test('real import/resource/GL work before native paint is still rejected indepen
  for(const edit of [
   f=>f.importAt=3111,f=>f.resources[0].startTime=3111,f=>f.firstGLAttemptAt=3111,
   f=>f.resources.push({url:BASE+'assets/player-eager.js',startTime:3100}),
+  f=>f.resources.push({url:BASE+'assets/pixel-player-eager.js',startTime:3100}),
+  f=>f.resources.push({url:BASE+'assets/character-marc-eager.js',startTime:3100}),
   f=>f.timing.paint=[],f=>f.timing.elementPaint=[],f=>f.resources=[],
   f=>f.warmup.firstStartedAt=846,f=>f.importAt=NaN,
  ]){const f=importTimingFixture();edit(f);assert.throws(()=>verifyWelcomeImportOrder(f));}

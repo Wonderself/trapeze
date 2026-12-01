@@ -44,7 +44,7 @@ const EAGER_MENU_BUNDLES=new Set([...LEGACY_ASSET_BUNDLES,'f96fbe81e756a6da3ee89
 // Unknown/new builds must satisfy the deferred-engine shell contract.
 const SCENE_MENU_BASELINES=new Set([...EAGER_MENU_BUNDLES,'f1365afe6491743918525bd81ff6492cfb9c4e22934da8999b6c9b7fb76817e4']);
 export const isSceneMenuBaseline=sha=>SCENE_MENU_BASELINES.has(sha);
-export const isEngineResource=url=>/\/assets\/(?:main|player|scene|three|environment)(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast|environments|geology)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr(?:$|\?)/.test(new URL(url,'http://local').pathname);
+export const isEngineResource=url=>/\/assets\/(?:main|(?:pixel-)?player|scene|three|environment|character-(?:marc|claire))(?:-[^/]+)?\.js$|\/textures\/(?:characters|coast|environments|geology)\/|\/models\/|\/sky\/|\/audio\/(?:foley|crowd)\/|\.hdr(?:$|\?)/.test(new URL(url,'http://local').pathname);
 // Observe the real active pack and textures. This does not construct another
 // world, infer beauty from counters, or equate cached bytes with GPU residency.
 export function readActiveEnvironment(){
@@ -199,10 +199,15 @@ export function verifyMenuPortraits(portraits){
 export function readRuntimeCharacter(){
   const frame=__game.inspectFrame(),hero=frame.hero;if(!hero)return null;
   const byteSummary=array=>{if(!array)return null;let value=2166136261;for(const byte of array)value=Math.imul(value^byte,16777619)>>>0;return{algorithm:'fnv1a32',value:value.toString(16).padStart(8,'0'),bytes:array.byteLength};};
-  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=new Set(),materials=[];let authoredHairGeometry=null;
+  const sources={face:'',surface:'',hair:'',garments:{}},dimensions={},paths=new Set(),materials=[],pixelMeshes=[];let authoredHairGeometry=null;
   const attributeWitness=attribute=>attribute?{name:attribute.name||'',arrayType:attribute.array?.constructor?.name||null,itemSize:attribute.itemSize,normalized:attribute.normalized===true,count:attribute.count,byteLength:attribute.array?.byteLength??null,values:attribute.array?Array.from(attribute.array):null}:null;
   const mapPath=map=>{const image=map?.image,url=map?.userData?.sourceUrl||image?.currentSrc||image?.src;if(!url)return'';const u=new URL(url,document.baseURI),source=u.pathname+u.search;dimensions[source]=[image.naturalWidth||image.width,image.naturalHeight||image.height];return source;};
-  hero.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){
+  hero.traverse(object=>{if(!object.isMesh)return;
+    if(object.geometry?.userData?.pixelCharacter?.profile==='pixel14-voxel-v1'){
+      const geometry=object.geometry,skeleton=object.skeleton;
+      pixelMeshes.push({uuid:object.uuid,type:object.type,isSkinnedMesh:object.isSkinnedMesh===true,geometryUUID:geometry.uuid,source:structuredClone(geometry.userData.pixelCharacter),...Object.fromEntries(['position','normal','color','skinIndex','skinWeight'].map(name=>[name,attributeWitness(geometry.attributes[name])])),index:attributeWitness(geometry.index),skeleton:{boneNames:skeleton?.bones.map(bone=>bone.name)||[],boneInverses:skeleton?.boneInverses.map(matrix=>matrix.toArray())||[]},draw:globalThis.__routinePixelDrawWitness?.get(object)||null});
+    }
+    for(const material of Array.isArray(object.material)?object.material:[object.material]){
     if(material.userData?.surfaceKind==='face'){sources.face=mapPath(material.map);sources.surface=mapPath(material.normalMap);}
     else if(material.userData?.surfaceKind==='native-hair'){
       sources.hair=mapPath(material.map);const geometry=object.geometry;
@@ -216,7 +221,7 @@ export function readRuntimeCharacter(){
     const roughness=object.geometry?.attributes.skinRoughness,gradient=material.gradientMap,gradientImage=gradient?.image;
     const program=frame.renderer?.properties?.get(material)?.currentProgram?.program,gl=frame.renderer?.getContext?.();
     const gradientWitness=gradient?{uuid:gradient.uuid,isDataTexture:gradient.isDataTexture===true,width:gradientImage?.width,height:gradientImage?.height,arrayType:gradientImage?.data?.constructor?.name||null,byteLength:gradientImage?.data?.byteLength??null,bytes:gradientImage?.data?Array.from(gradientImage.data):null,minFilter:gradient.minFilter,magFilter:gradient.magFilter,wrapS:gradient.wrapS,wrapT:gradient.wrapT,format:gradient.format,type:gradient.type,colorSpace:gradient.colorSpace,generateMipmaps:gradient.generateMipmaps,sourceURL:gradient.userData?.sourceUrl||gradientImage?.currentSrc||gradientImage?.src||null,policy:gradient.userData?.policy||null}:null;
-    materials.push({surfaceKind:material.userData?.surfaceKind||null,garment:material.userData?.garment||null,festivalWardrobeStyle:material.userData?.festivalWardrobeStyle||null,type:material.type,isMeshToonMaterial:material.isMeshToonMaterial===true,isMeshStandardMaterial:material.isMeshStandardMaterial===true,isMeshPhongMaterial:material.isMeshPhongMaterial===true,isMeshBasicMaterial:material.isMeshBasicMaterial===true,isMeshPhysicalMaterial:material.isMeshPhysicalMaterial===true,vertexColors:material.vertexColors===true,normalMap:!!material.normalMap,roughnessMap:!!material.roughnessMap,bumpMap:!!material.bumpMap,roughness:material.roughness??null,gradientMap:gradientWitness,shadingPolicy:material.userData?.shadingPolicy||null,environmentIBL:material.userData?.environmentIBL??null,toonCompiled:material.userData?.toonCompiled||null,regionalRoughness:material.userData?.regionalRoughness||null,emissive:material.emissive?.toArray?.()||null,toneMapped:material.toneMapped===true,gpuSkinRoughnessLocation:gl&&program?gl.getAttribLocation(program,'skinRoughness'):null,skinSurfaceResponse:material.userData?.skinSurfaceResponse||null,skinSurfaceCompiled:material.userData?.skinSurfaceCompiled||null,skinRoughnessAttribute:roughness?{arrayType:roughness.array?.constructor?.name,itemSize:roughness.itemSize,normalized:roughness.normalized,count:roughness.count,byteLength:roughness.array?.byteLength}:null,files});
+    materials.push({uuid:material.uuid,isMeshLambertMaterial:material.isMeshLambertMaterial===true,textureSlots:Object.entries(material).filter(([,value])=>value?.isTexture).map(([slot])=>slot).sort(),surfaceKind:material.userData?.surfaceKind||null,garment:material.userData?.garment||null,festivalWardrobeStyle:material.userData?.festivalWardrobeStyle||null,type:material.type,isMeshToonMaterial:material.isMeshToonMaterial===true,isMeshStandardMaterial:material.isMeshStandardMaterial===true,isMeshPhongMaterial:material.isMeshPhongMaterial===true,isMeshBasicMaterial:material.isMeshBasicMaterial===true,isMeshPhysicalMaterial:material.isMeshPhysicalMaterial===true,vertexColors:material.vertexColors===true,normalMap:!!material.normalMap,roughnessMap:!!material.roughnessMap,bumpMap:!!material.bumpMap,roughness:material.roughness??null,gradientMap:gradientWitness,shadingPolicy:material.userData?.shadingPolicy||null,environmentIBL:material.isMeshLambertMaterial===true?!!material.envMap:material.userData?.environmentIBL??null,toonCompiled:material.userData?.toonCompiled||null,regionalRoughness:material.userData?.regionalRoughness||null,emissive:material.emissive?.toArray?.()||null,toneMapped:material.toneMapped===true,gpuSkinRoughnessLocation:gl&&program?gl.getAttribLocation(program,'skinRoughness'):null,skinSurfaceResponse:material.userData?.skinSurfaceResponse||null,skinSurfaceCompiled:material.userData?.skinSurfaceCompiled||null,skinRoughnessAttribute:roughness?{arrayType:roughness.array?.constructor?.name,itemSize:roughness.itemSize,normalized:roughness.normalized,count:roughness.count,byteLength:roughness.array?.byteLength}:null,files});
   }});
   const faceGeometry=hero.userData.face?.geometry,color=faceGeometry?.attributes.color,position=faceGeometry?.attributes.position;
   let facePigmentation=null,skinSurfaceResponse=null;
@@ -239,13 +244,38 @@ export function readRuntimeCharacter(){
   });
   const wardrobePigmentation=hero.userData.wardrobe?.festivalStyle?{...hero.userData.wardrobe.festivalStyle,parts:styledGarments}:null;
   const requestedCharacterURLs=performance.getEntriesByType('resource').map(row=>row.name).filter(url=>/\/textures\/characters\/[^/]+\.(?:webp|png|jpe?g|avif|ktx2?)$/i.test(new URL(url,document.baseURI).pathname));
-  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,facePigmentation,skinSurfaceResponse,...(authoredHairGeometry?{authoredHairGeometry}:{}),...(wardrobePigmentation?{wardrobePigmentation}:{}),requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
+  return{character:hero.userData.char,identityHash:hero.userData.identityHash||null,modelIdentityHash:document.querySelector(`img[data-portrait="${hero.userData.char}"]`)?.dataset.modelIdentityHash||null,sources,dimensions,paths:[...paths],materials,facePigmentation,skinSurfaceResponse,...(hero.userData.pixelCharacter?{pixelCharacter:{...structuredClone(hero.userData.pixelCharacter),meshes:pixelMeshes}}:{}),...(authoredHairGeometry?{authoredHairGeometry}:{}),...(wardrobePigmentation?{wardrobePigmentation}:{}),requestedCharacterURLs,boot:__game.boot?.(),characterTextures:document.documentElement.dataset.characterTextures,textureCount:Number(document.documentElement.dataset.characterTextureCount)};
 }
-export function verifyRuntimeCharacter(runtime,character){
+export function verifyRuntimeCharacter(runtime,character,{assetVerifier=verifyRuntimeCharacterAssets}={}){
   assert(runtime,`${character}: Play has no real actor`);assert.equal(runtime.character,character,'prepared actor does not match the selected card');
   assert(/^[a-f0-9]{64}$/.test(runtime.identityHash||''),'playable geometry/material inputs have no current identity hash');assert.equal(runtime.identityHash,runtime.modelIdentityHash,'compiled model identity and actual playable character describe different model/material inputs');
-  verifyRuntimeCharacterAssets(runtime,character);
+  assetVerifier(runtime,character);
   return runtime;
+}
+// Observation-only native draw. Chained hooks are restored even on failure;
+// no pose, game state, source geometry or render quality is changed. Sampling
+// the sampler binding after some unrelated world draw would be misleading.
+export async function observeRuntimePixelCharacter(page){
+ await page.evaluate(()=>{
+  const frame=__game.inspectFrame(),hooks=[];
+  globalThis.__routinePixelDrawWitness??=new WeakMap();
+  frame.hero.traverse(mesh=>{
+   if(!mesh.isSkinnedMesh||mesh.geometry?.userData.pixelCharacter?.profile!=='pixel14-voxel-v1')return;
+   const previous=mesh.onAfterRender;hooks.push([mesh,previous]);
+   mesh.onAfterRender=function(renderer,scene,camera,geometry,material){
+    previous?.apply(this,arguments);
+    const gl=renderer.getContext(),program=renderer.properties.get(material)?.currentProgram?.program,texture=mesh.skeleton.boneTexture;
+    const location=program?gl.getUniformLocation(program,'boneTexture'):null,unit=location===null?null:gl.getUniform(program,location),active=gl.getParameter(gl.ACTIVE_TEXTURE);
+    let actualBinding=false;
+    if(Number.isInteger(unit)&&texture){gl.activeTexture(gl.TEXTURE0+unit);actualBinding=gl.getParameter(gl.TEXTURE_BINDING_2D)===renderer.properties.get(texture)?.__webglTexture;gl.activeTexture(active);}
+    const previousProof=globalThis.__routinePixelDrawWitness.get(mesh),image=texture?.image;
+    globalThis.__routinePixelDrawWitness.set(mesh,{calls:(previousProof?.calls||0)+1,meshUUID:mesh.uuid,geometryUUID:geometry.uuid,materialUUID:material.uuid,materialType:material.type,linked:!!program&&gl.getProgramParameter(program,gl.LINK_STATUS)===true,attributes:program?Object.fromEntries(['position','normal','color','skinIndex','skinWeight'].map(name=>[name,gl.getAttribLocation(program,name)])):null,boneWorldMatrices:mesh.skeleton.bones.map(bone=>bone.matrixWorld.toArray()),boneTexture:texture?{isDataTexture:texture.isDataTexture===true,type:texture.type,width:image?.width,height:image?.height,arrayType:image?.data?.constructor?.name,sameArray:image?.data===mesh.skeleton.boneMatrices,sourceURL:texture.userData.sourceUrl||image?.src||image?.currentSrc||null,actualBinding,values:image?.data?Array.from(image.data):null}:null});
+   };
+  });
+  if(!hooks.length)throw Error('No actual Pixel14 skinned mesh exists for native observation');
+  try{frame.render({opticalReason:'pixel14-native-source'});}finally{for(const[mesh,previous]of hooks)mesh.onAfterRender=previous;}
+ });
+ return page.evaluate(readRuntimeCharacter);
 }
 export async function waitForNativePlay(page,{tick='__routineTick()',character,timeout=60000,disableRender=false}={}){
   // Awaiting whenReady directly would deadlock an async builder that yields to
@@ -262,7 +292,7 @@ export async function waitForNativePlay(page,{tick='__routineTick()',character,t
     assert(!state.shellError,`engine import failed: ${JSON.stringify(state.shellError)}`);
     assert(!state.ready.error&&!state.boot?.error,`pending Play failed: ${state.ready.error||state.boot?.error}`);
     if(state.mode==='playing'&&state.ready.done){
-      const runtime=await page.evaluate(readRuntimeCharacter),chosen=character||runtime?.character;
+      let runtime=await page.evaluate(readRuntimeCharacter);if(runtime?.pixelCharacter?.profile==='pixel14-voxel-v1')runtime=await observeRuntimePixelCharacter(page);const chosen=character||runtime?.character;
       if(state.boot){assert.equal(state.boot.phase,'ready');assert.equal(state.boot.preparedCharacter,chosen);assert.equal(state.boot.characterAssets?.expected,expectedCharacterTextureCount(chosen));assert.equal(state.boot.characterAssets.loaded,expectedCharacterTextureCount(chosen));assert.deepEqual(state.boot.characterAssets.failed,[]);}
       return{...state,runtime:verifyRuntimeCharacter(runtime,chosen)};
     }
@@ -419,7 +449,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
           catchEnergyBefore:m.catchEnergyBefore,catchEnergyAfter:m.catchEnergyAfter,primaryLabel:document.getElementById('tapBtn').innerText.trim(),
           receiver:frame.receiver.getWorldPosition(p.clone()).toArray(),timing:__game.launchTiming?.(),encounter:__game.encounter?.(),water:__game.waterFall?.()});
       };
-      for(const type of['pointerdown','pointerup','click','keydown','keyup'])addEventListener(type,event=>{
+      for(const type of['pointerdown','pointerup','pointercancel','touchcancel','lostpointercapture','click','keydown','keyup'])addEventListener(type,event=>{
         if(window.__game)__routineInputs.push({frame:__routineFrame,type,target:event.target?.closest?.('button')?.id||event.target?.id||null,code:event.code||null,detail:event.detail??null,repeat:!!event.repeat,ctrl:!!event.ctrlKey,meta:!!event.metaKey,alt:!!event.altKey,trusted:event.isTrusted});
       },true);
     },{...LEGACY_RECORDS,...initialStorage});
@@ -533,6 +563,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:0}]});
     };
     const up=async(key='Space')=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.keyboard.up(key);
+    const cancelPointer=async()=>{assert(touch,'Native touch cancellation requires a touch context');await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});};
     const press=async(selector='#tapBtn',key='Space')=>{await down(selector,key);await up(key);return read();};
     const click=async selector=>{if(touch)await page.locator(selector).tap({force:true});else await page.locator(selector).click({force:true});if(['#nextShowBtn','#replayBtn','#dailyBtn'].includes(selector))await waitForPlay();};
     async function menu(){
@@ -616,7 +647,7 @@ export async function createRoutineSuite(siteArg,outArg,name){
       }return sample;
     }
     const reload=async()=>{loadedAssets.clear();requestedAssets.clear();requestedResources.length=0;await page.reload({timeout:60000});await waitReady();return read();};
-    return{context,page,errors,character,touch,read,advance,down,up,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState,environment:()=>page.evaluate(readActiveEnvironment)};
+    return{context,page,errors,character,touch,read,advance,down,up,cancelPointer,press,click,menu,start,launch,launchRaw,waitTiming,figure,openBody,capture,legacy,setAutoOpen,reload,waitForPlay,runtime:()=>page.evaluate(readRuntimeCharacter),menuState,environment:()=>page.evaluate(readActiveEnvironment)};
   }
   async function finish(){
     report.elapsedSeconds=(Date.now()-started)/1000;report.status=report.failures.length?'FAIL':'PASS';await writeFile(path.join(out,`${name}.json`),JSON.stringify(report,null,2));

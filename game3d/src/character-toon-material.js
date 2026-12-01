@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {CHARACTER_RENDER_PROFILE} from './character-render-profile.js';
+import {CHARACTER_RENDER_PROFILE} from './legacy-character-render-profile.js';
 
 let gradient;
 const gain={value:CHARACTER_RENDER_PROFILE.lightGain};

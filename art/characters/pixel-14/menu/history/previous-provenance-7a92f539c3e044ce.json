@@ -1,0 +1,2118 @@
+{
+  "version": 3,
+  "kind": "offline-game-renderer-portraits",
+  "license": {
+    "kind": "rendered-project-artwork",
+    "modelAssets": "CC0-1.0",
+    "note": "Original offline renders of project-adapted CC0 MakeHuman model data. Project/Three code rights remain separate. The archived generated illustrations retain their original OpenAI terms and are not relabelled CC0."
+  },
+  "history": [
+    {
+      "file": "art/characters/swift-13/menu/history/previous-provenance-19b6cc919056cdcc.json",
+      "sha256": "19b6cc919056cdccd2ff0980e22d7ee30bff14d30327e14e3f1fec3d7f22649a",
+      "kind": "offline-game-renderer-portraits"
+    }
+  ],
+  "sourceRevision": "6f9f9af9575b7fbf71047b117e54d07ab10b9e47",
+  "sourceRevisionMeaning": "Base revision only; actual working-tree model and scene hashes are pinned independently. Capture build may differ from final image-containing release build.",
+  "portraits": {
+    "marc": {
+      "character": "marc",
+      "source": "native-game-model-still",
+      "modelIdentityHash": "6c732d3840b13da5219d4048e6e900b084c135478b47065180f502dbba47efef",
+      "identitySources": {
+        "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
+        "src/data/original-cartoon-head.json": "feb0c65219b9b22077805c25f61a1bfb311bf88679320a51cc22043a97b3dee4",
+        "src/original-head-geometry.js": "e08018dc514290f3502ae1f5cdb947c4992af82b4808e8f4f205c71cda4b8edd",
+        "src/original-head-codec.js": "a75e7054f41afcfa6d4fd966f5c53b454bc331363b40a952559f52331388818c",
+        "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+        "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
+        "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
+        "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
+        "src/player.js": "6a12883aa4f4c8f25a8e7a2a229a365642a1d19f94a30d37dd3ab7451ae52652",
+        "src/optic-detail.js": "11caf0ceff4a95dc8ed91d1acf1f18fb301be0d3a612fa6fc1e01fa09618a556",
+        "src/optic-lod.js": "4811e9304ed8a14b98677afbbed696e61582f1dbfa2e7a94905c353441939757",
+        "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
+        "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
+        "src/face-geometry.js": "b8deeec0b3eefdf0879831addaba464915985d3eef409c1cdac64b0e566d64ae",
+        "src/native-wardrobe.js": "618e8639c6a617e906ed996328ba7cfa7c19eea266db1c2d8c34a3d9e6c47afc",
+        "src/native-wardrobe-source.js": "69838df5bac7742100cadd11e0d3943730d958fd758655981ed7f451240cfb50",
+        "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
+        "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
+        "src/character-detail-geometry.js": "90b1807073422d4e5b0b3075ac4a237358feac88f2959982acdbc89170c93177",
+        "src/anatomical-surfaces.js": "931d17f204143bcb3ac1501e282c9881a4d023e00277bab0bcea38d651b22b92",
+        "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
+        "src/face-pigmentation.js": "823389fefe7474902b42c79012b4902887879cdfc9b326f0028018f396a68624",
+        "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
+        "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
+        "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
+        "src/festival-character-style.js": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f",
+        "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
+        "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
+        "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
+        "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
+        "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
+        "src/character-sculpt.js": "ded92d90bab1c68c1acdeb14a81eaf766b8570db1a2b7ba445b2a98dbbaf0fd3",
+        "src/render-optics-contract.js": "d83854dfb56b371011c1bde0c8d29949535c4fb46a6bc89bccc0c64017dc6568",
+        "src/data/human-sculpt.json": "bc595e1438251c732dfbbf1ccae4e8282f8967ca01bc1d423bfae7ef05e6ea3f",
+        "src/character-render-profile.js": "8a6b58860dbd216acf31c21fe245a437f3cda6ae208f92df9b6a1916e806bf21",
+        "src/character-render-profile.json": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+        "src/character-render-profile-contract.js": "11dd9f1cfcff4dc2143eca0b0dec8f7b7eaf9481da81fb011df64353dd9275ac",
+        "src/character-toon-material.js": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982",
+        "src/character-soft-toon-material.js": "fc2649b7eebcd74670c3278f79541cc77b5f37a1010812d466e5f3de2a0db3be",
+        "src/character-standard-material.js": "6f0ed289065bb59b15bfdf77ff8c59b8017b6461bcabc9da9e09b074abbe4edd",
+        "src/data/human-sport.json": "7b5d4d5cdb489d29ef405a2391e25d01676adbc08ad617155c261815463d308b",
+        "src/skin-seam.js": "a261a9e31b0b14e00eb629724f69e77f8cf1a0c01eeec7d19fa574843b19e8d3",
+        "src/posed-garment-normals.js": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3",
+        "src/data/posed-garment-normal-groups.json": "67572ce8300529640a0c83efb08c99437c772ebe7a67aac061f0500067fdd10f",
+        "public/textures/characters/marc-face-color.webp": "4289cc00d31a928a6e2ba62932b0819c9a53561e99c5fab9b50da18fe93c1d0d",
+        "public/textures/characters/marc-hair.webp": "755e8bebc0147cd48a0efd7fa6a0298188d20931a7fbf8dbd8b0640f1c5cbc7e"
+      },
+      "sourceImage": {
+        "file": "art/characters/swift-13/menu/captures/marc-189bf77d5d70b615.png",
+        "sha256": "189bf77d5d70b6159d885e68b2ae5734d651d6698994e979258d6852b28cdab5",
+        "bytes": 481711,
+        "width": 640,
+        "height": 800
+      },
+      "capture": {
+        "kind": "actual-game-frame",
+        "renderer": "existing-game-renderer",
+        "sameHero": true,
+        "sameRenderer": true,
+        "contexts": 1,
+        "scene": "marina",
+        "framingPolicy": {
+          "version": 10,
+          "composition": "head-hair-shoulders-upper-chest",
+          "verticalSpanInHeroSizes": 0.95,
+          "faceLocalFocusY": -0.08,
+          "yawDegrees": 16,
+          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
+          "edits": "camera-only"
+        },
+        "camera": {
+          "position": [
+            -0.6986312833392152,
+            3.2101262577387266,
+            -0.7035582341099352
+          ],
+          "quaternion": [
+            -0.0014077855154532083,
+            0.8191866834900179,
+            0.002010802950219444,
+            0.5735217104905995
+          ],
+          "fov": 24,
+          "aspect": 0.8
+        },
+        "originalCamera": {
+          "hero": "7a60d3bc-e819-4f8c-be68-fc8dad43b72c",
+          "camera": "e64754a3-466c-4256-843e-5ec4721e8d4b",
+          "gl": 1,
+          "position": [
+            0.22305696166835687,
+            2.8208917555767843,
+            4.651199424334194
+          ],
+          "quaternion": [
+            -0.0161661316376926,
+            0.27567486149987186,
+            0.004636956042851994,
+            0.9611038058209715
+          ],
+          "fov": 50
+        },
+        "heroUUID": "7a60d3bc-e819-4f8c-be68-fc8dad43b72c",
+        "actor": "marc",
+        "actualPose": {
+          "phase": "idle",
+          "pitch": 0,
+          "pitchRate": 0,
+          "twist": 0,
+          "yaw": 0.025,
+          "lift": 0,
+          "hipShift": 0,
+          "spine": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "thighs": [
+            0.018,
+            0.018
+          ],
+          "knees": [
+            -0.04,
+            -0.04
+          ],
+          "ankles": [
+            0.022,
+            0.022
+          ],
+          "hipAbduction": [
+            0,
+            0
+          ],
+          "hipTurnout": [
+            0,
+            0
+          ],
+          "headPitch": -0.015,
+          "headYaw": 0.045,
+          "hands": [
+            [
+              -0.29,
+              0.18,
+              0.06
+            ],
+            [
+              0.29,
+              0.18,
+              0.06
+            ]
+          ],
+          "anchor": 0,
+          "handGrip": 0,
+          "tuck": 0,
+          "spin": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "breath": 0,
+          "shoulderLift": 0,
+          "stance": 0,
+          "elbowBias": -0.15,
+          "supportLoad": 0,
+          "reachIntent": 0,
+          "catchLoad": 0,
+          "faceIntent": {
+            "attention": 0.2,
+            "effort": 0,
+            "relief": 0,
+            "surprise": 0
+          },
+          "clavicleLift": [
+            0,
+            0
+          ],
+          "shoulderRoll": [
+            -0.0026808753362378684,
+            0.0026808753362378684
+          ],
+          "forearmPronation": [
+            0.5,
+            -0.5
+          ],
+          "lowerBodyRates": {
+            "lift": 0,
+            "hipShift": 0,
+            "spine": 0,
+            "pelvisTwist": 0,
+            "spineTwist": 0,
+            "thighs": [
+              0,
+              0
+            ],
+            "knees": [
+              0,
+              0
+            ],
+            "ankles": [
+              0,
+              0
+            ],
+            "hipAbduction": [
+              0,
+              0
+            ],
+            "hipTurnout": [
+              0,
+              0
+            ]
+          },
+          "upperBodyRates": {
+            "shoulderLift": 0.002024999993849063,
+            "elbowBias": 0,
+            "hands": [
+              [
+                0,
+                0,
+                0.004049999987668085
+              ],
+              [
+                0,
+                0,
+                0.004049999987668085
+              ]
+            ]
+          },
+          "handRotations": [
+            [
+              0,
+              0.030856991517577093,
+              6.938893903907228e-18,
+              0.9995238096586214
+            ],
+            [
+              -3.8163916471489756e-17,
+              -0.03085699151757665,
+              1.3877787807814457e-17,
+              0.9995238096586216
+            ]
+          ],
+          "eyeAngles": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "eyeBlink": 0,
+          "faceExpression": 0.33,
+          "hairWind": 0.1451074631814833,
+          "shoeFlex": 0,
+          "scapularOffsets": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "actualHands": [
+            [
+              -0.2900000000000001,
+              0.18000000000000063,
+              0.06000000000000051
+            ],
+            [
+              0.29,
+              0.17999999999999974,
+              0.06000000000000007
+            ]
+          ],
+          "bodyPitch": 0
+        },
+        "actualIdentity": "6c732d3840b13da5219d4048e6e900b084c135478b47065180f502dbba47efef",
+        "sceneEnvironment": {
+          "id": "marina",
+          "stage": {
+            "id": "marina",
+            "requested": "marina",
+            "status": "ready",
+            "progress": 0,
+            "wind": 0,
+            "projection": "equirectangular",
+            "encoding": "rgbm",
+            "rgbmRange": 16,
+            "radianceResponse": [
+              0.82,
+              1.1,
+              1.25,
+              1.26
+            ],
+            "sourceAsset": "syferfontein_18d_clear_puresky",
+            "skyUrl": "./textures/environments/marina-sky-f8f7aa87cda3.webp",
+            "lightingUrl": "./textures/environments/marina-ibl-20e900c40bb4.hdr",
+            "residentEnvironments": [
+              "marina"
+            ],
+            "residentCount": 1,
+            "pmremSubmissionMs": 118,
+            "error": null
+          },
+          "world": {
+            "activeId": "marina",
+            "requestedId": null,
+            "generation": 2,
+            "building": false,
+            "activePacks": 1,
+            "preparedCount": 1,
+            "disposedCount": 0,
+            "cancelledCount": 0,
+            "disposed": false,
+            "programme": {
+              "id": "marina",
+              "name": "MARINA",
+              "variant": 0,
+              "runId": 1,
+              "routeKey": "marina:0",
+              "selection": {
+                "id": "marina",
+                "variant": 0
+              },
+              "environment": "marina",
+              "startIndex": 0,
+              "endIndex": 20,
+              "transfers": 20,
+              "route": {
+                "ringLaunches": [
+                  3,
+                  13,
+                  18
+                ],
+                "movingTargets": [
+                  7,
+                  12,
+                  20
+                ],
+                "heightOffsets": {
+                  "5": 0.1,
+                  "8": -0.1,
+                  "14": 0.12,
+                  "19": -0.1
+                },
+                "movingScale": 0.4
+              },
+              "progress": {
+                "current": 0,
+                "total": 20
+              },
+              "objectives": [
+                {
+                  "id": "finish",
+                  "label": "Finish the show",
+                  "target": 20,
+                  "current": 0,
+                  "done": false
+                },
+                {
+                  "id": "styles",
+                  "label": "Land 2 styles",
+                  "target": 2,
+                  "current": 0,
+                  "done": false
+                },
+                {
+                  "id": "rings",
+                  "label": "Bank 2 rings",
+                  "target": 2,
+                  "current": 0,
+                  "done": false
+                }
+              ],
+              "styles": [],
+              "figuresLanded": 0,
+              "ringsBanked": 0,
+              "comboStyles": 0,
+              "linkedFlights": 0,
+              "status": "running",
+              "finished": false,
+              "ended": false,
+              "score": 0,
+              "elapsed": 0,
+              "falls": 0,
+              "lastBank": null
+            },
+            "pack": {
+              "id": "marina",
+              "environmentId": "marina",
+              "disposed": false,
+              "time": 0.016666666666666743,
+              "progress": 0,
+              "wind": 0,
+              "variant": 0,
+              "route": {
+                "startIndex": 0,
+                "endIndex": 20,
+                "startX": 0,
+                "endX": 110.27668353493753
+              },
+              "surfaceY": -8.35,
+              "groupName": "environment-marina",
+              "geometry": {
+                "meshes": 151,
+                "triangles": 80632,
+                "vertices": 215719,
+                "materials": 22,
+                "geometries": 141
+              },
+              "surfaceProfile": {
+                "id": "swift13-cartoon-albedo-v1",
+                "materialType": "MeshStandardMaterial",
+                "activeTextureKinds": [
+                  "albedo"
+                ],
+                "activeTextureURLs": [
+                  "./textures/coast/stone-albedo.webp",
+                  "./textures/coast/stucco-albedo.webp",
+                  "./textures/coast/timber-albedo.webp"
+                ],
+                "normalMaps": false,
+                "roughnessMaps": false,
+                "aoMaps": false,
+                "proceduralReliefMaps": false,
+                "vertexColors": true,
+                "lighting": "actual-geometric-normals-direct-sun-and-retained-HDR-IBL"
+              },
+              "landmarks": [
+                {
+                  "id": "tide-pavilion",
+                  "x": -36.6,
+                  "y": 1.1,
+                  "z": -30,
+                  "progress": 0.12
+                },
+                {
+                  "id": "courtyard-hotel",
+                  "x": 13.65834176746877,
+                  "y": 5,
+                  "z": -34,
+                  "progress": 0.5
+                },
+                {
+                  "id": "lighthouse-jetty",
+                  "x": 53.89668353493752,
+                  "y": 7,
+                  "z": -29,
+                  "progress": 0.92
+                }
+              ],
+              "assets": {
+                "materialProfile": "swift13-cartoon-albedo-v1",
+                "expected": 3,
+                "loaded": 3,
+                "failed": [],
+                "urls": [
+                  "./textures/coast/stone-albedo.webp",
+                  "./textures/coast/timber-albedo.webp",
+                  "./textures/coast/stucco-albedo.webp"
+                ]
+              },
+              "topology": "horizontal-urban-quay",
+              "life": {
+                "environmentId": "marina",
+                "disposed": false,
+                "time": 0.016666666666666743,
+                "wind": 0,
+                "counts": {
+                  "release": 0,
+                  "catch": 0,
+                  "low": 0,
+                  "water": 0
+                },
+                "recent": [],
+                "lastEvent": null,
+                "signature": {
+                  "kind": "quay-gulls-and-harbour-yield",
+                  "count": 0,
+                  "active": false
+                },
+                "boats": [
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": -30,
+                      "z": -13
+                    },
+                    "position": {
+                      "x": -30,
+                      "y": -8.249603341824884,
+                      "z": -13
+                    },
+                    "yaw": 0.40002699995950003,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": true,
+                    "anchor": {
+                      "x": 1.0553367069875108,
+                      "z": -16
+                    },
+                    "position": {
+                      "x": 8.79114863924228,
+                      "y": -8.227150448083123,
+                      "z": -20.4467155117224
+                    },
+                    "yaw": 1.4657769351320484,
+                    "velocity": {
+                      "x": 0.3119066191884923,
+                      "y": 0,
+                      "z": 0.03287720071208278
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": 32.11067341397502,
+                      "z": -13
+                    },
+                    "position": {
+                      "x": 32.11067341397502,
+                      "y": -8.215444055641965,
+                      "z": -13
+                    },
+                    "yaw": 1.8088735967651866,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": true,
+                    "anchor": {
+                      "x": 63.166010120962525,
+                      "z": -32
+                    },
+                    "position": {
+                      "x": 73.52108790430479,
+                      "y": -8.219989863783917,
+                      "z": -34.541997236761596
+                    },
+                    "yaw": -1.360499125684608,
+                    "velocity": {
+                      "x": -0.2061767516008455,
+                      "y": 0,
+                      "z": 0.04400908057920463
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": 94.22134682795004,
+                      "z": -30
+                    },
+                    "position": {
+                      "x": 94.22134682795004,
+                      "y": -8.238649907909608,
+                      "z": -30
+                    },
+                    "yaw": 3.202989439819355,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  }
+                ],
+                "birds": [
+                  {
+                    "x": -29.97061548329322,
+                    "y": -7.9827949739938475,
+                    "z": -13.846319144905305,
+                    "reacting": false,
+                    "perched": true,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 12.449175059494081,
+                    "y": 2.706449053905208,
+                    "z": -26.823194753034297,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 15.623809255685021,
+                    "y": -0.2202760583090465,
+                    "z": -31.68255145103392,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 31.278629758137907,
+                    "y": -7.9520649960856815,
+                    "z": -13.163220941574465,
+                    "reacting": false,
+                    "perched": true,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 62.073082643554464,
+                    "y": -2.684113814554617,
+                    "z": -23.856877919361757,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 83.27779605382027,
+                    "y": 0.9858012525930685,
+                    "z": -30.728868368415487,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0.14000000059604645
+                  }
+                ],
+                "fish": [],
+                "spray": [],
+                "boatTrails": [
+                  [
+                    8.79114863924228,
+                    -20.4467155117224,
+                    0.9944905301762328,
+                    0.1048264536736575
+                  ],
+                  [
+                    73.52108790430479,
+                    -34.541997236761596,
+                    -0.9779689170173739,
+                    0.2087505625090981
+                  ]
+                ],
+                "totals": {
+                  "fishLeaps": 0,
+                  "boatYields": 0,
+                  "birdResponses": 0
+                },
+                "resources": {
+                  "ownedMeshes": 2,
+                  "ownedGeometries": 2,
+                  "ownedMaterials": 2,
+                  "fishCapacity": 3,
+                  "sprayCapacity": 9,
+                  "birdCapacity": 6,
+                  "navigationCapacity": 2,
+                  "historyCapacity": 8,
+                  "dedupCapacity": 32,
+                  "networkAssets": 0
+                }
+              },
+              "festival": {
+                "environmentId": "marina",
+                "kind": "sun-pontoon-and-bunting",
+                "disposed": false,
+                "time": 0.016666666666666743,
+                "wind": 0,
+                "reducedMotion": false,
+                "visible": true,
+                "stations": [
+                  {
+                    "x": -16,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.0009374321846314309,
+                      0.0006666184424045732
+                    ]
+                  },
+                  {
+                    "x": 8.455336706987506,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.044273264282065405,
+                      0.0314832101561354
+                    ]
+                  },
+                  {
+                    "x": 32.91067341397501,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.016723148232788074,
+                      0.011892016521093741
+                    ]
+                  },
+                  {
+                    "x": 57.366010120962514,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      -0.03760240978360412,
+                      -0.026739491401674045
+                    ]
+                  },
+                  {
+                    "x": 81.82134682795002,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      -0.03172272851314058,
+                      -0.022558384720455526
+                    ]
+                  },
+                  {
+                    "x": 106.27668353493752,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.024948231081148846,
+                      0.017740964324372513
+                    ]
+                  }
+                ],
+                "resources": {
+                  "meshes": 12,
+                  "geometries": 2,
+                  "materials": 2,
+                  "maximumDrawCalls": 12,
+                  "networkAssets": 0,
+                  "shadowCasters": 0,
+                  "uniqueTriangles": 1119,
+                  "stationCapacity": 6,
+                  "attributeArrayBytes": 120852
+                }
+              },
+              "boats": 5,
+              "birds": 6
+            }
+          },
+          "assets": "ready"
+        },
+        "opticalReason": "offline-native-menu-portrait",
+        "sourceFrame": 44,
+        "quality": {
+          "preset": "high",
+          "pixelRatio": 1,
+          "maxPixelRatio": 1,
+          "touch": false,
+          "lowfx": false,
+          "antialias": "MSAA2",
+          "pixelBudget": 4000000,
+          "bloom": true,
+          "shadowSize": 2048,
+          "adaptive": false,
+          "preserveDrawingBuffer": false,
+          "viewportSize": [
+            640,
+            800
+          ],
+          "canvasSize": [
+            640,
+            800
+          ],
+          "targetSize": [
+            640,
+            800
+          ]
+        },
+        "actualDraws": [
+          {
+            "kind": "face",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 0
+          },
+          {
+            "kind": "face-lip",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-sclera",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-iris",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "native-hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-body-skin",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "08610ed2-a3b0-4a74-a4cc-b02608af9104",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-cornea",
+            "type": "MeshPhongMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          }
+        ],
+        "rendererState": {
+          "width": 640,
+          "height": 800,
+          "exposure": 1,
+          "toneMapping": 4,
+          "preserveDrawingBuffer": false
+        },
+        "sceneSourceProfile": "swift13-surface-profile-v1",
+        "prewarm": {
+          "contract": "visible-welcome-preload-v1",
+          "preparedActorUUID": "7a60d3bc-e819-4f8c-be68-fc8dad43b72c",
+          "preparedIdentityHash": "6c732d3840b13da5219d4048e6e900b084c135478b47065180f502dbba47efef",
+          "actorReused": true,
+          "rendererReused": true,
+          "scoreBeforePlay": 0,
+          "releaseCountBeforePlay": 0,
+          "loopScheduledBeforePlay": false,
+          "firstFramePreparation": {
+            "frames": 1,
+            "completed": true,
+            "elapsedMs": 15668.10000000149,
+            "programs": 92,
+            "geometries": 111,
+            "calls": 150,
+            "shadowMap": null
+          }
+        },
+        "hairSource": {
+          "sourcePackSHA256": "feb0c65219b9b22077805c25f61a1bfb311bf88679320a51cc22043a97b3dee4",
+          "recordedQualificationSHA256": "02c80eddb26c5132b9773eb622469471e55d39ce7990cc9f8da2071309f6abd8",
+          "master": {
+            "file": "art/characters/swift-13/original-hair/marc/master03.blend",
+            "sha256": "2d29f5c0e6e2f291d08edf1806c53fa90ec954d52010bf4b83ac022e647ca0e3"
+          },
+          "attributes": {
+            "position": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 841,
+              "byteLength": 10092,
+              "sha256": "b90b7b127b1ec7758dc15214ad9320b00b78092ff410ad4a59c967cc807ea0e5"
+            },
+            "normal": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 841,
+              "byteLength": 10092,
+              "sha256": "7cd62d6dd0229371d4525963cc3ba9c9039f56697074645ef21f43842bb8c2f1"
+            },
+            "uv": {
+              "arrayType": "Float32Array",
+              "itemSize": 2,
+              "normalized": false,
+              "count": 841,
+              "byteLength": 6728,
+              "sha256": "6d96ee8bc0ecbb0f4567d062b27900004685089cca9cfb7b22935b3fbae566b5"
+            },
+            "index": {
+              "arrayType": "Uint16Array",
+              "itemSize": 1,
+              "normalized": false,
+              "count": 4320,
+              "byteLength": 8640,
+              "sha256": "ca548529ae433228fc264c1d7fb945c3aa1323bea52db611fefe7fb33d53fb73"
+            },
+            "windPosition": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 841,
+              "byteLength": 10092,
+              "sha256": "c0e55e0455e0985f891bfc83acfe3222328b48fe4d888a6805abb4940bfd6076"
+            },
+            "windNormal": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 841,
+              "byteLength": 10092,
+              "sha256": "b7ec2300071494b16c0a9cd674b2c06b2fea118cac69a679aabe8d1daa09efb6"
+            }
+          }
+        },
+        "sourceBuildId": "726150f70a50",
+        "sourceBundleSHA256": "1eaa6518cb0063493f75bc2a5f1e47c2732fd53939ed4700f000362649e4a444",
+        "captureToolSHA256": "7bb62cf0fad5003b2401e4dd94c21953171d40b7481be7dc3a12c2c7254cf48f",
+        "sourceHashes": {
+          "game3d/src/main.js": "a23710d7c97bacf7c57c986ad2e60b1343875749235c019ede90686825c9649a",
+          "game3d/src/scene.js": "93b81c48e726106e837b0a8cda5535df6bf70c7942e41917cc889c888220f6c0",
+          "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
+          "game3d/src/environment-assets.json": "3b4e4eab2426b1e15fba14e44872eb081ab277b5229a35a9502533227b1fa9fc",
+          "game3d/src/environment-biomes.js": "d720f0fc4a72132cf2011937c04133b082a203d112526cd4eefcadeadd7bf702",
+          "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
+          "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0",
+          "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
+          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2",
+          "game3d/src/festival-celebration.js": "a76c27b8643591ded711ebbe7c3cfc8ff6c77814fd418eb8b5e1832e3c3582f7",
+          "game3d/src/festival-landmarks.js": "a2423b30a170f4be921a5f5311bb56df2d5ceb10b8e4fab775b4283d1cbbe31e",
+          "game3d/src/helper-animal-guide.js": "f3d41a18e4988a3ba1aa0942c3b22d3d3f41b04b3d8572d766bd7cf81297e28f",
+          "game3d/src/helper-animal-policy.js": "cef9408c1f5599b51194a069c540b04705462f07880c0a858b1cddd78ab07bf0",
+          "game3d/src/environment-surface-profile.js": "c683d982c6266e74473bfe5893b23e97b71b3ac30d9cab5aa71ee3c500c79fb6"
+        }
+      },
+      "variants": [
+        {
+          "file": "marc-320.webp",
+          "width": 320,
+          "height": 400,
+          "bytes": 13188,
+          "sha256": "3aefdf40c3a87924039b979c1d7ec9a1a5b35850e4327535f6792a531c096dd7"
+        },
+        {
+          "file": "marc-640.webp",
+          "width": 640,
+          "height": 800,
+          "bytes": 34962,
+          "sha256": "73047b87efa6f33e27ec6c90142f5224d73b1df495ece84f6a262d5c3d0f28a9"
+        }
+      ],
+      "renderHash": "0b3451bde1cbc062c3ceb75d78d159f116313a2b79601a3e31895a14007485df"
+    },
+    "claire": {
+      "character": "claire",
+      "source": "native-game-model-still",
+      "modelIdentityHash": "5544bac5c7ea81d799cd0c8338d2ff2eae84ff3ba7f851da4d8b2e224d065e44",
+      "identitySources": {
+        "src/data/active-head-profile.json": "395444b8b6ea7cc7cad2cfecce3317f204a7e518ba697c4a119e0a5f2e81b942",
+        "src/data/original-cartoon-head.json": "feb0c65219b9b22077805c25f61a1bfb311bf88679320a51cc22043a97b3dee4",
+        "src/original-head-geometry.js": "e08018dc514290f3502ae1f5cdb947c4992af82b4808e8f4f205c71cda4b8edd",
+        "src/original-head-codec.js": "a75e7054f41afcfa6d4fd966f5c53b454bc331363b40a952559f52331388818c",
+        "src/data/human-heads.json": "f719a04f930f4bd6a9cff8606c6c4c4feffc0937a1d6698b9e68bc6fab2a8c31",
+        "src/data/human-hair.json": "fbb92fbe21a032e571e4121b1fd35cf6f5046dced9d092510f9edb4d804117cb",
+        "src/data/native-wardrobe-bind.json": "1a4cab38a321370827deb049c7ec5f6575b3b80405fa73733dc7a963aa1f8dda",
+        "src/data/human-hands.json": "a2c4b79e52652f583d6d8dd33d00a6ac0fdc453443e929bdae35debf95e08ff6",
+        "src/player.js": "6a12883aa4f4c8f25a8e7a2a229a365642a1d19f94a30d37dd3ab7451ae52652",
+        "src/optic-detail.js": "11caf0ceff4a95dc8ed91d1acf1f18fb301be0d3a612fa6fc1e01fa09618a556",
+        "src/optic-lod.js": "4811e9304ed8a14b98677afbbed696e61582f1dbfa2e7a94905c353441939757",
+        "src/player-metadata.js": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035",
+        "src/anatomy-geometry.js": "22e5758042536a80c7dfb22ffe2174759c6b3d65d786f293b00461f2af4e4e73",
+        "src/face-geometry.js": "b8deeec0b3eefdf0879831addaba464915985d3eef409c1cdac64b0e566d64ae",
+        "src/native-wardrobe.js": "618e8639c6a617e906ed996328ba7cfa7c19eea266db1c2d8c34a3d9e6c47afc",
+        "src/native-wardrobe-source.js": "69838df5bac7742100cadd11e0d3943730d958fd758655981ed7f451240cfb50",
+        "src/native-hands.js": "96b144194511069870748d9914d391342aa8cf74441be6def896794178d144a9",
+        "src/character-render-rig.js": "17bc2edc85d78674e01da7abdbaa4c01f84293022e32a981dababc04a61fc346",
+        "src/character-detail-geometry.js": "90b1807073422d4e5b0b3075ac4a237358feac88f2959982acdbc89170c93177",
+        "src/anatomical-surfaces.js": "931d17f204143bcb3ac1501e282c9881a4d023e00277bab0bcea38d651b22b92",
+        "src/character-surfaces.js": "d58250c247c2c7818e76e45c313169317dccc43695df827ef84695ce6af2f0e1",
+        "src/face-pigmentation.js": "823389fefe7474902b42c79012b4902887879cdfc9b326f0028018f396a68624",
+        "src/body-surfaces.js": "05dbd92f00732ae20a564e1e3d67113a888fd049927fd272f4a15bda90670519",
+        "src/character-articulation.js": "bd7e9a9f392aac5d8d28e5b7c78e1503b45cd38100776d9c1b217d0b9c643d47",
+        "src/geometry-surface.js": "489e56d24fe0bed0e263709afd1d9ef2dcacf382dd9bb8ce2165e37055be221a",
+        "src/festival-character-style.js": "355566e7627dc8cfc2b41776e50e98b75473b879940ee3956ac3402c2385f69f",
+        "src/motion.js": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f",
+        "src/lower-body-motion.js": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b",
+        "src/trick-choreography.js": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7",
+        "src/asset-url.js": "2b5d1079a8d392029dc23cd9da63ebc3028f83ae490584873578d30e5b1bab63",
+        "tools/portrait-studio.js": "4b58f815fb909ab65e1df1bfc036f7d9b9c0182835ad25c869b8863e416e6769",
+        "src/character-sculpt.js": "ded92d90bab1c68c1acdeb14a81eaf766b8570db1a2b7ba445b2a98dbbaf0fd3",
+        "src/render-optics-contract.js": "d83854dfb56b371011c1bde0c8d29949535c4fb46a6bc89bccc0c64017dc6568",
+        "src/data/human-sculpt.json": "bc595e1438251c732dfbbf1ccae4e8282f8967ca01bc1d423bfae7ef05e6ea3f",
+        "src/character-render-profile.js": "8a6b58860dbd216acf31c21fe245a437f3cda6ae208f92df9b6a1916e806bf21",
+        "src/character-render-profile.json": "20fe93ad3f41a1a2b7c3ce56a7f7b7335785e7303fb408e45a0118fb130693bc",
+        "src/character-render-profile-contract.js": "11dd9f1cfcff4dc2143eca0b0dec8f7b7eaf9481da81fb011df64353dd9275ac",
+        "src/character-toon-material.js": "e29657180e4a970efe2811d71a0220ef56d94ab46d32a29952911eb73f8f7982",
+        "src/character-soft-toon-material.js": "fc2649b7eebcd74670c3278f79541cc77b5f37a1010812d466e5f3de2a0db3be",
+        "src/character-standard-material.js": "6f0ed289065bb59b15bfdf77ff8c59b8017b6461bcabc9da9e09b074abbe4edd",
+        "src/data/human-sport.json": "7b5d4d5cdb489d29ef405a2391e25d01676adbc08ad617155c261815463d308b",
+        "src/skin-seam.js": "a261a9e31b0b14e00eb629724f69e77f8cf1a0c01eeec7d19fa574843b19e8d3",
+        "src/posed-garment-normals.js": "2361fb1e7d56dee1de9a89a5c10af5511a7c535983d50738f58d93c33c1096c3",
+        "src/data/posed-garment-normal-groups.json": "67572ce8300529640a0c83efb08c99437c772ebe7a67aac061f0500067fdd10f",
+        "public/textures/characters/claire-face-color.webp": "b22a9ceaafc0f681b1413a768b0f656ea4f345ba3641c5e630130638c5970ff1",
+        "public/textures/characters/claire-hair.webp": "59001474b8de3d16b4f6a06245e5b504d4eeb67829ee820617a79c04974846ba"
+      },
+      "sourceImage": {
+        "file": "art/characters/swift-13/menu/captures/claire-d7e23d20ebd87ab4.png",
+        "sha256": "d7e23d20ebd87ab4f5632497c70f2d8365c9cafac1ba8ed6143e08f06ee92d9d",
+        "bytes": 475353,
+        "width": 640,
+        "height": 800
+      },
+      "capture": {
+        "kind": "actual-game-frame",
+        "renderer": "existing-game-renderer",
+        "sameHero": true,
+        "sameRenderer": true,
+        "contexts": 1,
+        "scene": "marina",
+        "framingPolicy": {
+          "version": 10,
+          "composition": "head-hair-shoulders-upper-chest",
+          "verticalSpanInHeroSizes": 0.95,
+          "faceLocalFocusY": -0.08,
+          "yawDegrees": 16,
+          "pose": "explicit-existing-game-idle-animation-at0-offline-authoring",
+          "edits": "camera-only"
+        },
+        "camera": {
+          "position": [
+            -0.5549086546164729,
+            2.977636634291052,
+            -0.9273591041425111
+          ],
+          "quaternion": [
+            -0.004394064925915664,
+            0.8340801902308607,
+            0.006644484330114572,
+            0.5515856953238226
+          ],
+          "fov": 24,
+          "aspect": 0.8
+        },
+        "originalCamera": {
+          "hero": "6781768b-d52f-4051-be4c-b731307080d5",
+          "camera": "46cdf06e-64e7-4e13-bffa-21c838aedc62",
+          "gl": 1,
+          "position": [
+            0.5860435576727708,
+            2.5737289011258997,
+            5.399078517737645
+          ],
+          "quaternion": [
+            -0.01393008994758611,
+            0.2756724001828929,
+            0.003995392693141717,
+            0.9611424021489651
+          ],
+          "fov": 50
+        },
+        "heroUUID": "6781768b-d52f-4051-be4c-b731307080d5",
+        "actor": "claire",
+        "actualPose": {
+          "phase": "idle",
+          "pitch": 0,
+          "pitchRate": 0,
+          "twist": 0,
+          "yaw": 0.025,
+          "lift": 0,
+          "hipShift": 0,
+          "spine": 0,
+          "pelvisTwist": 0,
+          "spineTwist": 0,
+          "thighs": [
+            0.018,
+            0.018
+          ],
+          "knees": [
+            -0.04,
+            -0.04
+          ],
+          "ankles": [
+            0.022,
+            0.022
+          ],
+          "hipAbduction": [
+            0,
+            0
+          ],
+          "hipTurnout": [
+            0,
+            0
+          ],
+          "headPitch": -0.003437301774993684,
+          "headYaw": 0.09799570019794561,
+          "hands": [
+            [
+              -0.29,
+              0.18,
+              0.06289067455625158
+            ],
+            [
+              0.29,
+              0.18,
+              0.06289067455625158
+            ]
+          ],
+          "anchor": 0,
+          "handGrip": 0,
+          "tuck": 0,
+          "spin": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "breath": 0.0033724536489601756,
+          "shoulderLift": 0.0014453372781257894,
+          "stance": 0.024088954635429826,
+          "elbowBias": -0.15,
+          "supportLoad": 0,
+          "reachIntent": 0,
+          "catchLoad": 0,
+          "faceIntent": {
+            "attention": 0.2,
+            "effort": 0,
+            "relief": 0,
+            "surprise": 0
+          },
+          "clavicleLift": [
+            0,
+            0
+          ],
+          "shoulderRoll": [
+            -0.0028040722738484473,
+            0.0028040722738484473
+          ],
+          "forearmPronation": [
+            0.5,
+            -0.5
+          ],
+          "lowerBodyRates": {
+            "lift": 0,
+            "hipShift": 0,
+            "spine": 0,
+            "pelvisTwist": 0,
+            "spineTwist": 0,
+            "thighs": [
+              0,
+              0
+            ],
+            "knees": [
+              0,
+              0
+            ],
+            "ankles": [
+              0,
+              0
+            ],
+            "hipAbduction": [
+              0,
+              0
+            ],
+            "hipTurnout": [
+              0,
+              0
+            ]
+          },
+          "upperBodyRates": {
+            "shoulderLift": 0.0005415534199597685,
+            "elbowBias": 0,
+            "hands": [
+              [
+                0,
+                0,
+                0.0010831068399108634
+              ],
+              [
+                0,
+                0,
+                0.0010831068399108634
+              ]
+            ]
+          },
+          "handRotations": [
+            [
+              0,
+              0.030707744603720666,
+              6.938893903907228e-18,
+              0.9995284060102307
+            ],
+            [
+              -1.734723475976807e-17,
+              -0.030707744603719944,
+              6.938893903907228e-18,
+              0.9995284060102309
+            ]
+          ],
+          "eyeAngles": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "eyeBlink": 0,
+          "faceExpression": 0.38,
+          "hairWind": 0.1547082683658364,
+          "shoeFlex": 0,
+          "scapularOffsets": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "actualHands": [
+            [
+              -0.29000000000000004,
+              0.18000000000000038,
+              0.06289067455625164
+            ],
+            [
+              0.29,
+              0.18000000000000038,
+              0.06289067455625164
+            ]
+          ],
+          "bodyPitch": 0
+        },
+        "actualIdentity": "5544bac5c7ea81d799cd0c8338d2ff2eae84ff3ba7f851da4d8b2e224d065e44",
+        "sceneEnvironment": {
+          "id": "marina",
+          "stage": {
+            "id": "marina",
+            "requested": "marina",
+            "status": "ready",
+            "progress": 0,
+            "wind": 0,
+            "projection": "equirectangular",
+            "encoding": "rgbm",
+            "rgbmRange": 16,
+            "radianceResponse": [
+              0.82,
+              1.1,
+              1.25,
+              1.26
+            ],
+            "sourceAsset": "syferfontein_18d_clear_puresky",
+            "skyUrl": "./textures/environments/marina-sky-f8f7aa87cda3.webp",
+            "lightingUrl": "./textures/environments/marina-ibl-20e900c40bb4.hdr",
+            "residentEnvironments": [
+              "marina"
+            ],
+            "residentCount": 1,
+            "pmremSubmissionMs": 97,
+            "error": null
+          },
+          "world": {
+            "activeId": "marina",
+            "requestedId": null,
+            "generation": 3,
+            "building": false,
+            "activePacks": 1,
+            "preparedCount": 1,
+            "disposedCount": 0,
+            "cancelledCount": 0,
+            "disposed": false,
+            "programme": {
+              "id": "marina",
+              "name": "MARINA",
+              "variant": 0,
+              "runId": 1,
+              "routeKey": "marina:0",
+              "selection": {
+                "id": "marina",
+                "variant": 0
+              },
+              "environment": "marina",
+              "startIndex": 0,
+              "endIndex": 20,
+              "transfers": 20,
+              "route": {
+                "ringLaunches": [
+                  3,
+                  13,
+                  18
+                ],
+                "movingTargets": [
+                  7,
+                  12,
+                  20
+                ],
+                "heightOffsets": {
+                  "5": 0.1,
+                  "8": -0.1,
+                  "14": 0.12,
+                  "19": -0.1
+                },
+                "movingScale": 0.4
+              },
+              "progress": {
+                "current": 0,
+                "total": 20
+              },
+              "objectives": [
+                {
+                  "id": "finish",
+                  "label": "Finish the show",
+                  "target": 20,
+                  "current": 0,
+                  "done": false
+                },
+                {
+                  "id": "styles",
+                  "label": "Land 2 styles",
+                  "target": 2,
+                  "current": 0,
+                  "done": false
+                },
+                {
+                  "id": "rings",
+                  "label": "Bank 2 rings",
+                  "target": 2,
+                  "current": 0,
+                  "done": false
+                }
+              ],
+              "styles": [],
+              "figuresLanded": 0,
+              "ringsBanked": 0,
+              "comboStyles": 0,
+              "linkedFlights": 0,
+              "status": "running",
+              "finished": false,
+              "ended": false,
+              "score": 0,
+              "elapsed": 0,
+              "falls": 0,
+              "lastBank": null
+            },
+            "pack": {
+              "id": "marina",
+              "environmentId": "marina",
+              "disposed": false,
+              "time": 0.016666666666666743,
+              "progress": 0,
+              "wind": 0,
+              "variant": 0,
+              "route": {
+                "startIndex": 0,
+                "endIndex": 20,
+                "startX": 0,
+                "endX": 110.27668353493753
+              },
+              "surfaceY": -8.35,
+              "groupName": "environment-marina",
+              "geometry": {
+                "meshes": 151,
+                "triangles": 80632,
+                "vertices": 215719,
+                "materials": 22,
+                "geometries": 141
+              },
+              "surfaceProfile": {
+                "id": "swift13-cartoon-albedo-v1",
+                "materialType": "MeshStandardMaterial",
+                "activeTextureKinds": [
+                  "albedo"
+                ],
+                "activeTextureURLs": [
+                  "./textures/coast/stone-albedo.webp",
+                  "./textures/coast/stucco-albedo.webp",
+                  "./textures/coast/timber-albedo.webp"
+                ],
+                "normalMaps": false,
+                "roughnessMaps": false,
+                "aoMaps": false,
+                "proceduralReliefMaps": false,
+                "vertexColors": true,
+                "lighting": "actual-geometric-normals-direct-sun-and-retained-HDR-IBL"
+              },
+              "landmarks": [
+                {
+                  "id": "tide-pavilion",
+                  "x": -36.6,
+                  "y": 1.1,
+                  "z": -30,
+                  "progress": 0.12
+                },
+                {
+                  "id": "courtyard-hotel",
+                  "x": 13.65834176746877,
+                  "y": 5,
+                  "z": -34,
+                  "progress": 0.5
+                },
+                {
+                  "id": "lighthouse-jetty",
+                  "x": 53.89668353493752,
+                  "y": 7,
+                  "z": -29,
+                  "progress": 0.92
+                }
+              ],
+              "assets": {
+                "materialProfile": "swift13-cartoon-albedo-v1",
+                "expected": 3,
+                "loaded": 3,
+                "failed": [],
+                "urls": [
+                  "./textures/coast/stone-albedo.webp",
+                  "./textures/coast/timber-albedo.webp",
+                  "./textures/coast/stucco-albedo.webp"
+                ]
+              },
+              "topology": "horizontal-urban-quay",
+              "life": {
+                "environmentId": "marina",
+                "disposed": false,
+                "time": 0.016666666666666743,
+                "wind": 0,
+                "counts": {
+                  "release": 0,
+                  "catch": 0,
+                  "low": 0,
+                  "water": 0
+                },
+                "recent": [],
+                "lastEvent": null,
+                "signature": {
+                  "kind": "quay-gulls-and-harbour-yield",
+                  "count": 0,
+                  "active": false
+                },
+                "boats": [
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": -30,
+                      "z": -13
+                    },
+                    "position": {
+                      "x": -30,
+                      "y": -8.249603341824884,
+                      "z": -13
+                    },
+                    "yaw": 0.40002699995950003,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": true,
+                    "anchor": {
+                      "x": 1.0553367069875108,
+                      "z": -16
+                    },
+                    "position": {
+                      "x": 8.79114863924228,
+                      "y": -8.227150448083123,
+                      "z": -20.4467155117224
+                    },
+                    "yaw": 1.4657769351320484,
+                    "velocity": {
+                      "x": 0.3119066191884923,
+                      "y": 0,
+                      "z": 0.03287720071208278
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": 32.11067341397502,
+                      "z": -13
+                    },
+                    "position": {
+                      "x": 32.11067341397502,
+                      "y": -8.215444055641965,
+                      "z": -13
+                    },
+                    "yaw": 1.8088735967651866,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": true,
+                    "anchor": {
+                      "x": 63.166010120962525,
+                      "z": -32
+                    },
+                    "position": {
+                      "x": 73.52108790430479,
+                      "y": -8.219989863783917,
+                      "z": -34.541997236761596
+                    },
+                    "yaw": -1.360499125684608,
+                    "velocity": {
+                      "x": -0.2061767516008455,
+                      "y": 0,
+                      "z": 0.04400908057920463
+                    },
+                    "reacting": false
+                  },
+                  {
+                    "main": false,
+                    "transit": false,
+                    "anchor": {
+                      "x": 94.22134682795004,
+                      "z": -30
+                    },
+                    "position": {
+                      "x": 94.22134682795004,
+                      "y": -8.238649907909608,
+                      "z": -30
+                    },
+                    "yaw": 3.202989439819355,
+                    "velocity": {
+                      "x": 0,
+                      "y": 0,
+                      "z": 0
+                    },
+                    "reacting": false
+                  }
+                ],
+                "birds": [
+                  {
+                    "x": -29.97061548329322,
+                    "y": -7.9827949739938475,
+                    "z": -13.846319144905305,
+                    "reacting": false,
+                    "perched": true,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 12.449175059494081,
+                    "y": 2.706449053905208,
+                    "z": -26.823194753034297,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 15.623809255685021,
+                    "y": -0.2202760583090465,
+                    "z": -31.68255145103392,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 31.278629758137907,
+                    "y": -7.9520649960856815,
+                    "z": -13.163220941574465,
+                    "reacting": false,
+                    "perched": true,
+                    "wingbeat": 0
+                  },
+                  {
+                    "x": 62.073082643554464,
+                    "y": -2.684113814554617,
+                    "z": -23.856877919361757,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 1
+                  },
+                  {
+                    "x": 83.27779605382027,
+                    "y": 0.9858012525930685,
+                    "z": -30.728868368415487,
+                    "reacting": false,
+                    "perched": false,
+                    "wingbeat": 0.14000000059604645
+                  }
+                ],
+                "fish": [],
+                "spray": [],
+                "boatTrails": [
+                  [
+                    8.79114863924228,
+                    -20.4467155117224,
+                    0.9944905301762328,
+                    0.1048264536736575
+                  ],
+                  [
+                    73.52108790430479,
+                    -34.541997236761596,
+                    -0.9779689170173739,
+                    0.2087505625090981
+                  ]
+                ],
+                "totals": {
+                  "fishLeaps": 0,
+                  "boatYields": 0,
+                  "birdResponses": 0
+                },
+                "resources": {
+                  "ownedMeshes": 2,
+                  "ownedGeometries": 2,
+                  "ownedMaterials": 2,
+                  "fishCapacity": 3,
+                  "sprayCapacity": 9,
+                  "birdCapacity": 6,
+                  "navigationCapacity": 2,
+                  "historyCapacity": 8,
+                  "dedupCapacity": 32,
+                  "networkAssets": 0
+                }
+              },
+              "festival": {
+                "environmentId": "marina",
+                "kind": "sun-pontoon-and-bunting",
+                "disposed": false,
+                "time": 0.016666666666666743,
+                "wind": 0,
+                "reducedMotion": false,
+                "visible": true,
+                "stations": [
+                  {
+                    "x": -16,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.0009374321846314309,
+                      0.0006666184424045732
+                    ]
+                  },
+                  {
+                    "x": 8.455336706987506,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.044273264282065405,
+                      0.0314832101561354
+                    ]
+                  },
+                  {
+                    "x": 32.91067341397501,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.016723148232788074,
+                      0.011892016521093741
+                    ]
+                  },
+                  {
+                    "x": 57.366010120962514,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      -0.03760240978360412,
+                      -0.026739491401674045
+                    ]
+                  },
+                  {
+                    "x": 81.82134682795002,
+                    "z": -14,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      -0.03172272851314058,
+                      -0.022558384720455526
+                    ]
+                  },
+                  {
+                    "x": 106.27668353493752,
+                    "z": -17,
+                    "baseY": -8.35,
+                    "rotation": [
+                      0,
+                      0.024948231081148846,
+                      0.017740964324372513
+                    ]
+                  }
+                ],
+                "resources": {
+                  "meshes": 12,
+                  "geometries": 2,
+                  "materials": 2,
+                  "maximumDrawCalls": 12,
+                  "networkAssets": 0,
+                  "shadowCasters": 0,
+                  "uniqueTriangles": 1119,
+                  "stationCapacity": 6,
+                  "attributeArrayBytes": 120852
+                }
+              },
+              "boats": 5,
+              "birds": 6
+            }
+          },
+          "assets": "ready"
+        },
+        "opticalReason": "offline-native-menu-portrait",
+        "sourceFrame": 50,
+        "quality": {
+          "preset": "high",
+          "pixelRatio": 1,
+          "maxPixelRatio": 1,
+          "touch": false,
+          "lowfx": false,
+          "antialias": "MSAA2",
+          "pixelBudget": 4000000,
+          "bloom": true,
+          "shadowSize": 2048,
+          "adaptive": false,
+          "preserveDrawingBuffer": false,
+          "viewportSize": [
+            640,
+            800
+          ],
+          "canvasSize": [
+            640,
+            800
+          ],
+          "targetSize": [
+            640,
+            800
+          ]
+        },
+        "actualDraws": [
+          {
+            "kind": "face",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 0
+          },
+          {
+            "kind": "face-lip",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-sclera",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-iris",
+            "type": "MeshStandardMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "eye-pupil",
+            "type": "MeshBasicMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          },
+          {
+            "kind": "native-hair",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-garment",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 1
+          },
+          {
+            "kind": "native-body-skin",
+            "type": "MeshToonMaterial",
+            "program": true,
+            "toon": {
+              "policy": "soft-diffuse-shelves-c09-v1",
+              "realToonLighting": true,
+              "sharedGradient": true
+            },
+            "skinRoughnessLocation": -1,
+            "actualGradientBinding": true,
+            "expectedGradientUUID": "2b7ffe46-62f9-49e4-a92c-70ef8af7fd3a",
+            "gradientUnit": 2
+          },
+          {
+            "kind": "eye-cornea",
+            "type": "MeshPhongMaterial",
+            "program": true,
+            "toon": null,
+            "skinRoughnessLocation": -1
+          }
+        ],
+        "rendererState": {
+          "width": 640,
+          "height": 800,
+          "exposure": 1,
+          "toneMapping": 4,
+          "preserveDrawingBuffer": false
+        },
+        "sceneSourceProfile": "swift13-surface-profile-v1",
+        "prewarm": {
+          "contract": "visible-welcome-preload-v1",
+          "preparedActorUUID": "6781768b-d52f-4051-be4c-b731307080d5",
+          "preparedIdentityHash": "5544bac5c7ea81d799cd0c8338d2ff2eae84ff3ba7f851da4d8b2e224d065e44",
+          "actorReused": true,
+          "rendererReused": true,
+          "scoreBeforePlay": 0,
+          "releaseCountBeforePlay": 0,
+          "loopScheduledBeforePlay": false,
+          "firstFramePreparation": {
+            "frames": 1,
+            "completed": true,
+            "elapsedMs": 7752.0999999996275,
+            "programs": 92,
+            "geometries": 111,
+            "calls": 150,
+            "shadowMap": null
+          }
+        },
+        "hairSource": {
+          "sourcePackSHA256": "feb0c65219b9b22077805c25f61a1bfb311bf88679320a51cc22043a97b3dee4",
+          "recordedQualificationSHA256": "02c80eddb26c5132b9773eb622469471e55d39ce7990cc9f8da2071309f6abd8",
+          "master": {
+            "file": "art/characters/swift-13/original-hair/claire/master03.blend",
+            "sha256": "73acf2e2ac70085da00e93f86593af9a6e116df745900bf4860d3795e057c311"
+          },
+          "attributes": {
+            "position": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 1407,
+              "byteLength": 16884,
+              "sha256": "c444cb94df15e1770223d696948bf60fbb5620e3284f86443569b91b74812808"
+            },
+            "normal": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 1407,
+              "byteLength": 16884,
+              "sha256": "220701e485cce8fe41be8b16e640e1684c869e15d54f8cd7ed65c84b43636f0c"
+            },
+            "uv": {
+              "arrayType": "Float32Array",
+              "itemSize": 2,
+              "normalized": false,
+              "count": 1407,
+              "byteLength": 11256,
+              "sha256": "ec10fb0a45e226dedf473d273e1871c7882aa03668506f57e22f6a5c3c691cbc"
+            },
+            "index": {
+              "arrayType": "Uint16Array",
+              "itemSize": 1,
+              "normalized": false,
+              "count": 7176,
+              "byteLength": 14352,
+              "sha256": "84e31dfbcb6376975c5d967b692ac02c7e4d7da104cba6b045d17bc181e15104"
+            },
+            "windPosition": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 1407,
+              "byteLength": 16884,
+              "sha256": "4f2191c603f28de2191473cc2b005fd4924b1d3bc32eba5a27b19622589b661b"
+            },
+            "windNormal": {
+              "arrayType": "Float32Array",
+              "itemSize": 3,
+              "normalized": false,
+              "count": 1407,
+              "byteLength": 16884,
+              "sha256": "bdde326df164a8857d73b2a9fddc262efb08b31765de76af1b9a0e53c132d41f"
+            }
+          }
+        },
+        "sourceBuildId": "726150f70a50",
+        "sourceBundleSHA256": "1eaa6518cb0063493f75bc2a5f1e47c2732fd53939ed4700f000362649e4a444",
+        "captureToolSHA256": "7bb62cf0fad5003b2401e4dd94c21953171d40b7481be7dc3a12c2c7254cf48f",
+        "sourceHashes": {
+          "game3d/src/main.js": "a23710d7c97bacf7c57c986ad2e60b1343875749235c019ede90686825c9649a",
+          "game3d/src/scene.js": "93b81c48e726106e837b0a8cda5535df6bf70c7942e41917cc889c888220f6c0",
+          "game3d/src/environment-profiles.js": "c350eb9b453f197fd3ad744ae9851ce87774eec5b3319068df193412734a4d3c",
+          "game3d/src/environment-assets.json": "3b4e4eab2426b1e15fba14e44872eb081ab277b5229a35a9502533227b1fa9fc",
+          "game3d/src/environment-biomes.js": "d720f0fc4a72132cf2011937c04133b082a203d112526cd4eefcadeadd7bf702",
+          "game3d/src/environment-water.js": "f9cc538878a636172160e4112c5b820ab4829789ae13c08ba0d6b57a30502a73",
+          "game3d/src/environment-radiance.js": "bdd87e1e4d57ae83c8ccf55f8082948e036d3dab76cf7e2959da5492fe3589e0",
+          "game3d/src/coastal-reflection.js": "0d502cab2296bc759cedcb924995b9039b9a75882dbf91daf71a88cbca5da5e8",
+          "game3d/src/environment-resources.js": "6a45973fbead17f1864cef1939c469967aaad6d7b3360e21c53ac3682c3dd4e2",
+          "game3d/src/festival-celebration.js": "a76c27b8643591ded711ebbe7c3cfc8ff6c77814fd418eb8b5e1832e3c3582f7",
+          "game3d/src/festival-landmarks.js": "a2423b30a170f4be921a5f5311bb56df2d5ceb10b8e4fab775b4283d1cbbe31e",
+          "game3d/src/helper-animal-guide.js": "f3d41a18e4988a3ba1aa0942c3b22d3d3f41b04b3d8572d766bd7cf81297e28f",
+          "game3d/src/helper-animal-policy.js": "cef9408c1f5599b51194a069c540b04705462f07880c0a858b1cddd78ab07bf0",
+          "game3d/src/environment-surface-profile.js": "c683d982c6266e74473bfe5893b23e97b71b3ac30d9cab5aa71ee3c500c79fb6"
+        }
+      },
+      "variants": [
+        {
+          "file": "claire-320.webp",
+          "width": 320,
+          "height": 400,
+          "bytes": 13466,
+          "sha256": "5b9b1964d8e1d9b7144fe0451836fa4c17757ae607df3e0ace5ef51c1b29f5a2"
+        },
+        {
+          "file": "claire-640.webp",
+          "width": 640,
+          "height": 800,
+          "bytes": 36696,
+          "sha256": "47d9f5096f3072bbc8ff04ff3cf8d7e29ab46e64a64aa610c23f80b9d5967cc0"
+        }
+      ],
+      "renderHash": "ddb8502d8038d707acc701dd2fc86a14a49e8a9d16127857154be8fd443d31f1"
+    }
+  }
+}

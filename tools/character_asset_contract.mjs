@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyRuntimePixelCharacter} from './pixel_character_contract.mjs';
 import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../game3d/src/character-render-profile.js';
 export {CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCount,requiredCharacterTextureFiles};
 // The only historical count exceptions remain explicit; an unknown build uses
@@ -13,18 +14,20 @@ export const FACE_BASE_MINIMUM_CHANNELS=Object.freeze([245,201,204]);
 export const FESTIVAL_FACE_MAXIMUM_LOSS=Object.freeze([.29*.32,.026+.29*.68,.041+.29*.79]);
 export const FESTIVAL_FACE_MINIMUM_CHANNELS=Object.freeze(FACE_BASE_MINIMUM_CHANNELS.map((value,k)=>Math.round(value*(1-FESTIVAL_FACE_MAXIMUM_LOSS[k]))));
 export function expectedCharacterMaterialType(kind){
+ if(kind==='pixel-character'&&CHARACTER_RENDER_PROFILE.id==='pixel14-voxel-v1'&&CHARACTER_RENDER_MODE==='pixel')return'MeshLambertMaterial';
  const role=['face','native-body-skin','skin'].includes(kind)?'skin':['native-hair','hair-strands','hair'].includes(kind)?'hair':['native-garment','fabric','leather','metal'].includes(kind)?'fabric':null;
  return role?CHARACTER_RENDER_PROFILE[role]:kind?.startsWith('eye-')?CHARACTER_RENDER_PROFILE.eyes[kind.slice(4)]:null;
 }
 export function verifyCharacterMaterial(material){
  const expected=expectedCharacterMaterialType(material.surfaceKind);if(!expected)return;
- assert(['MeshToonMaterial','MeshStandardMaterial','MeshPhongMaterial','MeshBasicMaterial'].includes(expected),'unknown declared character material type');
+ assert(['MeshToonMaterial','MeshStandardMaterial','MeshPhongMaterial','MeshBasicMaterial','MeshLambertMaterial'].includes(expected),'unknown declared character material type');
  assert.equal(material.type,expected,`${material.surfaceKind}: actual material differs from the active profile`);
  for(const type of ['MeshToonMaterial','MeshStandardMaterial','MeshPhongMaterial','MeshBasicMaterial','MeshPhysicalMaterial']){
   const flag='is'+type;
   assert.equal(typeof material[flag],'boolean',`${material.surfaceKind}: missing observed ${flag}`);
   assert.equal(material[flag],type===expected,`${material.surfaceKind}: contradictory ${flag} label`);
  }
+ if(expected==='MeshLambertMaterial')assert.equal(material.isMeshLambertMaterial,true);
  if(!material.surfaceKind.startsWith('eye-'))for(const slot of ['normalMap','roughnessMap','bumpMap'])assert.equal(material[slot],false,`${material.surfaceKind}: retired ${slot} retained`);
 }
 export function verifyCharacterTextureRequests(resources,{characters}={}){
@@ -164,7 +167,7 @@ export function verifyRuntimeCartoonShading(runtime){
  return runtime;
 }
 
-export function verifyRuntimeCharacterAssets(runtime,character){
+function verifyLegacyRuntimeCharacterAssets(runtime,character){
  const expected=requiredCharacterTextureFiles(character),paths=runtime.paths;
  assert.equal(runtime.characterTextures,'ready','chosen actor textures are not ready');
  assert.equal(runtime.textureCount,expectedCharacterTextureCount(character),'readiness count differs from the active render profile');
@@ -205,4 +208,28 @@ export function verifyRuntimeFestivalWardrobe(runtime,character){
   assert.equal(row.geometryUnchanged,true);assert.equal(row.addedTextures,0);assert.equal(row.addedDraws,0);total+=row.bytes;
  }
  assert.equal(wardrobe.totalBytes,total);assert(total<24*1024,'Festival11 garment RGB8 exceeds its explicit per-actor budget');return runtime;
+}
+
+// Current Pixel14 is explicit and cannot be inferred from absent maps. Legacy
+// authoring fixtures select their historical policy through the factory below.
+export function verifyRuntimeCharacterAssets(runtime,character){
+ if(CHARACTER_RENDER_MODE==='pixel'){
+  assert.equal(CHARACTER_RENDER_PROFILE.id,'pixel14-voxel-v1');
+  return verifyRuntimePixelCharacter(runtime,character);
+ }
+ return verifyLegacyRuntimeCharacterAssets(runtime,character);
+}
+
+export function historicalCharacterAssetContract(profileId='cartoon-09-soft-lit-toon-01'){
+ assert.equal(profileId,'cartoon-09-soft-lit-toon-01','An exact historical profile must be requested');
+ const profile={id:profileId,mode:'toon',textureKinds:['face-color','hair'],textureSize:512,skin:'MeshToonMaterial',fabric:'MeshToonMaterial',hair:'MeshToonMaterial',eyes:{sclera:'MeshStandardMaterial',iris:'MeshStandardMaterial',pupil:'MeshBasicMaterial',cornea:'MeshPhongMaterial'},toon:{policy:'soft-diffuse-shelves-c09-v1',gradientWidth:256,gradientHeight:1,gradientBytes:1024,sharedGradient:true,regionalRoughnessConsumed:false}};
+ const ids=value=>{const selected=[...new Set(value===undefined?['marc','claire']:Array.isArray(value)?value:[value])];assert(selected.every(id=>['marc','claire'].includes(id)));return selected;};
+ const files=value=>ids(value).flatMap(character=>profile.textureKinds.map(kind=>`${character}-${kind}.webp`));
+ const bindings={assert,CHARACTER_RENDER_MODE:'toon',CHARACTER_RENDER_PROFILE:profile,CHARACTER_TEXTURE_SIZE:512,requiredCharacterTextureFiles:files,expectedCharacterTextureCount:value=>files(value).length,fileOf,BASE_FACE_PIGMENT_POLICY,FESTIVAL_FACE_PIGMENT_POLICY,FESTIVAL_FACE_OVERLAY_BOUNDS,FACE_BASE_MINIMUM_CHANNELS,FESTIVAL_FACE_MAXIMUM_LOSS,FESTIVAL_FACE_MINIMUM_CHANNELS};
+ // Bind the unchanged versioned policy bodies to their explicit old profile;
+ // never guess compatibility from an observed map count or material label.
+ const scoped=fn=>Function(...Object.keys(bindings),'return ('+fn.toString()+')')(...Object.values(bindings));
+ for(const fn of [expectedCharacterMaterialType,verifyCharacterMaterial,verifyCharacterTextureRequests,verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface,verifyRuntimeCartoonShading,verifyRuntimeFestivalWardrobe])bindings[fn.name]=scoped(fn);
+ bindings.verifyRuntimeCharacterAssets=scoped(verifyLegacyRuntimeCharacterAssets);
+ return Object.freeze({captureCharacterTextureCount:({legacyAssets=false,eagerAssets=false,character}={})=>legacyAssets?6:eagerAssets?10:files(character).length,CHARACTER_RENDER_MODE:'toon',CHARACTER_TEXTURE_KINDS:profile.textureKinds,CHARACTER_TEXTURE_SIZE:512,CHARACTER_RENDER_PROFILE:profile,requiredCharacterTextureFiles:files,expectedCharacterTextureCount:bindings.expectedCharacterTextureCount,captureCharacterTextureCount:({legacyAssets=false,eagerAssets=false,character}={})=>legacyAssets?6:eagerAssets?10:files(character).length,...Object.fromEntries(['expectedCharacterMaterialType','verifyCharacterMaterial','verifyCharacterTextureRequests','verifyRuntimeFacePigmentation','verifyRuntimeFaceSurface','verifyRuntimeCartoonShading','verifyRuntimeFestivalWardrobe','verifyRuntimeCharacterAssets'].map(name=>[name,bindings[name]]))});
 }

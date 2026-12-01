@@ -1,0 +1,456 @@
+{
+  "schema": 1,
+  "kind": "pixel14-original-editable-character-sources",
+  "profile": "pixel14-voxel-v1",
+  "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+  "recipeSource": {
+    "file": "game3d/src/data/pixel-characters.json",
+    "bytes": 52743,
+    "sha256": "19769efa4230053052e751987c50e47bc99c570c72fea76d6a53679c084ddda5",
+    "recipeHashAlgorithm": "SHA256(UTF8 JSON.stringify(actor recipe))"
+  },
+  "identityScheme": "pixel14-character-and-sources-sha256-v1",
+  "sourceFiles": {
+    "game3d/src/pixel-player.js": {
+      "bytes": 4984,
+      "sha256": "65c88dbc77e06e669ec0bc7c9a78b4aa3c997fc55bafb6a3aefb22ff337911a6"
+    },
+    "game3d/src/pixel-character-art.js": {
+      "bytes": 8328,
+      "sha256": "aa4100859842eb24f0eaae8c3f2a2fb63fedfc5e7107a64a3e983e4b9e5e29db"
+    },
+    "game3d/src/pixel-movement-rig.js": {
+      "bytes": 2834,
+      "sha256": "1550be92b31e5ceb384765a124ccabe97032ea3fc255826115ed6c9227a08dea"
+    },
+    "game3d/src/player-motion-rig.js": {
+      "bytes": 17012,
+      "sha256": "0b33a7f491393a048daf3ac8bec53094f339fbbc536975e475684f8bb24e1b54"
+    },
+    "game3d/src/player-metadata.js": {
+      "bytes": 544,
+      "sha256": "6421790f544714d6bfa78a88c96bcc094733a0ad5a09c338c7316a0bf48ea035"
+    },
+    "game3d/src/motion.js": {
+      "bytes": 32161,
+      "sha256": "277fa99aab0e36d286d9e15c72ffd13c014c8c4f12d91a1cadc8181a91c4bf2f"
+    },
+    "game3d/src/lower-body-motion.js": {
+      "bytes": 5215,
+      "sha256": "aeaaf6c86e5fbba7893b13246223b1f32ea72f5eb1fec4814b98a0d7cb00a76b"
+    },
+    "game3d/src/trick-choreography.js": {
+      "bytes": 15281,
+      "sha256": "8166d677a2ed5687ce53f2f6df640e40c960cd989c32284d676d2744a9f05ba7"
+    }
+  },
+  "actors": {
+    "marc": {
+      "character": "marc",
+      "recipeId": "pixel14-marc-original-01",
+      "recipeSHA256": "af4d2b43066924ab8b750940e59583efaf4ac2e06ea2e610a460d5b008837bf5",
+      "modelIdentityHash": "08c086a2ed0104c70127c6d01a6d069b597d007f1df16d681bb79caa9cf314fa",
+      "palette": {
+        "skin": "#ffd4af",
+        "skinShade": "#f4b58e",
+        "cheek": "#f49b91",
+        "eye": "#173b55",
+        "smile": "#a95e59",
+        "white": "#fffdf5",
+        "blue": "#087bff",
+        "blueDeep": "#1559c7",
+        "aqua": "#2ddbd2",
+        "gold": "#ffd447",
+        "goldLight": "#ffe678",
+        "goldDeep": "#edb52f"
+      },
+      "geometry": {
+        "kind": "actual-cpu-factory-skinned-mesh",
+        "vertices": 2016,
+        "triangles": 1008,
+        "attributes": {
+          "position": {
+            "arrayType": "Float32Array",
+            "itemSize": 3,
+            "normalized": false,
+            "count": 2016,
+            "bytes": 24192,
+            "sha256": "3bbe8dc60da4618f2d2809ee25297791eebad51f62089b11d9ab75c199c410cc"
+          },
+          "normal": {
+            "arrayType": "Int8Array",
+            "itemSize": 3,
+            "normalized": true,
+            "count": 2016,
+            "bytes": 6048,
+            "sha256": "7efbbbaf36c00207d0087dbb30fbf3b90aabf9f4d31f423bb1579ee7584c2395"
+          },
+          "color": {
+            "arrayType": "Uint8Array",
+            "itemSize": 3,
+            "normalized": true,
+            "count": 2016,
+            "bytes": 6048,
+            "sha256": "50d5bc516d916bab0abdf6a81b53d57c5332d307591c4b861de69c526acf9581"
+          },
+          "skinIndex": {
+            "arrayType": "Uint8Array",
+            "itemSize": 4,
+            "normalized": false,
+            "count": 2016,
+            "bytes": 8064,
+            "sha256": "c83594dca87b5535b0af4d3c4e16cd74e08d2069185423fb6145c31d82c1d43d"
+          },
+          "skinWeight": {
+            "arrayType": "Uint8Array",
+            "itemSize": 4,
+            "normalized": true,
+            "count": 2016,
+            "bytes": 8064,
+            "sha256": "45a96932c758504a17e9e94a09b832bae2465de1371cbc2758b9256a351568d7"
+          },
+          "index": {
+            "arrayType": "Uint16Array",
+            "itemSize": 1,
+            "normalized": false,
+            "count": 3024,
+            "bytes": 6048,
+            "sha256": "8a9dd45ec2b8ee850ceb92d4ad5c9fcabdfdf04e33c6fb47a2da98cd78c269df"
+          }
+        },
+        "boneNames": [
+          "torso",
+          "pelvis",
+          "head",
+          "LeftUpperArm",
+          "LeftForeArm",
+          "LeftPalm",
+          "LeftThigh",
+          "LeftShin",
+          "LeftFoot",
+          "RightUpperArm",
+          "RightForeArm",
+          "RightPalm",
+          "RightThigh",
+          "RightShin",
+          "RightFoot"
+        ],
+        "bones": 15,
+        "draws": 1,
+        "externalTextures": 0,
+        "materialType": "MeshLambertMaterial",
+        "vertexColors": true,
+        "environmentIBL": false
+      },
+      "geometryBytes": {
+        "current": 58464,
+        "beforeHistoricalReference": 2753068,
+        "reductionPercent": 97.88,
+        "meaning": "Actual CPU typed geometry arrays including indices/morphs; not compressed transfer, GPU allocation or FPS."
+      },
+      "nativeWitness": {
+        "character": "marc",
+        "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/marc-c19df24379ac29da.json.gz",
+          "gzipBytes": 19592,
+          "gzipSHA256": "c19df24379ac29da58ea8d654c3279f59ff4211910d8703a9ad9613a211051c0",
+          "expandedBytes": 235806,
+          "expandedSHA256": "fa03c435056c73987c9c834b1656b23bb40ee0880deb5072b671c446cb1c7786"
+        },
+        "sourceIdentityHash": "08c086a2ed0104c70127c6d01a6d069b597d007f1df16d681bb79caa9cf314fa",
+        "recipeSHA256": "af4d2b43066924ab8b750940e59583efaf4ac2e06ea2e610a460d5b008837bf5",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "draw": {
+          "linked": true,
+          "calls": 2,
+          "materialType": "MeshLambertMaterial",
+          "activeAttributes": {
+            "position": 0,
+            "normal": 1,
+            "color": 3,
+            "skinIndex": 4,
+            "skinWeight": 5
+          },
+          "boneTexture": {
+            "actualBinding": true,
+            "sameArray": true,
+            "arrayType": "Float32Array",
+            "width": 8,
+            "height": 8,
+            "boneCount": 15
+          },
+          "boneMatricesMatchNativeTexture": true
+        },
+        "limits": "Serialized actual native CPU BufferAttributes and real compiled shader/texture binding observed; no GPU attribute-byte readback or physical-phone FPS/VRAM claim."
+      }
+    },
+    "claire": {
+      "character": "claire",
+      "recipeId": "pixel14-claire-original-01",
+      "recipeSHA256": "e4eecfc3ca456db3a276cbf156be1fc43e90d6c3326cd5a0c3f43dad9dbb2efb",
+      "modelIdentityHash": "d73bcc3f7ae7b883399889434dcaf52d8055cfc42c7909447db3edacec71e0f0",
+      "palette": {
+        "skin": "#ffd4af",
+        "skinShade": "#f4b58e",
+        "cheek": "#f49b91",
+        "eye": "#173b55",
+        "smile": "#a95e59",
+        "white": "#fffdf5",
+        "blue": "#009dff",
+        "blueDeep": "#0874dc",
+        "aqua": "#54e6dc",
+        "gold": "#ffd447",
+        "goldLight": "#ffe678",
+        "goldDeep": "#edb52f"
+      },
+      "geometry": {
+        "kind": "actual-cpu-factory-skinned-mesh",
+        "vertices": 2256,
+        "triangles": 1128,
+        "attributes": {
+          "position": {
+            "arrayType": "Float32Array",
+            "itemSize": 3,
+            "normalized": false,
+            "count": 2256,
+            "bytes": 27072,
+            "sha256": "b70dd675be5c6eb08616fcaa5f58e7f16add14b90dd9e12a01c043d681822cac"
+          },
+          "normal": {
+            "arrayType": "Int8Array",
+            "itemSize": 3,
+            "normalized": true,
+            "count": 2256,
+            "bytes": 6768,
+            "sha256": "26ca26f0c389a063e59f6c5dd2fd24e71dd620a1a84102d8be6e59c0996b0077"
+          },
+          "color": {
+            "arrayType": "Uint8Array",
+            "itemSize": 3,
+            "normalized": true,
+            "count": 2256,
+            "bytes": 6768,
+            "sha256": "3896d893293d2ef39af564bb0d043a8b87a7bf1f48deec58de504e702df02dce"
+          },
+          "skinIndex": {
+            "arrayType": "Uint8Array",
+            "itemSize": 4,
+            "normalized": false,
+            "count": 2256,
+            "bytes": 9024,
+            "sha256": "5120cb9b05d1f186a00c8ffcc31106e375b6e51ff37bde185f0d9987444b817c"
+          },
+          "skinWeight": {
+            "arrayType": "Uint8Array",
+            "itemSize": 4,
+            "normalized": true,
+            "count": 2256,
+            "bytes": 9024,
+            "sha256": "5e73f0ddfdd86ae31325d59240ff88166d318b0be506f945da098b70a45c9600"
+          },
+          "index": {
+            "arrayType": "Uint16Array",
+            "itemSize": 1,
+            "normalized": false,
+            "count": 3384,
+            "bytes": 6768,
+            "sha256": "75e5bf12d0b4cd2a4b77d64b10ebe455c04bb94009ff87ebe84750a00ee543a7"
+          }
+        },
+        "boneNames": [
+          "torso",
+          "pelvis",
+          "head",
+          "LeftUpperArm",
+          "LeftForeArm",
+          "LeftPalm",
+          "LeftThigh",
+          "LeftShin",
+          "LeftFoot",
+          "RightUpperArm",
+          "RightForeArm",
+          "RightPalm",
+          "RightThigh",
+          "RightShin",
+          "RightFoot"
+        ],
+        "bones": 15,
+        "draws": 1,
+        "externalTextures": 0,
+        "materialType": "MeshLambertMaterial",
+        "vertexColors": true,
+        "environmentIBL": false
+      },
+      "geometryBytes": {
+        "current": 65424,
+        "beforeHistoricalReference": 2819699,
+        "reductionPercent": 97.68,
+        "meaning": "Actual CPU typed geometry arrays including indices/morphs; not compressed transfer, GPU allocation or FPS."
+      },
+      "nativeWitness": {
+        "character": "claire",
+        "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/claire-4d1fda4751242b9d.json.gz",
+          "gzipBytes": 21562,
+          "gzipSHA256": "4d1fda4751242b9d09ca42905a4612ada28cb6de0bdeff2cac6363a3079ffceb",
+          "expandedBytes": 262356,
+          "expandedSHA256": "491d4bc2228b94f089dc74d1d47a9caf697bf8b4f6f0bb7883e6ed635248c5c1"
+        },
+        "sourceIdentityHash": "d73bcc3f7ae7b883399889434dcaf52d8055cfc42c7909447db3edacec71e0f0",
+        "recipeSHA256": "e4eecfc3ca456db3a276cbf156be1fc43e90d6c3326cd5a0c3f43dad9dbb2efb",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "draw": {
+          "linked": true,
+          "calls": 2,
+          "materialType": "MeshLambertMaterial",
+          "activeAttributes": {
+            "position": 0,
+            "normal": 1,
+            "color": 3,
+            "skinIndex": 4,
+            "skinWeight": 5
+          },
+          "boneTexture": {
+            "actualBinding": true,
+            "sameArray": true,
+            "arrayType": "Float32Array",
+            "width": 8,
+            "height": 8,
+            "boneCount": 15
+          },
+          "boneMatricesMatchNativeTexture": true
+        },
+        "limits": "Serialized actual native CPU BufferAttributes and real compiled shader/texture binding observed; no GPU attribute-byte readback or physical-phone FPS/VRAM claim."
+      }
+    }
+  },
+  "originalArt": {
+    "kind": "original-project-voxel-designs",
+    "thirdPartyVisualAssets": false,
+    "licenseStatement": "Original voxel character designs authored for this project. Existing repository terms remain applicable; no new license grant is asserted."
+  },
+  "physicalReference": {
+    "kind": "historical-authored-logical-rig-reference",
+    "commit": "8696235fbb3bd649e3250a3cd31924fd710f402c",
+    "note": "The shared numerical motion/IK/COM/inertia contract is retained. Historical Blender/MakeHuman sources qualify the physical reference only; they are not sources of the current voxel appearance."
+  },
+  "historicalModelManifest": {
+    "file": "art/characters/pixel-14/history/swift-13/game3d/public/licenses/character-models.json",
+    "sha256": "11330871188629fa5160a63d88d93db10422ab9b128dd2c35595a6376a7f6c07",
+    "bytes": 10265,
+    "served": false
+  },
+  "nativeWitness": {
+    "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+    "actors": {
+      "marc": {
+        "character": "marc",
+        "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/marc-c19df24379ac29da.json.gz",
+          "gzipBytes": 19592,
+          "gzipSHA256": "c19df24379ac29da58ea8d654c3279f59ff4211910d8703a9ad9613a211051c0",
+          "expandedBytes": 235806,
+          "expandedSHA256": "fa03c435056c73987c9c834b1656b23bb40ee0880deb5072b671c446cb1c7786"
+        },
+        "sourceIdentityHash": "08c086a2ed0104c70127c6d01a6d069b597d007f1df16d681bb79caa9cf314fa",
+        "recipeSHA256": "af4d2b43066924ab8b750940e59583efaf4ac2e06ea2e610a460d5b008837bf5",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "draw": {
+          "linked": true,
+          "calls": 2,
+          "materialType": "MeshLambertMaterial",
+          "activeAttributes": {
+            "position": 0,
+            "normal": 1,
+            "color": 3,
+            "skinIndex": 4,
+            "skinWeight": 5
+          },
+          "boneTexture": {
+            "actualBinding": true,
+            "sameArray": true,
+            "arrayType": "Float32Array",
+            "width": 8,
+            "height": 8,
+            "boneCount": 15
+          },
+          "boneMatricesMatchNativeTexture": true
+        },
+        "limits": "Serialized actual native CPU BufferAttributes and real compiled shader/texture binding observed; no GPU attribute-byte readback or physical-phone FPS/VRAM claim."
+      },
+      "claire": {
+        "character": "claire",
+        "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/claire-4d1fda4751242b9d.json.gz",
+          "gzipBytes": 21562,
+          "gzipSHA256": "4d1fda4751242b9d09ca42905a4612ada28cb6de0bdeff2cac6363a3079ffceb",
+          "expandedBytes": 262356,
+          "expandedSHA256": "491d4bc2228b94f089dc74d1d47a9caf697bf8b4f6f0bb7883e6ed635248c5c1"
+        },
+        "sourceIdentityHash": "d73bcc3f7ae7b883399889434dcaf52d8055cfc42c7909447db3edacec71e0f0",
+        "recipeSHA256": "e4eecfc3ca456db3a276cbf156be1fc43e90d6c3326cd5a0c3f43dad9dbb2efb",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "draw": {
+          "linked": true,
+          "calls": 2,
+          "materialType": "MeshLambertMaterial",
+          "activeAttributes": {
+            "position": 0,
+            "normal": 1,
+            "color": 3,
+            "skinIndex": 4,
+            "skinWeight": 5
+          },
+          "boneTexture": {
+            "actualBinding": true,
+            "sameArray": true,
+            "arrayType": "Float32Array",
+            "width": 8,
+            "height": 8,
+            "boneCount": 15
+          },
+          "boneMatricesMatchNativeTexture": true
+        },
+        "limits": "Serialized actual native CPU BufferAttributes and real compiled shader/texture binding observed; no GPU attribute-byte readback or physical-phone FPS/VRAM claim."
+      }
+    },
+    "guard": {
+      "file": "tools/pixel_character_contract.mjs",
+      "sha256": "03bab19d832ebaf226085387edddf8bc34e5b463f3b4b9f6826bd86235c0c879"
+    },
+    "sourceFactoryStillCurrent": true,
+    "review": "Root reviewed both actual native portraits and Marc actual swing; portrait source/render provenance remains separately recorded."
+  }
+}

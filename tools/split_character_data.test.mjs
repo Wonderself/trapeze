@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {splitCharacterData,actorModule,registryModule} from '../game3d/build/split-character-data.mjs';
+import {createHash} from 'node:crypto';
+import {splitCharacterData,actorModule,registryModule,splitPixelCharacterData,pixelActorModule,pixelRegistryModule,splitCharacterDataPlugin} from '../game3d/build/split-character-data.mjs';
 
 const originalFull=JSON.parse(fs.readFileSync(new URL('../game3d/src/data/human-sport.json',import.meta.url)));
 const originalHead=JSON.parse(fs.readFileSync(new URL('../game3d/src/data/human-sculpt.json',import.meta.url)));
@@ -88,4 +89,54 @@ test('foreign source data fails closed and cannot publish a body or head',async(
   assert.deepEqual(f.registry.full.characters.claire,originalFull.characters.claire);
   assert.deepEqual(f.registry.head.characters.claire,originalHead.characters.claire);
  }finally{f.cleanup();}
+});
+
+function pixelPack(){
+ const actors=Object.fromEntries(['marc','claire'].map(character=>[character,{id:`pixel14-${character}-original-01`,character,palette:{skin:'#ffd0a6',hair:'#ffd54b'},blocks:[{joint:'head',size:[.2,.2,.2],position:[0,1,0]}]}]));
+ return{schema:1,kind:'pixel14-voxel-character-recipes',profile:'pixel14-voxel-v1',recipeHashes:Object.fromEntries(Object.entries(actors).map(([id,actor])=>[id,createHash('sha256').update(JSON.stringify(actor)).digest('hex')])),actors};
+}
+async function pixelFixture({withhold,changeWire=()=>{}}={}){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'trapeze-selected-pixel-')),source=pixelPack(),parts=splitPixelCharacterData(source),loads={marc:0,claire:0},key='pixel-split:'+dir;
+ globalThis[key]=loads;const files=Object.fromEntries(['marc','claire'].map(id=>[id,path.join(dir,id+'.mjs')]));
+ const write=id=>{const actor=structuredClone(parts.actors[id]);changeWire(actor,id);fs.writeFileSync(files[id],`globalThis[${JSON.stringify(key)}][${JSON.stringify(id)}]++;\n`+pixelActorModule(actor));};
+ try{
+  for(const id of ['marc','claire'])if(id!==withhold)write(id);
+  fs.writeFileSync(path.join(dir,'registry.mjs'),pixelRegistryModule(parts,Object.fromEntries(Object.entries(files).map(([id,file])=>[id,pathToFileURL(file).href]))));
+  const registry=await import(pathToFileURL(path.join(dir,'registry.mjs')).href);
+  return{source,parts,registry,loads,write,cleanup(){delete globalThis[key];fs.rmSync(dir,{recursive:true,force:true});}};
+ }catch(error){delete globalThis[key];fs.rmSync(dir,{recursive:true,force:true});throw error;}
+}
+
+test('Pixel14 wire loads only the selected tiny recipe, deduplicates preparation and round-trips its exact source',async()=>{
+ const f=await pixelFixture({withhold:'claire'});
+ try{
+  assert.deepEqual(f.registry.pixel.actors,{});await Promise.all([f.registry.prepareCharacter('marc'),f.registry.prepareCharacter('marc')]);
+  assert.deepEqual(f.loads,{marc:1,claire:0});assert.deepEqual(f.registry.pixel.actors.marc,f.source.actors.marc);assert.equal(f.registry.pixel.actors.claire,undefined);
+  const actor=f.registry.pixel.actors.marc;await f.registry.prepareCharacter('marc');assert.equal(f.registry.pixel.actors.marc,actor);
+  f.write('claire');await f.registry.prepareCharacter('claire');assert.deepEqual(f.registry.pixel,f.source);
+ }finally{f.cleanup();}
+});
+
+test('Pixel14 rejects changed wire bytes/source labels and a failed or unknown selection cannot publish an actor',async()=>{
+ for(const change of [actor=>actor.palette.skin='#ffffff',actor=>actor.character='other',actor=>actor.id='other']){
+  const f=await pixelFixture({changeWire:(actor,id)=>{if(id==='marc')change(actor);}});
+  try{await assert.rejects(f.registry.prepareCharacter('marc'),/data\/source mismatch/);assert.equal(f.registry.pixel.actors.marc,undefined);await f.registry.prepareCharacter('claire');assert.deepEqual(f.registry.pixel.actors.claire,f.source.actors.claire);}
+  finally{f.cleanup();}
+ }
+ const f=await pixelFixture({withhold:'marc'});
+ try{await assert.rejects(f.registry.prepareCharacter('other'),/Unknown/);assert.deepEqual(f.loads,{marc:0,claire:0});await assert.rejects(f.registry.prepareCharacter('marc'),{code:'ERR_MODULE_NOT_FOUND'});assert.deepEqual(f.registry.pixel.actors,{});f.write('marc');await f.registry.prepareCharacter('marc');assert.deepEqual(f.loads,{marc:1,claire:0});}
+ finally{f.cleanup();}
+ for(const change of [p=>p.recipeHashes.marc='0'.repeat(64),p=>p.profile='unknown',p=>p.actors.marc.character='claire',p=>p.actors.marc.id='other']){const p=pixelPack();change(p);assert.throws(()=>splitPixelCharacterData(p));}
+});
+
+test('Pixel14 plugin does not read or emit historical geometry and rejects a legacy import into the active graph',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'trapeze-pixel-plugin-'));fs.mkdirSync(path.join(dir,'src/data'),{recursive:true});
+ try{
+  fs.writeFileSync(path.join(dir,'src/character-render-profile.json'),JSON.stringify({schema:1,id:'pixel14-voxel-v1',mode:'pixel',characterIds:['marc','claire'],textureKinds:[],textureSize:2}));
+  fs.writeFileSync(path.join(dir,'src/data/pixel-characters.json'),JSON.stringify(pixelPack()));
+  const emitted=[],plugin=splitCharacterDataPlugin();plugin.configResolved({root:dir});plugin.buildStart.call({emitFile:file=>emitted.push(file)});
+  assert.equal(emitted.length,2);assert.deepEqual(emitted.map(x=>x.name),['character-marc','character-claire']);
+  assert(plugin.transform('',path.join(dir,'src/data/pixel-characters.json')).code.includes('pixel as default'));
+  for(const name of ['human-sport.json','human-sculpt.json','original-cartoon-head.json'])assert.throws(()=>plugin.transform('',path.join(dir,'src/data',name)),/Historical character geometry entered/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

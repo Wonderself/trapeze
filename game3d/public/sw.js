@@ -7,7 +7,8 @@ const MANIFEST_URL = new URL('./precache-assets.json', self.location.href).href;
 const READY_URL = new URL('./__offline_game_ready__?v=' + encodeURIComponent(BUILD_ID), self.location.href).href;
 // Classic worker stays self-contained; the registry CPU test binds this exact
 // active list to the pure character render profile. No engine module is loaded.
-const CHARACTER_TEXTURE_KINDS=['face-color','hair'];
+const CHARACTER_RENDER_PROFILE='pixel14-voxel-v1';
+const CHARACTER_TEXTURE_KINDS=[];
 const PACK_IDS=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
 const packReadyURL=id=>new URL('./__offline_pack_ready__?v='+encodeURIComponent(BUILD_ID)+'&pack='+encodeURIComponent(id),self.location.href).href;
 const downloads = new Map();
@@ -23,6 +24,7 @@ function validateManifest(manifest) {
       manifest.packOrder.length!==PACK_IDS.length||new Set(manifest.packOrder).size!==PACK_IDS.length||Object.keys(manifest.packs).length!==PACK_IDS.length||PACK_IDS.some(id=>!manifest.packOrder.includes(id)||!manifest.packs[id])) throw new Error('Invalid two-stage offline manifest');
   const activeTextures=new Set(['marc','claire'].flatMap(character=>CHARACTER_TEXTURE_KINDS.map(kind=>`./textures/characters/${character}-${kind}.webp?v=${BUILD_ID}`)));
   if(manifest.assets.some(asset=>/^\.\/textures\/characters\/[^/?]+\.webp(?:\?|$)/.test(asset)&&!activeTextures.has(asset)))throw Error('Inactive or off-build character texture');
+  if(CHARACTER_RENDER_PROFILE==='pixel14-voxel-v1'&&manifest.assets.some(asset=>['./textures/characters/atlas-provenance.json','./licenses/child-cast.json','./licenses/sport-textiles.json'].includes(asset)))throw Error('Historical character provenance entered Pixel14 delivery');
   const owners=new Set();
   for(const[id,pack]of Object.entries(manifest.packs)){
     if(!Array.isArray(pack.assets)||!Array.isArray(pack.dependsOn)||new Set(pack.assets).size!==pack.assets.length||
@@ -32,6 +34,8 @@ function validateManifest(manifest) {
     if(pack.dependsOn.length!==dependencies.length||dependencies.some(dep=>!pack.dependsOn.includes(dep))||(id==='welcome'||id==='shared')&&pack.kind!==id)throw Error('Invalid pack kind '+id);
     if(id.startsWith('character:')){
       const character=id.slice(10),kinds=CHARACTER_TEXTURE_KINDS;
+      if(CHARACTER_RENDER_PROFILE==='pixel14-voxel-v1'&&(pack.renderProfile!==CHARACTER_RENDER_PROFILE||pack.geometryKind!=='pixel14-voxel-character-recipes'||kinds.length!==0))throw Error('Invalid Pixel14 character profile '+id);
+      if(CHARACTER_RENDER_PROFILE!=='pixel14-voxel-v1'&&pack.renderProfile!==undefined)throw Error('Unknown character render profile '+id);
       if(pack.kind!=='character'||pack.character!==character||pack.expectedTextures!==kinds.length||!Array.isArray(pack.textureAssets)||pack.textureAssets.length!==kinds.length||!Array.isArray(pack.geometryAssets)||pack.geometryAssets.length!==1||pack.assets.length!==kinds.length+pack.geometryAssets.length||
         !new RegExp(`^\\./assets/(?:redeploy-)?character-${character}-[A-Za-z0-9_-]+\\.js$`).test(pack.geometryAssets[0])||!pack.assets.includes(pack.geometryAssets[0])||
         kinds.some(kind=>!pack.textureAssets.includes(`./textures/characters/${character}-${kind}.webp?v=${BUILD_ID}`))||pack.textureAssets.some(asset=>!pack.assets.includes(asset)))throw Error('Invalid character pack '+id);

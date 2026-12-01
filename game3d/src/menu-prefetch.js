@@ -1,4 +1,4 @@
-import {CHARACTER_TEXTURE_KINDS} from './character-render-profile.js';
+import {CHARACTER_TEXTURE_KINDS,CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE_ID} from './character-render-profile.js';
 // Optional menu byte downloads. This module never imports/evaluates the engine,
 // constructs an actor, decodes a game image or creates a rendering context.
 const BUILD_ID=typeof __TRAPEZE_BUILD_ID__==='undefined'?'dev':__TRAPEZE_BUILD_ID__;
@@ -56,14 +56,19 @@ export function menuPrefetchPolicy({hidden=false,online=true,connection}={}){
  if(Number.isFinite(connection?.downlink)&&connection.downlink>0&&connection.downlink<1.5||Number.isFinite(connection?.rtt)&&connection.rtt>=500)return'constrained-network';
  return null;
 }
-export function menuPrefetchPlan(manifest,{character,showId},buildId,baseURL){
+export function menuPrefetchPlan(manifest,{character,showId},buildId,baseURL,{historicalProfile}={}){
+ const historical=historicalProfile==='cartoon-09-soft-lit-toon-01';
+ if(historicalProfile!==undefined&&!historical)throw Error('Unknown explicit historical prefetch profile');
+ const kinds=historical?['face-color','hair']:CHARACTER_TEXTURE_KINDS;
+ const pixel=!historical&&CHARACTER_RENDER_MODE==='pixel'&&CHARACTER_RENDER_PROFILE_ID==='pixel14-voxel-v1';
  if(!characters.has(character)||!shows.has(showId)||manifest?.version!==2||manifest.buildId!==buildId||manifest.packsVersion!==1||!Array.isArray(manifest.assets)||new Set(manifest.assets).size!==manifest.assets.length)throw Error('Menu prefetch needs the matching release registry');
  const shared=manifest.packs?.shared,actor=manifest.packs?.['character:'+character];
+ if(pixel&&actor?.renderProfile!=='pixel14-voxel-v1')throw Error('Pixel prefetch requires its exact zero-atlas recipe profile');
  if(!shared||shared.kind!=='shared'||!Array.isArray(shared.assets)||!actor||actor.kind!=='character'||actor.character!==character||actor.expectedTextures!==kinds.length||!Array.isArray(actor.textureAssets)||actor.textureAssets.length!==kinds.length||!Array.isArray(actor.geometryAssets)||actor.geometryAssets.length!==1||!Array.isArray(actor.assets)||actor.assets.length!==kinds.length+actor.geometryAssets.length)throw Error('Incomplete selected prefetch packs');
  if(shared.assets.some(url=>typeof url!=='string'||/^\.\/textures\/characters\/[^/]+\.webp(?:\?|$)/.test(url)||/^\.\/assets\/character-(?:marc|claire)-[^/]+\.js$/.test(url)))throw Error('Actor atlases cannot belong to common prefetch bytes');
  for(const kind of kinds)if(!actor.textureAssets.includes(`./textures/characters/${character}-${kind}.webp?v=${buildId}`)||actor.textureAssets.some(url=>!actor.assets.includes(url)))throw Error('Selected actor URL belongs to another release');
  for(const url of actor.geometryAssets)if(url.match(/^\.\/assets\/character-(marc|claire)-[^/]+\.js$/)?.[1]!==character||!actor.assets.includes(url)||shared.assets.includes(url))throw Error('Selected geometry chunk belongs to another actor or shared pack');
- if(!shared.assets.some(url=>/^\.\/assets\/main-[^/]+\.js$/.test(url))||!shared.assets.some(url=>/^\.\/assets\/player-[^/]+\.js$/.test(url)))throw Error('Common engine byte dependencies are missing');
+ if(!shared.assets.some(url=>/^\.\/assets\/main-[^/]+\.js$/.test(url))||!shared.assets.some(url=>/^\.\/assets\/(?:pixel-)?player-[^/]+\.js$/.test(url)))throw Error('Common engine byte dependencies are missing');
  const base=new URL(baseURL),allowed=new Set(manifest.assets),result=[],seen=new Set();
  const add=(url,scope)=>{if(typeof url!=='string'||!url.startsWith('./')||/[#:%\\]/.test(url)||url.slice(2).split('?')[0].split('/').some(part=>!part||part.startsWith('.'))||!allowed.has(url))throw Error('Invalid prefetch registry URL');const resolved=new URL(url,base);if(resolved.origin!==base.origin||!resolved.pathname.startsWith(new URL('.',base).pathname))throw Error('Prefetch must stay inside this release');if(!seen.has(resolved.href)){seen.add(resolved.href);result.push({url:resolved.href,scope});}};
  for(const url of shared.assets.filter(sharedCode))add(url,'shared');
@@ -74,7 +79,7 @@ export function menuPrefetchPlan(manifest,{character,showId},buildId,baseURL){
 
 export function createMenuPrefetch({buildId=BUILD_ID,baseURL=globalThis.document?.baseURI,fetch:fetchBytes=globalThis.fetch?.bind(globalThis),document:doc=globalThis.document,navigator:nav=globalThis.navigator,
  scheduleIdle=callback=>globalThis.requestIdleCallback?requestIdleCallback(callback,{timeout:2500}):setTimeout(callback,450),cancelIdle=id=>globalThis.cancelIdleCallback?cancelIdleCallback(id):clearTimeout(id),
- setTimer=setTimeout,clearTimer=clearTimeout,AbortController:Abort=globalThis.AbortController,now=()=>globalThis.performance?.now?.()??Date.now(),onState=()=>{},selectionDelay=180,requestTimeout=20000}={}){
+ setTimer=setTimeout,clearTimer=clearTimeout,AbortController:Abort=globalThis.AbortController,now=()=>globalThis.performance?.now?.()??Date.now(),onState=()=>{},selectionDelay=180,requestTimeout=20000,historicalProfile}={}){
  let ready=false,disposed=false,handedOff=false,state=null,selectionKey='',manifest=null,manifestTask=null,manifestFailed=false,idle=null,debounce=null,plan=[];
  const active=new Map(),done=new Set(),failed=new Set();let requested=0,aborted=0,firstStartedAt=null,welcomePaint=null;
  const reason=()=>menuPrefetchPolicy({hidden:!!doc?.hidden,online:nav?.onLine,connection:nav?.connection});
@@ -85,7 +90,7 @@ export function createMenuPrefetch({buildId=BUILD_ID,baseURL=globalThis.document
  function abortTask(task){if(!task.detached&&!task.controller.signal.aborted){aborted++;task.controller.abort();}}
  function suspend(){clearSchedule();if(manifestTask)abortTask(manifestTask);for(const task of active.values())abortTask(task);emit();}
  function reconcile(){
-  if(!manifest||!state)return;plan=menuPrefetchPlan(manifest,state,buildId,baseURL);const wanted=new Set(plan.map(item=>item.url));
+  if(!manifest||!state)return;plan=menuPrefetchPlan(manifest,state,buildId,baseURL,{historicalProfile});const wanted=new Set(plan.map(item=>item.url));
   for(const[url,task]of active)if(!wanted.has(url))abortTask(task);
  }
  async function consume(response,signal){
@@ -104,7 +109,7 @@ export function createMenuPrefetch({buildId=BUILD_ID,baseURL=globalThis.document
    if(manifestTask||active.size||manifestFailed)return;const task=makeTask();manifestTask=task;emit();
    // no-cache revalidates the unversioned registry; its buildId must still match
    // the executing shell. An old controller can only defer prefetch, never mix releases.
-   markStarted();Promise.resolve().then(()=>fetchBytes(new URL('./precache-assets.json',baseURL).href,{credentials:'same-origin',cache:'no-cache',priority:'low',signal:task.controller.signal})).then(async response=>{if(!response?.ok)throw Error('Optional registry unavailable');const value=await response.json();if(task.controller.signal.aborted||disposed)return;menuPrefetchPlan(value,state,buildId,baseURL);manifest=value;reconcile();}).catch(()=>{if(!task.controller.signal.aborted||task.timedOut)manifestFailed=true;}).finally(()=>{clearTimer(task.timer);if(manifestTask===task)manifestTask=null;emit();schedule();});return;
+   markStarted();Promise.resolve().then(()=>fetchBytes(new URL('./precache-assets.json',baseURL).href,{credentials:'same-origin',cache:'no-cache',priority:'low',signal:task.controller.signal})).then(async response=>{if(!response?.ok)throw Error('Optional registry unavailable');const value=await response.json();if(task.controller.signal.aborted||disposed)return;menuPrefetchPlan(value,state,buildId,baseURL,{historicalProfile});manifest=value;reconcile();}).catch(()=>{if(!task.controller.signal.aborted||task.timedOut)manifestFailed=true;}).finally(()=>{clearTimer(task.timer);if(manifestTask===task)manifestTask=null;emit();schedule();});return;
   }
   reconcile();for(const item of plan){if(active.size>=2)break;if(done.has(item.url)||failed.has(item.url)||active.has(item.url))continue;const task=makeTask();active.set(item.url,task);emit();
    Promise.resolve().then(()=>request(item.url,task)).then(response=>consume(response,task.controller.signal)).then(()=>done.add(item.url)).catch(()=>{if(!task.controller.signal.aborted||task.timedOut)failed.add(item.url);}).finally(()=>{clearTimer(task.timer);if(active.get(item.url)===task)active.delete(item.url);emit();schedule();});

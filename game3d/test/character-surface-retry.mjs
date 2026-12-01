@@ -1,9 +1,11 @@
+// Historical authored-render reference; active Pixel14 is verified separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
-import {CHARACTER_RENDER_PROFILE,CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
-import {captureCharacterTextureCount,verifyCharacterTextureRequests,verifyRuntimeCharacterAssets,expectedCharacterMaterialType} from '../../tools/character_asset_contract.mjs';
+import {CHARACTER_RENDER_PROFILE,CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,CHARACTER_TEXTURE_SIZE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/legacy-character-render-profile.js';
+import {historicalCharacterAssetContract} from '../../tools/character_asset_contract.mjs';
+const {captureCharacterTextureCount,verifyCharacterTextureRequests,verifyRuntimeCharacterAssets,expectedCharacterMaterialType}=historicalCharacterAssetContract('cartoon-09-soft-lit-toon-01');
 import {createHero} from '../src/player.js';
 
 function webpDimensions(bytes){

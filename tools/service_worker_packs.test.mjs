@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {CHARACTER_TEXTURE_KINDS,expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
+import {CHARACTER_RENDER_PROFILE_ID,CHARACTER_RENDER_MODE,CHARACTER_TEXTURE_KINDS,PIXEL_RETIRED_CHARACTER_FILES,expectedCharacterTextureCount} from '../game3d/src/character-render-profile.js';
 import viteConfig from '../game3d/vite.config.js';
 import {createOfflinePackRegistry,OFFLINE_PACK_ORDER} from '../game3d/build/offline-packs.js';
 import {ENVIRONMENT_SURFACE_PROFILE_ID,activeEnvironmentSurfaceURLs,isInactiveEnvironmentSurfaceAsset} from '../game3d/src/environment-surface-profile.js';
@@ -50,12 +50,12 @@ test('two exact HTML entry facades reject an ambiguous welcome build',()=>{
 });
 
 test('registry covers exact selected dependencies and excludes every 3D pack from welcome',()=>{
- assert.deepEqual(CHARACTER_TEXTURE_KINDS,['face-color','hair']);assert.equal(expectedCharacterTextureCount(),4);
+ assert.equal(CHARACTER_RENDER_PROFILE_ID,'pixel14-voxel-v1');assert.equal(CHARACTER_RENDER_MODE,'pixel');assert.deepEqual(CHARACTER_TEXTURE_KINDS,[]);assert.equal(expectedCharacterTextureCount(),0);
  const manifest=emittedManifest();assert.equal(manifest.packsVersion,1);assert.deepEqual(manifest.packOrder,OFFLINE_PACK_ORDER);
  const owned=Object.values(manifest.packs).flatMap(p=>p.assets);assert.equal(new Set(owned).size,owned.length);assert.deepEqual([...owned].sort(),manifest.assets);
  assert.deepEqual(manifest.packs.welcome.assets,manifest.welcome);
  assert(!manifest.welcome.some(url=>/^\.\/(?:textures|audio|models|sky)\//.test(url)));
- for(const id of ['marc','claire']){const pack=manifest.packs['character:'+id];assert.equal(pack.expectedTextures,2);assert.equal(pack.textureAssets.length,2);assert.equal(pack.geometryAssets.length,1);assert.equal(pack.assets.length,3);assert.deepEqual(pack.assets.slice().sort(),[...pack.textureAssets,...pack.geometryAssets].sort());assert(!manifest.packs.shared.assets.includes(pack.geometryAssets[0]),'selected actor chunk must never leak into shared preload');assert(!manifest.welcome.includes(pack.geometryAssets[0]),'an emitted actor entry is not the HTML welcome entry');}
+ for(const id of ['marc','claire']){const pack=manifest.packs['character:'+id];assert.equal(pack.renderProfile,'pixel14-voxel-v1');assert.equal(pack.geometryKind,'pixel14-voxel-character-recipes');assert.equal(pack.expectedTextures,0);assert.equal(pack.textureAssets.length,0);assert.equal(pack.geometryAssets.length,1);assert.equal(pack.assets.length,1);assert.deepEqual(pack.assets.slice().sort(),[...pack.textureAssets,...pack.geometryAssets].sort());assert(!manifest.packs.shared.assets.includes(pack.geometryAssets[0]),'selected actor chunk must never leak into shared preload');assert(!manifest.welcome.includes(pack.geometryAssets[0]),'an emitted actor entry is not the HTML welcome entry');}
  for(const id of ['marina','airshow','regatta']){
   const pack=manifest.packs['environment:'+id],r=pack.requirements;assert.notEqual(r.sky,r.lighting,'RGBM sky must stay distinct from linear HDR IBL');assert(r.sky.endsWith('.webp')&&r.lighting.endsWith('.hdr'));assert(pack.assets.includes(r.sky)&&pack.assets.includes(r.lighting));assert.equal(r.surfaces.length,id==='marina'?3:1);
   assert.equal(r.surfaceProfile,ENVIRONMENT_SURFACE_PROFILE_ID);assert.equal(pack.materialProfile,ENVIRONMENT_SURFACE_PROFILE_ID);assert.equal(r.surfaceMaterialType,'MeshStandardMaterial');assert.deepEqual(r.surfaceKinds,['albedo']);assert.deepEqual([...r.surfaces].sort(),activeEnvironmentSurfaceURLs(id).sort());
@@ -64,7 +64,8 @@ test('registry covers exact selected dependencies and excludes every 3D pack fro
  const source=copy(manifest);source.assets.push('./.nojekyll');assert(!manifest.assets.includes('./.nojekyll'));
  assert(!manifest.assets.some(isInactiveEnvironmentSurfaceAsset),'historical relief maps leaked into another current pack');
  const env=Object.fromEntries(['marina','airshow','regatta'].map(id=>[id,{sky:manifest.packs['environment:'+id].requirements.sky,lighting:manifest.packs['environment:'+id].requirements.lighting,preview:manifest.packs['environment:'+id].requirements.preview}]));
- assert.throws(()=>createOfflinePackRegistry({assets:manifest.assets.filter(url=>!url.includes('claire-hair.webp')),welcome:manifest.welcome,environmentAssets:env,characterGeometryAssets:Object.fromEntries(['marc','claire'].map(id=>[id,manifest.packs['character:'+id].geometryAssets]))}),/claire hair/);
+ assert.throws(()=>createOfflinePackRegistry({assets:manifest.assets.filter(url=>url!==manifest.packs['character:claire'].geometryAssets[0]),welcome:manifest.welcome,environmentAssets:env,characterGeometryAssets:Object.fromEntries(['marc','claire'].map(id=>[id,manifest.packs['character:'+id].geometryAssets]))}),/missing emitted dependency/);
+ for(const file of PIXEL_RETIRED_CHARACTER_FILES)assert(!manifest.assets.includes('./'+file),'rejected authored art/provenance leaked into a Pixel14 pack');
 });
 
 test('welcome-only install, failed worker pool drain, exact pack retry and atomic old-cache retirement',async()=>{
@@ -96,6 +97,11 @@ test('malformed pack ownership/dependencies and missing exact material maps fail
   m=>m.packs['character:claire'].textureAssets[0]=m.packs['character:marc'].textureAssets[0],
   m=>m.packs['character:marc'].geometryAssets=[],
   m=>m.packs['character:marc'].geometryAssets=[m.packs['character:claire'].geometryAssets[0]],
+  m=>delete m.packs['character:marc'].renderProfile,
+  m=>m.packs['character:marc'].renderProfile='unknown-pixel',
+  m=>m.packs['character:marc'].geometryKind='old-human',
+  m=>{const file='./textures/characters/marc-hair.webp?v='+m.buildId;m.assets.push(file);m.packs.shared.assets.push(file);},
+  m=>{const file='./textures/characters/atlas-provenance.json';m.assets.push(file);m.packs.shared.assets.push(file);},
   m=>{const url=`./textures/characters/marc-top.webp?v=${m.buildId}`;m.assets.push(url);m.packs.shared.assets.push(url);},
   m=>m.packs['character:claire'].geometryAssets[0]=m.packs['character:marc'].geometryAssets[0],
   m=>delete m.packs['character:marc'].geometryAssets,

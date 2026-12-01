@@ -1,4 +1,5 @@
-import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
+// Historical authored-render reference; active Pixel14 is verified separately.
+import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/legacy-character-render-profile.js';
 import test from 'node:test';
 import {installLegacyWardrobeForAuthoring} from '../../tools/legacy_wardrobe_authoring.mjs';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {CHARACTER_RENDER_MODE} from './character-render-profile.js';
+import {CHARACTER_RENDER_MODE} from './legacy-character-render-profile.js';
 export const SOFT_TOON_POLICY='soft-diffuse-shelves-c09-v1';
 let gradient;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};

@@ -34,11 +34,11 @@ try{
     const quality=await game.page.evaluate(()=>__game.quality()),pipeline=await game.page.evaluate(()=>__game.renderPipeline());
     presets.push({preset,quality,pipeline,capture});
     assert.equal(quality.preserveDrawingBuffer,false,'drawing-buffer preservation was not disabled on the actual context');
-    assert.equal(quality.adaptive,false);assert.equal(quality.preset,preset);assert.equal(quality.shadowSize,preset==='high'?1024:768);
-    assert.equal(quality.pixelRatio,preset==='high'?1.75:1.35);assert.deepEqual(quality.targetSize,quality.canvasSize);
+    assert.equal(quality.adaptive,false);assert.equal(quality.preset,preset);assert.equal(quality.shadowSize,preset==='high'?1024:512);
+    assert.equal(quality.pixelRatio,preset==='high'?1.75:1.2);assert.deepEqual(quality.targetSize,quality.canvasSize);
     assert.equal(quality.bloom,preset==='high');assert.equal(pipeline.enabledPasses.includes('UnrealBloomPass'),preset==='high');
   }
-  for(const row of presets){const dpr=row.preset==='high'?1.75:1.35;assert.deepEqual(row.quality.canvasSize,[Math.floor(390*dpr),Math.floor(844*dpr)]);}
+  for(const row of presets){const dpr=row.preset==='high'?1.75:1.2;assert.deepEqual(row.quality.canvasSize,[Math.floor(390*dpr),Math.floor(844*dpr)]);}
   assert.equal(presets[1].capture.perf.total-presets[1].capture.perf.scene-(presets[0].capture.perf.total-presets[0].capture.perf.scene),13,'balanced did not remove the actual bloom draw calls');
   await game.page.evaluate(()=>{const state=window.__photoFramebufferReference;state.canvas=__game.inspectFrame().renderer.domElement;state.armed=true;});
   await game.launch(.28);await game.advance(360,'land');

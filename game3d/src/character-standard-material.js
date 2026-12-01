@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {CHARACTER_RENDER_MODE} from './character-render-profile.js';
+import {CHARACTER_RENDER_MODE} from './legacy-character-render-profile.js';
 
 // Standard's ordinary diffuse/specular response, without Physical extensions.
 // The existing scene environment is borrowed; this factory allocates no maps,

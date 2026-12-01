@@ -2,6 +2,25 @@
 
 ## Direction actuelle
 
+La passe **Pixel14** part de `8696235`. L'utilisateur rejette désormais les
+personnages détaillés et demande de les refaire de zéro en petits personnages
+pixelisés, plus sympathiques et beaucoup plus légers, tout en gardant surtout
+les mouvements, les figures et les sensations. Cette demande remplace les
+anciennes exigences de conservation des visages, maillages et cheveux visuels.
+Le garçon et la fille restent blonds, reconnaissables, en bleu/blanc vif, avec
+des cheveux plus longs pour Claire. Le rendu actif utilise une nouvelle source
+voxel éditable, simple et honnêtement qualifiée, sans charger ou construire les
+anciens personnages détaillés. Le squelette logique, les ancrages des paumes,
+les articulations, la physique, le COM et les inerties restent partagés et sont
+comparés numériquement sur les mouvements continus. Les anciennes géométries,
+sources Blender et preuves deviennent des références explicites, sans être
+présentées comme les nouvelles apparences. Les portraits viennent des nouveaux
+héros réellement jouables. Corriger les annulations tactiles et les à-coups,
+mesurer les coûts réels et vérifier des sauts avec des commandes natives. Garder
+le préchargement réel dès l'accueil, le menu statique avec oiseaux, les trois
+mondes colorés et toutes les figures. Ne pas élargir artificiellement les prises
+ni transformer un saut mal déclenché en réussite pour masquer un bug.
+
 La passe **Swift13** part de `6f9f9af`. L'utilisateur signale un lancement
 bloqué et demande explicitement de préparer le jeu dès l'arrivée. Cette demande
 remplace les anciennes règles interdisant l'import moteur ou le contexte GPU

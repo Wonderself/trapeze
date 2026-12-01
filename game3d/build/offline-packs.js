@@ -1,5 +1,5 @@
 const unique=values=>[...new Set(values)].sort();
-import {CHARACTER_TEXTURE_KINDS,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
+import {CHARACTER_TEXTURE_KINDS,CHARACTER_RENDER_PROFILE_ID,IS_PIXEL_CHARACTER_PROFILE,requiredCharacterTextureFiles,isInactiveCharacterAsset} from '../src/character-render-profile.js';
 import {ENVIRONMENT_SURFACE_PROFILE_ID,activeEnvironmentSurfaceURLs,isInactiveEnvironmentSurfaceAsset} from '../src/environment-surface-profile.js';
 export const OFFLINE_PACK_ORDER=['welcome','shared','character:marc','character:claire','environment:marina','environment:airshow','environment:regatta'];
 
@@ -10,6 +10,7 @@ export function createOfflinePackRegistry({assets,welcome,environmentAssets,envi
  const activeTextures=new Set(requiredCharacterTextureFiles().map(file=>'./textures/characters/'+file));
  for(const asset of assets)if(/^\.\/textures\/characters\/[^/?]+\.webp(?:\?|$)/.test(asset)&&!activeTextures.has(asset.split('?')[0]))throw Error('Inactive character texture leaked into offline/shared pack: '+asset);
  for(const asset of assets)if(isInactiveEnvironmentSurfaceAsset(asset))throw Error('Inactive environment relief map leaked into current public/shared pack: '+asset);
+ for(const asset of assets)if(isInactiveCharacterAsset(asset))throw Error('Historical character art/provenance leaked into Pixel14 delivery: '+asset);
  if(!characterGeometryAssets||Object.keys(characterGeometryAssets).length!==2)throw Error('Exact selected character geometry assets required');
  const add=(id,definition)=>{
   const rows=unique(definition.assets);
@@ -24,7 +25,7 @@ export function createOfflinePackRegistry({assets,welcome,environmentAssets,envi
   });
   const geometryAssets=characterGeometryAssets[character];
   if(!Array.isArray(geometryAssets)||geometryAssets.length!==1||!new RegExp(`^\\./assets/character-${character}-[A-Za-z0-9_-]+\\.js$`).test(geometryAssets[0]))throw Error(`One exact emitted geometry chunk required for ${character}`);
-  add(`character:${character}`,{kind:'character',character,dependsOn:['shared'],expectedTextures:CHARACTER_TEXTURE_KINDS.length,textureAssets:textures,geometryAssets:[...geometryAssets],assets:[...textures,...geometryAssets]});
+  add(`character:${character}`,{kind:'character',character,...(IS_PIXEL_CHARACTER_PROFILE?{renderProfile:CHARACTER_RENDER_PROFILE_ID,geometryKind:'pixel14-voxel-character-recipes'}:{}),dependsOn:['shared'],expectedTextures:CHARACTER_TEXTURE_KINDS.length,textureAssets:textures,geometryAssets:[...geometryAssets],assets:[...textures,...geometryAssets]});
  }
  for(const environment of ['marina','airshow','regatta']){
   const atmosphere=environmentAssets[environment];if(!atmosphere)throw Error(`Missing ${environment} atmosphere manifest`);

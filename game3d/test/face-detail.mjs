@@ -1,7 +1,8 @@
+// Historical authored-render reference; active Pixel14 is verified separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE} from '../src/character-render-profile.js';
+import {CHARACTER_RENDER_MODE,CHARACTER_RENDER_PROFILE} from '../src/legacy-character-render-profile.js';
 import heads from '../src/data/human-heads.json' with {type:'json'};
 import hair from '../src/data/human-hair.json' with {type:'json'};
 import {createFaceGeometry,createLegacyFaceGeometry} from '../src/face-geometry.js';

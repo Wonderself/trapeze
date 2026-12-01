@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface} from './character_asset_contract.mjs';
+import {historicalCharacterAssetContract} from './character_asset_contract.mjs';
+const {verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface}=historicalCharacterAssetContract('cartoon-09-soft-lit-toon-01');
 const source={kind:'authored-cartoon-head-v1',geometryMode:'authored-final',sourceStatus:'SAVED_EDITABLE_MASTER',sourceSHA256:'a'.repeat(64)};
 function fixture(){
  const count=400,colorBytes=Array(count*3).fill(255),roughnessBytes=Array(count).fill(179);for(let i=150;i<300;i++){colorBytes[i*3+1]=250;colorBytes[i*3+2]=252;roughnessBytes[i]=170;}

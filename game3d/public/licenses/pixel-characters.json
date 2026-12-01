@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "kind": "original-project-voxel-character-art",
+  "profile": "pixel14-voxel-v1",
+  "sourceManifest": {
+    "file": "art/characters/pixel-14/source-manifest.json",
+    "sha256": "e2886af6e6c779a6f87b08581fbf05236ddc5af35dd792c1b5609158166925c0",
+    "served": false
+  },
+  "recipeSource": {
+    "file": "game3d/src/data/pixel-characters.json",
+    "bytes": 52743,
+    "sha256": "19769efa4230053052e751987c50e47bc99c570c72fea76d6a53679c084ddda5",
+    "recipeHashAlgorithm": "SHA256(UTF8 JSON.stringify(actor recipe))"
+  },
+  "actors": {
+    "marc": {
+      "character": "marc",
+      "recipeId": "pixel14-marc-original-01",
+      "recipeSHA256": "af4d2b43066924ab8b750940e59583efaf4ac2e06ea2e610a460d5b008837bf5",
+      "modelIdentityHash": "08c086a2ed0104c70127c6d01a6d069b597d007f1df16d681bb79caa9cf314fa",
+      "vertices": 2016,
+      "triangles": 1008,
+      "bones": 15,
+      "draws": 1,
+      "externalTextures": 0,
+      "material": "MeshLambertMaterial",
+      "vertexColors": true
+    },
+    "claire": {
+      "character": "claire",
+      "recipeId": "pixel14-claire-original-01",
+      "recipeSHA256": "e4eecfc3ca456db3a276cbf156be1fc43e90d6c3326cd5a0c3f43dad9dbb2efb",
+      "modelIdentityHash": "d73bcc3f7ae7b883399889434dcaf52d8055cfc42c7909447db3edacec71e0f0",
+      "vertices": 2256,
+      "triangles": 1128,
+      "bones": 15,
+      "draws": 1,
+      "externalTextures": 0,
+      "material": "MeshLambertMaterial",
+      "vertexColors": true
+    }
+  },
+  "originalArt": {
+    "kind": "original-project-voxel-designs",
+    "thirdPartyVisualAssets": false,
+    "licenseStatement": "Original voxel character designs authored for this project. Existing repository terms remain applicable; no new license grant is asserted."
+  },
+  "physicalReference": {
+    "kind": "historical-authored-logical-rig-reference",
+    "commit": "8696235fbb3bd649e3250a3cd31924fd710f402c",
+    "note": "The shared numerical motion/IK/COM/inertia contract is retained. Historical Blender/MakeHuman sources qualify the physical reference only; they are not sources of the current voxel appearance."
+  },
+  "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+  "nativeWitness": {
+    "status": "CURRENT_NATIVE_SOURCE_AND_DRAW_OBSERVED",
+    "actors": {
+      "marc": {
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/marc-c19df24379ac29da.json.gz",
+          "gzipBytes": 19592,
+          "gzipSHA256": "c19df24379ac29da58ea8d654c3279f59ff4211910d8703a9ad9613a211051c0",
+          "expandedBytes": 235806,
+          "expandedSHA256": "fa03c435056c73987c9c834b1656b23bb40ee0880deb5072b671c446cb1c7786"
+        },
+        "sourceIdentityHash": "08c086a2ed0104c70127c6d01a6d069b597d007f1df16d681bb79caa9cf314fa",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "materialType": "MeshLambertMaterial",
+        "boneTextureActuallyBound": true
+      },
+      "claire": {
+        "witness": {
+          "file": "art/characters/pixel-14/menu/witnesses/claire-4d1fda4751242b9d.json.gz",
+          "gzipBytes": 21562,
+          "gzipSHA256": "4d1fda4751242b9d09ca42905a4612ada28cb6de0bdeff2cac6363a3079ffceb",
+          "expandedBytes": 262356,
+          "expandedSHA256": "491d4bc2228b94f089dc74d1d47a9caf697bf8b4f6f0bb7883e6ed635248c5c1"
+        },
+        "sourceIdentityHash": "d73bcc3f7ae7b883399889434dcaf52d8055cfc42c7909447db3edacec71e0f0",
+        "rawAttributesVerified": [
+          "position",
+          "normal",
+          "color",
+          "skinIndex",
+          "skinWeight",
+          "index"
+        ],
+        "materialType": "MeshLambertMaterial",
+        "boneTextureActuallyBound": true
+      }
+    }
+  }
+}

@@ -1,8 +1,11 @@
 // Authoring/publication-only. Welcome imports only the generated small JSON.
+import {PIXEL_CHARACTER_IDENTITY_SOURCES} from './character_identity.mjs';
 const LEGACY_PORTRAIT_SCENE_SOURCES=Object.freeze(['main.js','scene.js','environment-profiles.js','environment-assets.json','environment-biomes.js','environment-water.js','environment-radiance.js','coastal-reflection.js','environment-resources.js'].map(file=>'game3d/src/'+file));
 export const FESTIVAL_PORTRAIT_SCENE_SOURCES=Object.freeze([...LEGACY_PORTRAIT_SCENE_SOURCES,...['festival-celebration.js','festival-landmarks.js','helper-animal-guide.js','helper-animal-policy.js'].map(file=>'game3d/src/'+file)]);
 export const PORTRAIT_SCENE_SOURCE_PROFILE='swift13-surface-profile-v1';
+export const PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE='pixel14-lightweight-character-scene-v1';
 export const PORTRAIT_SCENE_SOURCES=Object.freeze([...FESTIVAL_PORTRAIT_SCENE_SOURCES,'game3d/src/environment-surface-profile.js']);
+export const PIXEL_PORTRAIT_SCENE_SOURCES=Object.freeze([...PORTRAIT_SCENE_SOURCES]);
 const actors=['marc','claire'],hash=/^[a-f0-9]{64}$/;
 function requireValue(condition,message){if(!condition)throw new TypeError('Portrait runtime projection: '+message);}
 export function projectPortraitRuntime(full){
@@ -11,8 +14,10 @@ export function projectPortraitRuntime(full){
  const still=full?.version===1&&full.kind==='offline-rendered-game-model-stills';
  requireValue(illustration||still||native,'unsupported full provenance record');
  requireValue(full.portraits&&Object.keys(full.portraits).sort().join(',')===[...actors].sort().join(','),'exact Marc/Claire actor records required');
+ const pixelNative=native&&Object.values(full.portraits).some(record=>record?.sourceImage?.file?.startsWith('art/characters/pixel-14/'));
  if(native){
-  requireValue(full.license?.kind==='rendered-project-artwork'&&full.license.modelAssets==='CC0-1.0'&&typeof full.license.note==='string','rendered artwork and source-model rights required');
+  requireValue(full.license?.kind==='rendered-project-artwork'&&full.license.modelAssets===(pixelNative?'original-project-voxel-artwork':'CC0-1.0')&&typeof full.license.note==='string','rendered artwork and source-model rights required');
+  if(pixelNative)requireValue(Object.values(full.portraits).every(record=>record?.sourceImage?.file?.startsWith('art/characters/pixel-14/')),'Pixel14 portraits cannot mix original voxel and historical model rights');
   requireValue(Array.isArray(full.history)&&full.history.length>0&&full.history.every(item=>typeof item.file==='string'&&hash.test(item.sha256)),'pinned previous provenance history required');
  }
  if(illustration){
@@ -39,10 +44,19 @@ export function projectPortraitRuntime(full){
    requireValue(typeof sourceImage?.file==='string'&&hash.test(sourceImage.sha256)&&Number.isInteger(sourceImage.bytes)&&sourceImage.bytes>0&&sourceImage.width===640&&sourceImage.height===800,actor+' actual full-resolution PNG source required');
    requireValue(capture?.kind==='actual-game-frame'&&capture.renderer==='existing-game-renderer'&&capture.sameHero===true&&capture.sameRenderer===true&&capture.contexts===1,actor+' actual existing renderer/hero capture required');
    requireValue(capture.scene==='marina',actor+' actual Marina capture scene required');
-   const currentFamily=sourceImage.file.startsWith('art/characters/swift-13/');
+   const currentFamily=sourceImage.file.startsWith('art/characters/swift-13/'),pixelFamily=sourceImage.file.startsWith('art/characters/pixel-14/');
    if(currentFamily)requireValue(capture.sceneSourceProfile===PORTRAIT_SCENE_SOURCE_PROFILE,actor+' current Swift13 scene source profile required');
-   if(capture.sceneSourceProfile!==undefined)requireValue(capture.sceneSourceProfile===PORTRAIT_SCENE_SOURCE_PROFILE,actor+' unsupported scene source profile');
-   const sceneSources=capture.sceneSourceProfile===PORTRAIT_SCENE_SOURCE_PROFILE?PORTRAIT_SCENE_SOURCES:Object.hasOwn(record.identitySources,'src/festival-character-style.js')?FESTIVAL_PORTRAIT_SCENE_SOURCES:LEGACY_PORTRAIT_SCENE_SOURCES;
+   if(pixelFamily)requireValue(capture.sceneSourceProfile===PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE,actor+' current Pixel14 scene source profile required');
+   if(capture.sceneSourceProfile!==undefined)requireValue([PORTRAIT_SCENE_SOURCE_PROFILE,PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE].includes(capture.sceneSourceProfile),actor+' unsupported scene source profile');
+   if(capture.sceneSourceProfile===PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE){
+    requireValue(pixelFamily&&Object.keys(record.identitySources).sort().join(',')===[...PIXEL_CHARACTER_IDENTITY_SOURCES].sort().join(','),actor+' Pixel14 still must identify the complete actual pixel character graph');
+    requireValue(record.identityScheme==='pixel14-character-and-sources-sha256-v1',actor+' Pixel14 character selector must be part of the model identity');
+    const pixel=capture.pixelSource;
+    requireValue(pixel?.profile==='pixel14-voxel-v1'&&pixel.materialType==='MeshLambertMaterial'&&pixel.environmentIBL===false&&pixel.externalTextures===0&&pixel.character===actor&&hash.test(pixel.recipeSHA256||''),actor+' actual zero-atlas Lambert pixel source required');
+    requireValue(pixel.attributes&&Object.keys(pixel.attributes).sort().join(',')===['color','index','normal','position','skinIndex','skinWeight'].sort().join(',')&&Object.values(pixel.attributes).every(attribute=>hash.test(attribute?.sha256||'')&&Number.isInteger(attribute.byteLength)&&attribute.byteLength>0),actor+' exact six pixel source buffer hashes required');
+    requireValue(pixel.nativeWitness?.file?.startsWith('art/characters/pixel-14/')&&hash.test(pixel.nativeWitness.sha256||'')&&pixel.nativeWitness.actualLambertSkinningDraw===true,actor+' current actual native Lambert/skinning witness required');
+   }
+   const sceneSources=capture.sceneSourceProfile===PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE?PIXEL_PORTRAIT_SCENE_SOURCES:capture.sceneSourceProfile===PORTRAIT_SCENE_SOURCE_PROFILE?PORTRAIT_SCENE_SOURCES:Object.hasOwn(record.identitySources,'src/festival-character-style.js')?FESTIVAL_PORTRAIT_SCENE_SOURCES:LEGACY_PORTRAIT_SCENE_SOURCES;
    requireValue(capture.sourceHashes&&Object.keys(capture.sourceHashes).sort().join(',')===[...sceneSources].sort().join(',')&&sceneSources.every(file=>typeof capture.sourceHashes[file]==='string'&&hash.test(capture.sourceHashes[file])),actor+' exact complete scene/light source hashes required');
    requireValue(/^[a-f0-9]{12}$/.test(capture.sourceBuildId||'')&&hash.test(capture.sourceBundleSHA256||''),actor+' source build/bundle capture required');
    requireValue(finiteArray(capture.camera?.position,3)&&finiteArray(capture.camera?.quaternion,4)&&Number.isFinite(capture.camera.fov)&&capture.camera.fov>0&&capture.camera.fov<90,actor+' captured actual camera required');

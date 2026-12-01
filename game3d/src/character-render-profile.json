@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "id": "cartoon-09-soft-lit-toon-01",
-  "mode": "toon",
+  "id": "pixel14-voxel-v1",
+  "mode": "pixel",
   "characterIds": [
     "marc",
     "claire"
   ],
-  "textureKinds": [
-    "face-color",
-    "hair"
-  ],
-  "textureSize": 512
+  "textureKinds": [],
+  "textureSize": 2
 }

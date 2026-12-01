@@ -45,6 +45,16 @@ try{
     await h.advance(30);assert.equal((await h.read()).releaseCount,1,'OPEN and keyup cannot queue a phantom second launch');
     return{caught,physical};
    }
+   if(touch)await check('cancelled-native-touch-keeps-bar-and-next-press-works',async()=>{
+    await h.setAutoOpen(true);await h.start('marina');const before=await h.read(),cursor=await h.page.evaluate(()=>__routineInputs.length);
+    await h.down();const trace=await h.advance(18),held=await h.read();assert.equal(held.state,'swing');assert.equal(held.releaseCount,before.releaseCount);
+    await h.cancelPointer();const cancelled=await h.read(),inputState=await h.page.evaluate(()=>{const state=__game.state();return{holding:state.holding,jumpQueued:state.jumpQueued};});
+    assert.equal(cancelled.state,'swing','native pointer cancellation launched the athlete');assert.equal(cancelled.releaseCount,before.releaseCount);assert.equal(inputState.holding,false);assert.equal(inputState.jumpQueued,false);
+    trace.push(cancelled,...await h.advance(12));assert.equal((await h.read()).releaseCount,before.releaseCount,'cancelled touch queued a delayed departure');
+    const events=await h.page.evaluate(cursor=>__routineInputs.slice(cursor),cursor);assert(events.some(event=>event.type==='pointercancel'&&event.trusted),'test did not dispatch an actual native pointercancel');
+    const launched=await h.launch(.04);trace.push(...launched.trace);const result=await catchFlight(trace);
+    assert.equal(result.caught.releaseCount,before.releaseCount+1,'a genuine successor press/release must launch exactly once');return{held,cancelled,inputState,events,...result};
+   });
    for(const[hold,key,label]of[[.04,'Space','tap'],[.30,'Enter','quick-charge']]){
     await check(`normal-${label}`,async()=>{
      const launched=await takeoff(hold,key);const result=await catchFlight(launched.trace);
@@ -120,7 +130,7 @@ try{
    }finally{await h.context.close();}
   }
  }
- if(modes.length===2)assert.equal(suite.report.runs.length,24,'both paths need normal/charge, early/late timing misses, six Flow buttons and manual OPEN, plus phone chain and failure/RETRY');
+ if(modes.length===2)assert.equal(suite.report.runs.length,25,'both paths need normal/charge, early/late timing misses, six Flow buttons and manual OPEN, plus phone cancellation, chain and failure/RETRY');
 }catch(error){
  if(!suite.report.failures.length)suite.report.failures.push({kind:'setup-or-global',error:error.message});
  throw error;

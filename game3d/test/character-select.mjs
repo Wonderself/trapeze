@@ -1,4 +1,5 @@
-import {CHARACTER_RENDER_MODE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/character-render-profile.js';
+// Surface preparation below is the explicit historical authored reference.
+import {CHARACTER_RENDER_MODE,expectedCharacterTextureCount,requiredCharacterTextureFiles} from '../src/legacy-character-render-profile.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';

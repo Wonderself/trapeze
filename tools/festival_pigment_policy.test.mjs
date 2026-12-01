@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHero} from '../game3d/src/player.js';
 import {readRuntimeCharacter} from './routine_browser.mjs';
-import {verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface,verifyRuntimeFestivalWardrobe,FESTIVAL_FACE_MINIMUM_CHANNELS} from './character_asset_contract.mjs';
+import {historicalCharacterAssetContract,FESTIVAL_FACE_MINIMUM_CHANNELS} from './character_asset_contract.mjs';
+const {verifyRuntimeFacePigmentation,verifyRuntimeFaceSurface,verifyRuntimeFestivalWardrobe}=historicalCharacterAssetContract('cartoon-09-soft-lit-toon-01');
 const observe=(character='marc',legacy=false)=>{
  const hero=createHero(character,legacy?{headProfile:'legacy-native-head-v1'}:{});
  const oldGame=globalThis.__game,oldDocument=globalThis.document;

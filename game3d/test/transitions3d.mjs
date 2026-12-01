@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import {createRoutineController,beginRoutineFlight,chooseStance,openRoutine,stepRoutine,canCatchRoutine} from '../src/routine-controller.js';
+import {createPrimaryInput} from '../src/primary-input.js';
 
 const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const section = (start, end) => {
@@ -16,7 +17,7 @@ function disconnect(sources) {
   const context = vm.createContext({
     navigator: { getGamepads: () => [] },
     G: { mode: 'playing', attract: false, state: 'swing',t:12.5, holding: true, armed: true, jumpQueued: true,primaryCharging:true },
-    heldInputs: new Set(sources), activePointerId: null, pointerOrigin: null, spaceControlHeld: false,
+    heldInputs: new Set(sources), primaryInput:null,
     gpPrevA: true, gpActive: true, updateGpBadge() {},
     timingGauge:{update(){}},
     startLoop(){},crowdModes,updateCrowd:state=>crowdModes.push(state.mode),app:element(),lastInputT:0,
@@ -57,8 +58,9 @@ console.log('PASS another held device retains grip when the gamepad disappears')
 // still releases a control that was pressed before a modifier was held.
 {
  const listeners={},actions=[];class Surface{}
- const keys=vm.createContext({document:{activeElement:null},Element:Surface,G:{mode:'playing'},addEventListener:(type,fn)=>{listeners[type]=fn;},handleDown:source=>actions.push('down:'+source),handleUp:source=>actions.push('up:'+source),requestFigure:type=>actions.push('figure:'+type)});
- vm.runInContext(section('const typingTarget=', 'function pointerDown('),keys);
+ const primaryInput=createPrimaryInput({onDown:source=>actions.push('down:'+source),onUp:source=>actions.push('up:'+source),onCancel:source=>actions.push('cancel:'+source)});
+ const keys=vm.createContext({document:{activeElement:null},Element:Surface,G:{mode:'playing'},primaryInput,addEventListener:(type,fn)=>{listeners[type]=fn;},requestFigure:type=>actions.push('figure:'+type)});
+ vm.runInContext(section('const typingTarget=', "app.addEventListener('pointerdown'"),keys);
  for(const modifier of['ctrlKey','metaKey','altKey'])for(const code of['KeyS','KeyP','KeyC','KeyF','Digit4','Digit5','Digit6','Space','Enter']){
   let prevented=false;const count=actions.length;listeners.keydown({code,[modifier]:true,target:{},repeat:false,preventDefault(){prevented=true;}});assert.equal(actions.length,count);assert.equal(prevented,false,'the game intercepted a browser shortcut');
  }

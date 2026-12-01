@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {projectPortraitRuntime,FESTIVAL_PORTRAIT_SCENE_SOURCES as PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCES as SWIFT_PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCE_PROFILE} from './portrait_runtime_projection.mjs';
+import {PIXEL_CHARACTER_IDENTITY_SOURCES} from './character_identity.mjs';
+import {projectPortraitRuntime,FESTIVAL_PORTRAIT_SCENE_SOURCES as PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCES as SWIFT_PORTRAIT_SCENE_SOURCES,PORTRAIT_SCENE_SOURCE_PROFILE,PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE,PIXEL_PORTRAIT_SCENE_SOURCES} from './portrait_runtime_projection.mjs';
 const digest=c=>c.repeat(64);
 function illustration(){return{version:2,kind:'original-character-illustrations',license:{kind:'original-generated-artwork',termsURL:'https://openai.com/policies/terms-of-use/'},history:[{file:'art/history.json',sha256:digest('c')}],portraits:Object.fromEntries(['marc','claire'].map((c,i)=>[c,{source:'original-character-illustration',character:c,artHash:digest(i?'b':'a'),generation:{provider:'OpenAI imagegen',prompt:'Exact original generation prompt',createdAt:'2026-11-30T12:00:00Z'},sourceImage:{file:`art/${c}.png`,sha256:digest('d'),bytes:100},casting:{character:c,ageIntent:'10-12',hair:'blond',outfit:'athletic shirt'},variants:[320,640].map(width=>({file:`${c}-${width}.webp`,width,height:width*5/4,bytes:100,sha256:digest('e')}))}]))};}
 test('illustration projection is small and keeps art identity separate from all runtime model inputs',()=>{
@@ -72,4 +73,17 @@ test('Swift13 stills require the explicit fourteen-source environment profile wh
   p=>p.portraits.marc.capture.sourceHashes['game3d/src/environment-surface-profile.js']='stale',
  ]){const full=current();mutate(full);assert.throws(()=>projectPortraitRuntime(full),TypeError);}
  assert.equal(projectPortraitRuntime(nativeStill()).kind,'offline-game-renderer-portraits');
+});
+
+test('Pixel14 native stills require the explicit lightweight source graph and complete current scene, without relabelling authored faces',()=>{
+ const current=()=>{const full=nativeStill();for(const record of Object.values(full.portraits)){
+  record.sourceImage.file=`art/characters/pixel-14/menu/captures/${record.character}.png`;
+  record.identitySources=Object.fromEntries(PIXEL_CHARACTER_IDENTITY_SOURCES.map(file=>[file,digest('a')]));
+  record.identityScheme='pixel14-character-and-sources-sha256-v1';
+  record.capture.pixelSource={profile:'pixel14-voxel-v1',materialType:'MeshLambertMaterial',environmentIBL:false,externalTextures:0,character:record.character,recipeSHA256:digest('b'),attributes:Object.fromEntries(['position','normal','color','skinIndex','skinWeight','index'].map(name=>[name,{sha256:digest('c'),byteLength:12}])),nativeWitness:{file:'art/characters/pixel-14/menu/witnesses/'+record.character+'.json.gz',sha256:digest('d'),actualLambertSkinningDraw:true}};
+  record.capture.sceneSourceProfile=PIXEL_PORTRAIT_SCENE_SOURCE_PROFILE;
+  record.capture.sourceHashes=Object.fromEntries(PIXEL_PORTRAIT_SCENE_SOURCES.map(file=>[file,digest('c')]));
+ }full.license.modelAssets='original-project-voxel-artwork';return full;};
+ assert.equal(projectPortraitRuntime(current()).kind,'offline-game-renderer-portraits');
+ for(const mutate of [p=>p.license.modelAssets='CC0-1.0',p=>delete p.portraits.marc.identityScheme,p=>delete p.portraits.marc.capture.pixelSource,p=>p.portraits.marc.capture.pixelSource.externalTextures=2,p=>p.portraits.marc.capture.pixelSource.environmentIBL=true,p=>p.portraits.marc.capture.pixelSource.materialType='MeshToonMaterial',p=>delete p.portraits.marc.capture.pixelSource.attributes.skinWeight,p=>p.portraits.marc.capture.pixelSource.nativeWitness.actualLambertSkinningDraw=false,p=>delete p.portraits.marc.capture.sceneSourceProfile,p=>p.portraits.marc.capture.sceneSourceProfile=PORTRAIT_SCENE_SOURCE_PROFILE,p=>delete p.portraits.marc.identitySources['src/pixel-player.js'],p=>p.portraits.marc.identitySources['src/data/original-cartoon-head.json']=digest('c'),p=>delete p.portraits.marc.capture.sourceHashes['game3d/src/environment-surface-profile.js']]){const full=current();mutate(full);assert.throws(()=>projectPortraitRuntime(full),TypeError);}
 });

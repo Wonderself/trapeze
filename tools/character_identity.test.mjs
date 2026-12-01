@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-import {CHARACTER_IDENTITY_SOURCES,characterIdentity} from './character_identity.mjs';
+import {CHARACTER_IDENTITY_SOURCES,PIXEL_CHARACTER_IDENTITY_SOURCES,PIXEL_CHARACTER_IDENTITY_SCHEME,characterIdentity} from './character_identity.mjs';
 import {projectPortraitRuntime,serializePortraitRuntime,portraitRenderRecipe,PORTRAIT_SCENE_SOURCES} from './portrait_runtime_projection.mjs';
 const game=new URL('../game3d/',import.meta.url),repo=new URL('../',import.meta.url);
 const hash=body=>createHash('sha256').update(body).digest('hex');
-test('runtime model identity covers the actual local model, animation and studio dependency graph',async()=>{
+test('historical authored identity retains the complete reference model, animation and studio dependency graph',async()=>{
  const declared=new Set(CHARACTER_IDENTITY_SOURCES),visited=new Set();
  async function visit(file){
   if(visited.has(file))return;visited.add(file);
@@ -23,14 +23,28 @@ test('runtime model identity covers the actual local model, animation and studio
  assert(visited.has('src/body-surfaces.js'));assert(visited.has('src/character-articulation.js'));
  assert(visited.has('src/data/human-sculpt.json'));
 });
+test('Pixel14 identity closes its actual factory, pixel recipe and shared motion graph without old authored geometry',async()=>{
+ const declared=new Set(PIXEL_CHARACTER_IDENTITY_SOURCES),visited=new Set();
+ async function visit(file){
+  if(visited.has(file))return;visited.add(file);assert(declared.has(file),`active pixel appearance dependency missing from identity: ${file}`);
+  if(!file.endsWith('.js'))return;
+  const source=await readFile(new URL(file,game),'utf8');
+  for(const match of source.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g))await visit(path.posix.normalize(path.posix.join(path.posix.dirname(file),match[1])));
+ }
+ await visit('src/pixel-player.js');await visit('src/character-render-profile.js');
+ assert(visited.has('src/data/pixel-characters.json'));assert(visited.has('src/player-motion-rig.js'));
+ assert(![...visited].some(file=>/human-sport|human-sculpt|original-cartoon|optic-|native-wardrobe/.test(file)));
+});
 test('runtime model identity stays pinned to the current playable geometry, rig and actual maps independently of menu art',async()=>{
  const manifest=JSON.parse(await readFile(new URL('public/licenses/character-models.json',game),'utf8'));
  assert.equal(manifest.kind,'runtime-character-model-identities');
  for(const actor of['marc','claire']){
   const record=manifest.characters[actor],actual={};assert.equal(record.character,actor);
-  assert(record.identitySources['src/native-hands.js']);assert(record.identitySources['src/character-render-rig.js']);
+  const pixel=manifest.renderProfile==='pixel14-voxel-v1';
+  if(pixel){assert.equal(manifest.identityScheme,PIXEL_CHARACTER_IDENTITY_SCHEME);assert(record.identitySources['src/pixel-player.js']);assert(record.identitySources['src/player-motion-rig.js']);}
+  else{assert(record.identitySources['src/native-hands.js']);assert(record.identitySources['src/character-render-rig.js']);}
   for(const[file,expected]of Object.entries(record.identitySources)){actual[file]=hash(await readFile(new URL(file,game)));assert.equal(actual[file],expected,`${actor}: runtime identity stale after ${file}`);}
-  assert.equal(hash(Buffer.from(JSON.stringify(actual))),record.identityHash);
+  assert.equal(hash(Buffer.from(JSON.stringify(pixel?{character:actor,sources:actual}:actual))),record.identityHash);
   assert.deepEqual(record.identitySources,characterIdentity(new URL('../game3d/',import.meta.url).pathname,actor).sources);
  }
 });

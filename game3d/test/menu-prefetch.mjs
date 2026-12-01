@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createMenuPrefetch,menuPrefetchPlan,menuPrefetchPolicy,waitForWelcomePaint} from '../src/menu-prefetch.js';
+import {createMenuPrefetch as activeCreateMenuPrefetch,menuPrefetchPlan as activeMenuPrefetchPlan,menuPrefetchPolicy,waitForWelcomePaint} from '../src/menu-prefetch.js';
 import {createMenuController} from '../src/menu-state.js';
+// The preserved byte-only tests explicitly select their historical two-atlas policy.
+const historicalProfile='cartoon-09-soft-lit-toon-01';
+const menuPrefetchPlan=(...args)=>activeMenuPrefetchPlan(...args,{historicalProfile});
+const createMenuPrefetch=options=>activeCreateMenuPrefetch({...options,historicalProfile});
 const BUILD='fixture12345',BASE='https://example.test/trapeze/';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const selection=(character='marc',showId='marina')=>({character,showId,phase:'deferred',pending:false});
@@ -153,4 +157,13 @@ test('Element Timing requires render evidence and the exact visible tagged welco
 test('HTML tags exactly the backdrop and both portrait images for native paint observation',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  assert.deepEqual([...html.matchAll(/elementtiming="([^"]+)"/g)].map(m=>m[1]).sort(),['welcome-backdrop','welcome-portrait-claire','welcome-portrait-marc']);
+});
+
+// The unused byte-prefetch helper still has an explicit honest current branch.
+test('Pixel14 byte plan permits only the selected tiny recipe with zero atlases',()=>{
+ const manifest=registry();for(const character of ['marc','claire']){const pack=manifest.packs['character:'+character];pack.renderProfile='pixel14-voxel-v1';pack.expectedTextures=0;pack.textureAssets=[];pack.assets=[...pack.geometryAssets];}
+ manifest.packs.shared.assets=['./assets/main-code.js','./assets/pixel-player-code.js','./models/common.glb'];manifest.assets=Object.values(manifest.packs).flatMap(pack=>pack.assets);
+ const plan=activeMenuPrefetchPlan(manifest,selection('claire'),BUILD,BASE);assert.equal(plan.length,4);assert(plan.some(row=>row.url.endsWith('character-claire-code.js')));assert(!plan.some(row=>/textures\/characters/.test(row.url)));
+ for(const edit of[p=>delete p.renderProfile,p=>p.renderProfile='unknown',p=>p.textureAssets.push('./old-face.webp'),p=>p.expectedTextures=2,p=>p.geometryAssets=[]]){const value=structuredClone(manifest);edit(value.packs['character:claire']);assert.throws(()=>activeMenuPrefetchPlan(value,selection('claire'),BUILD,BASE));}
+ assert.throws(()=>activeMenuPrefetchPlan(manifest,selection(),BUILD,BASE,{historicalProfile:'unknown'}));
 });
