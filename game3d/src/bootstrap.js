@@ -37,6 +37,10 @@ const shell=initMenuShell({
 window.__menuShell=shell;
 initUI(shell);
 initFestivalOptions();
+// The vector wordmark has no text glyphs. Decode its already-preloaded local
+// display face explicitly so offline result screens keep the complete font set.
+// This promise never delays the welcome or a real PLAY gesture.
+if(document.fonts)void document.fonts.load('400 48px "Trapeze Display"').catch(()=>{});
 prefetch=createMenuPrefetch({onState:state=>{document.documentElement.dataset.menuPrefetch=state.phase;}});
 window.__menuPrefetch=prefetch;
 prefetch.update(shell.snapshot());
