@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {access} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 const args=process.argv.slice(2),opt=name=>args.find(a=>a.startsWith(name+'='))?.slice(name.length+1);
 if(!args.includes('--run')){
  console.log(JSON.stringify({status:'PREPARED_ONLY_NO_GPU',cases:['Marina earned ORBIT and show fireworks, pause/Home and real options','Airshow macaw manual OPEN cue and distinct kites','Regatta actual first five catches then dolphin ring demonstration'],run:'node festival-worlds-native.mjs IMMUTABLE_SITE FRESH_OUTPUT --run --gpu-exclusive',limits:'Controlled real RAF/native touch, not hardware FPS or subjective artistic acceptance.'}));process.exit(0);
